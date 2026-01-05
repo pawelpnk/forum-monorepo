@@ -1,0 +1,11 @@
+{
+  "name": "forum-monorepo",
+  "private": true,
+  "packageManager": "pnpm@9.15.0",
+  "scripts": {
+    "up": "docker compose -f infra/compose.yml up --build",
+    "down": "docker compose -f infra/compose.yml down -v",
+    "logs": "docker compose -f infra/compose.yml logs -f",
+    "ps": "docker compose -f infra/compose.yml ps"
+  }
+}
