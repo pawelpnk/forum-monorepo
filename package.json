@@ -3,9 +3,21 @@
   "private": true,
   "packageManager": "pnpm@9.15.0",
   "scripts": {
-    "up": "docker compose -f infra/compose.yml up --build",
-    "down": "docker compose -f infra/compose.yml down -v",
-    "logs": "docker compose -f infra/compose.yml logs -f",
-    "ps": "docker compose -f infra/compose.yml ps"
+    "docker:up": "docker compose -f infra/compose.yml up",
+    "docker:up:build": "docker compose -f infra/compose.yml up --build",
+    "docker:down": "docker compose -f infra/compose.yml down",
+    "docker:down:volumes": "docker compose -f infra/compose.yml down -v",
+    "docker:ps": "docker compose -f infra/compose.yml ps",
+    "docker:logs": "docker compose -f infra/compose.yml logs -f",
+    "docker:logs:api": "docker compose -f infra/compose.yml logs -f api",
+    "docker:logs:db": "docker compose -f infra/compose.yml logs -f db",
+
+    "api:sh:api": "docker compose -f infra/compose.yml exec api bash",
+    "api:rails": "docker compose -f infra/compose.yml exec api bundle exec rails",
+    "api:c": "docker compose -f infra/compose.yml exec api bundle exec rails c",
+    "api:migrate": "docker compose -f infra/compose.yml exec api bundle exec rails db:migrate",
+    "api:prepare": "docker compose -f infra/compose.yml exec api bundle exec rails db:prepare",
+    "api:rollback": "docker compose -f infra/compose.yml exec api bundle exec rails db:rollback",
+    "api:rspec": "docker compose -f infra/compose.yml exec api bundle exec rspec"
   }
 }
