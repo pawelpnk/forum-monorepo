@@ -18,6 +18,7 @@
     "api:migrate": "docker compose -f infra/compose.yml exec api bundle exec rails db:migrate",
     "api:prepare": "docker compose -f infra/compose.yml exec api bundle exec rails db:prepare",
     "api:rollback": "docker compose -f infra/compose.yml exec api bundle exec rails db:rollback",
-    "api:rspec": "docker compose -f infra/compose.yml exec api bundle exec rspec"
+    "api:rspec": "docker compose -f infra/compose.yml exec api bundle exec rspec",
+    "api:bundle:install": "docker compose -f infra/compose.yml run --rm api bundle install"
   }
 }
