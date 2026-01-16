@@ -23,7 +23,26 @@ services:
     volumes:
       - ../apps/api:/app
       - bundle_cache:/usr/local/bundle
+  web:
+    image: node:20-bookworm-slim
+    working_dir: /repo
+    environment:
+      PNPM_STORE_DIR: /pnpm-store
+    command: sh -lc "corepack enable && pnpm install && pnpm --filter web dev --host 0.0.0.0 --port 5173"
+    ports:
+      - "5173:5173"
+    volumes:
+      - ../:/repo
+      - web_node_modules:/repo/apps/web/node_modules
+      - root_node_modules:/repo/node_modules
+      - pnpm_store:/pnpm-store
+    depends_on:
+      - api
+
 
 volumes:
   db_data:
   bundle_cache:
+  web_node_modules:
+  root_node_modules:
+  pnpm_store:
