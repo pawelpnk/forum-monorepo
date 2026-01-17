@@ -26,6 +26,10 @@
     "web:dev": "pnpm --filter web dev",
     "web:build": "pnpm --filter web build",
     "web:test": "pnpm --filter web test:run",
-    "web:test:watch": "pnpm --filter web test"
+    "web:test:watch": "pnpm --filter web test",
+    "web:lint": "pnpm --filter web lint",
+    "web:lint:fix": "pnpm --filter web lint:fix",
+    "web:format": "pnpm --filter web format",
+    "web:format:fix": "pnpm --filter web format:fix"
   }
 }
