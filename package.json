@@ -22,6 +22,8 @@
     "api:bundle:install": "docker compose -f infra/compose.yml run --rm api bundle install",
 
     "web:dev": "pnpm --filter web dev",
-    "web:build": "pnpm --filter web build"
+    "web:build": "pnpm --filter web build",
+    "web:test": "pnpm --filter web test:run",
+    "web:test:watch": "pnpm --filter web test"
   }
 }

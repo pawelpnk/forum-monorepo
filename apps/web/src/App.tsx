@@ -1,23 +1,11 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import reactLogo from './assets/react.svg'
 import viteLogo from '/vite.svg'
 import './App.css'
-
-type Status = { ok: boolean } | { error: string };
+import { StatusChecker } from './components/StatusChecker/StatusChecker'
 
 function App() {
   const [count, setCount] = useState(0)
-  const [data, setData] = useState<any>('data')
-
-  useEffect(() => {
-    fetch("/api/status")
-      .then(async (r) => {
-        if (!r.ok) throw new Error(`HTTP ${r.status}`);
-        return (await r.json()) as Status;
-      })
-      .then(setData)
-      .catch((e) => setData({ error: String(e) }));
-  }, []);
 
   return (
     <>
@@ -41,7 +29,7 @@ function App() {
       <p className="read-the-docs">
         Click on the Vite and React logos to learn more
       </p>
-      <pre>{JSON.stringify(data)}</pre>
+      <StatusChecker />
     </>
   )
 }
