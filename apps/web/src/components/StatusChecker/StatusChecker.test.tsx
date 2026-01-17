@@ -7,8 +7,8 @@ beforeEach(() => {
 });
 
 test('shows loading first', () => {
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   vi.spyOn(globalThis, 'fetch').mockImplementation(
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     () => new Promise(() => {}) as any,
   );
 
