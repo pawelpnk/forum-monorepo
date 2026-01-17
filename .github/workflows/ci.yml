@@ -6,6 +6,57 @@ on:
   pull_request:
 
 jobs:
+  api-security:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v4
+
+      - name: Set up Ruby
+        uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: 3.3
+          bundler-cache: true
+          working-directory: apps/api
+
+      - name: Brakeman
+        working-directory: apps/api
+        run: bundle exec brakeman --no-pager
+
+      - name: Bundler Audit
+        working-directory: apps/api
+        run: bundle exec bundler-audit check --update
+  api-lint:
+    runs-on: ubuntu-latest
+    env:
+      RUBOCOP_CACHE_ROOT: apps/api/tmp/rubocop
+
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v4
+
+      - name: Set up Ruby
+        uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: 3.3
+          bundler-cache: true
+          working-directory: apps/api
+
+      - name: Prepare RuboCop cache
+        uses: actions/cache@v4
+        env:
+          DEPENDENCIES_HASH: ${{ hashFiles('apps/api/.ruby-version', 'apps/api/.rubocop.yml', 'apps/api/.rubocop_todo.yml', 'apps/api/Gemfile.lock') }}
+        with:
+          path: ${{ env.RUBOCOP_CACHE_ROOT }}
+          key: rubocop-${{ runner.os }}-${{ env.DEPENDENCIES_HASH }}-${{ github.ref_name == github.event.repository.default_branch && github.run_id || 'default' }}
+          restore-keys: |
+            rubocop-${{ runner.os }}-${{ env.DEPENDENCIES_HASH }}-
+
+      - name: Run RuboCop
+        working-directory: apps/api
+        run: bundle exec rubocop -f github
+
   api-tests:
     runs-on: ubuntu-latest
 
