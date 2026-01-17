@@ -37,6 +37,10 @@ pnpm api:migrate
 
 pnpm api:rollback
 
-- rspec tests (in future)
+- rspec tests
 
 pnpm api:rspec
+
+- web tests
+
+pnpm web:test
