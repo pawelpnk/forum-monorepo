@@ -20,6 +20,8 @@
     "api:rollback": "docker compose -f infra/compose.yml exec api bundle exec rails db:rollback",
     "api:rspec": "docker compose -f infra/compose.yml exec api bundle exec rspec",
     "api:bundle:install": "docker compose -f infra/compose.yml run --rm api bundle install",
+    "api:rubocop": "docker compose -f infra/compose.yml exec api bundle exec rubocop",
+    "api:rubocop:fix": "docker compose -f infra/compose.yml exec api bundle exec rubocop -A",
 
     "web:dev": "pnpm --filter web dev",
     "web:build": "pnpm --filter web build",
