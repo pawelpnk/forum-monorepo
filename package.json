@@ -38,6 +38,7 @@
     "mobile:reset": "pnpm --filter mobile start -- --clear",
     "mobile:test": "pnpm --filter mobile test",
     "mobile:lint": "pnpm --filter mobile lint",
+    "mobile:lint:fix": "pnpm --filter mobile lint:fix",
     "mobile:format": "pnpm --filter mobile format",
     "mobile:format:fix": "pnpm --filter mobile format:fix"
   }
