@@ -1,7 +1,7 @@
-import { render, screen } from "@testing-library/react-native";
-import App from "./App";
+import { render, screen } from '@testing-library/react-native';
+import App from './App';
 
-test("renders header", () => {
+test('renders header', () => {
   render(<App />);
-  expect(screen.getByText("Mobile (Expo)")).toBeTruthy();
+  expect(screen.getByText('Mobile (Expo)')).toBeTruthy();
 });

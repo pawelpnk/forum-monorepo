@@ -4,7 +4,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { getApiBaseUrl } from './src/config/apiBaseUrl';
 
 export default function App() {
-  const [text, setText] = useState("Loading...");
+  const [text, setText] = useState('Loading...');
 
   useEffect(() => {
     const url = `${getApiBaseUrl()}/status`;
@@ -20,7 +20,7 @@ export default function App() {
   return (
     <View style={styles.container}>
       <Text>Open up App.tsx to start working on your app!</Text>
-      <Text style={{ fontSize: 18, fontWeight: "600" }}>Mobile (Expo)</Text>
+      <Text style={{ fontSize: 18, fontWeight: '600' }}>Mobile (Expo)</Text>
       <Text style={{ marginTop: 12 }}>{text}</Text>
       <StatusBar style="auto" />
     </View>

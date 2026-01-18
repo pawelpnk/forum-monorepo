@@ -35,6 +35,10 @@
     "mobile:start": "pnpm --filter mobile start",
     "mobile:android": "pnpm --filter mobile android",
     "mobile:ios": "pnpm --filter mobile ios",
-    "mobile:reset": "pnpm --filter mobile start -- --clear"
+    "mobile:reset": "pnpm --filter mobile start -- --clear",
+    "mobile:test": "pnpm --filter mobile test",
+    "mobile:lint": "pnpm --filter mobile lint",
+    "mobile:format": "pnpm --filter mobile format",
+    "mobile:format:fix": "pnpm --filter mobile format:fix"
   }
 }
