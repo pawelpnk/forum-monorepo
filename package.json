@@ -30,6 +30,11 @@
     "web:lint": "pnpm --filter web lint",
     "web:lint:fix": "pnpm --filter web lint:fix",
     "web:format": "pnpm --filter web format",
-    "web:format:fix": "pnpm --filter web format:fix"
+    "web:format:fix": "pnpm --filter web format:fix",
+
+    "mobile:start": "pnpm --filter mobile start",
+    "mobile:android": "pnpm --filter mobile android",
+    "mobile:ios": "pnpm --filter mobile ios",
+    "mobile:reset": "pnpm --filter mobile start -- --clear"
   }
 }
