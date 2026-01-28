@@ -8,5 +8,13 @@ Rails.application.routes.draw do
   # Defines the root path route ("/")
   # root "posts#index"
 
-  get "/status", to: "status#show"
+  get '/status', to: 'status#show'
+
+  resources :categories, only: [ :index ] do
+    get :topics, on: :member, controller: 'categories/topics', action: :index
+  end
+
+  resources :topics, only: [] do
+    get :posts, on: :member, controller: 'topics/posts', action: :index
+  end
 end

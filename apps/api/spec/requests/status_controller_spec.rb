@@ -1,5 +1,3 @@
-require "rails_helper"
-
 RSpec.describe 'StatusController', type: :request do
   it 'returns ok' do
     get '/status'

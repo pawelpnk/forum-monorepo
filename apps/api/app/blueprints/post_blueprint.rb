@@ -1,0 +1,4 @@
+class PostBlueprint < Blueprinter::Base
+  identifier :id
+  fields :body, :topic_id
+end
