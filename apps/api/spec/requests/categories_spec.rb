@@ -1,4 +1,4 @@
-RSpec.describe 'Categories API', type: :request do
+RSpec.describe 'CategoriesController', type: :request do
   describe 'GET /categories' do
     let(:category_frontend) { create(:category, name: 'Frontend') }
     let(:category_backend) { create(:category, name: 'Backend') }

@@ -1,7 +1,8 @@
 module Topics
   class PostsController < ApplicationController
     def index
-      posts = Post.where(topic_id: params[:id]).order(:id)
+      topic = Topic.find(params[:id])
+      posts = topic.posts.order(:id)
 
       render_json(posts, PostBlueprint)
     end

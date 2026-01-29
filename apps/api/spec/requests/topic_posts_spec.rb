@@ -1,4 +1,4 @@
-RSpec.describe 'Topic Posts API', type: :request do
+RSpec.describe 'Topics::PostsController', type: :request do
   describe 'GET /topics/:id/posts' do
     let(:category_backend) { create(:category, name: 'Backend') }
     let(:topic_active_record) { create(:topic, category: category_backend, title: 'ActiveRecord') }
@@ -28,6 +28,11 @@ RSpec.describe 'Topic Posts API', type: :request do
 
       expect(response).to have_http_status(:ok)
       expect(response_json).to eq([])
+    end
+
+    it 'returns 404 when topic does not exist' do
+      get '/topics/999999/posts'
+      expect(response).to have_http_status(:not_found)
     end
   end
 end
