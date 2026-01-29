@@ -32,7 +32,8 @@ RSpec.describe 'Topics::PostsController', type: :request do
 
     it 'returns 404 when topic does not exist' do
       get '/topics/999999/posts'
-      expect(response).to have_http_status(:not_found)
+
+      expect_api_error(code: 'not_found', status: :not_found)
     end
   end
 end

@@ -29,7 +29,8 @@ RSpec.describe 'Categories::TopicsController', type: :request do
 
     it 'returns 404 when category does not exist' do
       get '/categories/999999/topics'
-      expect(response).to have_http_status(:not_found)
+
+      expect_api_error(code: 'not_found', status: :not_found)
     end
   end
 end
