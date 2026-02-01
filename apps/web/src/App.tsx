@@ -3,6 +3,9 @@ import reactLogo from './assets/react.svg';
 import viteLogo from '/vite.svg';
 import './App.css';
 import { StatusChecker } from './components/StatusChecker/StatusChecker';
+import { createApiClient } from '@forum/shared';
+console.log(createApiClient);
+
 
 function App() {
   const [count, setCount] = useState(0);

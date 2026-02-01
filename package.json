@@ -40,6 +40,12 @@
     "mobile:lint": "pnpm --filter mobile lint",
     "mobile:lint:fix": "pnpm --filter mobile lint:fix",
     "mobile:format": "pnpm --filter mobile format",
-    "mobile:format:fix": "pnpm --filter mobile format:fix"
+    "mobile:format:fix": "pnpm --filter mobile format:fix",
+
+    "shared:build": "pnpm --filter @forum/shared build",
+
+    "shared:build:web": "pnpm --filter web build",
+    "shared:dev:web": "pnpm --filter web dev",
+    "shared:typecheck:web": "pnpm --filter web typecheck"
   }
 }
