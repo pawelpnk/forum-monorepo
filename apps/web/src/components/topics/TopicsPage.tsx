@@ -1,6 +1,6 @@
-import { useState } from "react";
-import { useTopics } from "../../hooks/queries/topics/useTopics";
-import { PostsPage } from "../posts/PostsPage";
+import { useState } from 'react';
+import { useTopics } from '../../hooks/queries/topics/useTopics';
+import { PostsPage } from '../posts/PostsPage';
 
 type Props = {
   categoryId: number;
@@ -12,7 +12,12 @@ export function TopicsPage({ categoryId, onBack }: Props) {
   const { data, isLoading, error } = useTopics(categoryId);
 
   if (selectedTopicId !== null) {
-    return <PostsPage topicId={selectedTopicId} onBack={() => setSelectedTopicId(null)} />;
+    return (
+      <PostsPage
+        topicId={selectedTopicId}
+        onBack={() => setSelectedTopicId(null)}
+      />
+    );
   }
 
   if (isLoading) return <div>Loading topics...</div>;
@@ -36,7 +41,10 @@ export function TopicsPage({ categoryId, onBack }: Props) {
         <ul>
           {data.map((topic) => (
             <li key={topic.id}>
-              <button type="button" onClick={() => setSelectedTopicId(topic.id)}>
+              <button
+                type="button"
+                onClick={() => setSelectedTopicId(topic.id)}
+              >
                 {topic.title}
               </button>
             </li>

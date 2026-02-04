@@ -1,9 +1,11 @@
-import { useState } from "react";
-import { useCategories } from "../../hooks/queries/categories/useCategories";
-import { TopicsPage } from "../topics/TopicsPage";
+import { useState } from 'react';
+import { useCategories } from '../../hooks/queries/categories/useCategories';
+import { TopicsPage } from '../topics/TopicsPage';
 
 export function CategoriesPage() {
-  const [selectedCategoryId, setSelectedCategoryId] = useState<number | null>(null);
+  const [selectedCategoryId, setSelectedCategoryId] = useState<number | null>(
+    null,
+  );
   const { data, isLoading, error } = useCategories();
 
   if (selectedCategoryId !== null) {
@@ -32,7 +34,10 @@ export function CategoriesPage() {
       <ul>
         {data?.map((category) => (
           <li key={category.id}>
-            <button type="button" onClick={() => setSelectedCategoryId(category.id)}>
+            <button
+              type="button"
+              onClick={() => setSelectedCategoryId(category.id)}
+            >
               {category.name}
             </button>
           </li>

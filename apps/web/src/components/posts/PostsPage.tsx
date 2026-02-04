@@ -1,4 +1,4 @@
-import { usePosts } from "../../hooks/queries/posts/usePosts";
+import { usePosts } from '../../hooks/queries/posts/usePosts';
 
 type Props = {
   topicId: number;

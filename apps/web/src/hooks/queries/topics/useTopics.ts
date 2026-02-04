@@ -6,6 +6,6 @@ export function useTopics(categoryId: number | null) {
   return useQuery({
     queryKey: ['topics', categoryId],
     queryFn: () => getCategoryTopics(api, categoryId as number),
-    enabled: categoryId !== null
+    enabled: categoryId !== null,
   });
 }
