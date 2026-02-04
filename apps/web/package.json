@@ -15,9 +15,10 @@
     "format:fix": "prettier . --write"
   },
   "dependencies": {
+    "@forum/shared": "workspace:*",
+    "@tanstack/react-query": "^5.90.20",
     "react": "^19.2.0",
-    "react-dom": "^19.2.0",
-    "@forum/shared": "workspace:*"
+    "react-dom": "^19.2.0"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.2",
