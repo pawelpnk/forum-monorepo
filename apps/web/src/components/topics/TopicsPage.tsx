@@ -1,58 +1,42 @@
-import { useState } from 'react';
+import { Link, useParams } from '@tanstack/react-router';
 import { useTopics } from '../../hooks/queries/topics/useTopics';
-import { PostsPage } from '../posts/PostsPage';
+import { ErrorState } from '../errors/ErrorState';
+import { EmptyState } from '../empties/EmptyState';
 
-type Props = {
-  categoryId: number;
-  onBack: () => void;
-};
+export function TopicsPage() {
+  const { categoryId } = useParams({ from: '/categories/$categoryId/topics' });
+  const categoryIdNum = Number(categoryId);
+  const categoryIdOrNull = Number.isFinite(categoryIdNum)
+    ? categoryIdNum
+    : null;
 
-export function TopicsPage({ categoryId, onBack }: Props) {
-  const [selectedTopicId, setSelectedTopicId] = useState<number | null>(null);
-  const { data, isLoading, error } = useTopics(categoryId);
+  const { data, isLoading, error } = useTopics(categoryIdOrNull);
 
-  if (selectedTopicId !== null) {
-    return (
-      <PostsPage
-        topicId={selectedTopicId}
-        onBack={() => setSelectedTopicId(null)}
-      />
-    );
+  if (!categoryIdOrNull) {
+    return <div>Invalid category id</div>;
   }
 
   if (isLoading) return <div>Loading topics...</div>;
 
-  if (error) {
-    return (
-      <div>
-        <button onClick={onBack}>← Back</button>
-        <h2>Failed to load topics</h2>
-        <pre>{JSON.stringify(error, null, 2)}</pre>
-      </div>
-    );
-  }
+  if (error) return <ErrorState error={error} />;
+
+  if (!data?.length) return <EmptyState title="No topics yet." />;
 
   return (
     <div style={{ padding: 16 }}>
-      <button onClick={onBack}>← Back</button>
       <h1>Topics</h1>
-
-      {data?.length ? (
-        <ul>
-          {data.map((topic) => (
-            <li key={topic.id}>
-              <button
-                type="button"
-                onClick={() => setSelectedTopicId(topic.id)}
-              >
-                {topic.title}
-              </button>
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <div>No topics yet.</div>
-      )}
+      <ul>
+        {data.map((topic) => (
+          <li key={topic.id}>
+            <Link
+              to="/topics/$topicId/posts"
+              params={{ topicId: String(topic.id) }}
+            >
+              {topic.title}
+            </Link>
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }

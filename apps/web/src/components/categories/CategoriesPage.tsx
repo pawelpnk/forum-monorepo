@@ -1,32 +1,16 @@
-import { useState } from 'react';
+import { Link } from '@tanstack/react-router';
 import { useCategories } from '../../hooks/queries/categories/useCategories';
-import { TopicsPage } from '../topics/TopicsPage';
+import { ErrorState } from '../errors/ErrorState';
+import { EmptyState } from '../empties/EmptyState';
 
 export function CategoriesPage() {
-  const [selectedCategoryId, setSelectedCategoryId] = useState<number | null>(
-    null,
-  );
   const { data, isLoading, error } = useCategories();
-
-  if (selectedCategoryId !== null) {
-    return (
-      <TopicsPage
-        categoryId={selectedCategoryId}
-        onBack={() => setSelectedCategoryId(null)}
-      />
-    );
-  }
 
   if (isLoading) return <div>Loading...</div>;
 
-  if (error) {
-    return (
-      <div>
-        <h2>Something went wrong</h2>
-        <pre>{JSON.stringify(error, null, 2)}</pre>
-      </div>
-    );
-  }
+  if (error) return <ErrorState error={error} />;
+
+  if (!data?.length) return <EmptyState title="No categories yet." />;
 
   return (
     <div>
@@ -34,12 +18,12 @@ export function CategoriesPage() {
       <ul>
         {data?.map((category) => (
           <li key={category.id}>
-            <button
-              type="button"
-              onClick={() => setSelectedCategoryId(category.id)}
+            <Link
+              to="/categories/$categoryId/topics"
+              params={{ categoryId: String(category.id) }}
             >
               {category.name}
-            </button>
+            </Link>
           </li>
         ))}
       </ul>

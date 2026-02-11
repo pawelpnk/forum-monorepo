@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { getCategoryTopics } from '@forum/shared';
-import { api } from '../../../api';
+import { api } from '../../../app/api';
 
 export function useTopics(categoryId: number | null) {
   return useQuery({

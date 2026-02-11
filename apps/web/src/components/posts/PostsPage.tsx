@@ -1,42 +1,36 @@
+import { useParams } from '@tanstack/react-router';
 import { usePosts } from '../../hooks/queries/posts/usePosts';
+import { ErrorState } from '../errors/ErrorState';
+import { EmptyState } from '../empties/EmptyState';
 
-type Props = {
-  topicId: number;
-  onBack: () => void;
-};
+export function PostsPage() {
+  const { topicId } = useParams({ from: '/topics/$topicId/posts' });
+  const topicIdNum = Number(topicId);
+  const topicIdOrNull = Number.isFinite(topicIdNum) ? topicIdNum : null;
 
-export function PostsPage({ topicId, onBack }: Props) {
-  const { data, isLoading, error } = usePosts(topicId);
+  const { data, isLoading, error } = usePosts(topicIdOrNull);
+
+  if (!topicIdOrNull) {
+    return <div>Invalid topic id</div>;
+  }
 
   if (isLoading) return <div>Loading posts...</div>;
 
-  if (error) {
-    return (
-      <div style={{ padding: 16 }}>
-        <button onClick={onBack}>← Back</button>
-        <h2>Failed to load posts</h2>
-        <pre>{JSON.stringify(error, null, 2)}</pre>
-      </div>
-    );
-  }
+  if (error) return <ErrorState error={error} />;
+
+  if (!data?.length) return <EmptyState title="No posts yet." />;
 
   return (
     <div style={{ padding: 16 }}>
-      <button onClick={onBack}>← Back</button>
       <h1>Posts</h1>
-
-      {data?.length ? (
-        <ul>
-          {data.map((page) => (
-            <li key={page.id}>
-              <div>{page.body}</div>
-              <small>id: {page.id}</small>
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <div>No posts yet.</div>
-      )}
+      <ul>
+        {data.map((page) => (
+          <li key={page.id}>
+            <div>{page.body}</div>
+            <small>id: {page.id}</small>
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }
