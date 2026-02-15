@@ -2,17 +2,25 @@ module ErrorHandling
   extend ActiveSupport::Concern
 
   included do
+    rescue_from ActionController::ParameterMissing, with: :bad_request
     rescue_from ActiveRecord::RecordNotFound, with: :render_not_found
+    rescue_from ActiveRecord::RecordInvalid, with: :render_unprocessable_entity
   end
 
   private
 
   def error_schema(code:, message:, details:)
-    {
-      code: code,
-      message: message,
-      details: details
-    }
+    { code: code, message: message, details: details }
+  end
+
+  def bad_request(exception)
+    render json: {
+      error: error_schema(
+        code: 'bad_request',
+        message: 'Something is wrong with your request',
+        details: {}
+      )
+    }, status: :bad_request
   end
 
   def render_not_found(exception)
@@ -25,5 +33,17 @@ module ErrorHandling
     render json: {
       error: error_schema(code: code, message:  message, details: details)
     }, status: :not_found
+  end
+
+  def render_unprocessable_entity(exception)
+    record = exception.record
+
+    render json: {
+      error: error_schema(
+        code: 'validation_error',
+        message: 'Validation failed',
+        details: record.errors.to_hash(true)
+      )
+    }, status: :unprocessable_entity
   end
 end

@@ -15,6 +15,6 @@ Rails.application.routes.draw do
   end
 
   resources :topics, only: [] do
-    get :posts, on: :member, controller: 'topics/posts', action: :index
+    resources :posts, only: [ :index, :create ], controller: 'topics/posts'
   end
 end

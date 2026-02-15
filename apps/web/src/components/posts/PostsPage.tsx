@@ -4,6 +4,7 @@ import { ErrorState } from '../../ui/ErrorState';
 import { EmptyState } from '../../ui/EmptyState';
 import { useCategories } from '../../hooks/queries/categories/useCategories';
 import { Breadcrumbs } from '../../ui/Breadcrumbs';
+import { NewPostForm } from './NewPostForm';
 
 export function PostsPage() {
   const { topicId } = useParams({ from: '/topics/$topicId/posts' });
@@ -51,6 +52,7 @@ export function PostsPage() {
           </li>
         ))}
       </ul>
+      {topicIdNum !== null && <NewPostForm topicId={topicIdNum} />}
     </div>
   );
 }

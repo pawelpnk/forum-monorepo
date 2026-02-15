@@ -2,6 +2,7 @@ import type { ApiError } from './errors';
 import { isApiError } from './errors';
 
 export type ApiClient = {
+  post<T>(path: string, body?: unknown): Promise<T>;
   get<T>(path: string): Promise<T>;
 };
 
@@ -17,6 +18,39 @@ export function createApiClient({
   const normalizedBase = baseUrl.replace(/\/+$/, '');
 
   return {
+    async post<T>(path: string, body?: unknown): Promise<T> {
+      const url = `${normalizedBase}${path.startsWith('/') ? '' : '/'}${path}`;
+
+      const res = await fetchFn(url, {
+        method: 'POST',
+        credentials: 'include',
+        headers: {
+          Accept: 'application/json',
+          'Content-Type': 'application/json',
+        },
+        body: body === undefined ? undefined : JSON.stringify(body),
+      });
+
+      const text = await res.text();
+      const data = text ? safeJsonParse(text) : null;
+
+      if (!res.ok) {
+        if (isApiError(data)) {
+          throw data;
+        }
+
+        throw {
+          error: {
+            code: 'unknown_error',
+            message: pickUsefulMessage(data, text) ?? 'Request failed',
+            details: {},
+          },
+        } satisfies ApiError;
+      }
+
+      return data as T;
+    },
+
     async get<T>(path: string): Promise<T> {
       const url = `${normalizedBase}${path.startsWith('/') ? '' : '/'}${path}`;
 
