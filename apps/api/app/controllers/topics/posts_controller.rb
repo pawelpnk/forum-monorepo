@@ -4,7 +4,12 @@ module Topics
       topic = Topic.find(params[:id])
       posts = topic.posts.order(:id)
 
-      render_json(posts, PostBlueprint)
+      response_hash = {
+        topic: TopicBlueprint.render_as_hash(topic),
+        posts: PostBlueprint.render_as_hash(posts)
+      }
+
+      render json: response_hash
     end
   end
 end

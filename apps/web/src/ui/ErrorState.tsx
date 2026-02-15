@@ -1,4 +1,4 @@
-import { toUiError } from '../../helpers/errors';
+import { toUiError } from '../helpers/errors';
 
 type Props = {
   error: unknown;

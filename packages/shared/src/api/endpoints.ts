@@ -1,5 +1,5 @@
 import type { ApiClient } from './client';
-import type { Category, Topic, Post } from './types';
+import type { Category, Topic, TopicPosts } from './types';
 
 export function getCategories(api: ApiClient) {
   return api.get<Category[]>('/categories');
@@ -10,5 +10,5 @@ export function getCategoryTopics(api: ApiClient, categoryId: number) {
 }
 
 export function getTopicPosts(api: ApiClient, topicId: number) {
-  return api.get<Post[]>(`/topics/${topicId}/posts`);
+  return api.get<TopicPosts>(`/topics/${topicId}/posts`);
 }

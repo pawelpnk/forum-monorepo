@@ -1,7 +1,7 @@
 import { Link } from '@tanstack/react-router';
 import { useCategories } from '../../hooks/queries/categories/useCategories';
-import { ErrorState } from '../errors/ErrorState';
-import { EmptyState } from '../empties/EmptyState';
+import { ErrorState } from '../../ui/ErrorState';
+import { EmptyState } from '../../ui/EmptyState';
 
 export function CategoriesPage() {
   const { data, isLoading, error } = useCategories();
