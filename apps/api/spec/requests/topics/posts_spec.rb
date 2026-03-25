@@ -3,7 +3,7 @@ RSpec.describe 'Topics::PostsController', type: :request do
     let(:category) { create(:category, name: 'Backend') }
     let(:topic) { create(:topic, category: category, title: 'ActiveRecord') }
 
-    it 'creates a post and returns 201' do
+    it 'creates a post and returns 201' do # rubocop:disable RSpec/ExampleLength
       expect do
         post "/topics/#{topic.id}/posts", params: {
           post: {
@@ -23,7 +23,7 @@ RSpec.describe 'Topics::PostsController', type: :request do
       expect(response_json['post']).to have_key('created_at')
     end
 
-    it 'returns 422 when body is blank' do
+    it 'returns 422 when body is blank' do # rubocop:disable RSpec/ExampleLength
       expect do
         post "/topics/#{topic.id}/posts", params: {
           post: {
@@ -35,7 +35,7 @@ RSpec.describe 'Topics::PostsController', type: :request do
       expect_api_error(code: 'validation_error', status: :unprocessable_entity)
     end
 
-    it 'returns 404 when topic does not exist' do
+    it 'returns 404 when topic does not exist' do # rubocop:disable RSpec/ExampleLength
       expect do
         post '/topics/999999/posts', params: {
           post: {
