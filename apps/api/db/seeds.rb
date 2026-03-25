@@ -10,11 +10,11 @@
 
 Category.destroy_all
 
-general = Category.create!(name: "Ogólne")
-dev = Category.create!(name: "Programowanie")
+general = Category.create!(name: "General")
+dev = Category.create!(name: "Programming")
 
-t1 = general.topics.create!(title: "Witamy na forum")
-t2 = dev.topics.create!(title: "Stack i narzędzia")
+t1 = general.topics.create!(title: "Welcome to forum")
+t2 = dev.topics.create!(title: "Stack and tools")
 
-t1.posts.create!(body: "Pierwszy post! 🎉")
-t2.posts.create!(body: "TanStack Query + Zustand brzmi sensownie.")
+t1.posts.create!(body: "First post! 🎉")
+t2.posts.create!(body: "TanStack Query + Zustand makes sense.")

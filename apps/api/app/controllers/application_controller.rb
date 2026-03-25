@@ -1,17 +1,10 @@
 class ApplicationController < ActionController::API
   include ErrorHandling
+  include ApiResponses
 
   private
 
-  def render_json_created(hash)
-    render json: hash, status: :created
-  end
-
-  def render_json(collection, blueprint)
-    render json: blueprint.render(collection)
-  end
-
-  def render_json_from_hash(hash)
-    render json: hash
+  def serialize_as_hash(blueprint:, value:)
+    blueprint.render_as_hash(value) 
   end
 end

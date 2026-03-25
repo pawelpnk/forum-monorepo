@@ -4,7 +4,7 @@ module Categories
       category = Category.find(params[:id])
       topics = category.topics.order(:id)
 
-      render_json(topics, TopicBlueprint)
+      render_json(blueprint: TopicBlueprint, resource: topics)
     end
   end
 end

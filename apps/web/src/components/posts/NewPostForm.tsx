@@ -3,7 +3,6 @@ import { useCreatePost } from '../../hooks/queries/posts/useCreatePost';
 import { toUiError } from '../../helpers/errors';
 import { ErrorState } from '../../ui/ErrorState';
 
-
 type Props = {
   topicId: number;
 };
@@ -22,7 +21,7 @@ export function NewPostForm({ topicId }: Props) {
         value={body}
         onChange={(e) => setBody(e.target.value)}
         disabled={create.isPending}
-        placeholder="Napisz odpowiedź…"
+        placeholder="Write your response…"
       />
 
       <button
@@ -34,7 +33,7 @@ export function NewPostForm({ topicId }: Props) {
           })
         }
       >
-        {create.isPending ? 'Dodawanie…' : 'Dodaj post'}
+        {create.isPending ? 'Adding…' : 'Add post'}
       </button>
     </div>
   );
