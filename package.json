@@ -22,6 +22,7 @@
     "api:bundle:install": "docker compose -f infra/compose.yml run --rm api bundle install",
     "api:rubocop": "docker compose -f infra/compose.yml exec api bundle exec rubocop",
     "api:rubocop:fix": "docker compose -f infra/compose.yml exec api bundle exec rubocop -A",
+    "api:audit:check": "docker compose -f infra/compose.yml exec api bundle exec bundler-audit check --update",
 
     "web:dev": "pnpm --filter web dev",
     "web:build": "pnpm --filter web build",
