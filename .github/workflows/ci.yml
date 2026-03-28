@@ -99,7 +99,7 @@ jobs:
         working-directory: apps/api
         run: |
           bundle exec rspec
-  web-lint:
+  web-lint-format:
     runs-on: ubuntu-latest
 
     steps:
@@ -139,6 +139,9 @@ jobs:
 
       - name: Install dependencies
         run: pnpm install
+
+      - name: Build shared
+        run: pnpm --filter @forum/shared build
 
       - name: Run web unit tests
         run: pnpm web:test
