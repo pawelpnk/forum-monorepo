@@ -1,9 +1,11 @@
 import { useQuery } from '@tanstack/react-query';
-import { getCategories } from '@forum/shared';
+import { getCategories, type ApiError } from '@forum/shared';
 import { api } from '../../../app/api';
 
+type CategoriesResponse = Awaited<ReturnType<typeof getCategories>>;
+
 export function useCategories() {
-  return useQuery({
+  return useQuery<CategoriesResponse, ApiError>({
     queryKey: ['categories'],
     queryFn: () => getCategories(api),
   });
