@@ -62,6 +62,10 @@ pnpm api:rubocop
 
 pnpm api:rubocop:fix
 
+- bundle audit check
+
+pnpm api:audit:check
+
 # web
 
 - web tests

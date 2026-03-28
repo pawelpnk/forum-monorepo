@@ -6,3 +6,30 @@ inherit_gem: { rubocop-rails-omakase: rubocop.yml }
 # # Use `[a, [b, c]]` not `[ a, [ b, c ] ]`
 # Layout/SpaceInsideArrayLiteralBrackets:
 #   Enabled: false
+
+require:
+  - rubocop-rspec
+
+Style/StringLiterals:
+  EnforcedStyle: single_quotes
+  Exclude: []
+  Include:
+    - app/**/*
+    - config/**/*
+    - lib/**/*
+    - spec/**/*
+    - test/**/*
+    - Gemfile
+
+Style/StringLiteralsInInterpolation:
+  EnforcedStyle: single_quotes
+  Include:
+    - app/**/*
+    - config/**/*
+    - lib/**/*
+    - spec/**/*
+    - test/**/*
+    - Gemfile
+
+RSpec/MultipleExpectations:
+  Max: 5

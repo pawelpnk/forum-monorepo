@@ -28,7 +28,7 @@ services:
     working_dir: /repo
     environment:
       PNPM_STORE_DIR: /pnpm-store
-    command: sh -lc "corepack enable && pnpm install && pnpm --filter web dev --host 0.0.0.0 --port 5173"
+    command: sh -lc "corepack enable && pnpm install && pnpm --filter @forum/shared build && pnpm --filter web dev --host 0.0.0.0 --port 5173"
     ports:
       - "5173:5173"
     volumes:
