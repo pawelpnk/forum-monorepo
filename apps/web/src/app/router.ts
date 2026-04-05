@@ -8,6 +8,9 @@ import { CategoriesPage } from '../components/categories/CategoriesPage';
 import { TopicsPage } from '../components/topics/TopicsPage';
 import { PostsPage } from '../components/posts/PostsPage';
 import { RootLayout } from './RootLayout';
+import { SignInPage } from '../components/auth/SignInPage';
+import { SignUpPage } from '../components/auth/SignUpPage';
+import { ProfilePage } from '../components/user/ProfilePage';
 
 const rootRoute = createRootRoute({
   component: RootLayout,
@@ -39,11 +42,32 @@ const topicPostsRoute = createRoute({
   component: PostsPage,
 });
 
+const signInRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/sign_in',
+  component: SignInPage
+});
+
+const signUpRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/sign_up',
+  component: SignUpPage
+});
+
+const userProfileRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/profile',
+  component: ProfilePage
+});
+
 const routeTree = rootRoute.addChildren([
   indexRoute,
   categoriesRoute,
   categoryTopicsRoute,
   topicPostsRoute,
+  signInRoute,
+  signUpRoute,
+  userProfileRoute
 ]);
 
 export const router = createRouter({

@@ -1,11 +1,19 @@
 import { useState } from 'react';
 import { useCreatePost } from '../../hooks/queries/posts/useCreatePost';
 import { toUiError } from '../../helpers/errors';
-import { ErrorState } from '../../ui/ErrorState';
+import { ErrorState } from '../../ui/feedback/ErrorState';
+import { Button } from '../../ui/primitives/button/Button';
+import { Textarea } from '../../ui/primitives/textarea/Textarea';
 
 type Props = {
   topicId: number;
 };
+
+const containerClass = 'space-y-4';
+
+const footerClass = 'flex items-center justify-between';
+
+const counterClass = 'text-xs text-zinc-500 dark:text-zinc-500';
 
 export function NewPostForm({ topicId }: Props) {
   const [body, setBody] = useState('');
@@ -14,27 +22,34 @@ export function NewPostForm({ topicId }: Props) {
   const uiError = create.error ? toUiError(create.error) : null;
 
   return (
-    <div>
+    <div className={containerClass}>
       {uiError && <ErrorState error={uiError} />}
 
-      <textarea
-        value={body}
-        onChange={(e) => setBody(e.target.value)}
-        disabled={create.isPending}
-        placeholder="Write your response…"
-      />
+      <div>
+        <Textarea
+          value={body}
+          onChange={(e) => setBody(e.target.value)}
+          disabled={create.isPending}
+          placeholder="Write your response…"
+        />
+      </div>
 
-      <button
-        type="button"
-        disabled={create.isPending || body.trim().length === 0}
-        onClick={() =>
-          create.mutate(body, {
-            onSuccess: () => setBody(''),
-          })
-        }
-      >
-        {create.isPending ? 'Adding…' : 'Add post'}
-      </button>
+      <div className={footerClass}>
+        <span className={counterClass}>
+          {body.length} characters
+        </span>
+
+        <Button
+          disabled={create.isPending || body.trim().length === 0}
+          onClick={() =>
+            create.mutate(body, {
+              onSuccess: () => setBody(''),
+            })
+          }
+        >
+          {create.isPending ? 'Adding…' : 'Add post'}
+        </Button>
+      </div>
     </div>
   );
 }

@@ -125,3 +125,9 @@ pnpm mobile:format
 - prettier fix
 
 pnpm mobile:format:fix
+
+# shared
+
+- build packages
+
+pnpm shared:build

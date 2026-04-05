@@ -10,6 +10,12 @@ Rails.application.routes.draw do
 
   get '/status', to: 'status#show'
 
+  post "/sign_up", to: "auth/registrations#create"
+  post "/sign_in", to: "auth/sessions#create"
+  get "/me", to: "auth/me#show"
+  delete "/sign_out", to: "auth/sessions#destroy"
+  post "/refresh", to: "auth/tokens#create"
+
   resources :categories, only: [ :index ] do
     get :topics, on: :member, controller: 'categories/topics', action: :index
   end
