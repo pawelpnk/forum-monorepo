@@ -1,7 +1,7 @@
 import { signOut, type ApiError } from '@forum/shared';
 import { useMutation } from '@tanstack/react-query';
 import { api } from '../../../app/api';
-import { useAuth } from '../../../app/auth/AuthContext';
+import { useAuth } from '../../../ui/auth/useAuth';
 
 export function useSignOut() {
   const { clearSession } = useAuth();

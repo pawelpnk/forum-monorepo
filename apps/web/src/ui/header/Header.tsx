@@ -1,7 +1,7 @@
 import { Link } from '@tanstack/react-router';
-import { useAuth } from '../../app/auth/AuthContext';
+import { useAuth } from '../auth/useAuth';
 import { useSignOut } from '../../hooks/queries/auth/useSignOut';
-import { useTheme } from '../theme/ThemeContext';
+import { useTheme } from '../theme/useTheme';
 import { Button } from '../primitives/button/Button';
 
 const headerClass = `sticky top-0 z-40 border-b border-zinc-200/80 bg-zinc-100/90 backdrop-blur

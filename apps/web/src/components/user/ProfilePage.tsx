@@ -1,4 +1,4 @@
-import { useAuth } from '../../app/auth/AuthContext';
+import { useAuth } from '../../ui/auth/useAuth';
 import { AuthenticatedOnly } from '../../ui/auth/AuthenticatedOnly';
 import { Card } from '../../ui/primitives/card/Card';
 

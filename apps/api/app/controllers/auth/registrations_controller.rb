@@ -8,10 +8,12 @@ module Auth
 
       set_refresh_token_cookie(session_data[:refresh_token])
 
-      render json: {
+      render_hash = {
         user: serialize_as_hash(blueprint: UserBlueprint, value: user),
         access_token: access_token
-      }, status: :created
+      }
+
+      render_payload(render_hash, status: :created)
     end
 
     private

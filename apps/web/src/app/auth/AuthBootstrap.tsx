@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { useAuth } from './AuthContext';
+import { useAuth } from '../../ui/auth/useAuth';
 import { useRefreshSession } from '../../hooks/queries/auth/useRefreshSession';
 
 type Props = {

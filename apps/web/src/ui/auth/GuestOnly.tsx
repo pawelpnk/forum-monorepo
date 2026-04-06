@@ -1,6 +1,6 @@
 import { useEffect, type ReactNode } from 'react';
 import { useNavigate } from '@tanstack/react-router';
-import { useAuth } from '../../app/auth/AuthContext';
+import { useAuth } from './useAuth';
 
 type Props = {
   children: ReactNode;
