@@ -3,7 +3,7 @@ module Auth
     def create
       user = User.create!(sign_up_params)
 
-      session_data = Auth::SessionManagerService.create!(user: user)
+      session_data = Auth::SessionManagerCreatorService.new(user: user).call
       access_token = Auth::AccessTokenCreatorService.new(user: user).call
 
       set_refresh_token_cookie(session_data[:refresh_token])

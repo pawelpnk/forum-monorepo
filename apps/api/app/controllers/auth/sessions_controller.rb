@@ -7,7 +7,7 @@ module Auth
         return render_unauthorized(code: "invalid_credentials", message: "Invalid email or password")
       end
 
-      session_data = Auth::SessionManagerService.create!(user: user)
+      session_data = Auth::SessionManagerCreatorService.new(user: user).call
       access_token = Auth::AccessTokenCreatorService.new(user: user).call
 
       set_refresh_token_cookie(session_data[:refresh_token])
@@ -22,7 +22,7 @@ module Auth
 
     def destroy
       refresh_token = refresh_token_from_cookie
-      user_session = refresh_token.present? ? Auth::SessionManagerService.find_active_by_refresh_token(refresh_token) : nil
+      user_session = refresh_token.present? ? Auth::SessionManagerFinderService.new(refresh_token).call : nil
 
       if user_session.blank?
         clear_refresh_token_cookie
@@ -30,7 +30,7 @@ module Auth
         return render_unauthorized(message: "Invalid or expired session")
       end
 
-      Auth::SessionManagerService.revoke!(user_session: user_session)
+      Auth::SessionManagerRevokerService.new(user_session).call
       clear_refresh_token_cookie
 
       render_no_content

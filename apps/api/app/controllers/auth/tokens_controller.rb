@@ -2,7 +2,7 @@ module Auth
   class TokensController < ApplicationController
     def create
       refresh_token = refresh_token_from_cookie
-      current_session = refresh_token.present? ? Auth::SessionManagerService.find_active_by_refresh_token(refresh_token) : nil
+      current_session = refresh_token.present? ? Auth::SessionManagerFinderService.new(refresh_token).call : nil
 
       if current_session.blank?
         clear_refresh_token_cookie
@@ -10,7 +10,7 @@ module Auth
         return render_unauthorized(message: "Invalid or expired session")
       end
 
-      rotated_session_data = Auth::SessionManagerService.rotate!(user_session: current_session)
+      rotated_session_data = Auth::SessionManagerRevokerService.new(current_session).call
       access_token = Auth::AccessTokenCreatorService.new(user: current_session.user).call
 
       set_refresh_token_cookie(rotated_session_data[:refresh_token])
