@@ -45,6 +45,44 @@ export function Header() {
   const isAuthenticated = status === 'authenticated' && user;
   const isBootstrapping = status === 'bootstrapping';
 
+  const loadingSessionSpan = (
+    <span className={statusTextClass}>Loading session...</span>
+  )
+
+  const userLoggedOptions = (
+    <>
+      <span className={signedInTextClass}>
+        Signed in as{' '}
+        <span className={usernameClass}>{user?.username}</span>
+      </span>
+
+      <Link to="/profile" className={secondaryButtonClass}>
+        Profile
+      </Link>
+
+      <Button
+        variant="secondary"
+        size="sm"
+        onClick={() => signOut.mutate()}
+        disabled={signOut.isPending}
+      >
+        {signOut.isPending ? 'Signing out...' : 'Sign out'}
+      </Button>
+    </>
+  )
+
+  const userLoggoutOptions = (
+    <>
+      <Link to="/sign_in" className={subtleLinkClass}>
+        Sign in
+      </Link>
+
+      <Link to="/sign_up" className={primaryLinkClass}>
+        Sign up
+      </Link>
+    </>
+  )
+
   return (
     <header className={headerClass}>
       <div className={innerClass}>
@@ -65,39 +103,7 @@ export function Header() {
             {theme === 'dark' ? 'Light mode' : 'Dark mode'}
           </Button>
 
-          {isBootstrapping ? (
-            <span className={statusTextClass}>Loading session...</span>
-          ) : isAuthenticated ? (
-            <>
-              <span className={signedInTextClass}>
-                Signed in as{' '}
-                <span className={usernameClass}>{user.username}</span>
-              </span>
-
-              <Link to="/profile" className={secondaryButtonClass}>
-                Profile
-              </Link>
-
-              <Button
-                variant="secondary"
-                size="sm"
-                onClick={() => signOut.mutate()}
-                disabled={signOut.isPending}
-              >
-                {signOut.isPending ? 'Signing out...' : 'Sign out'}
-              </Button>
-            </>
-          ) : (
-            <>
-              <Link to="/sign_in" className={subtleLinkClass}>
-                Sign in
-              </Link>
-
-              <Link to="/sign_up" className={primaryLinkClass}>
-                Sign up
-              </Link>
-            </>
-          )}
+          {isBootstrapping ? loadingSessionSpan : isAuthenticated ? userLoggedOptions : userLoggoutOptions}
         </div>
       </div>
     </header>

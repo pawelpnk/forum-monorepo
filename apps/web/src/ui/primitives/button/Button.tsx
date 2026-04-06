@@ -1,4 +1,5 @@
 import type { ButtonHTMLAttributes, ReactNode } from 'react';
+import { joinClasses } from '../../../helpers/joinClasses';
 
 type Variant = 'primary' | 'secondary';
 type Size = 'md' | 'sm';
@@ -23,10 +24,6 @@ const sizeClasses: Record<Size, string> = {
   md: 'px-4 py-2.5 text-sm',
   sm: 'px-3 py-2 text-sm',
 };
-
-function joinClasses(...classes: Array<string | false | null | undefined>) {
-  return classes.filter(Boolean).join(' ');
-}
 
 export function Button({
   children,
