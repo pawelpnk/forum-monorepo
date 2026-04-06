@@ -4,8 +4,7 @@ type Props = {
   action?: React.ReactNode;
 };
 
-const containerClass =
-  `flex flex-col items-center justify-center rounded-2xl border border-zinc-200 
+const containerClass = `flex flex-col items-center justify-center rounded-2xl border border-zinc-200 
   bg-white p-8 text-center shadow-sm dark:border-zinc-800 dark:bg-zinc-900/70`;
 
 const titleClass = 'text-lg font-semibold text-zinc-950 dark:text-zinc-50';
@@ -19,9 +18,7 @@ export function EmptyState({ title, description, action }: Props) {
     <div className={containerClass}>
       <h2 className={titleClass}>{title}</h2>
 
-      {description && (
-        <p className={descriptionClass}>{description}</p>
-      )}
+      {description && <p className={descriptionClass}>{description}</p>}
 
       {action && <div className={actionClass}>{action}</div>}
     </div>

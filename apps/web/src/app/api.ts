@@ -3,5 +3,5 @@ import { getAccessToken } from './auth/authSession';
 
 export const api = createApiClient({
   baseUrl: '/api',
-  getAccessToken
+  getAccessToken,
 });

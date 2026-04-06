@@ -14,8 +14,7 @@ const breadcrumbsWrapperClass = 'mb-6';
 const titleClass =
   'text-2xl font-semibold tracking-tight text-zinc-950 dark:text-zinc-50';
 
-const subtitleClass =
-  'mt-2 text-sm text-zinc-600 dark:text-zinc-400';
+const subtitleClass = 'mt-2 text-sm text-zinc-600 dark:text-zinc-400';
 
 const topicNameClass = 'font-medium';
 
@@ -28,11 +27,9 @@ const metaClass = 'mt-3 text-xs text-zinc-500 dark:text-zinc-500';
 
 const replyHeaderClass = 'mb-4';
 
-const replyTitleClass =
-  'text-lg font-semibold text-zinc-950 dark:text-zinc-50';
+const replyTitleClass = 'text-lg font-semibold text-zinc-950 dark:text-zinc-50';
 
-const replySubtitleClass =
-  'mt-1 text-sm text-zinc-600 dark:text-zinc-400';
+const replySubtitleClass = 'mt-1 text-sm text-zinc-600 dark:text-zinc-400';
 
 export function PostsPage() {
   const { topicId } = useParams({ from: '/topics/$topicId/posts' });
@@ -100,7 +97,7 @@ export function PostsPage() {
       <ul className={listClass}>
         {topicAndPosts.posts.map((post) => (
           <li key={post.id}>
-            <Card className='p-5'>
+            <Card className="p-5">
               <div className={bodyClass}>{post.body}</div>
               <div className={metaClass}>Post #{post.id}</div>
             </Card>

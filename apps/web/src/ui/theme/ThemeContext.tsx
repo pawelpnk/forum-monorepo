@@ -6,8 +6,12 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import { applyTheme, getInitialTheme, setStoredTheme, type Theme } from '../../features/theme/theme';
-
+import {
+  applyTheme,
+  getInitialTheme,
+  setStoredTheme,
+  type Theme,
+} from '../../features/theme/theme';
 
 type ThemeContextValue = {
   theme: Theme;
@@ -46,7 +50,9 @@ export function ThemeProvider({ children }: Props) {
     [theme],
   );
 
-  return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
+  return (
+    <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>
+  );
 }
 
 export function useTheme() {

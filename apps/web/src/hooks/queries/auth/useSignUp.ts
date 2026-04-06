@@ -1,4 +1,9 @@
-import { signUp, type ApiError, type AuthResponse, type SignUpRequest } from '@forum/shared';
+import {
+  signUp,
+  type ApiError,
+  type AuthResponse,
+  type SignUpRequest,
+} from '@forum/shared';
 import { useMutation } from '@tanstack/react-query';
 import { api } from '../../../app/api';
 import { useAuth } from '../../../app/auth/AuthContext';

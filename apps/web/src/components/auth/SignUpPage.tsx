@@ -19,8 +19,7 @@ const headerClass = 'mb-6';
 const titleClass =
   'text-2xl font-semibold tracking-tight text-zinc-950 dark:text-zinc-50';
 
-const subtitleClass =
-  'mt-2 text-sm text-zinc-600 dark:text-zinc-400';
+const subtitleClass = 'mt-2 text-sm text-zinc-600 dark:text-zinc-400';
 
 const errorWrapperClass = 'mb-4';
 
@@ -143,7 +142,11 @@ export function SignUpPage() {
               )}
             </div>
 
-            <Button type='submit' disabled={signUp.isPending} className="w-full">
+            <Button
+              type="submit"
+              disabled={signUp.isPending}
+              className="w-full"
+            >
               {signUp.isPending ? 'Creating account...' : 'Sign up'}
             </Button>
           </form>

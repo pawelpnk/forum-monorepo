@@ -3,7 +3,10 @@ import { useForm } from 'react-hook-form';
 import { useSignIn } from '../../hooks/queries/auth/useSignIn';
 import { toUiError } from '../../helpers/errors';
 import { ErrorState } from '../../ui/feedback/ErrorState';
-import { signInSchema, type SignInFormValues } from '../../features/auth/schemas';
+import {
+  signInSchema,
+  type SignInFormValues,
+} from '../../features/auth/schemas';
 import { GuestOnly } from '../../ui/auth/GuestOnly';
 import { Button } from '../../ui/primitives/button/Button';
 import { Input } from '../../ui/primitives/input/Input';
@@ -16,8 +19,7 @@ const headerClass = 'mb-6';
 const titleClass =
   'text-2xl font-semibold tracking-tight text-zinc-950 dark:text-zinc-50';
 
-const subtitleClass =
-  'mt-2 text-sm text-zinc-600 dark:text-zinc-400';
+const subtitleClass = 'mt-2 text-sm text-zinc-600 dark:text-zinc-400';
 
 const errorWrapperClass = 'mb-4';
 
@@ -97,7 +99,11 @@ export function SignInPage() {
               )}
             </div>
 
-            <Button type='submit' disabled={signIn.isPending} className="w-full">
+            <Button
+              type="submit"
+              disabled={signIn.isPending}
+              className="w-full"
+            >
               {signIn.isPending ? 'Signing in...' : 'Sign in'}
             </Button>
           </form>

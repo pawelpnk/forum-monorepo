@@ -45,19 +45,19 @@ const topicPostsRoute = createRoute({
 const signInRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/sign_in',
-  component: SignInPage
+  component: SignInPage,
 });
 
 const signUpRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/sign_up',
-  component: SignUpPage
+  component: SignUpPage,
 });
 
 const userProfileRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/profile',
-  component: ProfilePage
+  component: ProfilePage,
 });
 
 const routeTree = rootRoute.addChildren([
@@ -67,7 +67,7 @@ const routeTree = rootRoute.addChildren([
   topicPostsRoute,
   signInRoute,
   signUpRoute,
-  userProfileRoute
+  userProfileRoute,
 ]);
 
 export const router = createRouter({

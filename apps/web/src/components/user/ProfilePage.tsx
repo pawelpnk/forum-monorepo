@@ -9,8 +9,7 @@ const headerClass = 'mb-6';
 const titleClass =
   'text-2xl font-semibold tracking-tight text-zinc-950 dark:text-zinc-50';
 
-const subtitleClass =
-  'mt-2 text-sm text-zinc-600 dark:text-zinc-400';
+const subtitleClass = 'mt-2 text-sm text-zinc-600 dark:text-zinc-400';
 
 const listClass = 'space-y-4';
 
@@ -20,8 +19,7 @@ const fieldCardClass =
 const labelClass =
   'text-xs uppercase tracking-wide text-zinc-500 dark:text-zinc-500';
 
-const valueClass =
-  'mt-1 text-zinc-900 dark:text-zinc-100';
+const valueClass = 'mt-1 text-zinc-900 dark:text-zinc-100';
 
 export function ProfilePage() {
   const { user } = useAuth();

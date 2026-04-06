@@ -35,9 +35,7 @@ export function NewPostForm({ topicId }: Props) {
       </div>
 
       <div className={footerClass}>
-        <span className={counterClass}>
-          {body.length} characters
-        </span>
+        <span className={counterClass}>{body.length} characters</span>
 
         <Button
           disabled={create.isPending || body.trim().length === 0}

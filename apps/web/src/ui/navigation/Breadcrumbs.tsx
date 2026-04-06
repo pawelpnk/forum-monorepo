@@ -12,14 +12,11 @@ const containerClass =
 
 const itemClass = 'flex items-center gap-1';
 
-const linkClass =
-  'transition hover:text-zinc-900 dark:hover:text-zinc-100';
+const linkClass = 'transition hover:text-zinc-900 dark:hover:text-zinc-100';
 
-const activeClass =
-  'text-zinc-900 dark:text-zinc-100';
+const activeClass = 'text-zinc-900 dark:text-zinc-100';
 
-const separatorClass =
-  'px-1 text-zinc-400 dark:text-zinc-600';
+const separatorClass = 'px-1 text-zinc-400 dark:text-zinc-600';
 
 export function Breadcrumbs({ items }: { items: Crumb[] }) {
   return (
