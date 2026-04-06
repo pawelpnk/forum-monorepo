@@ -4,7 +4,7 @@ module Auth
       user = User.create!(sign_up_params)
 
       session_data = Auth::SessionManagerService.create!(user: user)
-      access_token = Auth::AccessTokenService.issue(user: user)
+      access_token = Auth::AccessTokenCreatorService.new(user: user).call
 
       set_refresh_token_cookie(session_data[:refresh_token])
 

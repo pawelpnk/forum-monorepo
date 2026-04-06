@@ -23,11 +23,13 @@ module ErrorHandling
     }, status: :bad_request
   end
 
-  def render_unauthorized(exception)
+  def render_unauthorized(code: 'unauthorized', message: nil)
+    error_message = message.presence || 'Unauthorized'
+
     render json: {
       error: error_schema(
-        code: "invalid_credentials",
-        message: "Invalid data access",
+        code: code,
+        message: error_message,
         details: {}
       )
     }, status: :unauthorized
