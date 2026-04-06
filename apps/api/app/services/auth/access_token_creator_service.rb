@@ -1,6 +1,6 @@
 module Auth
   class AccessTokenCreatorService
-    ALGORITHM = "HS256"
+    ALGORITHM = 'HS256'
     SECRET_KEY = Rails.configuration.secret_key_base
 
     def initialize(user:)

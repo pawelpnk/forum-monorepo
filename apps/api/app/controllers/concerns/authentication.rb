@@ -14,15 +14,15 @@ module Authentication
   def authenticate_user!
     return if current_user.present?
 
-    render_unauthorized(message: "You need to sign in first")
+    render_unauthorized(message: 'You need to sign in first')
   end
 
   def bearer_token
-    authorization_header = request.headers["Authorization"]
+    authorization_header = request.headers['Authorization']
     return nil if authorization_header.blank?
 
-    scheme, token = authorization_header.split(" ", 2)
-    return nil unless scheme == "Bearer"
+    scheme, token = authorization_header.split(' ', 2)
+    return nil unless scheme == 'Bearer'
 
     token
   end

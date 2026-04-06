@@ -4,7 +4,7 @@ module Auth
       user = User.find_by(email: normalized_email)
 
       unless user&.authenticate(params[:password])
-        return render_unauthorized(code: "invalid_credentials", message: "Invalid email or password")
+        return render_unauthorized(code: 'invalid_credentials', message: 'Invalid email or password')
       end
 
       session_data = Auth::SessionManagerCreatorService.new(user: user).call
@@ -27,7 +27,7 @@ module Auth
       if user_session.blank?
         clear_refresh_token_cookie
 
-        return render_unauthorized(message: "Invalid or expired session")
+        return render_unauthorized(message: 'Invalid or expired session')
       end
 
       Auth::SessionManagerRevokerService.new(user_session).call

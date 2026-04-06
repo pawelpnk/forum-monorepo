@@ -41,6 +41,7 @@ function createUseCategoriesMock(
 
 vi.mock('@tanstack/react-router', () => ({
   useParams: vi.fn(),
+  Link: ({ children }: { children: React.ReactNode }) => <a>{children}</a>,
 }));
 
 vi.mock('../../hooks/queries/posts/usePosts', () => ({
@@ -107,7 +108,7 @@ describe('PostsPage', () => {
 
     render(<PostsPage />);
 
-    expect(screen.getByText('Invalid topic id')).toBeInTheDocument();
+    expect(screen.getByText('Invalid topic id.')).toBeInTheDocument();
   });
 
   it('renders empty state when topic has no posts', () => {
@@ -182,7 +183,7 @@ describe('PostsPage', () => {
 
     expect(screen.getByText('Categories')).toBeInTheDocument();
     expect(screen.getByText('General')).toBeInTheDocument();
-    expect(screen.getByText('Welcome')).toBeInTheDocument();
+    expect(screen.getAllByText('Welcome')).toHaveLength(2);
 
     expect(screen.getByText('NewPostForm topicId=7')).toBeInTheDocument();
   });

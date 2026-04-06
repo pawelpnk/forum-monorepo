@@ -56,7 +56,11 @@ describe('CategoriesPage', () => {
 
     render(<CategoriesPage />);
 
-    expect(screen.getByText('Loading...')).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { name: 'Categories' }),
+    ).toBeInTheDocument();
+
+    expect(screen.getByText('Loading categories...')).toBeInTheDocument();
   });
 
   it('renders error state', () => {
@@ -78,7 +82,9 @@ describe('CategoriesPage', () => {
 
     render(<CategoriesPage />);
 
-    expect(screen.getByText('Something went wrong')).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { name: 'Something went wrong' }),
+    ).toBeInTheDocument();
   });
 
   it('renders empty state when there are no categories', () => {

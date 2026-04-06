@@ -47,13 +47,12 @@ export function Header() {
 
   const loadingSessionSpan = (
     <span className={statusTextClass}>Loading session...</span>
-  )
+  );
 
   const userLoggedOptions = (
     <>
       <span className={signedInTextClass}>
-        Signed in as{' '}
-        <span className={usernameClass}>{user?.username}</span>
+        Signed in as <span className={usernameClass}>{user?.username}</span>
       </span>
 
       <Link to="/profile" className={secondaryButtonClass}>
@@ -69,7 +68,7 @@ export function Header() {
         {signOut.isPending ? 'Signing out...' : 'Sign out'}
       </Button>
     </>
-  )
+  );
 
   const userLoggoutOptions = (
     <>
@@ -81,7 +80,7 @@ export function Header() {
         Sign up
       </Link>
     </>
-  )
+  );
 
   return (
     <header className={headerClass}>
@@ -103,7 +102,11 @@ export function Header() {
             {theme === 'dark' ? 'Light mode' : 'Dark mode'}
           </Button>
 
-          {isBootstrapping ? loadingSessionSpan : isAuthenticated ? userLoggedOptions : userLoggoutOptions}
+          {isBootstrapping
+            ? loadingSessionSpan
+            : isAuthenticated
+              ? userLoggedOptions
+              : userLoggoutOptions}
         </div>
       </div>
     </header>

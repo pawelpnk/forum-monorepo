@@ -4,7 +4,7 @@ class UserSession < ApplicationRecord
   validates :refresh_token_digest, presence: true, uniqueness: true
   validates :expires_at, presence: true
 
-  scope :active, -> { where(revoked_at: nil).where("expires_at > ?", Time.current) }
+  scope :active, -> { where(revoked_at: nil).where('expires_at > ?', Time.current) }
 
   def revoked?
     revoked_at.present?
