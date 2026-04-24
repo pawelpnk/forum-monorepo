@@ -1,5 +1,5 @@
 module Auth
-  class SessionManagerRevokerService
+  class SessionManagerRotaterService
     def initialize(user_session)
       @user_session = user_session
     end

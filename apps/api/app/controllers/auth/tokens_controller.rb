@@ -10,7 +10,7 @@ module Auth
         return render_unauthorized(message: 'Invalid or expired session')
       end
 
-      rotated_session_data = Auth::SessionManagerRevokerService.new(current_session).call
+      rotated_session_data = Auth::SessionManagerRotaterService.new(current_session).call
       access_token = Auth::AccessTokenCreatorService.new(user: current_session.user).call
 
       set_refresh_token_cookie(rotated_session_data[:refresh_token])
