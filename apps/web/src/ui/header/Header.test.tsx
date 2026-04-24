@@ -1,0 +1,216 @@
+import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { Header } from './Header';
+import { useSignOut } from '../../hooks/queries/auth/useSignOut';
+import { useAuth } from '../auth/useAuth';
+import { useTheme } from '../theme/useTheme';
+
+const signOutMutateMock = vi.fn();
+const toggleThemeMock = vi.fn();
+
+vi.mock('@tanstack/react-router', () => ({
+  Link: ({
+    children,
+    to,
+    className,
+  }: {
+    children: React.ReactNode;
+    to: string;
+    className?: string;
+  }) => (
+    <a href={to} className={className}>
+      {children}
+    </a>
+  ),
+}));
+
+vi.mock('../../hooks/queries/auth/useSignOut', () => ({
+  useSignOut: vi.fn(),
+}));
+
+vi.mock('../auth/useAuth', () => ({
+  useAuth: vi.fn(),
+}));
+
+vi.mock('../theme/useTheme', () => ({
+  useTheme: vi.fn(),
+}));
+
+type UseAuthReturn = ReturnType<typeof useAuth>;
+type UseThemeReturn = ReturnType<typeof useTheme>;
+type UseSignOutReturn = ReturnType<typeof useSignOut>;
+
+function createUseAuthMock(
+  overrides: Partial<UseAuthReturn> = {},
+): UseAuthReturn {
+  return {
+    user: null,
+    status: 'guest',
+    setSession: vi.fn(),
+    setUser: vi.fn(),
+    setStatus: vi.fn(),
+    clearSession: vi.fn(),
+    ...overrides,
+  };
+}
+
+function createUseThemeMock(
+  overrides: Partial<UseThemeReturn> = {},
+): UseThemeReturn {
+  return {
+    theme: 'dark',
+    toggleTheme: toggleThemeMock,
+    setTheme: vi.fn(),
+    ...overrides,
+  };
+}
+
+function createUseSignOutMock(
+  overrides: Partial<UseSignOutReturn> = {},
+): UseSignOutReturn {
+  return {
+    mutate: signOutMutateMock,
+    isPending: false,
+    error: null,
+    data: undefined,
+    variables: undefined,
+    isError: false,
+    isIdle: true,
+    isPaused: false,
+    isSuccess: false,
+    status: 'idle',
+    failureCount: 0,
+    failureReason: null,
+    submittedAt: 0,
+    mutateAsync: vi.fn(),
+    reset: vi.fn(),
+    context: undefined,
+    ...overrides,
+  } as UseSignOutReturn;
+}
+
+describe('Header', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+
+    vi.mocked(useAuth).mockReturnValue(createUseAuthMock());
+    vi.mocked(useTheme).mockReturnValue(createUseThemeMock());
+    vi.mocked(useSignOut).mockReturnValue(createUseSignOutMock());
+  });
+
+  it('renders guest navigation', () => {
+    render(<Header />);
+
+    expect(screen.getByRole('link', { name: 'Forum' })).toHaveAttribute(
+      'href',
+      '/categories',
+    );
+    expect(screen.getByRole('link', { name: 'Categories' })).toHaveAttribute(
+      'href',
+      '/categories',
+    );
+    expect(screen.getByRole('link', { name: 'Sign in' })).toHaveAttribute(
+      'href',
+      '/sign_in',
+    );
+    expect(screen.getByRole('link', { name: 'Sign up' })).toHaveAttribute(
+      'href',
+      '/sign_up',
+    );
+  });
+
+  it('renders authenticated navigation', () => {
+    vi.mocked(useAuth).mockReturnValue(
+      createUseAuthMock({
+        status: 'authenticated',
+        user: {
+          id: 1,
+          email: 'test@example.com',
+          username: 'tester',
+        },
+      }),
+    );
+
+    render(<Header />);
+
+    expect(screen.getByText('tester')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Profile' })).toHaveAttribute(
+      'href',
+      '/profile',
+    );
+    expect(
+      screen.getByRole('button', { name: 'Sign out' }),
+    ).toBeInTheDocument();
+  });
+
+  it('renders bootstrapping state', () => {
+    vi.mocked(useAuth).mockReturnValue(
+      createUseAuthMock({
+        status: 'bootstrapping',
+      }),
+    );
+
+    render(<Header />);
+
+    expect(screen.getByText('Loading session...')).toBeInTheDocument();
+  });
+
+  it('toggles theme', async () => {
+    const user = userEvent.setup();
+
+    render(<Header />);
+
+    await user.click(screen.getByRole('button', { name: 'Light mode' }));
+
+    expect(toggleThemeMock).toHaveBeenCalledOnce();
+  });
+
+  it('signs out authenticated user', async () => {
+    const user = userEvent.setup();
+
+    vi.mocked(useAuth).mockReturnValue(
+      createUseAuthMock({
+        status: 'authenticated',
+        user: {
+          id: 1,
+          email: 'test@example.com',
+          username: 'tester',
+        },
+      }),
+    );
+
+    render(<Header />);
+
+    await user.click(screen.getByRole('button', { name: 'Sign out' }));
+
+    expect(signOutMutateMock).toHaveBeenCalledOnce();
+  });
+
+  it('disables sign out button while pending', () => {
+    vi.mocked(useAuth).mockReturnValue(
+      createUseAuthMock({
+        status: 'authenticated',
+        user: {
+          id: 1,
+          email: 'test@example.com',
+          username: 'tester',
+        },
+      }),
+    );
+
+    vi.mocked(useSignOut).mockReturnValue(
+      createUseSignOutMock({
+        isIdle: false,
+        isPending: true,
+        status: 'pending',
+      }),
+    );
+
+    render(<Header />);
+
+    expect(
+      screen.getByRole('button', { name: 'Signing out...' }),
+    ).toBeDisabled();
+  });
+});
