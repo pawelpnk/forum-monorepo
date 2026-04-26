@@ -18,7 +18,7 @@ module Auth
     end
 
     def create!
-      Auth::SessionManagerCreatorService.new(user_session).call
+      Auth::SessionManagerCreatorService.new(user: user_session.user).call
     end
   end
 end

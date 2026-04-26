@@ -1,61 +1,74 @@
 require 'rails_helper'
 
-RSpec.describe 'POST /sign_up', type: :request do # rubocop:disable RSpec/EmptyExampleGroup
-  # describe 'POST /sign_up' do
-  #   it 'creates user and returns tokens' do
-  #     expect do
-  #       post '/sign_up', params: {
-  #         user: {
-  #           email: 'test@example.com',
-  #           username: 'tester',
-  #           password: 'password123',
-  #           password_confirmation: 'password123'
-  #         }
-  #       }
-  #     end.to change(User, :count).by(1).and change(UserSession, :count).by(1)
+RSpec.describe 'POST /sign_up', type: :request do
+  describe 'POST /sign_up' do
+    let(:password) { 'password123' }
+    let(:user_attributes) { attributes_for(:user, password: password, password_confirmation: password) }
+    let(:sign_up_params) { { user: user_attributes } }
+    let(:invalid_sign_up_params) do
+      {
+        user: {
+          email: '',
+          username: '',
+          password: '123',
+          password_confirmation: '456'
+        }
+      }
+    end
+    let(:normalizing_email) { " #{user_attributes[:email].upcase} ".strip.downcase }
+    let(:normalizing_sign_up_params) do
+      {
+        user: user_attributes.merge(email: " #{user_attributes[:email].upcase} ")
+      }
+    end
 
-  #     expect(response).to have_http_status(:created)
+    context 'with valid params' do
+      it 'creates user and session' do
+        expect { sign_up }.to change(User, :count).by(1).and change(UserSession, :count).by(1)
+      end
 
-  #     json = JSON.parse(response.body)
+      it 'returns created user and access token' do
+        sign_up
 
-  #     expect(json['user']).to include(
-  #       'id' => User.last.id,
-  #       'email' => 'test@example.com',
-  #       'username' => 'tester'
-  #     )
+        expect(response).to have_http_status(:created)
+        expect(response_json['user']).to include('id' => User.last.id, 'email' => user_attributes[:email])
+        expect(response_json['user']).to include('username' => user_attributes[:username])
+        expect(response_json['access_token']).to be_present
+      end
 
-  #     expect(json['access_token']).to be_present
-  #     expect(json['refresh_token']).to be_present
-  #   end
+      it 'sets refresh token cookie and omits refresh token from json' do
+        sign_up
 
-  #   it 'returns validation error for invalid params' do
-  #     expect do
-  #       post '/sign_up', params: {
-  #         user: {
-  #           email: '',
-  #           username: '',
-  #           password: '123',
-  #           password_confirmation: '456'
-  #         }
-  #       }
-  #     end.not_to change(User, :count)
+        expect(response_json).not_to have_key('refresh_token')
+        expect(response.cookies['refresh_token']).to be_present
+      end
 
-  #     expect(response).to have_http_status(:unprocessable_entity)
+      it 'normalizes email before creating user' do
+        sign_up(params: normalizing_sign_up_params)
 
-  #     json = JSON.parse(response.body)
+        expect(response).to have_http_status(:created)
+        expect(User.last.email).to eq(normalizing_email)
+      end
+    end
 
-  #     expect(json['error']['code']).to eq('validation_error')
-  #     expect(json['error']['details']).to be_present
-  #   end
+    context 'with invalid params' do
+      it 'returns validation error for invalid params' do
+        expect { sign_up(params: invalid_sign_up_params) }.not_to change(User, :count)
+        expect_api_error(code: 'validation_error', status: :unprocessable_entity)
+        expect(response_json['error']['details']).to be_present
+      end
+    end
 
-  #   it 'returns bad_request when user param is missing' do
-  #     post '/sign_up', params: {}
+    context 'with missing params' do
+      it 'returns bad request when user param is missing' do
+        sign_up(params: {})
 
-  #     expect(response).to have_http_status(:bad_request)
+        expect_api_error(code: 'bad_request', status: :bad_request)
+      end
+    end
+  end
 
-  #     json = JSON.parse(response.body)
-
-  #     expect(json['error']['code']).to eq('bad_request')
-  #   end
-  # end
+  def sign_up(params: sign_up_params)
+    post '/sign_up', params: params
+  end
 end

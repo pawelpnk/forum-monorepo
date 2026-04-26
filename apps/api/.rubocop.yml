@@ -33,3 +33,9 @@ Style/StringLiteralsInInterpolation:
 
 RSpec/MultipleExpectations:
   Max: 5
+
+RSpec/ExampleLength:
+  Max: 7
+
+RSpec/MultipleMemoizedHelpers:
+  Enabled: false
