@@ -37,9 +37,12 @@ vi.mock('../../hooks/queries/posts/useCreatePost', () => ({
 }));
 
 vi.mock('../../helpers/errors', () => ({
-  toUiError: vi.fn((error) => ({
-    message: error.error.message,
-  })),
+  toUiError: vi.fn(
+    (error: { message?: string; error?: { message?: string } }) => ({
+      title: 'Something went wrong',
+      message: error.error?.message ?? error.message ?? 'Error',
+    }),
+  ),
 }));
 
 vi.mock('../../ui/ErrorState', () => ({

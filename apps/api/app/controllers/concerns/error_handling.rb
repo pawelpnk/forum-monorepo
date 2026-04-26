@@ -2,7 +2,7 @@ module ErrorHandling
   extend ActiveSupport::Concern
 
   included do
-    rescue_from ActionController::ParameterMissing, with: :bad_request
+    rescue_from ActionController::ParameterMissing, with: :render_bad_request
     rescue_from ActiveRecord::RecordNotFound, with: :render_not_found
     rescue_from ActiveRecord::RecordInvalid, with: :render_unprocessable_entity
   end
@@ -13,7 +13,7 @@ module ErrorHandling
     { code: code, message: message, details: details }
   end
 
-  def bad_request(exception)
+  def render_bad_request(exception)
     render json: {
       error: error_schema(
         code: 'bad_request',
@@ -21,6 +21,18 @@ module ErrorHandling
         details: {}
       )
     }, status: :bad_request
+  end
+
+  def render_unauthorized(code: 'unauthorized', message: nil)
+    error_message = message.presence || 'Unauthorized'
+
+    render json: {
+      error: error_schema(
+        code: code,
+        message: error_message,
+        details: {}
+      )
+    }, status: :unauthorized
   end
 
   def render_not_found(exception)

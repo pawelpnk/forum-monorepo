@@ -102,7 +102,7 @@ describe('TopicsPage', () => {
 
     render(<TopicsPage />);
 
-    expect(screen.getByText('Invalid category id')).toBeInTheDocument();
+    expect(screen.getByText('Invalid category id.')).toBeInTheDocument();
   });
 
   it('renders empty state when category has no topics', () => {

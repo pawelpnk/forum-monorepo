@@ -6,4 +6,8 @@ module ApiResponses
   def render_json(blueprint:, resource:, status: :ok)
     render json: blueprint.render(resource), status: status
   end
+
+  def render_no_content
+    head :no_content
+  end
 end
