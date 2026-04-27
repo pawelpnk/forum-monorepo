@@ -35,6 +35,18 @@ module ErrorHandling
     }, status: :unauthorized
   end
 
+  def render_forbidden(code: 'forbidden', message: nil)
+    error_message = message.presence || 'Forbidden'
+
+    render json: {
+      error: error_schema(
+        code: code,
+        message: error_message,
+        details: {}
+      )
+    }, status: :forbidden
+  end
+
   def render_not_found(exception)
     model = exception.respond_to?(:model) && exception.model.present? ? exception.model : 'Resource'
 

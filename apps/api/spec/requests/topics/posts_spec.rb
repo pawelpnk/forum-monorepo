@@ -1,58 +1,262 @@
 RSpec.describe 'Topics::PostsController', type: :request do
-   describe 'POST /topics/:topic_id/posts' do
+  describe 'POST /topics/:topic_id/posts' do
     let(:category) { create(:category, name: 'Backend') }
+    let(:user) { create(:user) }
+    let(:other_user) { create(:user) }
     let(:topic) { create(:topic, category: category, title: 'ActiveRecord') }
+    let(:auth_headers) { { 'Authorization' => "Bearer #{Auth::AccessTokenCreatorService.new(user: user).call}" } }
+    let(:post_params) { { post: { body: 'Hello from request spec' } } }
 
-    it 'creates a post and returns 201' do # rubocop:disable RSpec/ExampleLength
-      expect do
-        post "/topics/#{topic.id}/posts", params: {
-          post: {
-            body: 'Hello from request spec'
-          }
-        }
-      end.to change(Post, :count).by(1)
+    context 'when guest' do
+      it 'cannot create post and returns 401' do
+        expect { create_post }.not_to change(Post, :count)
 
-      expect(response).to have_http_status(:created)
-
-      expect(response_json['post']).to include(
-        'id' => Post.last.id,
-        'topic_id' => topic.id,
-        'body' => 'Hello from request spec'
-      )
-
-      expect(response_json['post']).to have_key('created_at')
+        expect(response).to have_http_status(:unauthorized)
+        expect(response_json['error']).to include('code' => 'unauthorized', 'message' => 'You need to sign in first')
+      end
     end
 
-    it 'returns 422 when body is blank' do # rubocop:disable RSpec/ExampleLength
-      expect do
-        post "/topics/#{topic.id}/posts", params: {
+    context 'when authenticated' do
+      it 'creates a post' do
+        expect { create_post(headers: auth_headers) }.to change(Post, :count).by(1)
+      end
+
+      it 'returns 201 with post id and topic id' do
+        create_post(headers: auth_headers)
+
+        expect(response).to have_http_status(:created)
+        expect(response_json['post']).to include(
+          'id' => Post.last.id,
+          'topic_id' => topic.id
+        )
+      end
+
+      it 'returns 201 with post body and created_at' do
+        create_post(headers: auth_headers)
+
+        expect(response_json['post']).to include('body' => 'Hello from request spec')
+        expect(response_json['post']).to have_key('created_at')
+      end
+
+      it 'assigns the created post to current_user' do
+        create_post(headers: auth_headers)
+
+        expect(Post.last.user).to eq(user)
+      end
+
+      it 'ignores user_id from params if sent' do
+        create_post(params: { post: { body: 'Hello from request spec', user_id: other_user.id } }, headers: auth_headers)
+
+        expect(Post.last.user).to eq(user)
+      end
+    end
+
+    context 'when body is blank' do
+      it 'returns 422' do
+        expect { create_post(params: { post: { body: '' } }, headers: auth_headers) }.not_to change(Post, :count)
+
+        expect_api_error(code: 'validation_error', status: :unprocessable_entity)
+      end
+    end
+
+    context 'when topic does not exist' do
+      it 'returns 404' do
+        expect { post '/topics/999999/posts', params: post_params, headers: auth_headers }.not_to change(Post, :count)
+
+        expect_api_error(code: 'not_found', status: :not_found)
+      end
+    end
+
+    context 'when post param is missing' do
+      it 'returns 400' do
+        expect { create_post(params: {}, headers: auth_headers) }.not_to change(Post, :count)
+
+        expect_api_error(code: 'bad_request', status: :bad_request)
+      end
+    end
+  end
+
+  describe 'PATCH /topics/:topic_id/posts/:id' do
+    let(:user) { create(:user) }
+    let(:other_user) { create(:user) }
+    let(:category) { create(:category) }
+    let(:topic) { create(:topic, category: category, user: user) }
+    let(:post_record) { create(:post, topic: topic, user: user, body: 'Original body') }
+    let(:auth_headers) { { 'Authorization' => "Bearer #{Auth::AccessTokenCreatorService.new(user: user).call}" } }
+    let(:other_auth_headers) { { 'Authorization' => "Bearer #{Auth::AccessTokenCreatorService.new(user: other_user).call}" } }
+
+    let(:update_params) do
+      {
+        post: {
+          body: 'Updated body'
+        }
+      }
+    end
+
+    def update_post(params: update_params, headers: {})
+      patch "/topics/#{topic.id}/posts/#{post_record.id}", params: params, headers: headers
+    end
+
+    context 'when user is not authenticated' do
+      it 'returns unauthorized' do
+        update_post
+
+        expect(response).to have_http_status(:unauthorized)
+        expect(response_json['error']).to include(
+          'code' => 'unauthorized',
+          'message' => 'You need to sign in first'
+        )
+      end
+    end
+
+    context 'when user owns the post' do
+      it 'updates post body' do
+        update_post(headers: auth_headers)
+
+        expect(response).to have_http_status(:ok)
+        expect(post_record.reload.body).to eq('Updated body')
+      end
+
+      it 'returns updated post payload' do
+        update_post(headers: auth_headers)
+
+        expect(response_json['post']).to include(
+          'id' => post_record.id,
+          'body' => 'Updated body'
+        )
+      end
+    end
+
+    context 'when user does not own the post' do
+      it 'returns forbidden' do
+        update_post(headers: other_auth_headers)
+
+        expect(response).to have_http_status(:forbidden)
+        expect(response_json['error']).to include(
+          'code' => 'forbidden',
+          'message' => 'You cannot edit this post'
+        )
+      end
+
+      it 'does not update post body' do
+        update_post(headers: other_auth_headers)
+
+        expect(post_record.reload.body).to eq('Original body')
+      end
+    end
+
+    context 'with invalid params' do
+      let(:update_params) do
+        {
           post: {
             body: ''
           }
         }
-      end.not_to change(Post, :count)
+      end
 
-      expect_api_error(code: 'validation_error', status: :unprocessable_entity)
+      it 'returns validation error' do
+        update_post(headers: auth_headers)
+
+        expect(response).to have_http_status(:unprocessable_entity)
+        expect(response_json['error']).to include('code' => 'validation_error')
+      end
     end
 
-    it 'returns 404 when topic does not exist' do # rubocop:disable RSpec/ExampleLength
-      expect do
-        post '/topics/999999/posts', params: {
-          post: {
-            body: 'Hello'
-          }
-        }
-      end.not_to change(Post, :count)
+    context 'when owner tries to edit after edit window expired' do
+      before do
+        post_record.update!(created_at: 16.minutes.ago)
+      end
 
-      expect_api_error(code: 'not_found', status: :not_found)
+      it 'returns forbidden' do
+        update_post(headers: auth_headers)
+
+        expect(response).to have_http_status(:forbidden)
+      end
+
+      it 'does not update post body' do
+        update_post(headers: auth_headers)
+
+        expect(post_record.reload.body).to eq('Original body')
+      end
     end
 
-    it 'returns 400 when post param is missing' do
-      expect do
-        post "/topics/#{topic.id}/posts", params: {}
-      end.not_to change(Post, :count)
+    context 'when admin edits after edit window expired' do
+      let(:user) { create(:user, :admin) }
 
-      expect_api_error(code: 'bad_request', status: :bad_request)
+      before do
+        post_record.update!(created_at: 16.minutes.ago)
+      end
+
+      it 'updates post body' do
+        update_post(headers: auth_headers)
+
+        expect(response).to have_http_status(:ok)
+        expect(post_record.reload.body).to eq('Updated body')
+      end
+    end
+  end
+
+  describe 'DELETE /topics/:topic_id/posts/:id' do
+    let(:user) { create(:user) }
+    let(:admin) { create(:user, :admin) }
+    let(:category) { create(:category) }
+    let(:topic) { create(:topic, category: category, user: user) }
+    let(:post_record) { create(:post, topic: topic, user: user, body: 'Original body') }
+    let(:auth_headers) { { 'Authorization' => "Bearer #{Auth::AccessTokenCreatorService.new(user: user).call}" } }
+    let(:admin_headers) { { 'Authorization' => "Bearer #{Auth::AccessTokenCreatorService.new(user: admin).call}" } }
+
+    context 'when guest' do
+      it 'returns unauthorized' do
+        delete_post
+
+        expect(response).to have_http_status(:unauthorized)
+        expect(response_json['error']).to include(
+          'code' => 'unauthorized',
+          'message' => 'You need to sign in first'
+        )
+      end
+    end
+
+    context 'when member' do
+      it 'returns forbidden' do
+        delete_post(headers: auth_headers)
+
+        expect(response).to have_http_status(:forbidden)
+        expect(response_json['error']).to include(
+          'code' => 'forbidden',
+          'message' => 'You cannot delete this post'
+        )
+      end
+
+      it 'does not remove the post' do
+        delete_post(headers: auth_headers)
+
+        expect(Post.exists?(post_record.id)).to be(true)
+      end
+    end
+
+    context 'when admin' do
+      it 'returns no_content' do
+        delete_post(headers: admin_headers)
+
+        expect(response).to have_http_status(:no_content)
+      end
+
+      it 'removes the post' do
+        post_record
+
+        expect { delete_post(headers: admin_headers) }.to change(Post, :count).by(-1)
+      end
+    end
+
+    context 'when post is looked up through a different topic path' do
+      let(:other_topic) { create(:topic, user: user) }
+
+      it 'returns not_found' do
+        delete "/topics/#{other_topic.id}/posts/#{post_record.id}", headers: admin_headers
+
+        expect_api_error(code: 'not_found', status: :not_found)
+      end
     end
   end
 
@@ -60,21 +264,19 @@ RSpec.describe 'Topics::PostsController', type: :request do
     let(:category_backend) { create(:category, name: 'Backend') }
     let(:topic_active_record) { create(:topic, category: category_backend, title: 'ActiveRecord') }
     let(:topic_blueprinter) { create(:topic, category: category_backend, title: 'Blueprinter') }
-
     let(:category_frontend) { create(:category, name: 'Frontend') }
     let(:topic_tanstack_query) { create(:topic, category: category_frontend, title: 'TanStack Query') }
 
     before do
-      create(:post, topic: topic_active_record, body: 'First')
-      create(:post, topic: topic_active_record, body: 'Second')
-      create(:post, topic: topic_blueprinter, body: 'Other')
+      create(:post, topic: topic_active_record, user: topic_active_record.user, body: 'First')
+      create(:post, topic: topic_active_record, user: topic_active_record.user, body: 'Second')
+      create(:post, topic: topic_blueprinter, user: topic_blueprinter.user, body: 'Other')
     end
 
-    it 'returns 200 and posts for the topic' do # rubocop:disable RSpec/ExampleLength
+    it 'returns 200 and posts for the topic' do
       get "/topics/#{topic_active_record.id}/posts"
 
       expect(response).to have_http_status(:ok)
-
       expect(response_json).to include('topic', 'posts')
       expect(response_json['topic']['id']).to eq(topic_active_record.id)
       expect(response_json['topic']['category_id']).to eq(topic_active_record.category_id)
@@ -93,5 +295,13 @@ RSpec.describe 'Topics::PostsController', type: :request do
 
       expect_api_error(code: 'not_found', status: :not_found)
     end
+  end
+
+  def create_post(params: post_params, headers: {})
+    post "/topics/#{topic.id}/posts", params: params, headers: headers
+  end
+
+  def delete_post(headers: {})
+    delete "/topics/#{topic.id}/posts/#{post_record.id}", headers: headers
   end
 end
