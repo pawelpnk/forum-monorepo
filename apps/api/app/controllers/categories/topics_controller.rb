@@ -1,13 +1,24 @@
 module Categories
   class TopicsController < ApplicationController
-    before_action :authenticate_user!, only: :create
+    before_action :authenticate_user!, only: [ :create, :destroy ]
 
     def create
+      return render_forbidden(message: 'Daily topic limit reached') unless current_user.can_create_topic_today?
+
       topic = category.topics.new(topic_params.merge(user: current_user))
 
       topic.save!
 
       render_payload({ topic: serialize_as_hash(blueprint: TopicBlueprint, value: topic) }, status: :created)
+    end
+
+    def destroy
+      topic = category.topics.find(params[:id])
+      return render_forbidden(message: 'You cannot delete this topic') unless current_user.admin?
+
+      topic.destroy!
+
+      render_no_content
     end
 
     def index
@@ -19,7 +30,7 @@ module Categories
     private
 
     def category
-      @category ||= Category.find(params[:id])
+      @category ||= Category.find(params[:category_id] || params[:id])
     end
 
     def topic_params

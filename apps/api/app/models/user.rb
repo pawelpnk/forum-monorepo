@@ -15,4 +15,16 @@ class User < ApplicationRecord
   validates :email, presence: true, uniqueness: true
   validates :username, presence: true, uniqueness: true
   validates :password, length: { minimum: 8 }, if: -> { password.present? }
+
+  DAILY_TOPIC_LIMIT = 3
+
+  def can_create_topic_today?
+    return true if self.admin?
+
+    topics_created_today_count < DAILY_TOPIC_LIMIT
+  end
+
+  def topics_created_today_count
+    topics.created_today.count
+  end
 end
