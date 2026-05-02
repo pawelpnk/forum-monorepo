@@ -24,7 +24,10 @@ describe('useCreatePost', () => {
       post: {
         id: 1,
         topic_id: 7,
+        user_id: 1,
         body: 'Hello',
+        can_edit: true,
+        can_delete: false,
       },
     });
 

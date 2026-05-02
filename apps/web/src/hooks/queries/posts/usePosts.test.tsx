@@ -27,10 +27,25 @@ describe('usePosts', () => {
         id: 7,
         title: 'Welcome',
         category_id: 3,
+        can_delete: false,
       },
       posts: [
-        { id: 1, topic_id: 7, body: 'First post' },
-        { id: 2, topic_id: 7, body: 'Second post' },
+        {
+          id: 1,
+          topic_id: 7,
+          user_id: 1,
+          body: 'First post',
+          can_edit: false,
+          can_delete: false,
+        },
+        {
+          id: 2,
+          topic_id: 7,
+          user_id: 2,
+          body: 'Second post',
+          can_edit: false,
+          can_delete: false,
+        },
       ],
     };
 

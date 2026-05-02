@@ -19,7 +19,10 @@ module Categories
         )
       end
 
-      render_payload({ topic: serialize_as_hash(blueprint: TopicBlueprint, value: topic) }, status: :created)
+      render_payload(
+        { topic: serialize_as_hash(blueprint: TopicBlueprint, value: topic, options: serialization_options) },
+        status: :created
+      )
     end
 
     def destroy
@@ -34,7 +37,7 @@ module Categories
     def index
       topics = category.topics.order(:id)
 
-      render_json(blueprint: TopicBlueprint, resource: topics)
+      render_json(blueprint: TopicBlueprint, resource: topics, options: serialization_options)
     end
 
     private
@@ -45,6 +48,10 @@ module Categories
 
     def topic_params
       params.require(:topic).permit(:title, :body)
+    end
+
+    def serialization_options
+      { current_user: current_user }
     end
   end
 end

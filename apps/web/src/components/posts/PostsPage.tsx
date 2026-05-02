@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { useParams } from '@tanstack/react-router';
 import { usePosts } from '../../hooks/queries/posts/usePosts';
 import { ErrorState } from '../../ui/feedback/ErrorState';
@@ -7,6 +8,11 @@ import { Breadcrumbs } from '../../ui/navigation/Breadcrumbs';
 import { NewPostForm } from './NewPostForm';
 import { Card } from '../../ui/primitives/card/Card';
 import { useAuth } from '../../ui/auth/useAuth';
+import { Button } from '../../ui/primitives/button/Button';
+import { Textarea } from '../../ui/primitives/textarea/Textarea';
+import { useUpdatePost } from '../../hooks/queries/posts/useUpdatePost';
+import { useDeletePost } from '../../hooks/queries/posts/useDeletePost';
+import { toUiError } from '../../helpers/errors';
 
 const pageClass = 'mx-auto w-full max-w-4xl';
 
@@ -32,16 +38,28 @@ const replyTitleClass = 'text-lg font-semibold text-zinc-950 dark:text-zinc-50';
 
 const replySubtitleClass = 'mt-1 text-sm text-zinc-600 dark:text-zinc-400';
 
+const actionsClass = 'mt-4 flex items-center gap-2';
+
+const editFormClass = 'mt-4 space-y-3';
+
+const editFooterClass = 'flex items-center justify-end gap-2';
+
 export function PostsPage() {
   const { topicId } = useParams({ from: '/topics/$topicId/posts' });
   const topicIdNum = Number(topicId);
   const topicIdOrNull = Number.isFinite(topicIdNum) ? topicIdNum : null;
   const { status } = useAuth();
+  const [editingPostId, setEditingPostId] = useState<number | null>(null);
+  const [draftBody, setDraftBody] = useState('');
 
   const { data: topicAndPosts, isLoading, error } = usePosts(topicIdOrNull);
+  const updatePost = useUpdatePost(topicIdNum);
+  const deletePost = useDeletePost(topicIdNum);
 
   const categoryId = topicAndPosts?.topic.category_id;
   const { data: categories } = useCategories();
+  const postActionError = updatePost.error ?? deletePost.error;
+  const uiError = postActionError ? toUiError(postActionError) : null;
 
   const categoryName =
     categories?.find((category) => category.id === categoryId)?.name ??
@@ -71,6 +89,35 @@ export function PostsPage() {
     return <EmptyState title="Topic not found." />;
   }
 
+  function startEditing(postId: number, body: string) {
+    setEditingPostId(postId);
+    setDraftBody(body);
+  }
+
+  function cancelEditing() {
+    setEditingPostId(null);
+    setDraftBody('');
+    updatePost.reset();
+  }
+
+  function savePost(postId: number) {
+    updatePost.mutate(
+      { postId, body: draftBody },
+      {
+        onSuccess: () => {
+          setEditingPostId(null);
+          setDraftBody('');
+        },
+      },
+    );
+  }
+
+  function confirmDelete(postId: number) {
+    if (!window.confirm('Delete this post?')) return;
+
+    deletePost.mutate(postId);
+  }
+
   return (
     <div className={pageClass}>
       <div className={breadcrumbsWrapperClass}>
@@ -96,13 +143,74 @@ export function PostsPage() {
         </p>
       </div>
 
+      {uiError && <ErrorState error={uiError} />}
+
       {topicAndPosts.posts.length ? (
         <ul className={listClass}>
           {topicAndPosts.posts.map((post) => (
             <li key={post.id}>
               <Card className="p-5">
-                <div className={bodyClass}>{post.body}</div>
-                <div className={metaClass}>Post #{post.id}</div>
+                {editingPostId === post.id ? (
+                  <div className={editFormClass}>
+                    <Textarea
+                      aria-label={`Edit post ${post.id}`}
+                      value={draftBody}
+                      onChange={(event) => setDraftBody(event.target.value)}
+                      disabled={updatePost.isPending}
+                    />
+
+                    <div className={editFooterClass}>
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        onClick={cancelEditing}
+                        disabled={updatePost.isPending}
+                      >
+                        Cancel
+                      </Button>
+                      <Button
+                        size="sm"
+                        onClick={() => savePost(post.id)}
+                        disabled={
+                          updatePost.isPending || draftBody.trim().length === 0
+                        }
+                      >
+                        {updatePost.isPending ? 'Saving...' : 'Save'}
+                      </Button>
+                    </div>
+                  </div>
+                ) : (
+                  <>
+                    <div className={bodyClass}>{post.body}</div>
+                    <div className={metaClass}>Post #{post.id}</div>
+                  </>
+                )}
+
+                {(post.can_edit || post.can_delete) &&
+                  editingPostId !== post.id && (
+                    <div className={actionsClass}>
+                      {post.can_edit && (
+                        <Button
+                          variant="secondary"
+                          size="sm"
+                          onClick={() => startEditing(post.id, post.body)}
+                        >
+                          Edit
+                        </Button>
+                      )}
+
+                      {post.can_delete && (
+                        <Button
+                          variant="secondary"
+                          size="sm"
+                          onClick={() => confirmDelete(post.id)}
+                          disabled={deletePost.isPending}
+                        >
+                          {deletePost.isPending ? 'Deleting...' : 'Delete'}
+                        </Button>
+                      )}
+                    </div>
+                  )}
               </Card>
             </li>
           ))}

@@ -9,6 +9,9 @@ import { NewTopicForm } from './NewTopicForm';
 import { useAuth } from '../../ui/auth/useAuth';
 import { useTopicCreationLimit } from '../../hooks/queries/topics/useTopicCreationLimit';
 import { TopicCreationLimitNotice } from './TopicCreationLimitNotice';
+import { Button } from '../../ui/primitives/button/Button';
+import { useDeleteTopic } from '../../hooks/queries/topics/useDeleteTopic';
+import { toUiError } from '../../helpers/errors';
 
 const pageClass = 'mx-auto w-full max-w-4xl';
 
@@ -38,6 +41,8 @@ const emptyWrapperClass = 'mt-8';
 
 const limitNoticeWrapperClass = 'mt-6';
 
+const topicActionsClass = 'mt-4 flex justify-end';
+
 export function TopicsPage() {
   const { categoryId } = useParams({ from: '/categories/$categoryId/topics' });
   const categoryIdNum = Number(categoryId);
@@ -54,8 +59,12 @@ export function TopicsPage() {
 
   const { status } = useAuth();
   const isAuthenticated = status === 'authenticated';
+  const deleteTopic = useDeleteTopic(categoryIdNum);
 
   const { data: topicCreationLimit } = useTopicCreationLimit(isAuthenticated);
+  const deleteTopicError = deleteTopic.error
+    ? toUiError(deleteTopic.error)
+    : null;
   const hasReachedTopicLimit =
     isAuthenticated &&
     topicCreationLimit?.unlimited === false &&
@@ -81,6 +90,12 @@ export function TopicsPage() {
 
   if (error) return <ErrorState error={error} />;
 
+  function confirmDelete(topicId: number) {
+    if (!window.confirm('Delete this topic?')) return;
+
+    deleteTopic.mutate(topicId);
+  }
+
   return (
     <div className={pageClass}>
       <div className={breadcrumbsWrapperClass}>
@@ -99,6 +114,8 @@ export function TopicsPage() {
           Browse discussions inside {categoryName}.
         </p>
       </div>
+
+      {deleteTopicError && <ErrorState error={deleteTopicError} />}
 
       {topicCreationLimit && (
         <div className={limitNoticeWrapperClass}>
@@ -127,6 +144,23 @@ export function TopicsPage() {
                   <span className={linkClass}>{topic.title}</span>
                   <p className={metaClass}>Open posts in this topic</p>
                 </Link>
+
+                {topic.can_delete && (
+                  <div className={topicActionsClass}>
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      onClick={(event) => {
+                        event.preventDefault();
+                        event.stopPropagation();
+                        confirmDelete(topic.id);
+                      }}
+                      disabled={deleteTopic.isPending}
+                    >
+                      {deleteTopic.isPending ? 'Deleting...' : 'Delete'}
+                    </Button>
+                  </div>
+                )}
               </Card>
             </li>
           ))}

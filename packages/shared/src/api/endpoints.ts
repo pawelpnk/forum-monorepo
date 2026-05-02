@@ -47,6 +47,29 @@ export function createPost(api: ApiClient, topicId: number, body: string) {
   });
 }
 
+export function updatePost(
+  api: ApiClient,
+  topicId: number,
+  postId: number,
+  body: string,
+) {
+  return api.patch<CreatePostResponse>(`/topics/${topicId}/posts/${postId}`, {
+    post: { body },
+  });
+}
+
+export function deletePost(api: ApiClient, topicId: number, postId: number) {
+  return api.delete<void>(`/topics/${topicId}/posts/${postId}`);
+}
+
+export function deleteTopic(
+  api: ApiClient,
+  categoryId: number,
+  topicId: number,
+) {
+  return api.delete<void>(`/categories/${categoryId}/topics/${topicId}`);
+}
+
 export function signUp(api: ApiClient, body: SignUpRequest) {
   return api.post<AuthResponse>('/sign_up', body);
 }
