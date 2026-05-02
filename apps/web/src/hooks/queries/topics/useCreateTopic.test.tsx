@@ -46,6 +46,7 @@ describe('useCreateTopic', () => {
       await result.current.mutateAsync({
         topic: {
           title: 'Hello',
+          body: 'First post body',
         },
       });
     });
@@ -54,6 +55,7 @@ describe('useCreateTopic', () => {
     expect(createTopic).toHaveBeenCalledWith({}, 7, {
       topic: {
         title: 'Hello',
+        body: 'First post body',
       },
     });
   });
@@ -86,6 +88,7 @@ describe('useCreateTopic', () => {
       await result.current.mutateAsync({
         topic: {
           title: 'Hello',
+          body: 'First post body',
         },
       });
     });

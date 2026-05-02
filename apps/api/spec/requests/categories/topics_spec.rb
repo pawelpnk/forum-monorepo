@@ -1,5 +1,6 @@
 RSpec.describe 'Categories::TopicsController', type: :request do
   include ActiveSupport::Testing::TimeHelpers
+  RSpec::Matchers.define_negated_matcher :not_change, :change
 
   describe 'POST /categories/:id/topics' do
     let(:category) { create(:category, name: 'Backend') }
@@ -8,12 +9,12 @@ RSpec.describe 'Categories::TopicsController', type: :request do
     let(:admin) { create(:user, :admin) }
     let(:auth_headers) { { 'Authorization' => "Bearer #{Auth::AccessTokenCreatorService.new(user: user).call}" } }
     let(:admin_headers) { { 'Authorization' => "Bearer #{Auth::AccessTokenCreatorService.new(user: admin).call}" } }
-    let(:topic_params) { { topic: { title: 'ActiveRecord' } } }
+    let(:topic_params) { { topic: { title: 'ActiveRecord', body: 'Let us discuss associations.' } } }
     let(:current_time) { Time.zone.local(2026, 4, 27, 12, 0, 0) }
 
     context 'when guest' do
       it 'cannot create topic and returns 401' do
-        expect { create_topic }.not_to change(Topic, :count)
+        expect { create_topic }.to not_change(Topic, :count).and not_change(Post, :count)
 
         expect(response).to have_http_status(:unauthorized)
         expect(response_json['error']).to include('code' => 'unauthorized', 'message' => 'You need to sign in first')
@@ -21,8 +22,8 @@ RSpec.describe 'Categories::TopicsController', type: :request do
     end
 
     context 'when authenticated' do
-      it 'creates a topic' do
-        expect { create_topic(headers: auth_headers) }.to change(Topic, :count).by(1)
+      it 'creates a topic and first post' do
+        expect { create_topic(headers: auth_headers) }.to change(Topic, :count).by(1).and change(Post, :count).by(1)
       end
 
       it 'returns 201 with the created topic payload' do
@@ -42,10 +43,26 @@ RSpec.describe 'Categories::TopicsController', type: :request do
         expect(Topic.last.user).to eq(user)
       end
 
+      it 'assigns the created post to current_user' do
+        create_topic(headers: auth_headers)
+
+        expect(Post.last.user).to eq(user)
+      end
+
+      it 'assigns the created post to the created topic' do
+        create_topic(headers: auth_headers)
+
+        expect(Post.last.topic).to eq(Topic.last)
+      end
+
       it 'ignores user_id from params if sent' do
-        create_topic(params: { topic: { title: 'ActiveRecord', user_id: other_user.id } }, headers: auth_headers)
+        create_topic(
+          params: { topic: { title: 'ActiveRecord', body: 'Let us discuss associations.', user_id: other_user.id } },
+          headers: auth_headers
+        )
 
         expect(Topic.last.user).to eq(user)
+        expect(Post.last.user).to eq(user)
       end
     end
 
@@ -59,7 +76,7 @@ RSpec.describe 'Categories::TopicsController', type: :request do
       end
 
       it 'creates a topic' do
-        expect { create_topic(headers: auth_headers) }.to change(Topic, :count).by(1)
+        expect { create_topic(headers: auth_headers) }.to change(Topic, :count).by(1).and change(Post, :count).by(1)
       end
     end
 
@@ -83,7 +100,7 @@ RSpec.describe 'Categories::TopicsController', type: :request do
       end
 
       it 'does not create a 4th topic' do
-        expect { create_topic(headers: auth_headers) }.not_to change(Topic, :count)
+        expect { create_topic(headers: auth_headers) }.to not_change(Topic, :count).and not_change(Post, :count)
       end
     end
 
@@ -97,7 +114,7 @@ RSpec.describe 'Categories::TopicsController', type: :request do
       end
 
       it 'creates a topic today' do
-        expect { create_topic(headers: auth_headers) }.to change(Topic, :count).by(1)
+        expect { create_topic(headers: auth_headers) }.to change(Topic, :count).by(1).and change(Post, :count).by(1)
       end
     end
 
@@ -111,13 +128,25 @@ RSpec.describe 'Categories::TopicsController', type: :request do
       end
 
       it 'creates a topic' do
-        expect { create_topic(headers: admin_headers) }.to change(Topic, :count).by(1)
+        expect { create_topic(headers: admin_headers) }.to change(Topic, :count).by(1).and change(Post, :count).by(1)
       end
     end
 
     context 'when title is blank' do
       it 'returns 422' do
-        expect { create_topic(params: { topic: { title: '' } }, headers: auth_headers) }.not_to change(Topic, :count)
+        expect do
+          create_topic(params: { topic: { title: '', body: 'Let us discuss associations.' } }, headers: auth_headers)
+        end.to not_change(Topic, :count).and not_change(Post, :count)
+
+        expect_api_error(code: 'validation_error', status: :unprocessable_entity)
+      end
+    end
+
+    context 'when body is blank' do
+      it 'returns 422 and rolls back topic creation' do
+        expect do
+          create_topic(params: { topic: { title: 'ActiveRecord', body: '' } }, headers: auth_headers)
+        end.to not_change(Topic, :count).and not_change(Post, :count)
 
         expect_api_error(code: 'validation_error', status: :unprocessable_entity)
       end
@@ -125,7 +154,7 @@ RSpec.describe 'Categories::TopicsController', type: :request do
 
     context 'when topic param is missing' do
       it 'returns 400' do
-        expect { create_topic(params: {}, headers: auth_headers) }.not_to change(Topic, :count)
+        expect { create_topic(params: {}, headers: auth_headers) }.to not_change(Topic, :count).and not_change(Post, :count)
 
         expect_api_error(code: 'bad_request', status: :bad_request)
       end
@@ -135,7 +164,7 @@ RSpec.describe 'Categories::TopicsController', type: :request do
       it 'returns 404' do
         expect do
           post '/categories/999999/topics', params: topic_params, headers: auth_headers
-        end.not_to change(Topic, :count)
+        end.to not_change(Topic, :count).and not_change(Post, :count)
 
         expect_api_error(code: 'not_found', status: :not_found)
       end
