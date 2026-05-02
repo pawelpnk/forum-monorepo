@@ -1,9 +1,15 @@
-import { useMemo, useState, type ReactNode } from 'react';
-import { clearTokens, setAccessToken } from '../../app/auth/authSession';
+import { useMemo, useSyncExternalStore, type ReactNode } from 'react';
+import {
+  clearAuthSession,
+  getAuthSessionSnapshot,
+  setAuthSession,
+  setAuthStatus,
+  setAuthUser,
+  subscribeAuthSession,
+} from '../../app/auth/authSession';
 import {
   AuthContext,
   type AuthContextValue,
-  type AuthStatus,
   type SetSessionArgs,
 } from './auth-context';
 
@@ -12,36 +18,34 @@ type Props = {
 };
 
 export function AuthProvider({ children }: Props) {
-  const [user, setUserState] = useState<AuthContextValue['user']>(null);
-  const [status, setStatus] = useState<AuthStatus>('idle');
+  const session = useSyncExternalStore(
+    subscribeAuthSession,
+    getAuthSessionSnapshot,
+    getAuthSessionSnapshot,
+  );
 
   function setSession({ accessToken, user = null }: SetSessionArgs) {
-    setAccessToken(accessToken);
-    setUserState(user);
-    setStatus(user ? 'authenticated' : 'idle');
+    setAuthSession({ accessToken, user });
   }
 
   function setUser(user: AuthContextValue['user']) {
-    setUserState(user);
-    setStatus(user ? 'authenticated' : 'guest');
+    setAuthUser(user);
   }
 
   function clearSession() {
-    clearTokens();
-    setUserState(null);
-    setStatus('guest');
+    clearAuthSession();
   }
 
   const value = useMemo<AuthContextValue>(
     () => ({
-      user,
-      status,
+      user: session.user,
+      status: session.status,
       setSession,
       setUser,
-      setStatus,
+      setStatus: setAuthStatus,
       clearSession,
     }),
-    [user, status],
+    [session],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

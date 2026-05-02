@@ -12,24 +12,29 @@ type CreateApiClientArgs = {
   baseUrl: string;
   fetchFn?: typeof fetch;
   getAccessToken?: () => string | null;
+  onUnauthorized?: () => Promise<string | null>;
+  onAuthFailed?: () => void;
 };
 
 export function createApiClient({
   baseUrl,
   fetchFn = fetch,
   getAccessToken,
+  onUnauthorized,
+  onAuthFailed,
 }: CreateApiClientArgs): ApiClient {
   const normalizedBase = baseUrl.replace(/\/+$/, '');
+  let refreshPromise: Promise<string | null> | null = null;
 
-  async function request<T>(
+  async function fetchResponse(
     method: 'GET' | 'POST' | 'PATCH' | 'DELETE',
     path: string,
     body?: unknown,
-  ): Promise<T> {
+    accessToken?: string | null,
+  ) {
     const url = `${normalizedBase}${path.startsWith('/') ? '' : '/'}${path}`;
-    const accessToken = getAccessToken?.();
 
-    const res = await fetchFn(url, {
+    return fetchFn(url, {
       method,
       credentials: 'include',
       headers: {
@@ -39,7 +44,9 @@ export function createApiClient({
       },
       body: body === undefined ? undefined : JSON.stringify(body),
     });
+  }
 
+  async function parseResponse<T>(res: Response): Promise<T> {
     const text = await res.text();
     const data = text ? safeJsonParse(text) : null;
 
@@ -58,6 +65,62 @@ export function createApiClient({
     }
 
     return data as T;
+  }
+
+  function isRefreshRequest(path: string) {
+    const normalizedPath = path.startsWith('/') ? path : `/${path}`;
+
+    return normalizedPath === '/refresh';
+  }
+
+  async function resolveUnauthorized() {
+    if (!onUnauthorized) return null;
+
+    if (!refreshPromise) {
+      refreshPromise = onUnauthorized().finally(() => {
+        refreshPromise = null;
+      });
+    }
+
+    return refreshPromise;
+  }
+
+  async function request<T>(
+    method: 'GET' | 'POST' | 'PATCH' | 'DELETE',
+    path: string,
+    body?: unknown,
+    accessTokenOverride?: string | null,
+    hasRetried = false,
+  ): Promise<T> {
+    const accessToken = accessTokenOverride ?? getAccessToken?.();
+    const res = await fetchResponse(method, path, body, accessToken);
+
+    if (
+      res.status === 401 &&
+      onUnauthorized &&
+      !hasRetried &&
+      !isRefreshRequest(path)
+    ) {
+      try {
+        const newAccessToken = await resolveUnauthorized();
+
+        if (newAccessToken) {
+          return request<T>(method, path, body, newAccessToken, true);
+        }
+      } catch (refreshError) {
+        onAuthFailed?.();
+
+        if (isApiError(refreshError)) {
+          throw refreshError;
+        }
+
+        return parseResponse<T>(res);
+      }
+
+      onAuthFailed?.();
+    }
+
+    return parseResponse<T>(res);
   }
 
   return {
