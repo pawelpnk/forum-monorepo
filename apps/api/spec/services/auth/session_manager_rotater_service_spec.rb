@@ -1,5 +1,3 @@
-require 'rails_helper'
-
 RSpec.describe Auth::SessionManagerRotaterService do
   describe '#call' do
     subject(:result) { described_class.new(old_user_session).call }

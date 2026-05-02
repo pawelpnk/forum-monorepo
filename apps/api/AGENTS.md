@@ -41,3 +41,8 @@
 - Do not change production code when asked to fix tests, unless the test reveals a real production bug.
 - Preserve existing test style and naming.
 - After changes, run the relevant specs and RuboCop through project scripts.
+
+## RSpec setup
+
+- Do NOT add `require 'rails_helper'` in spec files.
+- Test environment is already configured globally.

@@ -1,5 +1,3 @@
-require 'rails_helper'
-
 RSpec.describe Auth::AccessTokenCreatorService do
   describe '#call' do
     subject(:token) { described_class.new(user: user).call }

@@ -8,7 +8,10 @@ import type {
   SignInRequest,
   SignUpRequest,
   Topic,
-  TopicPosts
+  TopicPosts,
+  CreateTopicRequest,
+  CreateTopicResponse,
+  TopicCreationLimit,
 } from './types';
 
 export function getCategories(api: ApiClient) {
@@ -19,14 +22,29 @@ export function getCategoryTopics(api: ApiClient, categoryId: number) {
   return api.get<Topic[]>(`/categories/${categoryId}/topics`);
 }
 
-export function createPost(api: ApiClient, topicId: number, body: string) {
-  return api.post<CreatePostResponse>(`/topics/${topicId}/posts`, {
-    post: { body },
-  });
+export function createTopic(
+  api: ApiClient,
+  categoryId: number,
+  body: CreateTopicRequest,
+) {
+  return api.post<CreateTopicResponse>(
+    `/categories/${categoryId}/topics`,
+    body,
+  );
+}
+
+export function getTopicCreationLimit(api: ApiClient) {
+  return api.get<TopicCreationLimit>('/topics/creation_limit');
 }
 
 export function getTopicPosts(api: ApiClient, topicId: number) {
   return api.get<TopicPosts>(`/topics/${topicId}/posts`);
+}
+
+export function createPost(api: ApiClient, topicId: number, body: string) {
+  return api.post<CreatePostResponse>(`/topics/${topicId}/posts`, {
+    post: { body },
+  });
 }
 
 export function signUp(api: ApiClient, body: SignUpRequest) {

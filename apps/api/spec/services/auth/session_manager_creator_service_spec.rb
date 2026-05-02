@@ -1,5 +1,3 @@
-require 'rails_helper'
-
 RSpec.describe Auth::SessionManagerCreatorService do
   describe '#call' do
     subject(:result) { described_class.new(user: user).call }

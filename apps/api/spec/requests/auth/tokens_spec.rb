@@ -1,5 +1,3 @@
-require 'rails_helper'
-
 RSpec.describe 'Auth tokens', type: :request do
   describe 'POST /refresh' do
     let(:password) { 'password123' }

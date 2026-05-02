@@ -25,4 +25,8 @@ Rails.application.routes.draw do
   resources :topics, only: [] do
     resources :posts, only: [ :index, :create, :update, :destroy ], controller: 'topics/posts'
   end
+
+  namespace :topics do
+    resource :creation_limit, only: :show
+  end
 end

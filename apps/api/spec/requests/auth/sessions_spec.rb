@@ -1,5 +1,3 @@
-require 'rails_helper'
-
 RSpec.describe 'Auth sessions', type: :request do
   describe 'POST /sign_in' do
     let(:password) { 'password123' }

@@ -27,4 +27,10 @@ class User < ApplicationRecord
   def topics_created_today_count
     topics.created_today.count
   end
+
+  def topics_remaining_today
+    return nil if admin?
+
+    [ DAILY_TOPIC_LIMIT - topics_created_today_count, 0 ].max
+  end
 end
