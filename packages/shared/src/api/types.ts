@@ -1,8 +1,20 @@
 export type Category = { id: number; name: string };
 
-export type Topic = { id: number; title: string; category_id: number };
+export type Topic = {
+  id: number;
+  title: string;
+  category_id: number;
+  can_delete: boolean;
+};
 
-export type Post = { id: number; body: string; topic_id: number };
+export type Post = {
+  id: number;
+  body: string;
+  topic_id: number;
+  user_id: number;
+  can_edit: boolean;
+  can_delete: boolean;
+};
 
 export type User = { id: number; email: string; username: string; };
 

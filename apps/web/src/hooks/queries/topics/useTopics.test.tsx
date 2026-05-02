@@ -23,8 +23,8 @@ describe('useTopics', () => {
 
   it('fetches and returns topics for category id', async () => {
     const mockData: TopicsResponse = [
-      { id: 1, category_id: 7, title: 'Welcome' },
-      { id: 2, category_id: 7, title: 'Announcements' },
+      { id: 1, category_id: 7, title: 'Welcome', can_delete: false },
+      { id: 2, category_id: 7, title: 'Announcements', can_delete: false },
     ];
 
     vi.mocked(getCategoryTopics).mockResolvedValue(mockData);

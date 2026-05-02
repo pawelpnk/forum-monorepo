@@ -6,8 +6,8 @@ class ApplicationController < ActionController::API
 
   private
 
-  def serialize_as_hash(blueprint:, value:)
-    blueprint.render_as_hash(value)
+  def serialize_as_hash(blueprint:, value:, options: {})
+    blueprint.render_as_hash(value, options)
   end
 
   def set_refresh_token_cookie(token)

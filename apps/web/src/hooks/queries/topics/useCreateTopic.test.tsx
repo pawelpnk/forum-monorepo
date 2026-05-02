@@ -25,6 +25,7 @@ describe('useCreateTopic', () => {
         id: 1,
         category_id: 7,
         title: 'Hello',
+        can_delete: false,
       },
     });
 
@@ -66,6 +67,7 @@ describe('useCreateTopic', () => {
         id: 1,
         category_id: 7,
         title: 'Hello',
+        can_delete: false,
       },
     });
 

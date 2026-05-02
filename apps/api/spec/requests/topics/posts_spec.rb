@@ -38,6 +38,15 @@ RSpec.describe 'Topics::PostsController', type: :request do
         expect(response_json['post']).to have_key('created_at')
       end
 
+      it 'returns can_edit and can_delete flags' do
+        create_post(headers: auth_headers)
+
+        expect(response_json['post']).to include(
+          'can_edit' => true,
+          'can_delete' => false
+        )
+      end
+
       it 'assigns the created post to current_user' do
         create_post(headers: auth_headers)
 
@@ -79,11 +88,13 @@ RSpec.describe 'Topics::PostsController', type: :request do
   describe 'PATCH /topics/:topic_id/posts/:id' do
     let(:user) { create(:user) }
     let(:other_user) { create(:user) }
+    let(:admin) { create(:user, :admin) }
     let(:category) { create(:category) }
     let(:topic) { create(:topic, category: category, user: user) }
     let(:post_record) { create(:post, topic: topic, user: user, body: 'Original body') }
     let(:auth_headers) { { 'Authorization' => "Bearer #{Auth::AccessTokenCreatorService.new(user: user).call}" } }
     let(:other_auth_headers) { { 'Authorization' => "Bearer #{Auth::AccessTokenCreatorService.new(user: other_user).call}" } }
+    let(:admin_headers) { { 'Authorization' => "Bearer #{Auth::AccessTokenCreatorService.new(user: admin).call}" } }
 
     let(:update_params) do
       {
@@ -122,7 +133,9 @@ RSpec.describe 'Topics::PostsController', type: :request do
 
         expect(response_json['post']).to include(
           'id' => post_record.id,
-          'body' => 'Updated body'
+          'body' => 'Updated body',
+          'can_edit' => true,
+          'can_delete' => false
         )
       end
     end
@@ -181,17 +194,24 @@ RSpec.describe 'Topics::PostsController', type: :request do
     end
 
     context 'when admin edits after edit window expired' do
-      let(:user) { create(:user, :admin) }
-
       before do
         post_record.update!(created_at: 16.minutes.ago)
       end
 
       it 'updates post body' do
-        update_post(headers: auth_headers)
+        update_post(headers: admin_headers)
 
         expect(response).to have_http_status(:ok)
         expect(post_record.reload.body).to eq('Updated body')
+      end
+
+      it 'returns admin capabilities' do
+        update_post(headers: admin_headers)
+
+        expect(response_json['post']).to include(
+          'can_edit' => true,
+          'can_delete' => true
+        )
       end
     end
   end
@@ -294,6 +314,73 @@ RSpec.describe 'Topics::PostsController', type: :request do
       get '/topics/999999/posts'
 
       expect_api_error(code: 'not_found', status: :not_found)
+    end
+  end
+
+  describe 'GET /topics/:topic_id/posts' do
+    let(:user) { create(:user) }
+    let(:other_user) { create(:user) }
+    let(:admin) { create(:user, :admin) }
+    let(:category) { create(:category) }
+    let(:topic) { create(:topic, category: category, user: user, title: 'ActiveRecord') }
+    let(:post_record) { create(:post, topic: topic, user: user, body: 'Original body') }
+    let(:member_headers) { { 'Authorization' => "Bearer #{Auth::AccessTokenCreatorService.new(user: user).call}" } }
+    let(:other_headers) { { 'Authorization' => "Bearer #{Auth::AccessTokenCreatorService.new(user: other_user).call}" } }
+    let(:admin_headers) { { 'Authorization' => "Bearer #{Auth::AccessTokenCreatorService.new(user: admin).call}" } }
+
+    context 'when guest' do
+      it 'returns false capability flags' do
+        post_record
+
+        get "/topics/#{topic.id}/posts"
+
+        expect(response).to have_http_status(:ok)
+        expect(response_json['posts'].first).to include(
+          'can_edit' => false,
+          'can_delete' => false
+        )
+      end
+    end
+
+    context 'when owner is within edit window' do
+      it 'returns can_edit true and can_delete false' do
+        post_record
+
+        get "/topics/#{topic.id}/posts", headers: member_headers
+
+        expect(response_json['posts'].first).to include(
+          'can_edit' => true,
+          'can_delete' => false
+        )
+      end
+    end
+
+    context 'when another member views posts' do
+      it 'returns can_edit false and can_delete false' do
+        post_record
+
+        get "/topics/#{topic.id}/posts", headers: other_headers
+
+        expect(response_json['posts'].first).to include(
+          'can_edit' => false,
+          'can_delete' => false
+        )
+      end
+    end
+
+    context 'when admin views posts' do
+      before do
+        post_record.update!(created_at: 16.minutes.ago)
+      end
+
+      it 'returns can_edit true and can_delete true' do
+        get "/topics/#{topic.id}/posts", headers: admin_headers
+
+        expect(response_json['posts'].first).to include(
+          'can_edit' => true,
+          'can_delete' => true
+        )
+      end
     end
   end
 

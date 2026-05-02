@@ -1,4 +1,5 @@
 import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { TopicsPage } from './TopicsPage';
 import { useTopics } from '../../hooks/queries/topics/useTopics';
@@ -6,10 +7,27 @@ import { useCategories } from '../../hooks/queries/categories/useCategories';
 import { useAuth } from '../../ui/auth/useAuth';
 import { useCreateTopic } from '../../hooks/queries/topics/useCreateTopic';
 import { useTopicCreationLimit } from '../../hooks/queries/topics/useTopicCreationLimit';
+import { useDeleteTopic } from '../../hooks/queries/topics/useDeleteTopic';
 import { useParams } from '@tanstack/react-router';
 
+const deleteTopicMutateMock = vi.fn();
+
 vi.mock('@tanstack/react-router', () => ({
-  Link: ({ children }: { children: React.ReactNode }) => <a>{children}</a>,
+  Link: ({
+    children,
+    to,
+    params,
+    className,
+  }: {
+    children: React.ReactNode;
+    to: string;
+    params?: Record<string, string>;
+    className?: string;
+  }) => (
+    <a href={`${to}:${params?.topicId ?? ''}`} className={className}>
+      {children}
+    </a>
+  ),
   useParams: vi.fn(),
 }));
 
@@ -27,6 +45,10 @@ vi.mock('../../hooks/queries/topics/useCreateTopic', () => ({
 
 vi.mock('../../hooks/queries/topics/useTopicCreationLimit', () => ({
   useTopicCreationLimit: vi.fn(),
+}));
+
+vi.mock('../../hooks/queries/topics/useDeleteTopic', () => ({
+  useDeleteTopic: vi.fn(),
 }));
 
 vi.mock('../../ui/auth/useAuth', () => ({
@@ -58,6 +80,7 @@ type UseCategoriesReturn = ReturnType<typeof useCategories>;
 type UseAuthReturn = ReturnType<typeof useAuth>;
 type UseCreateTopicReturn = ReturnType<typeof useCreateTopic>;
 type UseTopicCreationLimitReturn = ReturnType<typeof useTopicCreationLimit>;
+type UseDeleteTopicReturn = ReturnType<typeof useDeleteTopic>;
 
 function createUseTopicsMock(
   overrides: Partial<UseTopicsReturn> = {},
@@ -148,6 +171,30 @@ function createUseTopicCreationLimitMock(
   } as UseTopicCreationLimitReturn;
 }
 
+function createUseDeleteTopicMock(
+  overrides: Partial<UseDeleteTopicReturn> = {},
+): UseDeleteTopicReturn {
+  return {
+    mutate: deleteTopicMutateMock,
+    mutateAsync: vi.fn(),
+    reset: vi.fn(),
+    status: 'idle',
+    isIdle: true,
+    isPending: false,
+    isSuccess: false,
+    isError: false,
+    isPaused: false,
+    failureCount: 0,
+    failureReason: null,
+    data: undefined,
+    error: null,
+    variables: undefined,
+    submittedAt: 0,
+    context: undefined,
+    ...overrides,
+  } as UseDeleteTopicReturn;
+}
+
 describe('TopicsPage', () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -157,6 +204,7 @@ describe('TopicsPage', () => {
     vi.mocked(useTopicCreationLimit).mockReturnValue(
       createUseTopicCreationLimitMock(),
     );
+    vi.mocked(useDeleteTopic).mockReturnValue(createUseDeleteTopicMock());
   });
 
   it('renders invalid category id message when route param is not a number', () => {
@@ -318,8 +366,8 @@ describe('TopicsPage', () => {
     vi.mocked(useTopics).mockReturnValue(
       createUseTopicsMock({
         data: [
-          { id: 1, category_id: 3, title: 'Welcome' },
-          { id: 2, category_id: 3, title: 'Announcements' },
+          { id: 1, category_id: 3, title: 'Welcome', can_delete: false },
+          { id: 2, category_id: 3, title: 'Announcements', can_delete: false },
         ],
         isLoading: false,
         isSuccess: true,
@@ -459,5 +507,140 @@ describe('TopicsPage', () => {
     expect(
       screen.getByPlaceholderText('Start a new topic...'),
     ).toBeInTheDocument();
+  });
+
+  it('renders Delete button only when topic.can_delete is true', () => {
+    vi.mocked(useParams).mockReturnValue({ categoryId: '3' } as never);
+    vi.mocked(useAuth).mockReturnValue(
+      createUseAuthMock({
+        status: 'authenticated',
+        user: {
+          id: 1,
+          email: 'admin@example.com',
+          username: 'admin',
+        },
+      }),
+    );
+    vi.mocked(useTopics).mockReturnValue(
+      createUseTopicsMock({
+        data: [
+          { id: 1, category_id: 3, title: 'Welcome', can_delete: true },
+          { id: 2, category_id: 3, title: 'Announcements', can_delete: false },
+        ],
+        isLoading: false,
+        isSuccess: true,
+        status: 'success',
+      }),
+    );
+    vi.mocked(useCategories).mockReturnValue(
+      createUseCategoriesMock({
+        data: [{ id: 3, name: 'General' }],
+        isSuccess: true,
+        status: 'success',
+      }),
+    );
+    vi.mocked(useTopicCreationLimit).mockReturnValue(
+      createUseTopicCreationLimitMock({
+        data: { limit: null, used: null, remaining: null, unlimited: true },
+        isSuccess: true,
+        status: 'success',
+      }),
+    );
+
+    render(<TopicsPage />);
+
+    expect(screen.getByRole('button', { name: 'Delete' })).toBeInTheDocument();
+  });
+
+  it('clicking Delete with confirm true calls delete mutation', async () => {
+    const user = userEvent.setup();
+    const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(true);
+
+    vi.mocked(useParams).mockReturnValue({ categoryId: '3' } as never);
+    vi.mocked(useAuth).mockReturnValue(
+      createUseAuthMock({
+        status: 'authenticated',
+        user: {
+          id: 1,
+          email: 'admin@example.com',
+          username: 'admin',
+        },
+      }),
+    );
+    vi.mocked(useTopics).mockReturnValue(
+      createUseTopicsMock({
+        data: [{ id: 1, category_id: 3, title: 'Welcome', can_delete: true }],
+        isLoading: false,
+        isSuccess: true,
+        status: 'success',
+      }),
+    );
+    vi.mocked(useCategories).mockReturnValue(
+      createUseCategoriesMock({
+        data: [{ id: 3, name: 'General' }],
+        isSuccess: true,
+        status: 'success',
+      }),
+    );
+    vi.mocked(useTopicCreationLimit).mockReturnValue(
+      createUseTopicCreationLimitMock({
+        data: { limit: null, used: null, remaining: null, unlimited: true },
+        isSuccess: true,
+        status: 'success',
+      }),
+    );
+
+    render(<TopicsPage />);
+
+    await user.click(screen.getByRole('button', { name: 'Delete' }));
+
+    expect(confirmSpy).toHaveBeenCalledWith('Delete this topic?');
+    expect(deleteTopicMutateMock).toHaveBeenCalledWith(1);
+  });
+
+  it('clicking Delete with confirm false does not call mutation', async () => {
+    const user = userEvent.setup();
+    const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(false);
+
+    vi.mocked(useParams).mockReturnValue({ categoryId: '3' } as never);
+    vi.mocked(useAuth).mockReturnValue(
+      createUseAuthMock({
+        status: 'authenticated',
+        user: {
+          id: 1,
+          email: 'admin@example.com',
+          username: 'admin',
+        },
+      }),
+    );
+    vi.mocked(useTopics).mockReturnValue(
+      createUseTopicsMock({
+        data: [{ id: 1, category_id: 3, title: 'Welcome', can_delete: true }],
+        isLoading: false,
+        isSuccess: true,
+        status: 'success',
+      }),
+    );
+    vi.mocked(useCategories).mockReturnValue(
+      createUseCategoriesMock({
+        data: [{ id: 3, name: 'General' }],
+        isSuccess: true,
+        status: 'success',
+      }),
+    );
+    vi.mocked(useTopicCreationLimit).mockReturnValue(
+      createUseTopicCreationLimitMock({
+        data: { limit: null, used: null, remaining: null, unlimited: true },
+        isSuccess: true,
+        status: 'success',
+      }),
+    );
+
+    render(<TopicsPage />);
+
+    await user.click(screen.getByRole('button', { name: 'Delete' }));
+
+    expect(confirmSpy).toHaveBeenCalledWith('Delete this topic?');
+    expect(deleteTopicMutateMock).not.toHaveBeenCalled();
   });
 });

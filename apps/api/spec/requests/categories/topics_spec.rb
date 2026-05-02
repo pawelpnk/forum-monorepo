@@ -26,14 +26,20 @@ RSpec.describe 'Categories::TopicsController', type: :request do
         expect { create_topic(headers: auth_headers) }.to change(Topic, :count).by(1).and change(Post, :count).by(1)
       end
 
-      it 'returns 201 with the created topic payload' do
+      it 'returns 201 created' do
         create_topic(headers: auth_headers)
 
         expect(response).to have_http_status(:created)
+      end
+
+      it 'returns the created topic payload' do
+        create_topic(headers: auth_headers)
+
         expect(response_json['topic']).to include(
           'id' => Topic.last.id,
           'title' => 'ActiveRecord',
-          'category_id' => category.id
+          'category_id' => category.id,
+          'can_delete' => false
         )
       end
 
@@ -188,7 +194,7 @@ RSpec.describe 'Categories::TopicsController', type: :request do
       expect(response).to have_http_status(:ok)
       expect(response_json).to be_an(Array)
       expect(response_json.map { |topic| topic['category_id'] }.uniq).to eq([ category_frontend.id ])
-      expect(response_json.first).to include('id', 'title', 'category_id')
+      expect(response_json.first).to include('id', 'title', 'category_id', 'can_delete')
     end
 
     it 'returns 200 and an empty list when category has no topics' do
@@ -202,6 +208,36 @@ RSpec.describe 'Categories::TopicsController', type: :request do
       get '/categories/999999/topics'
 
       expect_api_error(code: 'not_found', status: :not_found)
+    end
+
+    context 'when guest' do
+      it 'returns can_delete false' do
+        get "/categories/#{category_frontend.id}/topics"
+
+        expect(response_json.first['can_delete']).to be(false)
+      end
+    end
+
+    context 'when member' do
+      let(:user) { create(:user) }
+      let(:auth_headers) { { 'Authorization' => "Bearer #{Auth::AccessTokenCreatorService.new(user: user).call}" } }
+
+      it 'returns can_delete false' do
+        get "/categories/#{category_frontend.id}/topics", headers: auth_headers
+
+        expect(response_json.first['can_delete']).to be(false)
+      end
+    end
+
+    context 'when admin' do
+      let(:admin) { create(:user, :admin) }
+      let(:admin_headers) { { 'Authorization' => "Bearer #{Auth::AccessTokenCreatorService.new(user: admin).call}" } }
+
+      it 'returns can_delete true' do
+        get "/categories/#{category_frontend.id}/topics", headers: admin_headers
+
+        expect(response_json.first['can_delete']).to be(true)
+      end
     end
   end
 

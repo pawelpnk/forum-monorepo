@@ -4,6 +4,7 @@ import { isApiError } from './errors';
 export type ApiClient = {
   get<T>(path: string): Promise<T>;
   post<T>(path: string, body?: unknown): Promise<T>;
+  patch<T>(path: string, body?: unknown): Promise<T>;
   delete<T>(path: string, body?: unknown): Promise<T>;
 };
 
@@ -21,7 +22,7 @@ export function createApiClient({
   const normalizedBase = baseUrl.replace(/\/+$/, '');
 
   async function request<T>(
-    method: 'GET' | 'POST' | 'DELETE',
+    method: 'GET' | 'POST' | 'PATCH' | 'DELETE',
     path: string,
     body?: unknown,
   ): Promise<T> {
@@ -66,6 +67,10 @@ export function createApiClient({
 
     post<T>(path: string, body?: unknown): Promise<T> {
       return request<T>('POST', path, body);
+    },
+
+    patch<T>(path: string, body?: unknown): Promise<T> {
+      return request<T>('PATCH', path, body);
     },
 
     delete<T>(path: string, body?: unknown): Promise<T> {

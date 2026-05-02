@@ -7,7 +7,10 @@ module Topics
 
       post.save!
 
-      render_payload({ post: serialize_as_hash(blueprint: PostBlueprint, value: post) }, status: :created)
+      render_payload(
+        { post: serialize_as_hash(blueprint: PostBlueprint, value: post, options: serialization_options) },
+        status: :created
+      )
     end
 
     def update
@@ -16,7 +19,7 @@ module Topics
 
       post.update!(post_params)
 
-      render_payload({ post: serialize_as_hash(blueprint: PostBlueprint, value: post) })
+      render_payload({ post: serialize_as_hash(blueprint: PostBlueprint, value: post, options: serialization_options) })
     end
 
     def destroy
@@ -32,8 +35,8 @@ module Topics
       posts = topic.posts.order(:id)
 
       response_hash = {
-        topic: serialize_as_hash(blueprint: TopicBlueprint, value: topic),
-        posts: serialize_as_hash(blueprint: PostBlueprint, value: posts)
+        topic: serialize_as_hash(blueprint: TopicBlueprint, value: topic, options: serialization_options),
+        posts: serialize_as_hash(blueprint: PostBlueprint, value: posts, options: serialization_options)
       }
 
       render_payload(response_hash)
@@ -47,6 +50,10 @@ module Topics
 
     def post_params
       params.require(:post).permit(:body)
+    end
+
+    def serialization_options
+      { current_user: current_user }
     end
   end
 end

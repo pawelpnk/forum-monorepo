@@ -3,8 +3,8 @@ module ApiResponses
     render json: payload, status: status
   end
 
-  def render_json(blueprint:, resource:, status: :ok)
-    render json: blueprint.render(resource), status: status
+  def render_json(blueprint:, resource:, status: :ok, options: {})
+    render json: blueprint.render(resource, options), status: status
   end
 
   def render_no_content
