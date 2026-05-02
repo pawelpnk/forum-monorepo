@@ -20,6 +20,33 @@ export function toUiError(error: unknown): UiError {
       };
     }
 
+    if (code === 'unauthorized') {
+      return {
+        title: 'Unauthorized',
+        message: error.error.message,
+        code,
+        details: error.error.details,
+      };
+    }
+
+    if (code === 'forbidden') {
+      return {
+        title: 'Forbidden',
+        message: error.error.message,
+        code,
+        details: error.error.details,
+      };
+    }
+
+    if (code === 'validation_error') {
+      return {
+        title: 'Validation error',
+        message: error.error.message,
+        code,
+        details: error.error.details,
+      };
+    }
+
     return {
       title: 'Something went wrong',
       message: error.error.message,
@@ -44,3 +71,4 @@ export function toUiError(error: unknown): UiError {
     details: {},
   };
 }
+
