@@ -15,9 +15,9 @@ describe('createApiClient', () => {
   });
 
   it('sends Authorization header when token exists', async () => {
-    const fetchFn = vi.fn<typeof fetch>().mockResolvedValue(
-      jsonResponse({ ok: true }),
-    );
+    const fetchFn = vi
+      .fn<typeof fetch>()
+      .mockResolvedValue(jsonResponse({ ok: true }));
 
     const client = createApiClient({
       baseUrl: '/api',
@@ -42,7 +42,13 @@ describe('createApiClient', () => {
       .fn<typeof fetch>()
       .mockResolvedValueOnce(
         jsonResponse(
-          { error: { code: 'unauthorized', message: 'Unauthorized', details: {} } },
+          {
+            error: {
+              code: 'unauthorized',
+              message: 'Unauthorized',
+              details: {},
+            },
+          },
           { status: 401 },
         ),
       )
@@ -77,13 +83,25 @@ describe('createApiClient', () => {
       .fn<typeof fetch>()
       .mockResolvedValueOnce(
         jsonResponse(
-          { error: { code: 'unauthorized', message: 'Unauthorized', details: {} } },
+          {
+            error: {
+              code: 'unauthorized',
+              message: 'Unauthorized',
+              details: {},
+            },
+          },
           { status: 401 },
         ),
       )
       .mockResolvedValueOnce(
         jsonResponse(
-          { error: { code: 'unauthorized', message: 'Still unauthorized', details: {} } },
+          {
+            error: {
+              code: 'unauthorized',
+              message: 'Still unauthorized',
+              details: {},
+            },
+          },
           { status: 401 },
         ),
       );
@@ -111,19 +129,23 @@ describe('createApiClient', () => {
   it('calls onAuthFailed and throws when refresh fails', async () => {
     const fetchFn = vi.fn<typeof fetch>().mockResolvedValue(
       jsonResponse(
-        { error: { code: 'unauthorized', message: 'Unauthorized', details: {} } },
+        {
+          error: {
+            code: 'unauthorized',
+            message: 'Unauthorized',
+            details: {},
+          },
+        },
         { status: 401 },
       ),
     );
-    const onUnauthorized = vi.fn().mockRejectedValue(
-      {
-        error: {
-          code: 'unauthorized',
-          message: 'Refresh failed',
-          details: {},
-        },
-      } satisfies ApiError,
-    );
+    const onUnauthorized = vi.fn().mockRejectedValue({
+      error: {
+        code: 'unauthorized',
+        message: 'Refresh failed',
+        details: {},
+      },
+    } satisfies ApiError);
     const onAuthFailed = vi.fn();
 
     const client = createApiClient({
@@ -155,8 +177,9 @@ describe('createApiClient', () => {
     });
     let expiredTokenRequestCount = 0;
 
-    const fetchFn = vi.fn<typeof fetch>().mockImplementation(
-      async (input, init) => {
+    const fetchFn = vi
+      .fn<typeof fetch>()
+      .mockImplementation(async (input, init) => {
         const url = String(input);
         const authHeader = new Headers(init?.headers).get('Authorization');
 
@@ -174,21 +197,24 @@ describe('createApiClient', () => {
         await unauthorizedResponsesReleased;
 
         return jsonResponse(
-          { error: { code: 'unauthorized', message: 'Unauthorized', details: {} } },
+          {
+            error: {
+              code: 'unauthorized',
+              message: 'Unauthorized',
+              details: {},
+            },
+          },
           { status: 401 },
         );
-      },
-    );
+      });
 
-    const onUnauthorized = vi.fn().mockImplementation(
-      () => {
-        signalRefreshStarted?.();
+    const onUnauthorized = vi.fn().mockImplementation(() => {
+      signalRefreshStarted?.();
 
-        return new Promise<string | null>((resolve) => {
-          resolveRefresh = resolve;
-        });
-      },
-    );
+      return new Promise<string | null>((resolve) => {
+        resolveRefresh = resolve;
+      });
+    });
 
     const client = createApiClient({
       baseUrl: '/api',
@@ -213,9 +239,9 @@ describe('createApiClient', () => {
   });
 
   it('handles 204 response safely', async () => {
-    const fetchFn = vi.fn<typeof fetch>().mockResolvedValue(
-      new Response(null, { status: 204 }),
-    );
+    const fetchFn = vi
+      .fn<typeof fetch>()
+      .mockResolvedValue(new Response(null, { status: 204 }));
 
     const client = createApiClient({
       baseUrl: '/api',
