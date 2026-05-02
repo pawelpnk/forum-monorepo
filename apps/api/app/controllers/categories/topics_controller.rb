@@ -5,9 +5,19 @@ module Categories
     def create
       return render_forbidden(message: 'Daily topic limit reached') unless current_user.can_create_topic_today?
 
-      topic = category.topics.new(topic_params.merge(user: current_user))
+      topic = nil
 
-      topic.save!
+      Topic.transaction do
+        topic = category.topics.create!(
+          title: topic_params[:title],
+          user: current_user
+        )
+
+        topic.posts.create!(
+          body: topic_params[:body],
+          user: current_user
+        )
+      end
 
       render_payload({ topic: serialize_as_hash(blueprint: TopicBlueprint, value: topic) }, status: :created)
     end
@@ -34,7 +44,7 @@ module Categories
     end
 
     def topic_params
-      params.require(:topic).permit(:title)
+      params.require(:topic).permit(:title, :body)
     end
   end
 end

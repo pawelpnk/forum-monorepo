@@ -73,17 +73,40 @@ describe('NewTopicForm', () => {
       screen.getByPlaceholderText('Start a new topic...'),
     ).toBeInTheDocument();
     expect(
+      screen.getByPlaceholderText('Write the first post...'),
+    ).toBeInTheDocument();
+    expect(
       screen.getByRole('button', { name: 'Create topic' }),
     ).toBeInTheDocument();
   });
 
-  it('disables submit when title is empty', () => {
+  it('disables submit when title is empty', async () => {
+    const user = userEvent.setup();
+
     render(<NewTopicForm categoryId={1} />);
+
+    await user.type(
+      screen.getByPlaceholderText('Write the first post...'),
+      'First post body',
+    );
 
     expect(screen.getByRole('button', { name: 'Create topic' })).toBeDisabled();
   });
 
-  it('calls mutation with topic title', async () => {
+  it('disables submit when body is empty', async () => {
+    const user = userEvent.setup();
+
+    render(<NewTopicForm categoryId={1} />);
+
+    await user.type(
+      screen.getByPlaceholderText('Start a new topic...'),
+      'My first topic',
+    );
+
+    expect(screen.getByRole('button', { name: 'Create topic' })).toBeDisabled();
+  });
+
+  it('calls mutation with topic title and body', async () => {
     const user = userEvent.setup();
 
     render(<NewTopicForm categoryId={7} />);
@@ -92,12 +115,17 @@ describe('NewTopicForm', () => {
       screen.getByPlaceholderText('Start a new topic...'),
       'My first topic',
     );
+    await user.type(
+      screen.getByPlaceholderText('Write the first post...'),
+      'This is the first post.',
+    );
     await user.click(screen.getByRole('button', { name: 'Create topic' }));
 
     expect(mutateMock).toHaveBeenCalledWith(
       {
         topic: {
           title: 'My first topic',
+          body: 'This is the first post.',
         },
       },
       expect.objectContaining({
@@ -121,9 +149,12 @@ describe('NewTopicForm', () => {
     render(<NewTopicForm categoryId={1} />);
 
     const input = screen.getByPlaceholderText('Start a new topic...');
+    const textarea = screen.getByPlaceholderText('Write the first post...');
 
     await user.type(input, 'My first topic');
+    await user.type(textarea, 'This is the first post.');
     expect(input).toHaveValue('My first topic');
+    expect(textarea).toHaveValue('This is the first post.');
 
     await user.click(screen.getByRole('button', { name: 'Create topic' }));
 
@@ -132,6 +163,7 @@ describe('NewTopicForm', () => {
     });
 
     expect(input).toHaveValue('');
+    expect(textarea).toHaveValue('');
   });
 
   it('disables input and button while pending', () => {
@@ -146,6 +178,9 @@ describe('NewTopicForm', () => {
     render(<NewTopicForm categoryId={1} />);
 
     expect(screen.getByPlaceholderText('Start a new topic...')).toBeDisabled();
+    expect(
+      screen.getByPlaceholderText('Write the first post...'),
+    ).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Creating...' })).toBeDisabled();
   });
 

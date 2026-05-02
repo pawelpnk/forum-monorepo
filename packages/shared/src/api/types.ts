@@ -11,6 +11,7 @@ export type TopicPosts = { topic: Topic; posts: Post[] };
 export type CreateTopicRequest = {
   topic: {
     title: string;
+    body: string;
   };
 };
 

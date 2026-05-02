@@ -4,6 +4,7 @@ import { toUiError } from '../../helpers/errors';
 import { ErrorState } from '../../ui/feedback/ErrorState';
 import { Button } from '../../ui/primitives/button/Button';
 import { Input } from '../../ui/primitives/input/Input';
+import { Textarea } from '../../ui/primitives/textarea/Textarea';
 
 type Props = {
   categoryId: number;
@@ -13,12 +14,17 @@ const containerClass = 'space-y-4';
 
 const errorWrapperClass = 'mb-4';
 
-const formClass = 'flex gap-3';
+const formClass = 'space-y-4';
 
-const inputWrapperClass = 'flex-1';
+const inputWrapperClass = 'space-y-4';
+
+const footerClass = 'flex items-center justify-between gap-3';
+
+const counterClass = 'text-xs text-zinc-500 dark:text-zinc-500';
 
 export function NewTopicForm({ categoryId }: Props) {
   const [title, setTitle] = useState('');
+  const [body, setBody] = useState('');
   const createTopic = useCreateTopic(categoryId);
 
   const uiError = createTopic.error ? toUiError(createTopic.error) : null;
@@ -30,10 +36,14 @@ export function NewTopicForm({ categoryId }: Props) {
       {
         topic: {
           title,
+          body,
         },
       },
       {
-        onSuccess: () => setTitle(''),
+        onSuccess: () => {
+          setTitle('');
+          setBody('');
+        },
       },
     );
   }
@@ -56,12 +66,29 @@ export function NewTopicForm({ categoryId }: Props) {
           />
         </div>
 
-        <Button
-          type="submit"
-          disabled={createTopic.isPending || title.trim().length === 0}
-        >
-          {createTopic.isPending ? 'Creating...' : 'Create topic'}
-        </Button>
+        <div>
+          <Textarea
+            value={body}
+            onChange={(event) => setBody(event.target.value)}
+            disabled={createTopic.isPending}
+            placeholder="Write the first post..."
+          />
+        </div>
+
+        <div className={footerClass}>
+          <span className={counterClass}>{body.length} characters</span>
+
+          <Button
+            type="submit"
+            disabled={
+              createTopic.isPending ||
+              title.trim().length === 0 ||
+              body.trim().length === 0
+            }
+          >
+            {createTopic.isPending ? 'Creating...' : 'Create topic'}
+          </Button>
+        </div>
       </form>
     </div>
   );

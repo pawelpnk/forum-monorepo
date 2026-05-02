@@ -6,6 +6,7 @@ import { useCategories } from '../../hooks/queries/categories/useCategories';
 import { Breadcrumbs } from '../../ui/navigation/Breadcrumbs';
 import { NewPostForm } from './NewPostForm';
 import { Card } from '../../ui/primitives/card/Card';
+import { useAuth } from '../../ui/auth/useAuth';
 
 const pageClass = 'mx-auto w-full max-w-4xl';
 
@@ -35,6 +36,7 @@ export function PostsPage() {
   const { topicId } = useParams({ from: '/topics/$topicId/posts' });
   const topicIdNum = Number(topicId);
   const topicIdOrNull = Number.isFinite(topicIdNum) ? topicIdNum : null;
+  const { status } = useAuth();
 
   const { data: topicAndPosts, isLoading, error } = usePosts(topicIdOrNull);
 
@@ -65,8 +67,8 @@ export function PostsPage() {
 
   if (error) return <ErrorState error={error} />;
 
-  if (!topicAndPosts?.posts?.length) {
-    return <EmptyState title="No posts yet." />;
+  if (!topicAndPosts) {
+    return <EmptyState title="Topic not found." />;
   }
 
   return (
@@ -94,27 +96,39 @@ export function PostsPage() {
         </p>
       </div>
 
-      <ul className={listClass}>
-        {topicAndPosts.posts.map((post) => (
-          <li key={post.id}>
-            <Card className="p-5">
-              <div className={bodyClass}>{post.body}</div>
-              <div className={metaClass}>Post #{post.id}</div>
-            </Card>
-          </li>
-        ))}
-      </ul>
-
-      <Card className="mt-8 p-5">
-        <div className={replyHeaderClass}>
-          <h2 className={replyTitleClass}>Add a reply</h2>
-          <p className={replySubtitleClass}>
-            Join the conversation and post your response.
-          </p>
+      {topicAndPosts.posts.length ? (
+        <ul className={listClass}>
+          {topicAndPosts.posts.map((post) => (
+            <li key={post.id}>
+              <Card className="p-5">
+                <div className={bodyClass}>{post.body}</div>
+                <div className={metaClass}>Post #{post.id}</div>
+              </Card>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <div className={listClass}>
+          <EmptyState title="No posts yet." />
         </div>
+      )}
 
-        <NewPostForm topicId={topicIdNum} />
-      </Card>
+      {status === 'authenticated' ? (
+        <Card className="mt-8 p-5">
+          <div className={replyHeaderClass}>
+            <h2 className={replyTitleClass}>Add a reply</h2>
+            <p className={replySubtitleClass}>
+              Join the conversation and post your response.
+            </p>
+          </div>
+
+          <NewPostForm topicId={topicIdNum} />
+        </Card>
+      ) : (
+        <Card className="mt-8 p-5">
+          <p className={replySubtitleClass}>Sign in to add a reply.</p>
+        </Card>
+      )}
     </div>
   );
 }
