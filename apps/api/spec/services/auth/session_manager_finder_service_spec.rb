@@ -1,5 +1,3 @@
-require 'rails_helper'
-
 RSpec.describe Auth::SessionManagerFinderService do
   describe '#call' do
     subject(:call_service) { described_class.new(token).call }

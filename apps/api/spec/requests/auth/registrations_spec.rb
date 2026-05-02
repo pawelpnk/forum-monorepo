@@ -1,5 +1,3 @@
-require 'rails_helper'
-
 RSpec.describe 'POST /sign_up', type: :request do
   describe 'POST /sign_up' do
     let(:password) { 'password123' }

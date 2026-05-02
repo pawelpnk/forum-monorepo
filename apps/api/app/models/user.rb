@@ -2,10 +2,35 @@ class User < ApplicationRecord
   has_secure_password
 
   has_many :user_sessions, dependent: :destroy
+  has_many :posts, dependent: :destroy
+  has_many :topics, dependent: :destroy
+
+  enum :role, {
+    member: 'member',
+    admin: 'admin'
+  }, validate: true
 
   normalizes :email, with: ->(email) { email.strip.downcase }
 
   validates :email, presence: true, uniqueness: true
   validates :username, presence: true, uniqueness: true
   validates :password, length: { minimum: 8 }, if: -> { password.present? }
+
+  DAILY_TOPIC_LIMIT = 3
+
+  def can_create_topic_today?
+    return true if self.admin?
+
+    topics_created_today_count < DAILY_TOPIC_LIMIT
+  end
+
+  def topics_created_today_count
+    topics.created_today.count
+  end
+
+  def topics_remaining_today
+    return nil if admin?
+
+    [ DAILY_TOPIC_LIMIT - topics_created_today_count, 0 ].max
+  end
 end

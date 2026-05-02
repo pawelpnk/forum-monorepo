@@ -18,9 +18,15 @@ Rails.application.routes.draw do
 
   resources :categories, only: [ :index ] do
     get :topics, on: :member, controller: 'categories/topics', action: :index
+    post :topics, on: :member, controller: 'categories/topics', action: :create
+    resources :topics, only: [ :destroy ], controller: 'categories/topics'
   end
 
   resources :topics, only: [] do
-    resources :posts, only: [ :index, :create ], controller: 'topics/posts'
+    resources :posts, only: [ :index, :create, :update, :destroy ], controller: 'topics/posts'
+  end
+
+  namespace :topics do
+    resource :creation_limit, only: :show
   end
 end

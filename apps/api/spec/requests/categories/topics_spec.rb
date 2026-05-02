@@ -1,4 +1,147 @@
 RSpec.describe 'Categories::TopicsController', type: :request do
+  include ActiveSupport::Testing::TimeHelpers
+
+  describe 'POST /categories/:id/topics' do
+    let(:category) { create(:category, name: 'Backend') }
+    let(:user) { create(:user) }
+    let(:other_user) { create(:user) }
+    let(:admin) { create(:user, :admin) }
+    let(:auth_headers) { { 'Authorization' => "Bearer #{Auth::AccessTokenCreatorService.new(user: user).call}" } }
+    let(:admin_headers) { { 'Authorization' => "Bearer #{Auth::AccessTokenCreatorService.new(user: admin).call}" } }
+    let(:topic_params) { { topic: { title: 'ActiveRecord' } } }
+    let(:current_time) { Time.zone.local(2026, 4, 27, 12, 0, 0) }
+
+    context 'when guest' do
+      it 'cannot create topic and returns 401' do
+        expect { create_topic }.not_to change(Topic, :count)
+
+        expect(response).to have_http_status(:unauthorized)
+        expect(response_json['error']).to include('code' => 'unauthorized', 'message' => 'You need to sign in first')
+      end
+    end
+
+    context 'when authenticated' do
+      it 'creates a topic' do
+        expect { create_topic(headers: auth_headers) }.to change(Topic, :count).by(1)
+      end
+
+      it 'returns 201 with the created topic payload' do
+        create_topic(headers: auth_headers)
+
+        expect(response).to have_http_status(:created)
+        expect(response_json['topic']).to include(
+          'id' => Topic.last.id,
+          'title' => 'ActiveRecord',
+          'category_id' => category.id
+        )
+      end
+
+      it 'assigns the created topic to current_user' do
+        create_topic(headers: auth_headers)
+
+        expect(Topic.last.user).to eq(user)
+      end
+
+      it 'ignores user_id from params if sent' do
+        create_topic(params: { topic: { title: 'ActiveRecord', user_id: other_user.id } }, headers: auth_headers)
+
+        expect(Topic.last.user).to eq(user)
+      end
+    end
+
+    context 'when member has fewer than 3 topics today' do
+      around do |example|
+        travel_to(current_time) { example.run }
+      end
+
+      before do
+        create_list(:topic, 2, user: user)
+      end
+
+      it 'creates a topic' do
+        expect { create_topic(headers: auth_headers) }.to change(Topic, :count).by(1)
+      end
+    end
+
+    context 'when member has already created 3 topics today' do
+      around do |example|
+        travel_to(current_time) { example.run }
+      end
+
+      before do
+        create_list(:topic, 3, user: user)
+      end
+
+      it 'returns forbidden' do
+        create_topic(headers: auth_headers)
+
+        expect(response).to have_http_status(:forbidden)
+        expect(response_json['error']).to include(
+          'code' => 'forbidden',
+          'message' => 'Daily topic limit reached'
+        )
+      end
+
+      it 'does not create a 4th topic' do
+        expect { create_topic(headers: auth_headers) }.not_to change(Topic, :count)
+      end
+    end
+
+    context 'when member created 3 topics yesterday' do
+      around do |example|
+        travel_to(current_time) { example.run }
+      end
+
+      before do
+        create_list(:topic, 3, user: user, created_at: current_time.yesterday)
+      end
+
+      it 'creates a topic today' do
+        expect { create_topic(headers: auth_headers) }.to change(Topic, :count).by(1)
+      end
+    end
+
+    context 'when admin has already created 3 topics today' do
+      around do |example|
+        travel_to(current_time) { example.run }
+      end
+
+      before do
+        create_list(:topic, 3, user: admin)
+      end
+
+      it 'creates a topic' do
+        expect { create_topic(headers: admin_headers) }.to change(Topic, :count).by(1)
+      end
+    end
+
+    context 'when title is blank' do
+      it 'returns 422' do
+        expect { create_topic(params: { topic: { title: '' } }, headers: auth_headers) }.not_to change(Topic, :count)
+
+        expect_api_error(code: 'validation_error', status: :unprocessable_entity)
+      end
+    end
+
+    context 'when topic param is missing' do
+      it 'returns 400' do
+        expect { create_topic(params: {}, headers: auth_headers) }.not_to change(Topic, :count)
+
+        expect_api_error(code: 'bad_request', status: :bad_request)
+      end
+    end
+
+    context 'when category does not exist' do
+      it 'returns 404' do
+        expect do
+          post '/categories/999999/topics', params: topic_params, headers: auth_headers
+        end.not_to change(Topic, :count)
+
+        expect_api_error(code: 'not_found', status: :not_found)
+      end
+    end
+  end
+
   describe 'GET /categories/:id/topics' do
     let(:category_frontend) { create(:category, name: 'Frontend') }
     let(:category_backend) { create(:category, name: 'Backend') }
@@ -14,9 +157,8 @@ RSpec.describe 'Categories::TopicsController', type: :request do
       get "/categories/#{category_frontend.id}/topics"
 
       expect(response).to have_http_status(:ok)
-
       expect(response_json).to be_an(Array)
-      expect(response_json.map { |t| t['category_id'] }.uniq).to eq([ category_frontend.id ])
+      expect(response_json.map { |topic| topic['category_id'] }.uniq).to eq([ category_frontend.id ])
       expect(response_json.first).to include('id', 'title', 'category_id')
     end
 
@@ -32,5 +174,82 @@ RSpec.describe 'Categories::TopicsController', type: :request do
 
       expect_api_error(code: 'not_found', status: :not_found)
     end
+  end
+
+  describe 'DELETE /categories/:category_id/topics/:id' do
+    let(:user) { create(:user) }
+    let(:admin) { create(:user, :admin) }
+    let(:category) { create(:category) }
+    let(:other_category) { create(:category) }
+    let(:topic) { create(:topic, category: category, user: user) }
+    let(:auth_headers) { { 'Authorization' => "Bearer #{Auth::AccessTokenCreatorService.new(user: user).call}" } }
+    let(:admin_headers) { { 'Authorization' => "Bearer #{Auth::AccessTokenCreatorService.new(user: admin).call}" } }
+
+    context 'when guest' do
+      it 'cannot delete topic' do
+        delete_topic
+
+        expect(response).to have_http_status(:unauthorized)
+        expect(response_json['error']).to include(
+          'code' => 'unauthorized',
+          'message' => 'You need to sign in first'
+        )
+      end
+    end
+
+    context 'when member' do
+      it 'returns forbidden' do
+        delete_topic(headers: auth_headers)
+
+        expect(response).to have_http_status(:forbidden)
+        expect(response_json['error']).to include(
+          'code' => 'forbidden',
+          'message' => 'You cannot delete this topic'
+        )
+      end
+
+      it 'does not remove topic' do
+        delete_topic(headers: auth_headers)
+
+        expect(Topic.exists?(topic.id)).to be(true)
+      end
+    end
+
+    context 'when admin' do
+      it 'returns no_content' do
+        delete_topic(headers: admin_headers)
+
+        expect(response).to have_http_status(:no_content)
+      end
+
+      it 'removes topic' do
+        topic
+
+        expect { delete_topic(headers: admin_headers) }.to change(Topic, :count).by(-1)
+      end
+
+      it 'removes associated posts' do
+        create(:post, topic: topic)
+
+        expect { delete_topic(headers: admin_headers) }.to change(Post, :count).by(-1)
+      end
+    end
+
+    context 'when topic is looked up through the wrong category path' do
+      it 'does not delete topic' do
+        delete "/categories/#{other_category.id}/topics/#{topic.id}", headers: admin_headers
+
+        expect_api_error(code: 'not_found', status: :not_found)
+        expect(Topic.exists?(topic.id)).to be(true)
+      end
+    end
+  end
+
+  def create_topic(params: topic_params, headers: {})
+    post "/categories/#{category.id}/topics", params: params, headers: headers
+  end
+
+  def delete_topic(headers: {})
+    delete "/categories/#{category.id}/topics/#{topic.id}", headers: headers
   end
 end

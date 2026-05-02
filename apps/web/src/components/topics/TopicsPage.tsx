@@ -5,6 +5,10 @@ import { EmptyState } from '../../ui/feedback/EmptyState';
 import { useCategories } from '../../hooks/queries/categories/useCategories';
 import { Breadcrumbs } from '../../ui/navigation/Breadcrumbs';
 import { Card } from '../../ui/primitives/card/Card';
+import { NewTopicForm } from './NewTopicForm';
+import { useAuth } from '../../ui/auth/useAuth';
+import { useTopicCreationLimit } from '../../hooks/queries/topics/useTopicCreationLimit';
+import { TopicCreationLimitNotice } from './TopicCreationLimitNotice';
 
 const pageClass = 'mx-auto w-full max-w-4xl';
 
@@ -23,6 +27,17 @@ const linkClass = `block text-base font-medium text-zinc-900 transition group-ho
 
 const metaClass = 'mt-2 text-sm text-zinc-600 dark:text-zinc-400';
 
+const breadcrumbsWrapperClass = 'mb-6';
+
+const formCardClass = 'mt-8 p-5';
+
+const guestNoticeClass = `mt-8 rounded-2xl border border-zinc-200 bg-white p-5 text-sm text-zinc-600 shadow-sm 
+  dark:border-zinc-800 dark:bg-zinc-900/70 dark:text-zinc-400`;
+
+const emptyWrapperClass = 'mt-8';
+
+const limitNoticeWrapperClass = 'mt-6';
+
 export function TopicsPage() {
   const { categoryId } = useParams({ from: '/categories/$categoryId/topics' });
   const categoryIdNum = Number(categoryId);
@@ -36,6 +51,15 @@ export function TopicsPage() {
   const categoryName =
     categories?.find((category) => category.id === categoryIdNum)?.name ??
     `Category #${categoryIdNum}`;
+
+  const { status } = useAuth();
+  const isAuthenticated = status === 'authenticated';
+
+  const { data: topicCreationLimit } = useTopicCreationLimit(isAuthenticated);
+  const hasReachedTopicLimit =
+    isAuthenticated &&
+    topicCreationLimit?.unlimited === false &&
+    topicCreationLimit.remaining === 0;
 
   if (!categoryIdOrNull) {
     return (
@@ -57,11 +81,9 @@ export function TopicsPage() {
 
   if (error) return <ErrorState error={error} />;
 
-  if (!data?.length) return <EmptyState title="No topics yet." />;
-
   return (
     <div className={pageClass}>
-      <div className="mb-6">
+      <div className={breadcrumbsWrapperClass}>
         <Breadcrumbs
           items={[
             { label: 'Categories', to: '/categories' },
@@ -78,22 +100,45 @@ export function TopicsPage() {
         </p>
       </div>
 
-      <ul className={listClass}>
-        {data.map((topic) => (
-          <li key={topic.id}>
-            <Card className={cardClass}>
-              <Link
-                to="/topics/$topicId/posts"
-                params={{ topicId: String(topic.id) }}
-                className="block"
-              >
-                <span className={linkClass}>{topic.title}</span>
-                <p className={metaClass}>Open posts in this topic</p>
-              </Link>
-            </Card>
-          </li>
-        ))}
-      </ul>
+      {topicCreationLimit && (
+        <div className={limitNoticeWrapperClass}>
+          <TopicCreationLimitNotice limit={topicCreationLimit} />
+        </div>
+      )}
+
+      {isAuthenticated && !hasReachedTopicLimit ? (
+        <Card className={formCardClass}>
+          <NewTopicForm categoryId={categoryIdNum} />
+        </Card>
+      ) : !isAuthenticated ? (
+        <div className={guestNoticeClass}>Sign in to start a new topic.</div>
+      ) : null}
+
+      {data?.length ? (
+        <ul className={listClass}>
+          {data.map((topic) => (
+            <li key={topic.id}>
+              <Card className={cardClass}>
+                <Link
+                  to="/topics/$topicId/posts"
+                  params={{ topicId: String(topic.id) }}
+                  className="block"
+                >
+                  <span className={linkClass}>{topic.title}</span>
+                  <p className={metaClass}>Open posts in this topic</p>
+                </Link>
+              </Card>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <div className={emptyWrapperClass}>
+          <EmptyState
+            title="No topics yet."
+            description="Start the first discussion in this category."
+          />
+        </div>
+      )}
     </div>
   );
 }

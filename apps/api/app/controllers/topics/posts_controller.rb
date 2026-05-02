@@ -1,11 +1,31 @@
 module Topics
   class PostsController < ApplicationController
+    before_action :authenticate_user!, only: [ :create, :update, :destroy ]
+
     def create
-      post = topic.posts.new(post_params)
+      post = topic.posts.new(post_params.merge(user: current_user))
 
       post.save!
 
       render_payload({ post: serialize_as_hash(blueprint: PostBlueprint, value: post) }, status: :created)
+    end
+
+    def update
+      post = topic.posts.find(params[:id])
+      return render_forbidden(message: 'You cannot edit this post') unless post.editable_by?(current_user)
+
+      post.update!(post_params)
+
+      render_payload({ post: serialize_as_hash(blueprint: PostBlueprint, value: post) })
+    end
+
+    def destroy
+      post = topic.posts.find(params[:id])
+      return render_forbidden(message: 'You cannot delete this post') unless current_user.admin?
+
+      post.destroy!
+
+      render_no_content
     end
 
     def index

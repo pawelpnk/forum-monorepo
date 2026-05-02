@@ -10,11 +10,18 @@
 
 Category.destroy_all
 
+user = User.find_or_create_by!(email: "admin@example.com") do |record|
+  record.username = "admin"
+  record.password = "password123"
+  record.password_confirmation = "password123"
+  record.role = "admin"
+end
+
 general = Category.create!(name: "General")
 dev = Category.create!(name: "Programming")
 
-t1 = general.topics.create!(title: "Welcome to forum")
-t2 = dev.topics.create!(title: "Stack and tools")
+t1 = general.topics.create!(title: "Welcome to forum", user: user)
+t2 = dev.topics.create!(title: "Stack and tools", user: user)
 
-t1.posts.create!(body: "First post! 🎉")
-t2.posts.create!(body: "TanStack Query + Zustand makes sense.")
+t1.posts.create!(body: "First post! 🎉", user: user)
+t2.posts.create!(body: "TanStack Query + Zustand makes sense.", user: user)

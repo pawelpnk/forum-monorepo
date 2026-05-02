@@ -8,6 +8,23 @@ export type User = { id: number; email: string; username: string; };
 
 export type TopicPosts = { topic: Topic; posts: Post[] };
 
+export type CreateTopicRequest = {
+  topic: {
+    title: string;
+  };
+};
+
+export type CreateTopicResponse = {
+  topic: Topic;
+};
+
+export type TopicCreationLimit = {
+  limit: number | null;
+  used: number | null;
+  remaining: number | null;
+  unlimited: boolean;
+};
+
 export type CreatePostRequest = {
   post: {
     body: string;

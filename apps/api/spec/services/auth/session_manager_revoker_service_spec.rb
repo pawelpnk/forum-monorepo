@@ -1,5 +1,3 @@
-require 'rails_helper'
-
 RSpec.describe Auth::SessionManagerRevokerService do
   describe '#call' do
     subject(:call_service) { described_class.new(user_session).call }
