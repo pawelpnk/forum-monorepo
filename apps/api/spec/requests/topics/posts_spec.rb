@@ -343,6 +343,73 @@ RSpec.describe 'Topics::PostsController', type: :request do
     end
   end
 
+  describe 'GET /topics/:topic_id/posts/:post_id/reactions' do
+    let(:owner) { create(:user) }
+    let(:topic) { create(:topic, user: owner) }
+    let(:post_record) { create(:post, topic: topic, user: owner) }
+
+    context 'when guest views reaction details' do
+      let(:alice) { create(:user, username: 'alice', email: 'alice@example.com') }
+      let(:bob) { create(:user, username: 'bob', email: 'bob@example.com') }
+      let(:zoe) { create(:user, username: 'zoe', email: 'zoe@example.com') }
+
+      before do
+        create(:reaction, user: zoe, reactable: post_record, kind: 'like')
+        create(:reaction, user: alice, reactable: post_record, kind: 'like')
+        create(:reaction, :dislike, user: bob, reactable: post_record)
+      end
+
+      it 'returns ok' do
+        get_reaction_details
+
+        expect(response).to have_http_status(:ok)
+      end
+
+      it 'returns users who liked ordered by username' do
+        get_reaction_details
+
+        expect(response_json['likes']).to eq([
+          { 'id' => alice.id, 'username' => 'alice' },
+          { 'id' => zoe.id, 'username' => 'zoe' }
+        ])
+      end
+
+      it 'returns users who disliked' do
+        get_reaction_details
+
+        expect(response_json['dislikes']).to eq([
+          { 'id' => bob.id, 'username' => 'bob' }
+        ])
+      end
+
+      it 'does not expose user emails' do
+        get_reaction_details
+
+        expect(response_json['likes'].first).not_to have_key('email')
+        expect(response_json['dislikes'].first).not_to have_key('email')
+      end
+    end
+
+    context 'when no reactions exist' do
+      it 'returns empty arrays' do
+        get_reaction_details
+
+        expect(response).to have_http_status(:ok)
+        expect(response_json).to eq('likes' => [], 'dislikes' => [])
+      end
+    end
+
+    context 'when post is looked up through a different topic path' do
+      let(:other_topic) { create(:topic, user: owner) }
+
+      it 'returns not_found' do
+        get "/topics/#{other_topic.id}/posts/#{post_record.id}/reactions"
+
+        expect_api_error(code: 'not_found', status: :not_found)
+      end
+    end
+  end
+
   describe 'GET /topics/:id/posts' do
     let(:category_backend) { create(:category, name: 'Backend') }
     let(:topic_active_record) { create(:topic, category: category_backend, title: 'ActiveRecord') }
@@ -490,5 +557,9 @@ RSpec.describe 'Topics::PostsController', type: :request do
 
   def update_reaction(params: reaction_params, headers: {})
     put "/topics/#{topic.id}/posts/#{post_record.id}/reaction", params: params, headers: headers
+  end
+
+  def get_reaction_details
+    get "/topics/#{topic.id}/posts/#{post_record.id}/reactions"
   end
 end

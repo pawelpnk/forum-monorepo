@@ -25,6 +25,7 @@ Rails.application.routes.draw do
   resources :topics, only: [] do
     resources :posts, only: [ :index, :create, :update, :destroy ], controller: 'topics/posts' do
       resource :reaction, only: [ :update ], controller: 'topics/posts/reactions'
+      get :reactions, on: :member, controller: 'topics/posts/reactions', action: :index
     end
   end
 
