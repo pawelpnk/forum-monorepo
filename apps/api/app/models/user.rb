@@ -4,6 +4,7 @@ class User < ApplicationRecord
   has_many :user_sessions, dependent: :destroy
   has_many :posts, dependent: :destroy
   has_many :topics, dependent: :destroy
+  has_many :reactions, dependent: :destroy
 
   enum :role, {
     member: 'member',

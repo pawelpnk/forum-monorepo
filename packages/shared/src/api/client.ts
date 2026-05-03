@@ -4,6 +4,7 @@ import { isApiError } from './errors';
 export type ApiClient = {
   get<T>(path: string): Promise<T>;
   post<T>(path: string, body?: unknown): Promise<T>;
+  put<T>(path: string, body?: unknown): Promise<T>;
   patch<T>(path: string, body?: unknown): Promise<T>;
   delete<T>(path: string, body?: unknown): Promise<T>;
 };
@@ -27,7 +28,7 @@ export function createApiClient({
   let refreshPromise: Promise<string | null> | null = null;
 
   async function fetchResponse(
-    method: 'GET' | 'POST' | 'PATCH' | 'DELETE',
+    method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE',
     path: string,
     body?: unknown,
     accessToken?: string | null,
@@ -86,7 +87,7 @@ export function createApiClient({
   }
 
   async function request<T>(
-    method: 'GET' | 'POST' | 'PATCH' | 'DELETE',
+    method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE',
     path: string,
     body?: unknown,
     accessTokenOverride?: string | null,
@@ -132,6 +133,10 @@ export function createApiClient({
 
     post<T>(path: string, body?: unknown): Promise<T> {
       return request<T>('POST', path, body);
+    },
+
+    put<T>(path: string, body?: unknown): Promise<T> {
+      return request<T>('PUT', path, body);
     },
 
     patch<T>(path: string, body?: unknown): Promise<T> {

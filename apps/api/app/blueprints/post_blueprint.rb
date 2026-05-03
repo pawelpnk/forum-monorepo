@@ -10,4 +10,16 @@ class PostBlueprint < Blueprinter::Base
   field :can_delete do |_post, options|
     options[:current_user]&.admin? || false
   end
+
+  field :reaction_score do |post, _options|
+    post.reaction_score
+  end
+
+  field :my_reaction do |post, options|
+    post.reaction_for(options[:current_user])
+  end
+
+  field :can_react do |post, options|
+    post.reactable_by?(options[:current_user])
+  end
 end

@@ -28,6 +28,9 @@ describe('useCreatePost', () => {
         body: 'Hello',
         can_edit: true,
         can_delete: false,
+        reaction_score: 0,
+        my_reaction: null,
+        can_react: false,
       },
     });
 

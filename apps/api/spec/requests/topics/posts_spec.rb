@@ -21,30 +21,31 @@ RSpec.describe 'Topics::PostsController', type: :request do
         expect { create_post(headers: auth_headers) }.to change(Post, :count).by(1)
       end
 
-      it 'returns 201 with post id and topic id' do
+      it 'returns post id, topic id, and user id' do
         create_post(headers: auth_headers)
+
+        post_payload = response_json['post']
 
         expect(response).to have_http_status(:created)
-        expect(response_json['post']).to include(
-          'id' => Post.last.id,
-          'topic_id' => topic.id
-        )
+        expect(post_payload).to include('id' => Post.last.id, 'topic_id' => topic.id, 'user_id' => user.id)
       end
 
-      it 'returns 201 with post body and created_at' do
+      it 'returns post body and created_at' do
         create_post(headers: auth_headers)
 
-        expect(response_json['post']).to include('body' => 'Hello from request spec')
-        expect(response_json['post']).to have_key('created_at')
+        post_payload = response_json['post']
+
+        expect(post_payload).to include('body' => 'Hello from request spec')
+        expect(post_payload).to have_key('created_at')
       end
 
-      it 'returns can_edit and can_delete flags' do
+      it 'returns post capability and reaction fields' do
         create_post(headers: auth_headers)
 
-        expect(response_json['post']).to include(
-          'can_edit' => true,
-          'can_delete' => false
-        )
+        post_payload = response_json['post']
+
+        expect(post_payload).to include('can_edit' => true, 'can_delete' => false, 'can_react' => false)
+        expect(post_payload).to include('reaction_score' => 0, 'my_reaction' => nil)
       end
 
       it 'assigns the created post to current_user' do
@@ -95,28 +96,14 @@ RSpec.describe 'Topics::PostsController', type: :request do
     let(:auth_headers) { { 'Authorization' => "Bearer #{Auth::AccessTokenCreatorService.new(user: user).call}" } }
     let(:other_auth_headers) { { 'Authorization' => "Bearer #{Auth::AccessTokenCreatorService.new(user: other_user).call}" } }
     let(:admin_headers) { { 'Authorization' => "Bearer #{Auth::AccessTokenCreatorService.new(user: admin).call}" } }
-
-    let(:update_params) do
-      {
-        post: {
-          body: 'Updated body'
-        }
-      }
-    end
-
-    def update_post(params: update_params, headers: {})
-      patch "/topics/#{topic.id}/posts/#{post_record.id}", params: params, headers: headers
-    end
+    let(:update_params) { { post: { body: 'Updated body' } } }
 
     context 'when user is not authenticated' do
       it 'returns unauthorized' do
         update_post
 
         expect(response).to have_http_status(:unauthorized)
-        expect(response_json['error']).to include(
-          'code' => 'unauthorized',
-          'message' => 'You need to sign in first'
-        )
+        expect(response_json['error']).to include('code' => 'unauthorized', 'message' => 'You need to sign in first')
       end
     end
 
@@ -128,15 +115,22 @@ RSpec.describe 'Topics::PostsController', type: :request do
         expect(post_record.reload.body).to eq('Updated body')
       end
 
-      it 'returns updated post payload' do
+      it 'returns updated post content' do
         update_post(headers: auth_headers)
 
         expect(response_json['post']).to include(
           'id' => post_record.id,
-          'body' => 'Updated body',
-          'can_edit' => true,
-          'can_delete' => false
+          'body' => 'Updated body'
         )
+      end
+
+      it 'returns updated post capability and reaction fields' do
+        update_post(headers: auth_headers)
+
+        post_payload = response_json['post']
+
+        expect(post_payload).to include('can_edit' => true, 'can_delete' => false, 'can_react' => false)
+        expect(post_payload).to include('reaction_score' => 0, 'my_reaction' => nil)
       end
     end
 
@@ -145,10 +139,7 @@ RSpec.describe 'Topics::PostsController', type: :request do
         update_post(headers: other_auth_headers)
 
         expect(response).to have_http_status(:forbidden)
-        expect(response_json['error']).to include(
-          'code' => 'forbidden',
-          'message' => 'You cannot edit this post'
-        )
+        expect(response_json['error']).to include('code' => 'forbidden', 'message' => 'You cannot edit this post')
       end
 
       it 'does not update post body' do
@@ -159,13 +150,7 @@ RSpec.describe 'Topics::PostsController', type: :request do
     end
 
     context 'with invalid params' do
-      let(:update_params) do
-        {
-          post: {
-            body: ''
-          }
-        }
-      end
+      let(:update_params) { { post: { body: '' } } }
 
       it 'returns validation error' do
         update_post(headers: auth_headers)
@@ -210,7 +195,8 @@ RSpec.describe 'Topics::PostsController', type: :request do
 
         expect(response_json['post']).to include(
           'can_edit' => true,
-          'can_delete' => true
+          'can_delete' => true,
+          'can_react' => true
         )
       end
     end
@@ -230,10 +216,7 @@ RSpec.describe 'Topics::PostsController', type: :request do
         delete_post
 
         expect(response).to have_http_status(:unauthorized)
-        expect(response_json['error']).to include(
-          'code' => 'unauthorized',
-          'message' => 'You need to sign in first'
-        )
+        expect(response_json['error']).to include('code' => 'unauthorized', 'message' => 'You need to sign in first')
       end
     end
 
@@ -242,10 +225,7 @@ RSpec.describe 'Topics::PostsController', type: :request do
         delete_post(headers: auth_headers)
 
         expect(response).to have_http_status(:forbidden)
-        expect(response_json['error']).to include(
-          'code' => 'forbidden',
-          'message' => 'You cannot delete this post'
-        )
+        expect(response_json['error']).to include('code' => 'forbidden', 'message' => 'You cannot delete this post')
       end
 
       it 'does not remove the post' do
@@ -274,6 +254,89 @@ RSpec.describe 'Topics::PostsController', type: :request do
 
       it 'returns not_found' do
         delete "/topics/#{other_topic.id}/posts/#{post_record.id}", headers: admin_headers
+
+        expect_api_error(code: 'not_found', status: :not_found)
+      end
+    end
+  end
+
+  describe 'PUT /topics/:topic_id/posts/:post_id/reaction' do
+    let(:owner) { create(:user) }
+    let(:other_user) { create(:user) }
+    let(:topic) { create(:topic, user: owner) }
+    let(:post_record) { create(:post, topic: topic, user: owner) }
+    let(:auth_headers) { { 'Authorization' => "Bearer #{Auth::AccessTokenCreatorService.new(user: other_user).call}" } }
+    let(:reaction_params) { { reaction: { kind: 'like' } } }
+
+    context 'when guest' do
+      it 'returns unauthorized' do
+        update_reaction
+
+        expect(response).to have_http_status(:unauthorized)
+        expect(response_json['error']).to include('code' => 'unauthorized', 'message' => 'You need to sign in first')
+      end
+    end
+
+    context 'when authenticated non-owner reacts' do
+      it 'can like a post' do
+        expect { update_reaction(headers: auth_headers) }.to change(Reaction, :count).by(1)
+
+        expect(response).to have_http_status(:ok)
+        expect(post_record.reload.reactions.last).to have_attributes(user: other_user, kind: 'like')
+      end
+
+      it 'can dislike a post' do
+        update_reaction(params: { reaction: { kind: 'dislike' } }, headers: auth_headers)
+
+        expect(response).to have_http_status(:ok)
+        expect(post_record.reload.reactions.last).to be_dislike
+      end
+
+      it 'toggles off the same reaction' do
+        create(:reaction, user: other_user, reactable: post_record, kind: 'like')
+
+        expect { update_reaction(headers: auth_headers) }.to change(Reaction, :count).by(-1)
+
+        expect(response_json['post']).to include('reaction_score' => 0, 'my_reaction' => nil, 'can_react' => true)
+      end
+
+      it 'switches to the opposite reaction' do
+        create(:reaction, user: other_user, reactable: post_record, kind: 'like')
+
+        update_reaction(params: { reaction: { kind: 'dislike' } }, headers: auth_headers)
+
+        expect(post_record.reload.reactions.find_by(user: other_user)).to be_dislike
+      end
+
+      it 'returns reaction fields in the response' do
+        create(:reaction, reactable: post_record, kind: 'like')
+
+        update_reaction(headers: auth_headers)
+
+        expect(response_json['post']).to include(
+          'reaction_score' => 2,
+          'my_reaction' => 'like',
+          'can_react' => true
+        )
+      end
+    end
+
+    context 'when owner reacts to own post' do
+      let(:owner_headers) { { 'Authorization' => "Bearer #{Auth::AccessTokenCreatorService.new(user: owner).call}" } }
+
+      it 'returns forbidden with a clear message' do
+        update_reaction(headers: owner_headers)
+
+        expect(response).to have_http_status(:forbidden)
+        expect(response_json['error']).to include('code' => 'forbidden', 'message' => 'You cannot react to your own post')
+      end
+    end
+
+    context 'when post is looked up through a different topic path' do
+      let(:other_topic) { create(:topic, user: owner) }
+
+      it 'does not update the target post' do
+        put "/topics/#{other_topic.id}/posts/#{post_record.id}/reaction", params: reaction_params, headers: auth_headers
 
         expect_api_error(code: 'not_found', status: :not_found)
       end
@@ -329,15 +392,27 @@ RSpec.describe 'Topics::PostsController', type: :request do
     let(:admin_headers) { { 'Authorization' => "Bearer #{Auth::AccessTokenCreatorService.new(user: admin).call}" } }
 
     context 'when guest' do
-      it 'returns false capability flags' do
-        post_record
+      it 'returns reaction score and my_reaction nil' do
+        create(:reaction, reactable: post_record, kind: 'like')
 
         get "/topics/#{topic.id}/posts"
 
         expect(response).to have_http_status(:ok)
         expect(response_json['posts'].first).to include(
+          'reaction_score' => 1,
+          'my_reaction' => nil
+        )
+      end
+
+      it 'returns false capability flags' do
+        create(:reaction, reactable: post_record, kind: 'like')
+
+        get "/topics/#{topic.id}/posts"
+
+        expect(response_json['posts'].first).to include(
           'can_edit' => false,
-          'can_delete' => false
+          'can_delete' => false,
+          'can_react' => false
         )
       end
     end
@@ -353,17 +428,32 @@ RSpec.describe 'Topics::PostsController', type: :request do
           'can_delete' => false
         )
       end
+
+      it 'returns my_reaction nil and can_react false' do
+        post_record
+
+        get "/topics/#{topic.id}/posts", headers: member_headers
+
+        expect(response_json['posts'].first).to include(
+          'my_reaction' => nil,
+          'can_react' => false
+        )
+      end
     end
 
     context 'when another member views posts' do
-      it 'returns can_edit false and can_delete false' do
-        post_record
+      before do
+        create(:reaction, :dislike, user: other_user, reactable: post_record)
+      end
 
+      it 'returns can_edit false and can_react true' do
         get "/topics/#{topic.id}/posts", headers: other_headers
 
         expect(response_json['posts'].first).to include(
           'can_edit' => false,
-          'can_delete' => false
+          'can_delete' => false,
+          'my_reaction' => 'dislike',
+          'can_react' => true
         )
       end
     end
@@ -373,12 +463,14 @@ RSpec.describe 'Topics::PostsController', type: :request do
         post_record.update!(created_at: 16.minutes.ago)
       end
 
-      it 'returns can_edit true and can_delete true' do
+      it 'returns can_edit true, can_delete true, and can_react true' do
         get "/topics/#{topic.id}/posts", headers: admin_headers
 
         expect(response_json['posts'].first).to include(
           'can_edit' => true,
-          'can_delete' => true
+          'can_delete' => true,
+          'my_reaction' => nil,
+          'can_react' => true
         )
       end
     end
@@ -388,7 +480,15 @@ RSpec.describe 'Topics::PostsController', type: :request do
     post "/topics/#{topic.id}/posts", params: params, headers: headers
   end
 
+  def update_post(params: update_params, headers: {})
+    patch "/topics/#{topic.id}/posts/#{post_record.id}", params: params, headers: headers
+  end
+
   def delete_post(headers: {})
     delete "/topics/#{topic.id}/posts/#{post_record.id}", headers: headers
+  end
+
+  def update_reaction(params: reaction_params, headers: {})
+    put "/topics/#{topic.id}/posts/#{post_record.id}/reaction", params: params, headers: headers
   end
 end

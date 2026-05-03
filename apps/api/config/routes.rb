@@ -23,7 +23,9 @@ Rails.application.routes.draw do
   end
 
   resources :topics, only: [] do
-    resources :posts, only: [ :index, :create, :update, :destroy ], controller: 'topics/posts'
+    resources :posts, only: [ :index, :create, :update, :destroy ], controller: 'topics/posts' do
+      resource :reaction, only: [ :update ], controller: 'topics/posts/reactions'
+    end
   end
 
   namespace :topics do
