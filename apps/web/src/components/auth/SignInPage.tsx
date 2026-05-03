@@ -1,7 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import { useSignIn } from '../../hooks/queries/auth/useSignIn';
-import { toUiError } from '../../helpers/errors';
 import { ErrorState } from '../../ui/feedback/ErrorState';
 import {
   signInSchema,
@@ -35,8 +34,6 @@ const fieldErrorClass = 'mt-1.5 text-sm text-rose-500 dark:text-rose-400';
 export function SignInPage() {
   const signIn = useSignIn();
 
-  const uiError = signIn.error ? toUiError(signIn.error) : null;
-
   const {
     register,
     handleSubmit,
@@ -62,9 +59,9 @@ export function SignInPage() {
             <p className={subtitleClass}>Welcome back. Sign in to continue.</p>
           </div>
 
-          {uiError && (
+          {signIn.error && (
             <div className={errorWrapperClass}>
-              <ErrorState error={uiError} />
+              <ErrorState error={signIn.error} />
             </div>
           )}
 

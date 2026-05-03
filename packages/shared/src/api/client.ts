@@ -101,12 +101,10 @@ export function createApiClient({
       !hasRetried &&
       !isRefreshRequest(path)
     ) {
-      try {
-        const newAccessToken = await resolveUnauthorized();
+      let newAccessToken: string | null;
 
-        if (newAccessToken) {
-          return request<T>(method, path, body, newAccessToken, true);
-        }
+      try {
+        newAccessToken = await resolveUnauthorized();
       } catch (refreshError) {
         onAuthFailed?.();
 
@@ -115,6 +113,10 @@ export function createApiClient({
         }
 
         return parseResponse<T>(res);
+      }
+
+      if (newAccessToken) {
+        return request<T>(method, path, body, newAccessToken, true);
       }
 
       onAuthFailed?.();

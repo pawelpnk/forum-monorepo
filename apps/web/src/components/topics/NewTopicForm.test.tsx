@@ -27,10 +27,18 @@ vi.mock('../../helpers/errors', () => ({
 }));
 
 vi.mock('../../ui/feedback/ErrorState', () => ({
-  ErrorState: ({ error }: { error: { title: string; message: string } }) => (
+  ErrorState: ({
+    error,
+  }: {
+    error: {
+      title?: string;
+      message?: string;
+      error?: { message?: string };
+    };
+  }) => (
     <div>
-      <h2>{error.title}</h2>
-      <p>{error.message}</p>
+      <h2>{error.title ?? 'Something went wrong'}</h2>
+      <p>{error.message ?? error.error?.message ?? 'Error'}</p>
     </div>
   ),
 }));

@@ -137,9 +137,14 @@ vi.mock('../../hooks/queries/posts/useDeletePost', () => ({
 }));
 
 vi.mock('../../ui/feedback/ErrorState', () => ({
-  ErrorState: ({ error }: { error: { message?: string } }) => (
-    <div>{error.message ?? 'Error'}</div>
-  ),
+  ErrorState: ({
+    error,
+  }: {
+    error: {
+      message?: string;
+      error?: { message?: string };
+    };
+  }) => <div>{error.message ?? error.error?.message ?? 'Error'}</div>,
 }));
 
 vi.mock('../../ui/feedback/EmptyState', () => ({
@@ -862,5 +867,75 @@ describe('PostsPage', () => {
     expect(
       screen.queryByRole('button', { name: 'Delete' }),
     ).not.toBeInTheDocument();
+  });
+
+  it('renders backend forbidden message for edit mutation error', async () => {
+    const user = userEvent.setup();
+
+    vi.mocked(useParams).mockReturnValue({ topicId: '7' } as never);
+    vi.mocked(useAuth).mockReturnValue(
+      createUseAuthMock({
+        status: 'authenticated',
+        user: {
+          id: 1,
+          email: 'test@example.com',
+          username: 'tester',
+        },
+      }),
+    );
+    vi.mocked(useUpdatePost).mockReturnValue(
+      createUseUpdatePostMock({
+        isError: true,
+        isIdle: false,
+        status: 'error',
+        error: {
+          error: {
+            code: 'forbidden',
+            message: 'You cannot edit this post',
+            details: {},
+          },
+        },
+      }),
+    );
+    vi.mocked(usePosts).mockReturnValue(
+      createUsePostsMock({
+        data: {
+          topic: {
+            id: 7,
+            title: 'Welcome',
+            category_id: 3,
+            can_delete: false,
+          },
+          posts: [
+            {
+              id: 1,
+              topic_id: 7,
+              user_id: 1,
+              body: 'Editable post',
+              can_edit: true,
+              can_delete: false,
+            },
+          ],
+        },
+        isLoading: false,
+        isSuccess: true,
+        status: 'success',
+        error: null,
+      }),
+    );
+    vi.mocked(useCategories).mockReturnValue(
+      createUseCategoriesMock({
+        data: [{ id: 3, name: 'General' }],
+        isSuccess: true,
+        status: 'success',
+      }),
+    );
+
+    render(<PostsPage />);
+
+    await user.click(screen.getByRole('button', { name: 'Edit' }));
+
+    expect(screen.getByText('You cannot edit this post')).toBeInTheDocument();
+    expect(screen.queryByText('Please try again.')).not.toBeInTheDocument();
   });
 });

@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { createApiClient, type ApiError } from '@forum/shared';
+import { createApiClient, isApiError, type ApiError } from '@forum/shared';
+import { toUiError } from '../helpers/errors';
 
 function jsonResponse(body: unknown, init?: ResponseInit) {
   return new Response(JSON.stringify(body), {
@@ -249,5 +250,59 @@ describe('createApiClient', () => {
     });
 
     await expect(client.delete('/topics/1/posts/2')).resolves.toBeNull();
+  });
+
+  it('preserves ApiError after successful refresh when retry returns 403', async () => {
+    const fetchFn = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(
+        jsonResponse(
+          {
+            error: {
+              code: 'unauthorized',
+              message: 'Unauthorized',
+              details: {},
+            },
+          },
+          { status: 401 },
+        ),
+      )
+      .mockResolvedValueOnce(
+        jsonResponse(
+          {
+            error: {
+              code: 'forbidden',
+              message: 'You cannot edit this post',
+              details: {},
+            },
+          },
+          { status: 403 },
+        ),
+      );
+
+    const client = createApiClient({
+      baseUrl: '/api',
+      fetchFn,
+      getAccessToken: () => 'expired-token',
+      onUnauthorized: vi.fn().mockResolvedValue('fresh-token'),
+    });
+
+    const thrownError = await client
+      .patch('/topics/1/posts/2', { post: { body: 'Updated body' } })
+      .catch((error: unknown) => error);
+
+    expect(isApiError(thrownError)).toBe(true);
+    expect(thrownError).toEqual<ApiError>({
+      error: {
+        code: 'forbidden',
+        message: 'You cannot edit this post',
+        details: {},
+      },
+    });
+    expect(toUiError(thrownError)).toMatchObject({
+      title: 'Forbidden',
+      message: 'You cannot edit this post',
+      code: 'forbidden',
+    });
   });
 });

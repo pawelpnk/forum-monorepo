@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { useCreatePost } from '../../hooks/queries/posts/useCreatePost';
-import { toUiError } from '../../helpers/errors';
 import { ErrorState } from '../../ui/feedback/ErrorState';
 import { Button } from '../../ui/primitives/button/Button';
 import { Textarea } from '../../ui/primitives/textarea/Textarea';
@@ -19,11 +18,9 @@ export function NewPostForm({ topicId }: Props) {
   const [body, setBody] = useState('');
   const create = useCreatePost(topicId);
 
-  const uiError = create.error ? toUiError(create.error) : null;
-
   return (
     <div className={containerClass}>
-      {uiError && <ErrorState error={uiError} />}
+      {create.error && <ErrorState error={create.error} />}
 
       <div>
         <Textarea

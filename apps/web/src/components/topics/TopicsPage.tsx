@@ -11,7 +11,6 @@ import { useTopicCreationLimit } from '../../hooks/queries/topics/useTopicCreati
 import { TopicCreationLimitNotice } from './TopicCreationLimitNotice';
 import { Button } from '../../ui/primitives/button/Button';
 import { useDeleteTopic } from '../../hooks/queries/topics/useDeleteTopic';
-import { toUiError } from '../../helpers/errors';
 
 const pageClass = 'mx-auto w-full max-w-4xl';
 
@@ -62,9 +61,6 @@ export function TopicsPage() {
   const deleteTopic = useDeleteTopic(categoryIdNum);
 
   const { data: topicCreationLimit } = useTopicCreationLimit(isAuthenticated);
-  const deleteTopicError = deleteTopic.error
-    ? toUiError(deleteTopic.error)
-    : null;
   const hasReachedTopicLimit =
     isAuthenticated &&
     topicCreationLimit?.unlimited === false &&
@@ -115,7 +111,7 @@ export function TopicsPage() {
         </p>
       </div>
 
-      {deleteTopicError && <ErrorState error={deleteTopicError} />}
+      {deleteTopic.error && <ErrorState error={deleteTopic.error} />}
 
       {topicCreationLimit && (
         <div className={limitNoticeWrapperClass}>
