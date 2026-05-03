@@ -12,7 +12,6 @@ import { Button } from '../../ui/primitives/button/Button';
 import { Textarea } from '../../ui/primitives/textarea/Textarea';
 import { useUpdatePost } from '../../hooks/queries/posts/useUpdatePost';
 import { useDeletePost } from '../../hooks/queries/posts/useDeletePost';
-import { toUiError } from '../../helpers/errors';
 
 const pageClass = 'mx-auto w-full max-w-4xl';
 
@@ -59,7 +58,6 @@ export function PostsPage() {
   const categoryId = topicAndPosts?.topic.category_id;
   const { data: categories } = useCategories();
   const postActionError = updatePost.error ?? deletePost.error;
-  const uiError = postActionError ? toUiError(postActionError) : null;
 
   const categoryName =
     categories?.find((category) => category.id === categoryId)?.name ??
@@ -143,7 +141,7 @@ export function PostsPage() {
         </p>
       </div>
 
-      {uiError && <ErrorState error={uiError} />}
+      {postActionError && <ErrorState error={postActionError} />}
 
       {topicAndPosts.posts.length ? (
         <ul className={listClass}>

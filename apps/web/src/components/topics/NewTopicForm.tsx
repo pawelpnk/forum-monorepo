@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { useCreateTopic } from '../../hooks/queries/topics/useCreateTopic';
-import { toUiError } from '../../helpers/errors';
 import { ErrorState } from '../../ui/feedback/ErrorState';
 import { Button } from '../../ui/primitives/button/Button';
 import { Input } from '../../ui/primitives/input/Input';
@@ -27,8 +26,6 @@ export function NewTopicForm({ categoryId }: Props) {
   const [body, setBody] = useState('');
   const createTopic = useCreateTopic(categoryId);
 
-  const uiError = createTopic.error ? toUiError(createTopic.error) : null;
-
   function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
@@ -50,9 +47,9 @@ export function NewTopicForm({ categoryId }: Props) {
 
   return (
     <div className={containerClass}>
-      {uiError && (
+      {createTopic.error && (
         <div className={errorWrapperClass}>
-          <ErrorState error={uiError} />
+          <ErrorState error={createTopic.error} />
         </div>
       )}
 

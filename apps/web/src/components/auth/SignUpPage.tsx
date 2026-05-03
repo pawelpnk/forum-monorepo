@@ -1,7 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import { useSignUp } from '../../hooks/queries/auth/useSignUp';
-import { toUiError } from '../../helpers/errors';
 import { ErrorState } from '../../ui/feedback/ErrorState';
 import {
   signUpSchema,
@@ -34,8 +33,6 @@ const fieldErrorClass = 'mt-1.5 text-sm text-rose-500 dark:text-rose-400';
 
 export function SignUpPage() {
   const signUp = useSignUp();
-
-  const uiError = signUp.error ? toUiError(signUp.error) : null;
 
   const {
     register,
@@ -73,9 +70,9 @@ export function SignUpPage() {
             </p>
           </div>
 
-          {uiError && (
+          {signUp.error && (
             <div className={errorWrapperClass}>
-              <ErrorState error={uiError} />
+              <ErrorState error={signUp.error} />
             </div>
           )}
 
