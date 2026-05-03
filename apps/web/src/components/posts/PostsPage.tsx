@@ -13,6 +13,7 @@ import { Textarea } from '../../ui/primitives/textarea/Textarea';
 import { useUpdatePost } from '../../hooks/queries/posts/useUpdatePost';
 import { useDeletePost } from '../../hooks/queries/posts/useDeletePost';
 import { PostReactionControls } from './PostReactionControls';
+import { PostBodyWithMentions } from './PostBodyWithMentions';
 
 const pageClass = 'mx-auto w-full max-w-4xl';
 
@@ -26,9 +27,6 @@ const subtitleClass = 'mt-2 text-sm text-zinc-600 dark:text-zinc-400';
 const topicNameClass = 'font-medium';
 
 const listClass = 'mt-8 space-y-4';
-
-const bodyClass =
-  'whitespace-pre-wrap text-sm leading-7 text-zinc-800 dark:text-zinc-200';
 
 const metaClass = 'mt-3 text-xs text-zinc-500 dark:text-zinc-500';
 
@@ -147,7 +145,7 @@ export function PostsPage() {
       {topicAndPosts.posts.length ? (
         <ul className={listClass}>
           {topicAndPosts.posts.map((post) => (
-            <li key={post.id}>
+            <li key={post.id} id={`post-${post.id}`}>
               <Card className="p-5">
                 {editingPostId === post.id ? (
                   <div className={editFormClass}>
@@ -180,7 +178,10 @@ export function PostsPage() {
                   </div>
                 ) : (
                   <>
-                    <div className={bodyClass}>{post.body}</div>
+                    <PostBodyWithMentions
+                      body={post.body}
+                      mentionedUsers={post.mentioned_users}
+                    />
                     <div className={metaClass}>Post #{post.id}</div>
                     <PostReactionControls topicId={topicIdNum} post={post} />
                   </>

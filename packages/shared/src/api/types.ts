@@ -17,11 +17,55 @@ export type Post = {
   reaction_score: number;
   my_reaction: ReactionKind | null;
   can_react: boolean;
+  mentioned_users: MentionedUser[];
 };
 
 export type ReactionKind = 'like' | 'dislike';
 
 export type User = { id: number; email: string; username: string; };
+
+export type NotificationActor = {
+  id: number;
+  username: string;
+};
+
+export type NotificationMetadata = {
+  topic_id?: number;
+  post_id?: number;
+  excerpt?: string;
+  actor_username?: string;
+  [key: string]: unknown;
+};
+
+export type Notification = {
+  id: number;
+  kind: string;
+  read_at: string | null;
+  created_at: string;
+  metadata: NotificationMetadata;
+  notifiable_type: string;
+  notifiable_id: number;
+  actor: NotificationActor;
+};
+
+export type NotificationsResponse = {
+  notifications: Notification[];
+};
+
+export type UnreadCountResponse = {
+  unread_count: number;
+};
+
+export type MarkNotificationReadResponse = {
+  notification: Notification;
+  unread_count: number;
+};
+
+export type NotificationStreamEvent = {
+  type: 'notification.created';
+  notification: Notification;
+  unread_count: number;
+};
 
 export type TopicPosts = { topic: Topic; posts: Post[] };
 
@@ -64,6 +108,11 @@ export type TogglePostReactionResponse = {
 };
 
 export type ReactionUser = {
+  id: number;
+  username: string;
+};
+
+export type MentionedUser = {
   id: number;
   username: string;
 };

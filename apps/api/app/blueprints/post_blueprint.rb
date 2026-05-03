@@ -22,4 +22,13 @@ class PostBlueprint < Blueprinter::Base
   field :can_react do |post, options|
     post.reactable_by?(options[:current_user])
   end
+
+  field :mentioned_users do |post, _options|
+    post.mentioned_users.map do |user|
+      {
+        id: user.id,
+        username: user.username
+      }
+    end
+  end
 end

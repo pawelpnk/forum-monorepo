@@ -40,6 +40,7 @@ describe('usePosts', () => {
           reaction_score: 2,
           my_reaction: 'like',
           can_react: true,
+          mentioned_users: [],
         },
         {
           id: 2,
@@ -51,6 +52,7 @@ describe('usePosts', () => {
           reaction_score: -1,
           my_reaction: null,
           can_react: false,
+          mentioned_users: [],
         },
       ],
     };

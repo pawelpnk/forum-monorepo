@@ -46,6 +46,7 @@ function createPost(overrides: Partial<Post> = {}): Post {
     reaction_score: 3,
     my_reaction: null,
     can_react: true,
+    mentioned_users: [],
     ...overrides,
   };
 }

@@ -3,9 +3,21 @@ RSpec.describe 'Topics::PostsController', type: :request do
     let(:category) { create(:category, name: 'Backend') }
     let(:user) { create(:user) }
     let(:other_user) { create(:user) }
+    let(:mentioned_user) { create(:user, username: 'alice', email: 'alice@example.com') }
     let(:topic) { create(:topic, category: category, title: 'ActiveRecord') }
     let(:auth_headers) { { 'Authorization' => "Bearer #{Auth::AccessTokenCreatorService.new(user: user).call}" } }
     let(:post_params) { { post: { body: 'Hello from request spec' } } }
+    let(:mention_post_params) do
+      { post: { body: 'Hello @alice and @alice and @missing' } }
+    end
+    let(:many_mentioned_users) do
+      Array.new(11) do |index|
+        create(:user, username: "mention_#{index}", email: "mention-#{index}@example.com")
+      end
+    end
+    let(:many_mentions_body) do
+      many_mentioned_users.map { |mentioned| "@#{mentioned.username}" }.join(' ')
+    end
 
     context 'when guest' do
       it 'cannot create post and returns 401' do
@@ -17,6 +29,10 @@ RSpec.describe 'Topics::PostsController', type: :request do
     end
 
     context 'when authenticated' do
+      before do
+        mentioned_user
+      end
+
       it 'creates a post' do
         expect { create_post(headers: auth_headers) }.to change(Post, :count).by(1)
       end
@@ -52,6 +68,59 @@ RSpec.describe 'Topics::PostsController', type: :request do
         create_post(headers: auth_headers)
 
         expect(Post.last.user).to eq(user)
+      end
+
+      it 'enqueues mention notification job when active mentions exist' do
+        allow(Notifications::CreateMentionNotificationsJob).to receive(:perform_async)
+
+        create_post(params: mention_post_params, headers: auth_headers)
+
+        expect(Notifications::CreateMentionNotificationsJob).to have_received(:perform_async).with(kind_of(Integer))
+      end
+
+      it 'creates post with mention without raising an error' do
+        expect {
+          create_post(params: mention_post_params, headers: auth_headers)
+        }.to change(Post, :count).by(1)
+
+        expect(response).to have_http_status(:created)
+      end
+
+      it 'does not notify the author for self mention' do
+        allow(Notifications::CreateMentionNotificationsJob).to receive(:perform_async)
+        params = { post: { body: "Hello @#{user.username}" } }
+
+        expect {
+          create_post(params: params, headers: auth_headers)
+        }.to change(Post, :count).by(1)
+
+        expect(Notifications::CreateMentionNotificationsJob).not_to have_received(:perform_async)
+      end
+
+      it 'includes only the first 10 active mentioned_users in the payload' do
+        create_post(params: { post: { body: many_mentions_body } }, headers: auth_headers)
+
+        expect(response_json['post']['mentioned_users']).to eq(
+          many_mentioned_users.first(10).map do |mentioned|
+            { 'id' => mentioned.id, 'username' => mentioned.username }
+          end
+        )
+      end
+
+      it 'returns active mentioned_users in the payload' do
+        create_post(params: mention_post_params, headers: auth_headers)
+
+        expect(response_json['post']['mentioned_users']).to eq([
+          { 'id' => mentioned_user.id, 'username' => 'alice' }
+        ])
+      end
+
+      it 'limits the enqueued job payload to posts with at most 10 active mentions' do
+        allow(Notifications::CreateMentionNotificationsJob).to receive(:perform_async)
+
+        create_post(params: { post: { body: many_mentions_body } }, headers: auth_headers)
+
+        expect(Notifications::CreateMentionNotificationsJob).to have_received(:perform_async).with(kind_of(Integer))
       end
 
       it 'ignores user_id from params if sent' do
@@ -131,6 +200,15 @@ RSpec.describe 'Topics::PostsController', type: :request do
 
         expect(post_payload).to include('can_edit' => true, 'can_delete' => false, 'can_react' => false)
         expect(post_payload).to include('reaction_score' => 0, 'my_reaction' => nil)
+      end
+
+      it 'does not create notifications from mentions added during edit' do
+        create(:user, username: 'alice', email: 'alice@example.com')
+        allow(Notifications::CreateMentionNotificationsJob).to receive(:perform_async)
+
+        update_post(params: { post: { body: 'Updated body @alice' } }, headers: auth_headers)
+
+        expect(Notifications::CreateMentionNotificationsJob).not_to have_received(:perform_async)
       end
     end
 

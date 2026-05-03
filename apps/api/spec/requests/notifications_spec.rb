@@ -1,0 +1,190 @@
+RSpec.describe 'Notifications', type: :request do
+  describe 'GET /notifications' do
+    let(:user) { create(:user) }
+    let(:other_user) { create(:user) }
+    let(:actor) { create(:user) }
+    let(:user_notification) { create(:notification, recipient: user, actor: actor, created_at: 1.hour.ago) }
+    let(:newer_user_notification) { create(:notification, recipient: user, actor: actor, created_at: 5.minutes.ago) }
+    let(:other_user_notification) { create(:notification, recipient: other_user, actor: actor) }
+    let(:auth_headers) { { 'Authorization' => "Bearer #{Auth::AccessTokenCreatorService.new(user: user).call}" } }
+
+    context 'when guest' do
+      it 'cannot access notifications' do
+        get '/notifications'
+
+        expect(response).to have_http_status(:unauthorized)
+        expect(response_json['error']).to include('code' => 'unauthorized')
+      end
+    end
+
+    context 'when authenticated' do
+      before do
+        user_notification
+        newer_user_notification
+        other_user_notification
+      end
+
+      it 'returns only own notifications' do
+        get '/notifications', headers: auth_headers
+
+        expect(response).to have_http_status(:ok)
+        expect(response_json['notifications'].map { |notification| notification['id'] }).to contain_exactly(
+          user_notification.id,
+          newer_user_notification.id
+        )
+      end
+
+      it 'returns notifications newest first' do
+        get '/notifications', headers: auth_headers
+
+        expect(response_json['notifications'].map { |notification| notification['id'] }).to eq([
+          newer_user_notification.id,
+          user_notification.id
+        ])
+      end
+    end
+  end
+
+  describe 'GET /notifications/unread_count' do
+    let(:user) { create(:user) }
+    let(:other_user) { create(:user) }
+    let(:actor) { create(:user) }
+    let(:auth_headers) { { 'Authorization' => "Bearer #{Auth::AccessTokenCreatorService.new(user: user).call}" } }
+
+    context 'when guest' do
+      it 'returns unauthorized' do
+        get '/notifications/unread_count'
+
+        expect(response).to have_http_status(:unauthorized)
+      end
+    end
+
+    context 'when authenticated' do
+      it 'counts only unread own notifications' do
+        create(:notification, recipient: user, actor: actor, read_at: nil)
+        create(:notification, recipient: user, actor: actor, read_at: 1.minute.ago)
+        create(:notification, recipient: other_user, actor: actor, read_at: nil)
+
+        get '/notifications/unread_count', headers: auth_headers
+
+        expect(response).to have_http_status(:ok)
+        expect(response_json).to eq('unread_count' => 1)
+      end
+    end
+  end
+
+  describe 'PATCH /notifications/:id/read' do
+    let(:user) { create(:user) }
+    let(:other_user) { create(:user) }
+    let(:actor) { create(:user) }
+    let(:notification) { create(:notification, recipient: user, actor: actor, read_at: nil) }
+    let(:other_notification) { create(:notification, recipient: other_user, actor: actor, read_at: nil) }
+    let(:auth_headers) { { 'Authorization' => "Bearer #{Auth::AccessTokenCreatorService.new(user: user).call}" } }
+
+    context 'when guest' do
+      it 'returns unauthorized' do
+        patch "/notifications/#{notification.id}/read"
+
+        expect(response).to have_http_status(:unauthorized)
+      end
+    end
+
+    context 'when authenticated' do
+      it 'marks own notification as read' do
+        patch "/notifications/#{notification.id}/read", headers: auth_headers
+
+        expect(response).to have_http_status(:ok)
+        expect(notification.reload.read_at).to be_present
+      end
+
+      it 'returns updated notification and unread_count' do
+        patch "/notifications/#{notification.id}/read", headers: auth_headers
+
+        expect(response_json['notification']).to include(
+          'id' => notification.id,
+          'kind' => 'mention'
+        )
+        expect(response_json['unread_count']).to eq(0)
+      end
+
+      it 'is idempotent' do
+        notification.update!(read_at: 1.minute.ago)
+
+        expect {
+          patch "/notifications/#{notification.id}/read", headers: auth_headers
+        }.not_to change { notification.reload.read_at }
+      end
+
+      it 'does not allow marking another users notification' do
+        patch "/notifications/#{other_notification.id}/read", headers: auth_headers
+
+        expect_api_error(code: 'not_found', status: :not_found)
+      end
+    end
+  end
+
+  describe 'PATCH /notifications/read_all' do
+    let(:user) { create(:user) }
+    let(:other_user) { create(:user) }
+    let(:actor) { create(:user) }
+    let(:auth_headers) { { 'Authorization' => "Bearer #{Auth::AccessTokenCreatorService.new(user: user).call}" } }
+
+    context 'when guest' do
+      it 'returns unauthorized' do
+        patch '/notifications/read_all'
+
+        expect(response).to have_http_status(:unauthorized)
+      end
+    end
+
+    context 'when authenticated' do
+      it 'marks all own unread notifications as read' do
+        first_notification = create(:notification, recipient: user, actor: actor, read_at: nil)
+        second_notification = create(:notification, recipient: user, actor: actor, read_at: nil)
+        create(:notification, recipient: other_user, actor: actor, read_at: nil)
+
+        patch '/notifications/read_all', headers: auth_headers
+
+        expect(response).to have_http_status(:ok)
+        expect(first_notification.reload.read_at).to be_present
+        expect(second_notification.reload.read_at).to be_present
+      end
+
+      it 'returns unread_count 0' do
+        create(:notification, recipient: user, actor: actor, read_at: nil)
+
+        patch '/notifications/read_all', headers: auth_headers
+
+        expect(response_json).to eq('unread_count' => 0)
+      end
+    end
+  end
+
+  describe 'GET /notifications/stream' do
+    let(:user) { create(:user) }
+
+    context 'when guest' do
+      it 'requires authentication' do
+        get '/notifications/stream'
+
+        expect(response).to have_http_status(:unauthorized)
+      end
+    end
+
+    context 'when authenticated with refresh cookie' do
+      let(:stream_service) { instance_double(Notifications::StreamService, call: nil) }
+
+      before do
+        allow(Notifications::StreamService).to receive(:new).and_return(stream_service)
+        post '/sign_in', params: { email: user.email, password: 'password123' }
+      end
+
+      it 'uses cookie-based authentication for EventSource-compatible access' do
+        get '/notifications/stream'
+
+        expect(response).to have_http_status(:ok)
+        expect(Notifications::StreamService).to have_received(:new)
+      end
+    end
+  end
+end

@@ -10,12 +10,13 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_05_03_153000) do
+ActiveRecord::Schema[8.1].define(version: 2026_05_03_190000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
   # Custom types defined in this database.
   # Note that some types may not work with other database engines. Be careful if changing database.
+  create_enum "notification_kind", ["mention"]
   create_enum "reaction_kind", ["like", "dislike"]
   create_enum "user_role", ["member", "admin"]
 
@@ -23,6 +24,24 @@ ActiveRecord::Schema[8.1].define(version: 2026_05_03_153000) do
     t.datetime "created_at", null: false
     t.string "name"
     t.datetime "updated_at", null: false
+  end
+
+  create_table "notifications", force: :cascade do |t|
+    t.bigint "actor_id", null: false
+    t.datetime "created_at", null: false
+    t.enum "kind", null: false, enum_type: "notification_kind"
+    t.jsonb "metadata", default: {}, null: false
+    t.bigint "notifiable_id", null: false
+    t.string "notifiable_type", null: false
+    t.datetime "read_at"
+    t.bigint "recipient_id", null: false
+    t.datetime "updated_at", null: false
+    t.index ["actor_id"], name: "index_notifications_on_actor_id"
+    t.index ["notifiable_type", "notifiable_id"], name: "index_notifications_on_notifiable_type_and_notifiable_id"
+    t.index ["recipient_id", "actor_id", "notifiable_type", "notifiable_id", "kind"], name: "index_notifications_on_unique_mention_target", unique: true
+    t.index ["recipient_id", "created_at"], name: "index_notifications_on_recipient_id_and_created_at"
+    t.index ["recipient_id", "read_at"], name: "index_notifications_on_recipient_id_and_read_at"
+    t.index ["recipient_id"], name: "index_notifications_on_recipient_id"
   end
 
   create_table "posts", force: :cascade do |t|
@@ -80,6 +99,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_05_03_153000) do
     t.index ["username"], name: "index_users_on_username", unique: true
   end
 
+  add_foreign_key "notifications", "users", column: "actor_id"
+  add_foreign_key "notifications", "users", column: "recipient_id"
   add_foreign_key "posts", "topics"
   add_foreign_key "posts", "users"
   add_foreign_key "reactions", "users"

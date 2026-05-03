@@ -31,6 +31,7 @@ describe('useCreatePost', () => {
         reaction_score: 0,
         my_reaction: null,
         can_react: false,
+        mentioned_users: [],
       },
     });
 

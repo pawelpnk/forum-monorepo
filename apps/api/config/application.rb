@@ -42,5 +42,7 @@ module App
     config.api_only = true
 
     config.middleware.use ActionDispatch::Cookies
+    config.middleware.use ActionDispatch::Session::CookieStore, key: '_forum_api_session'
+    config.active_job.queue_adapter = :sidekiq
   end
 end

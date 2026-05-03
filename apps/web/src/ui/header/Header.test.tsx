@@ -5,6 +5,7 @@ import { Header } from './Header';
 import { useSignOut } from '../../hooks/queries/auth/useSignOut';
 import { useAuth } from '../auth/useAuth';
 import { useTheme } from '../theme/useTheme';
+import { NotificationBell } from './NotificationBell';
 
 const signOutMutateMock = vi.fn();
 const toggleThemeMock = vi.fn();
@@ -35,6 +36,10 @@ vi.mock('../auth/useAuth', () => ({
 
 vi.mock('../theme/useTheme', () => ({
   useTheme: vi.fn(),
+}));
+
+vi.mock('./NotificationBell', () => ({
+  NotificationBell: vi.fn(() => <div>Notification bell</div>),
 }));
 
 type UseAuthReturn = ReturnType<typeof useAuth>;
@@ -142,6 +147,7 @@ describe('Header', () => {
     expect(
       screen.getByRole('button', { name: 'Sign out' }),
     ).toBeInTheDocument();
+    expect(screen.getByText('Notification bell')).toBeInTheDocument();
   });
 
   it('renders bootstrapping state', () => {
@@ -154,6 +160,13 @@ describe('Header', () => {
     render(<Header />);
 
     expect(screen.getByText('Loading session...')).toBeInTheDocument();
+  });
+
+  it('hides notification bell for guests', () => {
+    render(<Header />);
+
+    expect(screen.queryByText('Notification bell')).not.toBeInTheDocument();
+    expect(NotificationBell).not.toHaveBeenCalled();
   });
 
   it('toggles theme', async () => {

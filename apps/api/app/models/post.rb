@@ -2,8 +2,11 @@ class Post < ApplicationRecord
   belongs_to :topic
   belongs_to :user
   has_many :reactions, as: :reactable, dependent: :destroy
+  has_many :notifications, as: :notifiable, dependent: :destroy
 
   validates :body, presence: true, length: { minimum: 1, maximum: 10_000 }
+
+  after_create_commit :enqueue_mention_notifications
 
   def editable_by?(user)
     return false unless user
@@ -27,5 +30,17 @@ class Post < ApplicationRecord
     return false unless user
 
     user != self.user
+  end
+
+  def mentioned_users
+    Mentions::PostMentionExtractor.new(body: body, author: user).call
+  end
+
+  private
+
+  def enqueue_mention_notifications
+    return if mentioned_users.empty?
+
+    Notifications::CreateMentionNotificationsJob.perform_async(id)
   end
 end
