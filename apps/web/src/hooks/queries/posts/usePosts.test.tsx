@@ -37,6 +37,9 @@ describe('usePosts', () => {
           body: 'First post',
           can_edit: false,
           can_delete: false,
+          reaction_score: 2,
+          my_reaction: 'like',
+          can_react: true,
         },
         {
           id: 2,
@@ -45,6 +48,9 @@ describe('usePosts', () => {
           body: 'Second post',
           can_edit: false,
           can_delete: false,
+          reaction_score: -1,
+          my_reaction: null,
+          can_react: false,
         },
       ],
     };

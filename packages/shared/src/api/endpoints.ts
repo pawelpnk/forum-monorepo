@@ -3,7 +3,9 @@ import type {
   AuthResponse,
   Category,
   CreatePostResponse,
+  TogglePostReactionResponse,
   MeResponse,
+  ReactionKind,
   RefreshResponse,
   SignInRequest,
   SignUpRequest,
@@ -60,6 +62,20 @@ export function updatePost(
 
 export function deletePost(api: ApiClient, topicId: number, postId: number) {
   return api.delete<void>(`/topics/${topicId}/posts/${postId}`);
+}
+
+export function togglePostReaction(
+  api: ApiClient,
+  topicId: number,
+  postId: number,
+  kind: ReactionKind,
+) {
+  return api.put<TogglePostReactionResponse>(
+    `/topics/${topicId}/posts/${postId}/reaction`,
+    {
+      reaction: { kind },
+    },
+  );
 }
 
 export function deleteTopic(

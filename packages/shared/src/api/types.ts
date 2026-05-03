@@ -14,7 +14,12 @@ export type Post = {
   user_id: number;
   can_edit: boolean;
   can_delete: boolean;
+  reaction_score: number;
+  my_reaction: ReactionKind | null;
+  can_react: boolean;
 };
+
+export type ReactionKind = 'like' | 'dislike';
 
 export type User = { id: number; email: string; username: string; };
 
@@ -45,6 +50,16 @@ export type CreatePostRequest = {
 };
 
 export type CreatePostResponse = {
+  post: Post;
+};
+
+export type TogglePostReactionRequest = {
+  reaction: {
+    kind: ReactionKind;
+  };
+};
+
+export type TogglePostReactionResponse = {
   post: Post;
 };
 

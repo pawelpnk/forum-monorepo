@@ -1,2 +1,45 @@
-RSpec.describe Post, type: :model do # rubocop:disable RSpec/EmptyExampleGroup
+RSpec.describe Post, type: :model do
+  describe '#reaction_score' do
+    let(:post_record) { create(:post) }
+
+    it 'returns likes minus dislikes' do
+      create_list(:reaction, 2, reactable: post_record, kind: 'like')
+      create(:reaction, :dislike, reactable: post_record)
+
+      expect(post_record.reaction_score).to eq(1)
+    end
+  end
+
+  describe '#reaction_for' do
+    let(:post_record) { create(:post) }
+    let(:user) { create(:user) }
+
+    it 'returns the reaction kind for the user' do
+      create(:reaction, :dislike, user: user, reactable: post_record)
+
+      expect(post_record.reaction_for(user)).to eq('dislike')
+    end
+
+    it 'returns nil when the user has not reacted' do
+      expect(post_record.reaction_for(user)).to be_nil
+    end
+  end
+
+  describe '#reactable_by?' do
+    let(:owner) { create(:user) }
+    let(:other_user) { create(:user) }
+    let(:post_record) { create(:post, user: owner) }
+
+    it 'returns false for guests' do
+      expect(post_record.reactable_by?(nil)).to be(false)
+    end
+
+    it 'returns false for the owner' do
+      expect(post_record.reactable_by?(owner)).to be(false)
+    end
+
+    it 'returns true for another user' do
+      expect(post_record.reactable_by?(other_user)).to be(true)
+    end
+  end
 end

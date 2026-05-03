@@ -10,12 +10,13 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_04_26_103000) do
+ActiveRecord::Schema[8.1].define(version: 2026_05_03_153000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
   # Custom types defined in this database.
   # Note that some types may not work with other database engines. Be careful if changing database.
+  create_enum "reaction_kind", ["like", "dislike"]
   create_enum "user_role", ["member", "admin"]
 
   create_table "categories", force: :cascade do |t|
@@ -32,6 +33,18 @@ ActiveRecord::Schema[8.1].define(version: 2026_04_26_103000) do
     t.bigint "user_id", null: false
     t.index ["topic_id"], name: "index_posts_on_topic_id"
     t.index ["user_id"], name: "index_posts_on_user_id"
+  end
+
+  create_table "reactions", force: :cascade do |t|
+    t.datetime "created_at", null: false
+    t.enum "kind", null: false, enum_type: "reaction_kind"
+    t.bigint "reactable_id", null: false
+    t.string "reactable_type", null: false
+    t.datetime "updated_at", null: false
+    t.bigint "user_id", null: false
+    t.index ["reactable_type", "reactable_id"], name: "index_reactions_on_reactable_type_and_reactable_id"
+    t.index ["user_id", "reactable_type", "reactable_id"], name: "index_reactions_on_user_and_reactable", unique: true
+    t.index ["user_id"], name: "index_reactions_on_user_id"
   end
 
   create_table "topics", force: :cascade do |t|
@@ -69,6 +82,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_04_26_103000) do
 
   add_foreign_key "posts", "topics"
   add_foreign_key "posts", "users"
+  add_foreign_key "reactions", "users"
   add_foreign_key "topics", "categories"
   add_foreign_key "topics", "users"
   add_foreign_key "user_sessions", "users"

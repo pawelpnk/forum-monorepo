@@ -36,19 +36,12 @@ vi.mock('../../hooks/queries/posts/useCreatePost', () => ({
   useCreatePost: vi.fn(),
 }));
 
-vi.mock('../../helpers/errors', () => ({
-  toUiError: vi.fn(
-    (error: { message?: string; error?: { message?: string } }) => ({
-      title: 'Something went wrong',
-      message: error.error?.message ?? error.message ?? 'Error',
-    }),
-  ),
-}));
-
-vi.mock('../../ui/ErrorState', () => ({
-  ErrorState: ({ error }: { error: { message?: string } }) => (
-    <div>{error.message ?? 'Error'}</div>
-  ),
+vi.mock('../../ui/feedback/ErrorState', () => ({
+  ErrorState: ({
+    error,
+  }: {
+    error: { message?: string; error?: { message?: string } };
+  }) => <div>{error.message ?? error.error?.message ?? 'Error'}</div>,
 }));
 
 describe('NewPostForm', () => {

@@ -12,6 +12,7 @@ import { Button } from '../../ui/primitives/button/Button';
 import { Textarea } from '../../ui/primitives/textarea/Textarea';
 import { useUpdatePost } from '../../hooks/queries/posts/useUpdatePost';
 import { useDeletePost } from '../../hooks/queries/posts/useDeletePost';
+import { PostReactionControls } from './PostReactionControls';
 
 const pageClass = 'mx-auto w-full max-w-4xl';
 
@@ -181,6 +182,7 @@ export function PostsPage() {
                   <>
                     <div className={bodyClass}>{post.body}</div>
                     <div className={metaClass}>Post #{post.id}</div>
+                    <PostReactionControls topicId={topicIdNum} post={post} />
                   </>
                 )}
 
