@@ -121,6 +121,9 @@ describe('NotificationsStreamProvider', () => {
       </QueryClientProvider>,
     );
 
+    expect(MockEventSource.instances[0]?.url).toBe('/api/notifications/stream');
+    expect(MockEventSource.instances[0]?.withCredentials).toBe(true);
+
     const payload: NotificationStreamEvent = {
       type: 'notification.created',
       notification: incomingNotification,

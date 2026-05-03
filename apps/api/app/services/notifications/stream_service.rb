@@ -9,7 +9,7 @@ module Notifications
     def call
       write_comment('connected')
 
-      pubsub.subscribe(channel) do |payload|
+      pubsub.subscribe(channel, on_timeout: -> { write_comment('keepalive') }) do |payload|
         write_event('notification.created', payload)
       end
     ensure

@@ -31,7 +31,7 @@ RSpec.describe Mentions::PostMentionNotifierService do
 
       described_class.new(post: post_record).call
 
-      expect(Notification.order(:id).pluck(:recipient_id)).to eq([ alice.id, bob.id ])
+      expect(post_record.notifications.order(:id).pluck(:recipient_id)).to eq([ alice.id, bob.id ])
     end
 
     it 'stores mention metadata' do

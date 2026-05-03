@@ -20,11 +20,14 @@ RSpec.describe Notifications::StreamService do
 
       service.call
 
-      expect(pubsub).to have_received(:subscribe).with('notifications:user:7')
+      expect(pubsub).to have_received(:subscribe).with(
+        'notifications:user:7',
+        on_timeout: kind_of(Proc)
+      )
     end
 
     it 'writes SSE event payload when Redis message arrives' do
-      allow(pubsub).to receive(:subscribe) do |_channel, &block|
+      allow(pubsub).to receive(:subscribe) do |_channel, **_options, &block|
         block.call('{"type":"notification.created"}')
       end
 
@@ -33,6 +36,17 @@ RSpec.describe Notifications::StreamService do
       expect(stream).to have_received(:write).with(": connected\n\n")
       expect(stream).to have_received(:write).with("event: notification.created\n")
       expect(stream).to have_received(:write).with("data: {\"type\":\"notification.created\"}\n\n")
+    end
+
+    it 'writes heartbeat comments while waiting for messages' do
+      allow(pubsub).to receive(:subscribe) do |_channel, on_timeout:, &block|
+        on_timeout.call
+        block.call('{"type":"notification.created"}')
+      end
+
+      service.call
+
+      expect(stream).to have_received(:write).with(": keepalive\n\n")
     end
 
     it 'unsubscribes in ensure' do
