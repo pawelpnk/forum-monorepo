@@ -35,6 +35,24 @@ export function toUiError(error: unknown): UiError {
     const apiError = error.error;
     const code = apiError.code;
 
+    if (code === 'bad_request') {
+      return {
+        title: 'Bad Request',
+        message: apiError.message,
+        code,
+        details: apiError.details,
+      };
+    }
+
+    if (code === 'unauthorized') {
+      return {
+        title: 'Unauthorized',
+        message: apiError.message,
+        code,
+        details: apiError.details,
+      };
+    }
+
     if (code === 'forbidden') {
       return {
         title: 'Forbidden',
@@ -53,12 +71,12 @@ export function toUiError(error: unknown): UiError {
       };
     }
 
-    if (code === 'forbidden') {
+    if (code === 'validation_error') {
       return {
-        title: 'Forbidden',
-        message: error.error.message,
+        title: 'Validation error',
+        message: apiError.message,
         code,
-        details: error.error.details,
+        details: apiError.details,
       };
     }
 
