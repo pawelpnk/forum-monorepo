@@ -44,7 +44,6 @@ export function toUiError(error: unknown): UiError {
       };
     }
 
-
     if (code === 'not_found') {
       return {
         title: 'Not found',

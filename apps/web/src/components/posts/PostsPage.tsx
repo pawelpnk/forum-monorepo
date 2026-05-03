@@ -184,31 +184,30 @@ export function PostsPage() {
                   </>
                 )}
 
-                {(post.can_edit || post.can_delete) &&
-                  editingPostId !== post.id && (
-                    <div className={actionsClass}>
-                      {post.can_edit && (
-                        <Button
-                          variant="secondary"
-                          size="sm"
-                          onClick={() => startEditing(post.id, post.body)}
-                        >
-                          Edit
-                        </Button>
-                      )}
+                {true && editingPostId !== post.id && (
+                  <div className={actionsClass}>
+                    {true && (
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        onClick={() => startEditing(post.id, post.body)}
+                      >
+                        Edit
+                      </Button>
+                    )}
 
-                      {post.can_delete && (
-                        <Button
-                          variant="secondary"
-                          size="sm"
-                          onClick={() => confirmDelete(post.id)}
-                          disabled={deletePost.isPending}
-                        >
-                          {deletePost.isPending ? 'Deleting...' : 'Delete'}
-                        </Button>
-                      )}
-                    </div>
-                  )}
+                    {post.can_delete && (
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        onClick={() => confirmDelete(post.id)}
+                        disabled={deletePost.isPending}
+                      >
+                        {deletePost.isPending ? 'Deleting...' : 'Delete'}
+                      </Button>
+                    )}
+                  </div>
+                )}
               </Card>
             </li>
           ))}
