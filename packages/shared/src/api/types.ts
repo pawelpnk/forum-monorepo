@@ -63,6 +63,16 @@ export type TogglePostReactionResponse = {
   post: Post;
 };
 
+export type ReactionUser = {
+  id: number;
+  username: string;
+};
+
+export type PostReactionDetails = {
+  likes: ReactionUser[];
+  dislikes: ReactionUser[];
+};
+
 export type AuthResponse = {
   user: User;
   access_token: string;

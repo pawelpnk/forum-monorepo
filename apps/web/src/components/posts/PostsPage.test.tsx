@@ -7,6 +7,7 @@ import { useAuth } from '../../ui/auth/useAuth';
 import { useUpdatePost } from '../../hooks/queries/posts/useUpdatePost';
 import { useDeletePost } from '../../hooks/queries/posts/useDeletePost';
 import { useTogglePostReaction } from '../../hooks/queries/posts/useTogglePostReaction';
+import { usePostReactionDetails } from '../../hooks/queries/posts/usePostReactionDetails';
 
 type UsePostsReturn = ReturnType<typeof usePosts>;
 type UseCategoriesReturn = ReturnType<typeof useCategories>;
@@ -14,6 +15,7 @@ type UseAuthReturn = ReturnType<typeof useAuth>;
 type UseUpdatePostReturn = ReturnType<typeof useUpdatePost>;
 type UseDeletePostReturn = ReturnType<typeof useDeletePost>;
 type UseTogglePostReactionReturn = ReturnType<typeof useTogglePostReaction>;
+type UsePostReactionDetailsReturn = ReturnType<typeof usePostReactionDetails>;
 
 const updateMutateMock = vi.fn();
 const deleteMutateMock = vi.fn();
@@ -154,6 +156,26 @@ function createUseTogglePostReactionMock(
   } as UseTogglePostReactionReturn;
 }
 
+function createUsePostReactionDetailsMock(
+  overrides: Partial<UsePostReactionDetailsReturn> = {},
+): UsePostReactionDetailsReturn {
+  return {
+    data: {
+      likes: [],
+      dislikes: [],
+    },
+    error: null,
+    isLoading: false,
+    isError: false,
+    isPending: false,
+    isSuccess: true,
+    status: 'success',
+    fetchStatus: 'idle',
+    refetch: vi.fn(),
+    ...overrides,
+  } as UsePostReactionDetailsReturn;
+}
+
 vi.mock('@tanstack/react-router', () => ({
   useParams: vi.fn(),
 }));
@@ -180,6 +202,10 @@ vi.mock('../../hooks/queries/posts/useDeletePost', () => ({
 
 vi.mock('../../hooks/queries/posts/useTogglePostReaction', () => ({
   useTogglePostReaction: vi.fn(),
+}));
+
+vi.mock('../../hooks/queries/posts/usePostReactionDetails', () => ({
+  usePostReactionDetails: vi.fn(),
 }));
 
 vi.mock('../../ui/feedback/ErrorState', () => ({
@@ -223,6 +249,9 @@ describe('PostsPage', () => {
     vi.mocked(useDeletePost).mockReturnValue(createUseDeletePostMock());
     vi.mocked(useTogglePostReaction).mockReturnValue(
       createUseTogglePostReactionMock(),
+    );
+    vi.mocked(usePostReactionDetails).mockReturnValue(
+      createUsePostReactionDetailsMock(),
     );
     vi.mocked(useCategories).mockReturnValue(
       createUseCategoriesMock({

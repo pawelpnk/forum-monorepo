@@ -4,8 +4,10 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ApiError, Post } from '@forum/shared';
 import { PostReactionControls } from './PostReactionControls';
 import { useTogglePostReaction } from '../../hooks/queries/posts/useTogglePostReaction';
+import { usePostReactionDetails } from '../../hooks/queries/posts/usePostReactionDetails';
 
 type UseTogglePostReactionReturn = ReturnType<typeof useTogglePostReaction>;
+type UsePostReactionDetailsReturn = ReturnType<typeof usePostReactionDetails>;
 
 const mutateMock = vi.fn();
 
@@ -48,8 +50,32 @@ function createPost(overrides: Partial<Post> = {}): Post {
   };
 }
 
+function createUsePostReactionDetailsMock(
+  overrides: Partial<UsePostReactionDetailsReturn> = {},
+): UsePostReactionDetailsReturn {
+  return {
+    data: {
+      likes: [{ id: 1, username: 'alice' }],
+      dislikes: [{ id: 2, username: 'bob' }],
+    },
+    error: null,
+    isLoading: false,
+    isError: false,
+    isPending: false,
+    isSuccess: true,
+    status: 'success',
+    fetchStatus: 'idle',
+    refetch: vi.fn(),
+    ...overrides,
+  } as UsePostReactionDetailsReturn;
+}
+
 vi.mock('../../hooks/queries/posts/useTogglePostReaction', () => ({
   useTogglePostReaction: vi.fn(),
+}));
+
+vi.mock('../../hooks/queries/posts/usePostReactionDetails', () => ({
+  usePostReactionDetails: vi.fn(),
 }));
 
 vi.mock('../../ui/feedback/ErrorState', () => ({
@@ -66,6 +92,9 @@ describe('PostReactionControls', () => {
     vi.mocked(useTogglePostReaction).mockReturnValue(
       createUseTogglePostReactionMock(),
     );
+    vi.mocked(usePostReactionDetails).mockReturnValue(
+      createUsePostReactionDetailsMock(),
+    );
   });
 
   it('renders score', () => {
@@ -74,6 +103,14 @@ describe('PostReactionControls', () => {
     expect(screen.getByLabelText('Post reaction score')).toHaveTextContent(
       'Score 3',
     );
+  });
+
+  it('renders View reactions button', () => {
+    render(<PostReactionControls topicId={7} post={createPost()} />);
+
+    expect(
+      screen.getByRole('button', { name: 'View reactions' }),
+    ).toBeInTheDocument();
   });
 
   it('shows buttons when can_react is true', () => {
@@ -147,6 +184,27 @@ describe('PostReactionControls', () => {
     await user.click(screen.getByRole('button', { name: 'Dislike post' }));
 
     expect(mutateMock).toHaveBeenCalledWith({ postId: 5, kind: 'dislike' });
+  });
+
+  it('clicking View reactions opens modal', async () => {
+    const user = userEvent.setup();
+
+    render(<PostReactionControls topicId={7} post={createPost()} />);
+
+    await user.click(screen.getByRole('button', { name: 'View reactions' }));
+
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    expect(screen.getByText('alice')).toBeInTheDocument();
+  });
+
+  it('details button does not call toggle reaction mutation', async () => {
+    const user = userEvent.setup();
+
+    render(<PostReactionControls topicId={7} post={createPost()} />);
+
+    await user.click(screen.getByRole('button', { name: 'View reactions' }));
+
+    expect(mutateMock).not.toHaveBeenCalled();
   });
 
   it('renders API error from mutation', () => {

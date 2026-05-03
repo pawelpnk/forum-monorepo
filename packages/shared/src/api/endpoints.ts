@@ -3,6 +3,7 @@ import type {
   AuthResponse,
   Category,
   CreatePostResponse,
+  PostReactionDetails,
   TogglePostReactionResponse,
   MeResponse,
   ReactionKind,
@@ -75,6 +76,16 @@ export function togglePostReaction(
     {
       reaction: { kind },
     },
+  );
+}
+
+export function getPostReactionDetails(
+  api: ApiClient,
+  topicId: number,
+  postId: number,
+) {
+  return api.get<PostReactionDetails>(
+    `/topics/${topicId}/posts/${postId}/reactions`,
   );
 }
 
