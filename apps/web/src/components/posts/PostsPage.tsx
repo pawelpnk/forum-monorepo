@@ -28,6 +28,8 @@ const topicNameClass = 'font-medium';
 
 const listClass = 'mt-8 space-y-4';
 
+const postCardClass = 'scroll-mt-40 p-5';
+
 const metaClass = 'mt-3 text-xs text-zinc-500 dark:text-zinc-500';
 
 const postHeaderClass = 'mb-3 flex items-center justify-between gap-3';
@@ -111,7 +113,7 @@ export function PostsPage() {
 
     element?.scrollIntoView({
       behavior: 'smooth',
-      block: 'center',
+      block: 'start',
     });
 
     hasScheduledHighlightRef.current = true;
@@ -211,7 +213,7 @@ export function PostsPage() {
             <li key={post.id}>
               <Card
                 id={`post-${post.id}`}
-                className={`p-5 ${
+                className={`${postCardClass} ${
                   post.id === targetPostId ? highlightedPostClass : ''
                 }`}
               >
