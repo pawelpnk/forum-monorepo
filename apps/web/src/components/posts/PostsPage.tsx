@@ -68,18 +68,14 @@ function postIdFromHash(hash: string) {
 
 export function PostsPage() {
   const location = useLocation();
-  const hashedPostId = postIdFromHash(location.hash);
   const { topicId } = useParams({ from: '/topics/$topicId/posts' });
   const topicIdNum = Number(topicId);
   const topicIdOrNull = Number.isFinite(topicIdNum) ? topicIdNum : null;
   const { status } = useAuth();
   const [editingPostId, setEditingPostId] = useState<number | null>(null);
   const [draftBody, setDraftBody] = useState('');
-  const [dismissedHighlightHash, setDismissedHighlightHash] = useState<
-    string | null
-  >(null);
-  const lastHandledHashRef = useRef<string | null>(null);
-  const highlightTimeoutRef = useRef<number | null>(null);
+  const [targetPostId, setTargetPostId] = useState<number | null>(null);
+  const hasScheduledHighlightRef = useRef(false);
 
   const { data: topicAndPosts, isLoading, error } = usePosts(topicIdOrNull);
   const updatePost = useUpdatePost(topicIdNum);
@@ -88,55 +84,46 @@ export function PostsPage() {
   const categoryId = topicAndPosts?.topic.category_id;
   const { data: categories } = useCategories();
   const postActionError = updatePost.error ?? deletePost.error;
-  const targetPostId =
-    location.hash !== dismissedHighlightHash ? hashedPostId : null;
 
   const categoryName =
     categories?.find((category) => category.id === categoryId)?.name ??
     `Category #${categoryId}`;
 
   useEffect(() => {
-    if (!topicAndPosts || lastHandledHashRef.current === location.hash) {
-      return;
-    }
+    const postId = postIdFromHash(location.hash);
 
-    if (!hashedPostId) {
-      lastHandledHashRef.current = location.hash;
+    setTargetPostId(postId);
+    hasScheduledHighlightRef.current = false;
+  }, [location.hash]);
+
+  useEffect(() => {
+    if (!targetPostId || hasScheduledHighlightRef.current || !topicAndPosts) {
       return;
     }
 
     const hasTargetPost = topicAndPosts.posts.some(
-      (post) => post.id === hashedPostId,
+      (post) => post.id === targetPostId,
     );
-
-    lastHandledHashRef.current = location.hash;
 
     if (!hasTargetPost) return;
 
-    const element = document.getElementById(`post-${hashedPostId}`);
+    const element = document.getElementById(`post-${targetPostId}`);
 
     element?.scrollIntoView({
       behavior: 'smooth',
       block: 'center',
     });
 
-    if (highlightTimeoutRef.current !== null) {
-      window.clearTimeout(highlightTimeoutRef.current);
-    }
+    hasScheduledHighlightRef.current = true;
 
-    highlightTimeoutRef.current = window.setTimeout(() => {
-      setDismissedHighlightHash(location.hash);
+    const timeoutId = window.setTimeout(() => {
+      setTargetPostId(null);
     }, 2500);
-  }, [hashedPostId, location.hash, topicAndPosts]);
 
-  useEffect(
-    () => () => {
-      if (highlightTimeoutRef.current !== null) {
-        window.clearTimeout(highlightTimeoutRef.current);
-      }
-    },
-    [],
-  );
+    return () => {
+      window.clearTimeout(timeoutId);
+    };
+  }, [targetPostId, topicAndPosts]);
 
   if (!topicIdOrNull) {
     return (
