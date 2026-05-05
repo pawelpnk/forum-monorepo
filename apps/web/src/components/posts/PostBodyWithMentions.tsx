@@ -1,3 +1,4 @@
+import { Link } from '@tanstack/react-router';
 import type { MentionedUser } from '@forum/shared';
 import { splitPostBodyWithMentions } from '../../utils/mentions/splitPostBodyWithMentions';
 
@@ -18,9 +19,14 @@ export function PostBodyWithMentions({ body, mentionedUsers }: Props) {
     <div className={bodyClass}>
       {parts.map((part, index) =>
         part.isMention ? (
-          <span key={`${part.text}-${index}`} className={mentionClass}>
+          <Link
+            key={`${part.text}-${index}`}
+            to="/users/$username"
+            params={{ username: part.text.slice(1) }}
+            className={mentionClass}
+          >
             {part.text}
-          </span>
+          </Link>
         ) : (
           <span key={`${part.text}-${index}`}>{part.text}</span>
         ),

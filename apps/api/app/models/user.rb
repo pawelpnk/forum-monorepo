@@ -4,7 +4,8 @@ class User < ApplicationRecord
   has_many :user_sessions, dependent: :destroy
   has_many :posts, dependent: :destroy
   has_many :topics, dependent: :destroy
-  has_many :reactions, dependent: :destroy
+  has_many :given_reactions, class_name: 'Reaction', dependent: :destroy, inverse_of: :user
+  has_many :reactions, as: :reactable, dependent: :destroy
   has_many :received_notifications, class_name: 'Notification', foreign_key: :recipient_id, dependent: :destroy, inverse_of: :recipient
   has_many :created_notifications, class_name: 'Notification', foreign_key: :actor_id, dependent: :destroy, inverse_of: :actor
 
@@ -35,5 +36,25 @@ class User < ApplicationRecord
     return nil if admin?
 
     [ DAILY_TOPIC_LIMIT - topics_created_today_count, 0 ].max
+  end
+
+  def reaction_score
+    reactions.like.count - reactions.dislike.count
+  end
+
+  def reaction_for(user)
+    return nil unless user
+
+    reactions.find_by(user: user)&.kind
+  end
+
+  def reactable_by?(user)
+    return false unless user
+
+    user != self
+  end
+
+  def posts_reaction_score
+    posts.includes(:reactions).sum(&:reaction_score)
   end
 end

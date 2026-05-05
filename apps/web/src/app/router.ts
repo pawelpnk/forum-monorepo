@@ -11,6 +11,7 @@ import { RootLayout } from './RootLayout';
 import { SignInPage } from '../components/auth/SignInPage';
 import { SignUpPage } from '../components/auth/SignUpPage';
 import { ProfilePage } from '../components/user/ProfilePage';
+import { UserProfilePage } from '../components/user/UserProfilePage';
 
 const rootRoute = createRootRoute({
   component: RootLayout,
@@ -60,6 +61,12 @@ const userProfileRoute = createRoute({
   component: ProfilePage,
 });
 
+const publicUserProfileRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/users/$username',
+  component: UserProfilePage,
+});
+
 const routeTree = rootRoute.addChildren([
   indexRoute,
   categoriesRoute,
@@ -68,6 +75,7 @@ const routeTree = rootRoute.addChildren([
   signInRoute,
   signUpRoute,
   userProfileRoute,
+  publicUserProfileRoute,
 ]);
 
 export const router = createRouter({

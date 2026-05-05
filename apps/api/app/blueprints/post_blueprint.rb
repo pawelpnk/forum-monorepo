@@ -3,6 +3,14 @@ class PostBlueprint < Blueprinter::Base
 
   fields :body, :topic_id, :user_id, :created_at
 
+  field :author do |post, _options|
+    {
+      id: post.user.id,
+      username: post.user.username,
+      role: post.user.role
+    }
+  end
+
   field :can_edit do |post, options|
     post.editable_by?(options[:current_user])
   end

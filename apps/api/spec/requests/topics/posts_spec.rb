@@ -46,6 +46,16 @@ RSpec.describe 'Topics::PostsController', type: :request do
         expect(post_payload).to include('id' => Post.last.id, 'topic_id' => topic.id, 'user_id' => user.id)
       end
 
+      it 'returns author username and role without email' do
+        create_post(headers: auth_headers)
+
+        expect(response_json['post']['author']).to eq(
+          'id' => user.id,
+          'username' => user.username,
+          'role' => user.role
+        )
+      end
+
       it 'returns post body and created_at' do
         create_post(headers: auth_headers)
 
@@ -200,6 +210,16 @@ RSpec.describe 'Topics::PostsController', type: :request do
 
         expect(post_payload).to include('can_edit' => true, 'can_delete' => false, 'can_react' => false)
         expect(post_payload).to include('reaction_score' => 0, 'my_reaction' => nil)
+      end
+
+      it 'returns updated post author data' do
+        update_post(headers: auth_headers)
+
+        expect(response_json['post']['author']).to eq(
+          'id' => user.id,
+          'username' => user.username,
+          'role' => user.role
+        )
       end
 
       it 'does not create notifications from mentions added during edit' do
@@ -395,6 +415,16 @@ RSpec.describe 'Topics::PostsController', type: :request do
           'reaction_score' => 2,
           'my_reaction' => 'like',
           'can_react' => true
+        )
+      end
+
+      it 'includes author username and role in post payload' do
+        update_reaction(headers: auth_headers)
+
+        expect(response_json['post']['author']).to eq(
+          'id' => owner.id,
+          'username' => owner.username,
+          'role' => owner.role
         )
       end
     end

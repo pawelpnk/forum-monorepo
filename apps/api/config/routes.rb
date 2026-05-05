@@ -18,6 +18,8 @@ Rails.application.routes.draw do
   get '/me', to: 'auth/me#show'
   delete '/sign_out', to: 'auth/sessions#destroy'
   post '/refresh', to: 'auth/tokens#create'
+  get '/users/:username', to: 'users#show'
+  put '/users/:username/reaction', to: 'users/reactions#update'
   get '/notifications', to: 'notifications#index'
   get '/notifications/unread_count', to: 'notifications#unread_count'
   patch '/notifications/:id/read', to: 'notifications#read'

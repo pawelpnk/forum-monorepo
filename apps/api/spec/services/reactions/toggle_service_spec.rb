@@ -54,5 +54,11 @@ RSpec.describe Reactions::ToggleService do
         described_class.new(user: owner, reactable: post_record, kind: 'like').call
       }.to raise_error(ActiveRecord::RecordInvalid)
     end
+
+    it 'raises when user reacts to self user profile' do
+      expect {
+        described_class.new(user: owner, reactable: owner, kind: 'like').call
+      }.to raise_error(ActiveRecord::RecordInvalid)
+    end
   end
 end

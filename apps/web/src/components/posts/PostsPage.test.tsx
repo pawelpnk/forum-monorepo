@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -26,6 +27,11 @@ function createPost(overrides: Partial<Post> = {}): Post {
     id: 1,
     topic_id: 7,
     user_id: 1,
+    author: {
+      id: 1,
+      username: 'alice',
+      role: 'member',
+    },
     body: 'First post',
     can_edit: false,
     can_delete: false,
@@ -179,6 +185,17 @@ function createUsePostReactionDetailsMock(
 
 vi.mock('@tanstack/react-router', () => ({
   useParams: vi.fn(),
+  Link: ({
+    children,
+    params,
+  }: {
+    children: ReactNode;
+    params?: Record<string, string>;
+  }) => (
+    <a href={params?.username ? `/users/${params.username}` : '#'}>
+      {children}
+    </a>
+  ),
 }));
 
 vi.mock('../../hooks/queries/posts/usePosts', () => ({
@@ -346,6 +363,62 @@ describe('PostsPage', () => {
 
     expect(screen.getByText('First post')).toBeInTheDocument();
     expect(screen.getByText('Second post')).toBeInTheDocument();
+    expect(screen.getAllByRole('link', { name: 'alice' })[0]).toHaveAttribute(
+      'href',
+      '/users/alice',
+    );
+  });
+
+  it('shows admin badge for admin authors', () => {
+    vi.mocked(usePosts).mockReturnValue(
+      createUsePostsMock({
+        data: {
+          topic: {
+            id: 7,
+            title: 'Welcome',
+            category_id: 3,
+            can_delete: false,
+          },
+          posts: [
+            createPost({
+              author: {
+                id: 2,
+                username: 'moderator',
+                role: 'admin',
+              },
+            }),
+          ],
+        },
+        isSuccess: true,
+        status: 'success',
+      }),
+    );
+
+    render(<PostsPage />);
+
+    expect(screen.getByText('Admin')).toBeInTheDocument();
+  });
+
+  it('does not show admin badge for member authors', () => {
+    vi.mocked(usePosts).mockReturnValue(
+      createUsePostsMock({
+        data: {
+          topic: {
+            id: 7,
+            title: 'Welcome',
+            category_id: 3,
+            can_delete: false,
+          },
+          posts: [createPost()],
+        },
+        isSuccess: true,
+        status: 'success',
+      }),
+    );
+
+    render(<PostsPage />);
+
+    expect(screen.queryByText('Admin')).not.toBeInTheDocument();
   });
 
   it('renders Edit button only when can_edit is true', () => {

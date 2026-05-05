@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useParams } from '@tanstack/react-router';
+import { Link, useParams } from '@tanstack/react-router';
 import { usePosts } from '../../hooks/queries/posts/usePosts';
 import { ErrorState } from '../../ui/feedback/ErrorState';
 import { EmptyState } from '../../ui/feedback/EmptyState';
@@ -29,6 +29,17 @@ const topicNameClass = 'font-medium';
 const listClass = 'mt-8 space-y-4';
 
 const metaClass = 'mt-3 text-xs text-zinc-500 dark:text-zinc-500';
+
+const postHeaderClass = 'mb-3 flex items-center justify-between gap-3';
+
+const authorMetaClass =
+  'flex items-center gap-2 text-sm text-zinc-600 dark:text-zinc-400';
+
+const authorLinkClass =
+  'font-medium text-zinc-900 transition hover:text-black dark:text-zinc-100 dark:hover:text-white';
+
+const adminBadgeClass =
+  'rounded-full border border-sky-300 bg-sky-100 px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-sky-900 dark:border-sky-700 dark:bg-sky-950/60 dark:text-sky-200';
 
 const replyHeaderClass = 'mb-4';
 
@@ -178,6 +189,20 @@ export function PostsPage() {
                   </div>
                 ) : (
                   <>
+                    <div className={postHeaderClass}>
+                      <div className={authorMetaClass}>
+                        <Link
+                          to="/users/$username"
+                          params={{ username: post.author.username }}
+                          className={authorLinkClass}
+                        >
+                          {post.author.username}
+                        </Link>
+                        {post.author.role === 'admin' && (
+                          <span className={adminBadgeClass}>Admin</span>
+                        )}
+                      </div>
+                    </div>
                     <PostBodyWithMentions
                       body={post.body}
                       mentionedUsers={post.mentioned_users}

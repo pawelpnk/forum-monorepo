@@ -1,3 +1,4 @@
+import { Link } from '@tanstack/react-router';
 import { Card } from '../../ui/primitives/card/Card';
 import { ErrorState } from '../../ui/feedback/ErrorState';
 import { usePostReactionDetails } from '../../hooks/queries/posts/usePostReactionDetails';
@@ -29,6 +30,9 @@ const sectionTitleClass =
   'text-sm font-semibold uppercase tracking-wide text-zinc-500 dark:text-zinc-400';
 
 const listClass = 'space-y-2 text-sm text-zinc-800 dark:text-zinc-200';
+
+const userLinkClass =
+  'font-medium text-sky-700 transition hover:text-sky-800 dark:text-sky-300 dark:hover:text-sky-200';
 
 const emptyClass = 'text-sm text-zinc-500 dark:text-zinc-400';
 
@@ -81,7 +85,15 @@ export function PostReactionDetailsModal({
                 {data?.likes.length ? (
                   <ul className={listClass}>
                     {data.likes.map((user) => (
-                      <li key={user.id}>{user.username}</li>
+                      <li key={user.id}>
+                        <Link
+                          to="/users/$username"
+                          params={{ username: user.username }}
+                          className={userLinkClass}
+                        >
+                          {user.username}
+                        </Link>
+                      </li>
                     ))}
                   </ul>
                 ) : (
@@ -94,7 +106,15 @@ export function PostReactionDetailsModal({
                 {data?.dislikes.length ? (
                   <ul className={listClass}>
                     {data.dislikes.map((user) => (
-                      <li key={user.id}>{user.username}</li>
+                      <li key={user.id}>
+                        <Link
+                          to="/users/$username"
+                          params={{ username: user.username }}
+                          className={userLinkClass}
+                        >
+                          {user.username}
+                        </Link>
+                      </li>
                     ))}
                   </ul>
                 ) : (
