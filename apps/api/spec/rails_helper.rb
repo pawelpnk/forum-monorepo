@@ -9,7 +9,9 @@ abort('The Rails environment is running in production mode!') if Rails.env.produ
 # return unless Rails.env.test?
 require 'rspec/rails'
 require 'active_job/test_helper'
+require 'sidekiq/testing'
 ActiveJob::Base.queue_adapter = :test
+Sidekiq::Testing.fake!
 # Add additional requires below this line. Rails is not loaded until this point!
 
 # Requires supporting ruby files with custom matchers and macros, etc, in
@@ -85,5 +87,7 @@ RSpec.configure do |config|
   config.before do
     clear_enqueued_jobs
     clear_performed_jobs
+    Sidekiq::Worker.clear_all
+    Sidekiq::Testing.fake!
   end
 end
