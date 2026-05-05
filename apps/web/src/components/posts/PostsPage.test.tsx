@@ -281,6 +281,13 @@ describe('PostsPage', () => {
     vi.clearAllMocks();
     vi.useRealTimers();
     HTMLElement.prototype.scrollIntoView = scrollIntoViewMock;
+    vi.spyOn(window, 'requestAnimationFrame').mockImplementation(
+      (callback: FrameRequestCallback) => {
+        callback(0);
+        return 1;
+      },
+    );
+    vi.spyOn(window, 'cancelAnimationFrame').mockImplementation(() => {});
     vi.mocked(useParams).mockReturnValue({ topicId: '7' } as never);
     vi.mocked(useLocation).mockReturnValue(createUseLocationMock());
     vi.mocked(useAuth).mockReturnValue(createUseAuthMock());
@@ -763,7 +770,7 @@ describe('PostsPage', () => {
 
     expect(scrollIntoViewMock).toHaveBeenCalledWith({
       behavior: 'smooth',
-      block: 'center',
+      block: 'start',
     });
     expect(document.getElementById('post-2')).toHaveClass('ring-amber-400');
   });

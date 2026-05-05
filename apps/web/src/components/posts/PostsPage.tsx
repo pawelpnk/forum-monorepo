@@ -94,8 +94,14 @@ export function PostsPage() {
   useEffect(() => {
     const postId = postIdFromHash(location.hash);
 
-    setTargetPostId(postId);
-    hasScheduledHighlightRef.current = false;
+    const frameId = window.requestAnimationFrame(() => {
+      setTargetPostId(postId);
+      hasScheduledHighlightRef.current = false;
+    });
+
+    return () => {
+      window.cancelAnimationFrame(frameId);
+    };
   }, [location.hash]);
 
   useEffect(() => {
