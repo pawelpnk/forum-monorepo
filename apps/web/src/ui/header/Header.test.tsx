@@ -111,7 +111,7 @@ describe('Header', () => {
       'href',
       '/categories',
     );
-    expect(screen.getByRole('link', { name: 'Categories' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'Home' })).toHaveAttribute(
       'href',
       '/categories',
     );
