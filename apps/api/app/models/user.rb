@@ -5,6 +5,8 @@ class User < ApplicationRecord
   has_many :posts, dependent: :destroy
   has_many :topics, dependent: :destroy
   has_many :reactions, dependent: :destroy
+  has_many :received_notifications, class_name: 'Notification', foreign_key: :recipient_id, dependent: :destroy, inverse_of: :recipient
+  has_many :created_notifications, class_name: 'Notification', foreign_key: :actor_id, dependent: :destroy, inverse_of: :actor
 
   enum :role, {
     member: 'member',

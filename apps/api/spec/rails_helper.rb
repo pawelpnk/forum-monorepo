@@ -8,6 +8,10 @@ abort('The Rails environment is running in production mode!') if Rails.env.produ
 # that will avoid rails generators crashing because migrations haven't been run yet
 # return unless Rails.env.test?
 require 'rspec/rails'
+require 'active_job/test_helper'
+require 'sidekiq/testing'
+ActiveJob::Base.queue_adapter = :test
+Sidekiq::Testing.fake!
 # Add additional requires below this line. Rails is not loaded until this point!
 
 # Requires supporting ruby files with custom matchers and macros, etc, in
@@ -46,6 +50,7 @@ RSpec.configure do |config|
   config.use_transactional_fixtures = true
 
   config.include FactoryBot::Syntax::Methods
+  config.include ActiveJob::TestHelper
 
   config.include JsonHelper, type: :request
 
@@ -77,5 +82,12 @@ RSpec.configure do |config|
   # config.filter_gems_from_backtrace("gem name")
   config.before(:each, type: :request) do
     host! 'localhost'
+  end
+
+  config.before do
+    clear_enqueued_jobs
+    clear_performed_jobs
+    Sidekiq::Worker.clear_all
+    Sidekiq::Testing.fake!
   end
 end

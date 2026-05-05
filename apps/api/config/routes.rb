@@ -1,3 +1,5 @@
+require 'sidekiq/web'
+
 Rails.application.routes.draw do
   # Define your application routes per the DSL in https://guides.rubyonrails.org/routing.html
 
@@ -7,6 +9,7 @@ Rails.application.routes.draw do
 
   # Defines the root path route ("/")
   # root "posts#index"
+  mount Sidekiq::Web => '/sidekiq'
 
   get '/status', to: 'status#show'
 
@@ -15,6 +18,11 @@ Rails.application.routes.draw do
   get '/me', to: 'auth/me#show'
   delete '/sign_out', to: 'auth/sessions#destroy'
   post '/refresh', to: 'auth/tokens#create'
+  get '/notifications', to: 'notifications#index'
+  get '/notifications/unread_count', to: 'notifications#unread_count'
+  patch '/notifications/:id/read', to: 'notifications#read'
+  patch '/notifications/read_all', to: 'notifications#read_all'
+  get '/notifications/stream', to: 'notifications/streams#show'
 
   resources :categories, only: [ :index ] do
     get :topics, on: :member, controller: 'categories/topics', action: :index

@@ -31,6 +31,7 @@ describe('useTogglePostReaction', () => {
         reaction_score: 1,
         my_reaction: 'like',
         can_react: true,
+        mentioned_users: [],
       },
     });
 

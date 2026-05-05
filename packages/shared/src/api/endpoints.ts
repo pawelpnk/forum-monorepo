@@ -3,6 +3,10 @@ import type {
   AuthResponse,
   Category,
   CreatePostResponse,
+  MarkNotificationReadResponse,
+  NotificationStreamEvent,
+  NotificationsResponse,
+  UnreadCountResponse,
   PostReactionDetails,
   TogglePostReactionResponse,
   MeResponse,
@@ -95,6 +99,28 @@ export function deleteTopic(
   topicId: number,
 ) {
   return api.delete<void>(`/categories/${categoryId}/topics/${topicId}`);
+}
+
+export function getNotifications(api: ApiClient) {
+  return api.get<NotificationsResponse>('/notifications');
+}
+
+export function getNotificationUnreadCount(api: ApiClient) {
+  return api.get<UnreadCountResponse>('/notifications/unread_count');
+}
+
+export function markNotificationRead(api: ApiClient, notificationId: number) {
+  return api.patch<MarkNotificationReadResponse>(
+    `/notifications/${notificationId}/read`,
+  );
+}
+
+export function markAllNotificationsRead(api: ApiClient) {
+  return api.patch<UnreadCountResponse>('/notifications/read_all');
+}
+
+export function parseNotificationStreamEvent(data: string) {
+  return JSON.parse(data) as NotificationStreamEvent;
 }
 
 export function signUp(api: ApiClient, body: SignUpRequest) {
