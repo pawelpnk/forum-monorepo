@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { Link, useParams } from '@tanstack/react-router';
+import { useEffect, useRef, useState } from 'react';
+import { Link, useLocation, useParams } from '@tanstack/react-router';
 import { usePosts } from '../../hooks/queries/posts/usePosts';
 import { ErrorState } from '../../ui/feedback/ErrorState';
 import { EmptyState } from '../../ui/feedback/EmptyState';
@@ -28,6 +28,8 @@ const topicNameClass = 'font-medium';
 
 const listClass = 'mt-8 space-y-4';
 
+const postCardClass = 'scroll-mt-40 p-5';
+
 const metaClass = 'mt-3 text-xs text-zinc-500 dark:text-zinc-500';
 
 const postHeaderClass = 'mb-3 flex items-center justify-between gap-3';
@@ -41,6 +43,9 @@ const authorLinkClass =
 const adminBadgeClass =
   'rounded-full border border-sky-300 bg-sky-100 px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-sky-900 dark:border-sky-700 dark:bg-sky-950/60 dark:text-sky-200';
 
+const highlightedPostClass =
+  'ring-2 ring-amber-400 bg-amber-50 shadow-lg shadow-amber-500/20 transition-colors duration-1000 dark:ring-amber-300 dark:bg-amber-950/40 dark:shadow-amber-300/10';
+
 const replyHeaderClass = 'mb-4';
 
 const replyTitleClass = 'text-lg font-semibold text-zinc-950 dark:text-zinc-50';
@@ -53,13 +58,26 @@ const editFormClass = 'mt-4 space-y-3';
 
 const editFooterClass = 'flex items-center justify-end gap-2';
 
+function postIdFromHash(hash: string) {
+  const match = hash.match(/^#?post-(\d+)$/);
+
+  if (!match) return null;
+
+  const postId = Number(match[1]);
+
+  return Number.isFinite(postId) ? postId : null;
+}
+
 export function PostsPage() {
+  const location = useLocation();
   const { topicId } = useParams({ from: '/topics/$topicId/posts' });
   const topicIdNum = Number(topicId);
   const topicIdOrNull = Number.isFinite(topicIdNum) ? topicIdNum : null;
   const { status } = useAuth();
   const [editingPostId, setEditingPostId] = useState<number | null>(null);
   const [draftBody, setDraftBody] = useState('');
+  const [targetPostId, setTargetPostId] = useState<number | null>(null);
+  const hasScheduledHighlightRef = useRef(false);
 
   const { data: topicAndPosts, isLoading, error } = usePosts(topicIdOrNull);
   const updatePost = useUpdatePost(topicIdNum);
@@ -72,6 +90,48 @@ export function PostsPage() {
   const categoryName =
     categories?.find((category) => category.id === categoryId)?.name ??
     `Category #${categoryId}`;
+
+  useEffect(() => {
+    const postId = postIdFromHash(location.hash);
+
+    const frameId = window.requestAnimationFrame(() => {
+      setTargetPostId(postId);
+      hasScheduledHighlightRef.current = false;
+    });
+
+    return () => {
+      window.cancelAnimationFrame(frameId);
+    };
+  }, [location.hash]);
+
+  useEffect(() => {
+    if (!targetPostId || hasScheduledHighlightRef.current || !topicAndPosts) {
+      return;
+    }
+
+    const hasTargetPost = topicAndPosts.posts.some(
+      (post) => post.id === targetPostId,
+    );
+
+    if (!hasTargetPost) return;
+
+    const element = document.getElementById(`post-${targetPostId}`);
+
+    element?.scrollIntoView({
+      behavior: 'smooth',
+      block: 'start',
+    });
+
+    hasScheduledHighlightRef.current = true;
+
+    const timeoutId = window.setTimeout(() => {
+      setTargetPostId(null);
+    }, 2500);
+
+    return () => {
+      window.clearTimeout(timeoutId);
+    };
+  }, [targetPostId, topicAndPosts]);
 
   if (!topicIdOrNull) {
     return (
@@ -156,8 +216,13 @@ export function PostsPage() {
       {topicAndPosts.posts.length ? (
         <ul className={listClass}>
           {topicAndPosts.posts.map((post) => (
-            <li key={post.id} id={`post-${post.id}`}>
-              <Card className="p-5">
+            <li key={post.id}>
+              <Card
+                id={`post-${post.id}`}
+                className={`${postCardClass} ${
+                  post.id === targetPostId ? highlightedPostClass : ''
+                }`}
+              >
                 {editingPostId === post.id ? (
                   <div className={editFormClass}>
                     <Textarea
@@ -203,11 +268,14 @@ export function PostsPage() {
                         )}
                       </div>
                     </div>
+
                     <PostBodyWithMentions
                       body={post.body}
                       mentionedUsers={post.mentioned_users}
                     />
+
                     <div className={metaClass}>Post #{post.id}</div>
+
                     <PostReactionControls topicId={topicIdNum} post={post} />
                   </>
                 )}
