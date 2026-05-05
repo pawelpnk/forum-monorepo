@@ -1,6 +1,23 @@
+import type { ReactNode } from 'react';
 import { render, screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { PostBodyWithMentions } from './PostBodyWithMentions';
+
+vi.mock('@tanstack/react-router', () => ({
+  Link: ({
+    children,
+    className,
+    params,
+  }: {
+    children: ReactNode;
+    className?: string;
+    params: { username: string };
+  }) => (
+    <a href={`/users/${params.username}`} className={className}>
+      {children}
+    </a>
+  ),
+}));
 
 describe('PostBodyWithMentions', () => {
   it('highlights active mention', () => {
@@ -12,6 +29,10 @@ describe('PostBodyWithMentions', () => {
     );
 
     expect(screen.getByText('@alice')).toHaveClass('text-sky-700');
+    expect(screen.getByRole('link', { name: '@alice' })).toHaveAttribute(
+      'href',
+      '/users/alice',
+    );
   });
 
   it('does not highlight unknown mention', () => {

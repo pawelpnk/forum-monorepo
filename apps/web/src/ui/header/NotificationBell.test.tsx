@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -14,6 +15,13 @@ const markAllMutateMock = vi.fn();
 
 vi.mock('@tanstack/react-router', () => ({
   useNavigate: () => navigateMock,
+  Link: ({
+    children,
+    params,
+  }: {
+    children: ReactNode;
+    params: { username: string };
+  }) => <a href={`/users/${params.username}`}>{children}</a>,
 }));
 
 vi.mock('../../hooks/queries/notifications/useNotifications', () => ({
@@ -230,7 +238,11 @@ describe('NotificationBell', () => {
     expect(
       screen.getByRole('heading', { name: 'Notifications' }),
     ).toBeInTheDocument();
-    expect(screen.getByText('alice mentioned you')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'alice' })).toHaveAttribute(
+      'href',
+      '/users/alice',
+    );
+    expect(screen.getByText('mentioned you')).toBeInTheDocument();
     expect(screen.getByText('Hello there')).toBeInTheDocument();
   });
 
@@ -257,9 +269,7 @@ describe('NotificationBell', () => {
     render(<NotificationBell />);
 
     await user.click(screen.getByRole('button', { name: 'Notifications' }));
-    await user.click(
-      screen.getByRole('button', { name: /alice mentioned you/i }),
-    );
+    await user.click(screen.getByRole('button', { name: 'Open' }));
 
     expect(markReadMutateAsyncMock).toHaveBeenCalledWith(notification.id);
     await waitFor(() => {

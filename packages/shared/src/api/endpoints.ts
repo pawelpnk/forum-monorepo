@@ -6,6 +6,7 @@ import type {
   MarkNotificationReadResponse,
   NotificationStreamEvent,
   NotificationsResponse,
+  PublicUserProfile,
   UnreadCountResponse,
   PostReactionDetails,
   TogglePostReactionResponse,
@@ -105,6 +106,10 @@ export function getNotifications(api: ApiClient) {
   return api.get<NotificationsResponse>('/notifications');
 }
 
+export function getUserProfile(api: ApiClient, username: string) {
+  return api.get<PublicUserProfile>(`/users/${username}`);
+}
+
 export function getNotificationUnreadCount(api: ApiClient) {
   return api.get<UnreadCountResponse>('/notifications/unread_count');
 }
@@ -117,6 +122,16 @@ export function markNotificationRead(api: ApiClient, notificationId: number) {
 
 export function markAllNotificationsRead(api: ApiClient) {
   return api.patch<UnreadCountResponse>('/notifications/read_all');
+}
+
+export function toggleUserReaction(
+  api: ApiClient,
+  username: string,
+  kind: ReactionKind,
+) {
+  return api.put<PublicUserProfile>(`/users/${username}/reaction`, {
+    reaction: { kind },
+  });
 }
 
 export function parseNotificationStreamEvent(data: string) {

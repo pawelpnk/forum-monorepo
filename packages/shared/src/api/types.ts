@@ -7,11 +7,20 @@ export type Topic = {
   can_delete: boolean;
 };
 
+export type UserRole = 'member' | 'admin';
+
+export type PostAuthor = {
+  id: number;
+  username: string;
+  role: UserRole;
+};
+
 export type Post = {
   id: number;
   body: string;
   topic_id: number;
   user_id: number;
+  author: PostAuthor;
   can_edit: boolean;
   can_delete: boolean;
   reaction_score: number;
@@ -23,6 +32,47 @@ export type Post = {
 export type ReactionKind = 'like' | 'dislike';
 
 export type User = { id: number; email: string; username: string; };
+
+export type PublicUser = {
+  id: number;
+  username: string;
+  role: UserRole;
+  reaction_score: number;
+  my_reaction: ReactionKind | null;
+  can_react: boolean;
+};
+
+export type PublicUserStats = {
+  topics_count: number;
+  posts_count: number;
+  posts_reaction_score: number;
+};
+
+export type PublicUserTopic = {
+  id: number;
+  title: string;
+  category_id: number;
+  category_name: string;
+  created_at: string;
+};
+
+export type PublicUserPost = {
+  id: number;
+  excerpt: string;
+  topic_id: number;
+  topic_title: string;
+  category_id: number;
+  category_name: string;
+  created_at: string;
+  reaction_score: number;
+};
+
+export type PublicUserProfile = {
+  user: PublicUser;
+  stats: PublicUserStats;
+  recent_topics: PublicUserTopic[];
+  recent_posts: PublicUserPost[];
+};
 
 export type NotificationActor = {
   id: number;

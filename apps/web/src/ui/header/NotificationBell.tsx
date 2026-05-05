@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { Notification } from '@forum/shared';
-import { useNavigate } from '@tanstack/react-router';
+import { Link, useNavigate } from '@tanstack/react-router';
 import { useNotifications } from '../../hooks/queries/notifications/useNotifications';
 import { useNotificationUnreadCount } from '../../hooks/queries/notifications/useNotificationUnreadCount';
 import { useMarkNotificationRead } from '../../hooks/queries/notifications/useMarkNotificationRead';
@@ -42,11 +42,18 @@ const itemBodyClass = 'mt-1 text-sm text-zinc-600 dark:text-zinc-400';
 
 const itemMetaClass = 'mt-2 text-xs text-zinc-500 dark:text-zinc-500';
 
+const itemHeaderClass = 'flex items-start justify-between gap-3';
+
+const actorLinkClass =
+  'text-sm font-medium text-sky-700 transition hover:text-sky-800 dark:text-sky-300 dark:hover:text-sky-200';
+
+const openButtonClass = 'text-left';
+
 const footerClass = 'mt-3 flex justify-end';
 
 function describeNotification(notification: Notification) {
   if (notification.kind === 'mention') {
-    return `${notification.actor.username} mentioned you`;
+    return 'mentioned you';
   }
 
   return 'New notification';
@@ -138,18 +145,37 @@ export function NotificationBell() {
             <ul className={listClass}>
               {items.map((notification) => (
                 <li key={notification.id}>
-                  <button
-                    type="button"
+                  <div
                     className={`${itemBaseClass} ${
                       notification.read_at === null
                         ? unreadItemClass
                         : readItemClass
                     }`}
-                    onClick={() => void handleNotificationClick(notification)}
-                    disabled={markRead.isPending}
                   >
-                    <div className={itemTitleClass}>
-                      {describeNotification(notification)}
+                    <div className={itemHeaderClass}>
+                      <div>
+                        <Link
+                          to="/users/$username"
+                          params={{ username: notification.actor.username }}
+                          className={actorLinkClass}
+                        >
+                          {notification.actor.username}
+                        </Link>
+                        <div className={itemTitleClass}>
+                          {describeNotification(notification)}
+                        </div>
+                      </div>
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        className={openButtonClass}
+                        onClick={() =>
+                          void handleNotificationClick(notification)
+                        }
+                        disabled={markRead.isPending}
+                      >
+                        Open
+                      </Button>
                     </div>
                     {excerptFor(notification) && (
                       <div className={itemBodyClass}>
@@ -159,7 +185,7 @@ export function NotificationBell() {
                     <div className={itemMetaClass}>
                       {notification.read_at === null ? 'Unread' : 'Read'}
                     </div>
-                  </button>
+                  </div>
                 </li>
               ))}
             </ul>

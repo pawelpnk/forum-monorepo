@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -40,6 +41,11 @@ function createPost(overrides: Partial<Post> = {}): Post {
     id: 5,
     topic_id: 7,
     user_id: 1,
+    author: {
+      id: 1,
+      username: 'author',
+      role: 'member',
+    },
     body: 'Helpful reply',
     can_edit: false,
     can_delete: false,
@@ -77,6 +83,16 @@ vi.mock('../../hooks/queries/posts/useTogglePostReaction', () => ({
 
 vi.mock('../../hooks/queries/posts/usePostReactionDetails', () => ({
   usePostReactionDetails: vi.fn(),
+}));
+
+vi.mock('@tanstack/react-router', () => ({
+  Link: ({
+    children,
+    params,
+  }: {
+    children: ReactNode;
+    params: { username: string };
+  }) => <a href={`/users/${params.username}`}>{children}</a>,
 }));
 
 vi.mock('../../ui/feedback/ErrorState', () => ({

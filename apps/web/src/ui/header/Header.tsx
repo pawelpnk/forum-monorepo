@@ -95,7 +95,7 @@ export function Header() {
 
           <nav className={navClass}>
             <Link to="/categories" className={navLinkClass}>
-              Categories
+              Home
             </Link>
           </nav>
         </div>

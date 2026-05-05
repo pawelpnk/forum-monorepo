@@ -34,6 +34,11 @@ describe('usePosts', () => {
           id: 1,
           topic_id: 7,
           user_id: 1,
+          author: {
+            id: 1,
+            username: 'alice',
+            role: 'member',
+          },
           body: 'First post',
           can_edit: false,
           can_delete: false,
@@ -46,6 +51,11 @@ describe('usePosts', () => {
           id: 2,
           topic_id: 7,
           user_id: 2,
+          author: {
+            id: 2,
+            username: 'bob',
+            role: 'admin',
+          },
           body: 'Second post',
           can_edit: false,
           can_delete: false,

@@ -25,6 +25,11 @@ describe('useCreatePost', () => {
         id: 1,
         topic_id: 7,
         user_id: 1,
+        author: {
+          id: 1,
+          username: 'alice',
+          role: 'member',
+        },
         body: 'Hello',
         can_edit: true,
         can_delete: false,

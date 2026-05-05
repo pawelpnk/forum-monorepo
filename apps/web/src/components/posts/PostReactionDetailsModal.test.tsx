@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -26,6 +27,16 @@ function createUsePostReactionDetailsMock(
 
 vi.mock('../../hooks/queries/posts/usePostReactionDetails', () => ({
   usePostReactionDetails: vi.fn(),
+}));
+
+vi.mock('@tanstack/react-router', () => ({
+  Link: ({
+    children,
+    params,
+  }: {
+    children: ReactNode;
+    params: { username: string };
+  }) => <a href={`/users/${params.username}`}>{children}</a>,
 }));
 
 vi.mock('../../ui/feedback/ErrorState', () => ({
@@ -83,8 +94,14 @@ describe('PostReactionDetailsModal', () => {
     expect(screen.getByText('Reactions')).toBeInTheDocument();
     expect(screen.getByText('Likes')).toBeInTheDocument();
     expect(screen.getByText('Dislikes')).toBeInTheDocument();
-    expect(screen.getByText('alice')).toBeInTheDocument();
-    expect(screen.getByText('bob')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'alice' })).toHaveAttribute(
+      'href',
+      '/users/alice',
+    );
+    expect(screen.getByRole('link', { name: 'bob' })).toHaveAttribute(
+      'href',
+      '/users/bob',
+    );
   });
 
   it('renders empty states', () => {

@@ -25,6 +25,11 @@ describe('useTogglePostReaction', () => {
         id: 3,
         topic_id: 7,
         user_id: 1,
+        author: {
+          id: 1,
+          username: 'alice',
+          role: 'member',
+        },
         body: 'Updated body',
         can_edit: false,
         can_delete: false,
