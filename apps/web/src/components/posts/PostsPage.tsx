@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link, useParams } from '@tanstack/react-router';
+import { Link, useLocation, useParams } from '@tanstack/react-router';
 import { usePosts } from '../../hooks/queries/posts/usePosts';
 import { ErrorState } from '../../ui/feedback/ErrorState';
 import { EmptyState } from '../../ui/feedback/EmptyState';
@@ -57,7 +57,7 @@ const editFormClass = 'mt-4 space-y-3';
 const editFooterClass = 'flex items-center justify-end gap-2';
 
 function postIdFromHash(hash: string) {
-  const match = hash.match(/^#post-(\d+)$/);
+  const match = hash.match(/^#?post-(\d+)$/);
 
   if (!match) return null;
 
@@ -67,16 +67,19 @@ function postIdFromHash(hash: string) {
 }
 
 export function PostsPage() {
+  const location = useLocation();
+  const hashedPostId = postIdFromHash(location.hash);
   const { topicId } = useParams({ from: '/topics/$topicId/posts' });
   const topicIdNum = Number(topicId);
   const topicIdOrNull = Number.isFinite(topicIdNum) ? topicIdNum : null;
   const { status } = useAuth();
   const [editingPostId, setEditingPostId] = useState<number | null>(null);
   const [draftBody, setDraftBody] = useState('');
-  const [targetPostId, setTargetPostId] = useState<number | null>(() =>
-    postIdFromHash(window.location.hash),
-  );
-  const hasScheduledHighlightRef = useRef(false);
+  const [dismissedHighlightHash, setDismissedHighlightHash] = useState<
+    string | null
+  >(null);
+  const lastHandledHashRef = useRef<string | null>(null);
+  const highlightTimeoutRef = useRef<number | null>(null);
 
   const { data: topicAndPosts, isLoading, error } = usePosts(topicIdOrNull);
   const updatePost = useUpdatePost(topicIdNum);
@@ -85,32 +88,55 @@ export function PostsPage() {
   const categoryId = topicAndPosts?.topic.category_id;
   const { data: categories } = useCategories();
   const postActionError = updatePost.error ?? deletePost.error;
+  const targetPostId =
+    location.hash !== dismissedHighlightHash ? hashedPostId : null;
 
   const categoryName =
     categories?.find((category) => category.id === categoryId)?.name ??
     `Category #${categoryId}`;
 
   useEffect(() => {
-    if (!targetPostId || hasScheduledHighlightRef.current || !topicAndPosts) {
+    if (!topicAndPosts || lastHandledHashRef.current === location.hash) {
+      return;
+    }
+
+    if (!hashedPostId) {
+      lastHandledHashRef.current = location.hash;
       return;
     }
 
     const hasTargetPost = topicAndPosts.posts.some(
-      (post) => post.id === targetPostId,
+      (post) => post.id === hashedPostId,
     );
+
+    lastHandledHashRef.current = location.hash;
 
     if (!hasTargetPost) return;
 
-    hasScheduledHighlightRef.current = true;
+    const element = document.getElementById(`post-${hashedPostId}`);
 
-    const timeoutId = window.setTimeout(() => {
-      setTargetPostId(null);
+    element?.scrollIntoView({
+      behavior: 'smooth',
+      block: 'center',
+    });
+
+    if (highlightTimeoutRef.current !== null) {
+      window.clearTimeout(highlightTimeoutRef.current);
+    }
+
+    highlightTimeoutRef.current = window.setTimeout(() => {
+      setDismissedHighlightHash(location.hash);
     }, 2500);
+  }, [hashedPostId, location.hash, topicAndPosts]);
 
-    return () => {
-      window.clearTimeout(timeoutId);
-    };
-  }, [targetPostId, topicAndPosts]);
+  useEffect(
+    () => () => {
+      if (highlightTimeoutRef.current !== null) {
+        window.clearTimeout(highlightTimeoutRef.current);
+      }
+    },
+    [],
+  );
 
   if (!topicIdOrNull) {
     return (
@@ -247,11 +273,14 @@ export function PostsPage() {
                         )}
                       </div>
                     </div>
+
                     <PostBodyWithMentions
                       body={post.body}
                       mentionedUsers={post.mentioned_users}
                     />
+
                     <div className={metaClass}>Post #{post.id}</div>
+
                     <PostReactionControls topicId={topicIdNum} post={post} />
                   </>
                 )}
