@@ -75,6 +75,8 @@ const noticeClass =
 const highlightedClass =
   'ring-2 ring-amber-400 bg-amber-50 shadow-lg shadow-amber-500/20 transition-colors duration-1000 dark:ring-amber-300 dark:bg-amber-950/40 dark:shadow-amber-300/10';
 
+const emptyLoungePosts: LoungePost[] = [];
+
 function targetIdFromHash(hash: string) {
   const normalizedHash = hash.startsWith('#') ? hash.slice(1) : hash;
   const match = normalizedHash.match(/^lounge-(post|reply)-(\d+)$/);
@@ -86,7 +88,9 @@ function hasTarget(posts: LoungePost[], targetId: string) {
   return posts.some((post) => {
     if (`lounge-post-${post.id}` === targetId) return true;
 
-    return post.replies.some((reply) => `lounge-reply-${reply.id}` === targetId);
+    return post.replies.some(
+      (reply) => `lounge-reply-${reply.id}` === targetId,
+    );
   });
 }
 
@@ -96,6 +100,7 @@ export function LoungePage() {
   const isAuthenticated = status === 'authenticated';
   const [newPostBody, setNewPostBody] = useState('');
   const [replyDrafts, setReplyDrafts] = useState<Record<number, string>>({});
+  const [replyingToPostId, setReplyingToPostId] = useState<number | null>(null);
   const [editingPostId, setEditingPostId] = useState<number | null>(null);
   const [editingReplyId, setEditingReplyId] = useState<number | null>(null);
   const [draftBody, setDraftBody] = useState('');
@@ -112,9 +117,12 @@ export function LoungePage() {
   const deleteReply = useDeleteLoungeReply();
   const toggleReplyReaction = useToggleLoungeReplyReaction();
 
-  const loungePosts = data?.lounge_posts ?? [];
+  const loungePosts = data?.lounge_posts ?? emptyLoungePosts;
   const actionError =
-    updatePost.error ?? deletePost.error ?? updateReply.error ?? deleteReply.error;
+    updatePost.error ??
+    deletePost.error ??
+    updateReply.error ??
+    deleteReply.error;
 
   useEffect(() => {
     const targetId = targetIdFromHash(location.hash);
@@ -168,13 +176,29 @@ export function LoungePage() {
     createReply.mutate(
       { loungePostId, body },
       {
-        onSuccess: () =>
+        onSuccess: () => {
           setReplyDrafts((current) => ({
             ...current,
             [loungePostId]: '',
-          })),
+          }));
+          setReplyingToPostId(null);
+        },
       },
     );
+  }
+
+  function startReplying(loungePostId: number) {
+    setReplyingToPostId(loungePostId);
+    createReply.reset();
+  }
+
+  function cancelReply(loungePostId: number) {
+    setReplyingToPostId(null);
+    setReplyDrafts((current) => ({
+      ...current,
+      [loungePostId]: '',
+    }));
+    createReply.reset();
   }
 
   function startEditingPost(post: LoungePost) {
@@ -243,7 +267,9 @@ export function LoungePage() {
         >
           {author.username}
         </Link>
-        {author.role === 'admin' && <span className={adminBadgeClass}>Admin</span>}
+        {author.role === 'admin' && (
+          <span className={adminBadgeClass}>Admin</span>
+        )}
       </div>
     );
   }
@@ -255,7 +281,10 @@ export function LoungePage() {
       <li key={reply.id}>
         <div
           id={`lounge-reply-${reply.id}`}
-          className={joinClasses(replyItemClass, isHighlighted && highlightedClass)}
+          className={joinClasses(
+            replyItemClass,
+            isHighlighted && highlightedClass,
+          )}
         >
           {editingReplyId === reply.id ? (
             <div className={editFormClass}>
@@ -278,7 +307,9 @@ export function LoungePage() {
                 <Button
                   size="sm"
                   onClick={() => saveReply(loungePost.id, reply.id)}
-                  disabled={updateReply.isPending || draftBody.trim().length === 0}
+                  disabled={
+                    updateReply.isPending || draftBody.trim().length === 0
+                  }
                 >
                   {updateReply.isPending ? 'Saving...' : 'Save'}
                 </Button>
@@ -286,7 +317,9 @@ export function LoungePage() {
             </div>
           ) : (
             <>
-              <div className={postHeaderClass}>{renderAuthor(reply.author)}</div>
+              <div className={postHeaderClass}>
+                {renderAuthor(reply.author)}
+              </div>
 
               <BodyWithMentions
                 body={reply.body}
@@ -313,30 +346,31 @@ export function LoungePage() {
             </>
           )}
 
-          {(reply.can_edit || reply.can_delete) && editingReplyId !== reply.id && (
-            <div className={actionsClass}>
-              {reply.can_edit && (
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  onClick={() => startEditingReply(reply)}
-                >
-                  Edit
-                </Button>
-              )}
+          {(reply.can_edit || reply.can_delete) &&
+            editingReplyId !== reply.id && (
+              <div className={actionsClass}>
+                {reply.can_edit && (
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    onClick={() => startEditingReply(reply)}
+                  >
+                    Edit
+                  </Button>
+                )}
 
-              {reply.can_delete && (
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  onClick={() => confirmDeleteReply(loungePost.id, reply.id)}
-                  disabled={deleteReply.isPending}
-                >
-                  {deleteReply.isPending ? 'Deleting...' : 'Delete'}
-                </Button>
-              )}
-            </div>
-          )}
+                {reply.can_delete && (
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    onClick={() => confirmDeleteReply(loungePost.id, reply.id)}
+                    disabled={deleteReply.isPending}
+                  >
+                    {deleteReply.isPending ? 'Deleting...' : 'Delete'}
+                  </Button>
+                )}
+              </div>
+            )}
         </div>
       </li>
     );
@@ -365,11 +399,15 @@ export function LoungePage() {
             />
 
             <div className={footerClass}>
-              <span className={counterClass}>{newPostBody.length} characters</span>
+              <span className={counterClass}>
+                {newPostBody.length} characters
+              </span>
 
               <Button
                 onClick={submitPost}
-                disabled={createPost.isPending || newPostBody.trim().length === 0}
+                disabled={
+                  createPost.isPending || newPostBody.trim().length === 0
+                }
               >
                 {createPost.isPending ? 'Posting...' : 'Post'}
               </Button>
@@ -398,6 +436,7 @@ export function LoungePage() {
         <ul className={listClass}>
           {loungePosts.map((post) => {
             const replyDraft = replyDrafts[post.id] ?? '';
+            const isReplying = replyingToPostId === post.id;
             const isHighlighted = targetElementId === `lounge-post-${post.id}`;
 
             return (
@@ -431,7 +470,8 @@ export function LoungePage() {
                           size="sm"
                           onClick={() => savePost(post.id)}
                           disabled={
-                            updatePost.isPending || draftBody.trim().length === 0
+                            updatePost.isPending ||
+                            draftBody.trim().length === 0
                           }
                         >
                           {updatePost.isPending ? 'Saving...' : 'Save'}
@@ -468,30 +508,31 @@ export function LoungePage() {
                     </>
                   )}
 
-                  {(post.can_edit || post.can_delete) && editingPostId !== post.id && (
-                    <div className={actionsClass}>
-                      {post.can_edit && (
-                        <Button
-                          variant="secondary"
-                          size="sm"
-                          onClick={() => startEditingPost(post)}
-                        >
-                          Edit
-                        </Button>
-                      )}
+                  {(post.can_edit || post.can_delete) &&
+                    editingPostId !== post.id && (
+                      <div className={actionsClass}>
+                        {post.can_edit && (
+                          <Button
+                            variant="secondary"
+                            size="sm"
+                            onClick={() => startEditingPost(post)}
+                          >
+                            Edit
+                          </Button>
+                        )}
 
-                      {post.can_delete && (
-                        <Button
-                          variant="secondary"
-                          size="sm"
-                          onClick={() => confirmDeletePost(post.id)}
-                          disabled={deletePost.isPending}
-                        >
-                          {deletePost.isPending ? 'Deleting...' : 'Delete'}
-                        </Button>
-                      )}
-                    </div>
-                  )}
+                        {post.can_delete && (
+                          <Button
+                            variant="secondary"
+                            size="sm"
+                            onClick={() => confirmDeletePost(post.id)}
+                            disabled={deletePost.isPending}
+                          >
+                            {deletePost.isPending ? 'Deleting...' : 'Delete'}
+                          </Button>
+                        )}
+                      </div>
+                    )}
 
                   <div className={repliesClass}>
                     <h2 className={repliesTitleClass}>Replies</h2>
@@ -502,9 +543,23 @@ export function LoungePage() {
                       </ul>
                     )}
 
-                    {isAuthenticated ? (
+                    {isAuthenticated && !isReplying && (
                       <div className={replyFormClass}>
-                        {createReply.error && <ErrorState error={createReply.error} />}
+                        <Button
+                          variant="secondary"
+                          size="sm"
+                          onClick={() => startReplying(post.id)}
+                        >
+                          Reply
+                        </Button>
+                      </div>
+                    )}
+
+                    {isAuthenticated && isReplying && (
+                      <div className={replyFormClass}>
+                        {createReply.error && (
+                          <ErrorState error={createReply.error} />
+                        )}
 
                         <Textarea
                           aria-label={`Reply to lounge post ${post.id}`}
@@ -524,19 +579,33 @@ export function LoungePage() {
                             {replyDraft.length} characters
                           </span>
 
-                          <Button
-                            size="sm"
-                            onClick={() => submitReply(post.id)}
-                            disabled={
-                              createReply.isPending ||
-                              replyDraft.trim().length === 0
-                            }
-                          >
-                            {createReply.isPending ? 'Replying...' : 'Reply'}
-                          </Button>
+                          <div className={editFooterClass}>
+                            <Button
+                              variant="secondary"
+                              size="sm"
+                              onClick={() => cancelReply(post.id)}
+                              disabled={createReply.isPending}
+                            >
+                              Cancel
+                            </Button>
+                            <Button
+                              size="sm"
+                              onClick={() => submitReply(post.id)}
+                              disabled={
+                                createReply.isPending ||
+                                replyDraft.trim().length === 0
+                              }
+                            >
+                              {createReply.isPending
+                                ? 'Replying...'
+                                : 'Post reply'}
+                            </Button>
+                          </div>
                         </div>
                       </div>
-                    ) : (
+                    )}
+
+                    {!isAuthenticated && (
                       <div className={noticeClass}>Sign in to reply.</div>
                     )}
                   </div>

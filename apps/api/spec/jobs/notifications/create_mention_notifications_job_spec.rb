@@ -99,11 +99,7 @@ RSpec.describe Notifications::CreateMentionNotificationsJob, type: :job do
       notification = Notification.last
 
       expect(notification.notifiable).to eq(lounge_reply)
-      expect(notification.metadata).to include(
-        'lounge_post_id' => lounge_post.id,
-        'lounge_reply_id' => lounge_reply.id,
-        'target_type' => 'lounge_reply'
-      )
+      expect(notification.metadata).to include('lounge_post_id' => lounge_post.id, 'lounge_reply_id' => lounge_reply.id, 'target_type' => 'lounge_reply')
     end
   end
 end

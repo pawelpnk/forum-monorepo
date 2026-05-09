@@ -53,7 +53,10 @@ vi.mock('@tanstack/react-router', () => ({
     params?: Record<string, string>;
     className?: string;
   }) => (
-    <a href={params?.username ? `/users/${params.username}` : '#'} className={className}>
+    <a
+      href={params?.username ? `/users/${params.username}` : '#'}
+      className={className}
+    >
       {children}
     </a>
   ),
@@ -272,7 +275,9 @@ describe('LoungePage', () => {
   it('guest sees sign-in notice and no create form', () => {
     render(<LoungePage />);
 
-    expect(screen.getByText('Sign in to create a lounge post.')).toBeInTheDocument();
+    expect(
+      screen.getByText('Sign in to create a lounge post.'),
+    ).toBeInTheDocument();
     expect(
       screen.queryByRole('textbox', { name: 'Create lounge post' }),
     ).not.toBeInTheDocument();
@@ -359,8 +364,123 @@ describe('LoungePage', () => {
 
     expect(firstPost).not.toBeNull();
     expect(secondPost).not.toBeNull();
-    expect(within(firstPost as HTMLElement).getByText('Reply under one')).toBeInTheDocument();
-    expect(within(secondPost as HTMLElement).queryByText('Reply under one')).not.toBeInTheDocument();
+    expect(
+      within(firstPost as HTMLElement).getByText('Reply under one'),
+    ).toBeInTheDocument();
+    expect(
+      within(secondPost as HTMLElement).queryByText('Reply under one'),
+    ).not.toBeInTheDocument();
+  });
+
+  it('reply form is not visible by default', () => {
+    vi.mocked(useAuth).mockReturnValue(
+      createUseAuthMock({
+        status: 'authenticated',
+        user: { id: 1, email: 'alice@example.com', username: 'alice' },
+      }),
+    );
+    vi.mocked(useLoungePosts).mockReturnValue(
+      createUseLoungePostsMock({
+        data: { lounge_posts: [createLoungePost({ id: 7 })] },
+      }),
+    );
+
+    render(<LoungePage />);
+
+    expect(
+      screen.queryByRole('textbox', { name: 'Reply to lounge post 7' }),
+    ).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Reply' })).toBeInTheDocument();
+  });
+
+  it('clicking Reply shows the form for that post', async () => {
+    const user = userEvent.setup();
+    vi.mocked(useAuth).mockReturnValue(
+      createUseAuthMock({
+        status: 'authenticated',
+        user: { id: 1, email: 'alice@example.com', username: 'alice' },
+      }),
+    );
+    vi.mocked(useLoungePosts).mockReturnValue(
+      createUseLoungePostsMock({
+        data: { lounge_posts: [createLoungePost({ id: 7 })] },
+      }),
+    );
+
+    render(<LoungePage />);
+
+    await user.click(screen.getByRole('button', { name: 'Reply' }));
+
+    expect(
+      screen.getByRole('textbox', { name: 'Reply to lounge post 7' }),
+    ).toBeInTheDocument();
+  });
+
+  it('clicking Reply for one post does not show the form for another post', async () => {
+    const user = userEvent.setup();
+    vi.mocked(useAuth).mockReturnValue(
+      createUseAuthMock({
+        status: 'authenticated',
+        user: { id: 1, email: 'alice@example.com', username: 'alice' },
+      }),
+    );
+    vi.mocked(useLoungePosts).mockReturnValue(
+      createUseLoungePostsMock({
+        data: {
+          lounge_posts: [
+            createLoungePost({ id: 1, body: 'Parent one' }),
+            createLoungePost({ id: 2, body: 'Parent two' }),
+          ],
+        },
+      }),
+    );
+
+    render(<LoungePage />);
+
+    const firstPost = document.getElementById('lounge-post-1');
+    const secondPost = document.getElementById('lounge-post-2');
+
+    expect(firstPost).not.toBeNull();
+    expect(secondPost).not.toBeNull();
+
+    await user.click(
+      within(firstPost as HTMLElement).getByRole('button', { name: 'Reply' }),
+    );
+
+    expect(
+      within(firstPost as HTMLElement).getByRole('textbox', {
+        name: 'Reply to lounge post 1',
+      }),
+    ).toBeInTheDocument();
+    expect(
+      within(secondPost as HTMLElement).queryByRole('textbox', {
+        name: 'Reply to lounge post 2',
+      }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('Cancel hides the reply form', async () => {
+    const user = userEvent.setup();
+    vi.mocked(useAuth).mockReturnValue(
+      createUseAuthMock({
+        status: 'authenticated',
+        user: { id: 1, email: 'alice@example.com', username: 'alice' },
+      }),
+    );
+    vi.mocked(useLoungePosts).mockReturnValue(
+      createUseLoungePostsMock({
+        data: { lounge_posts: [createLoungePost({ id: 7 })] },
+      }),
+    );
+
+    render(<LoungePage />);
+
+    await user.click(screen.getByRole('button', { name: 'Reply' }));
+    await user.click(screen.getByRole('button', { name: 'Cancel' }));
+
+    expect(
+      screen.queryByRole('textbox', { name: 'Reply to lounge post 7' }),
+    ).not.toBeInTheDocument();
   });
 
   it('create reply mutation is called for the correct post', async () => {
@@ -379,16 +499,68 @@ describe('LoungePage', () => {
 
     render(<LoungePage />);
 
+    await user.click(screen.getByRole('button', { name: 'Reply' }));
     await user.type(
       screen.getByRole('textbox', { name: 'Reply to lounge post 7' }),
       'Reply body',
     );
-    await user.click(screen.getByRole('button', { name: 'Reply' }));
+    await user.click(screen.getByRole('button', { name: 'Post reply' }));
 
     expect(createReplyMutateMock).toHaveBeenCalledWith(
       { loungePostId: 7, body: 'Reply body' },
       expect.objectContaining({ onSuccess: expect.any(Function) }),
     );
+  });
+
+  it('successful reply submit hides the form', async () => {
+    const user = userEvent.setup();
+    createReplyMutateMock.mockImplementation(
+      (_variables: unknown, options?: { onSuccess?: () => void }) => {
+        options?.onSuccess?.();
+      },
+    );
+    vi.mocked(useAuth).mockReturnValue(
+      createUseAuthMock({
+        status: 'authenticated',
+        user: { id: 1, email: 'alice@example.com', username: 'alice' },
+      }),
+    );
+    vi.mocked(useLoungePosts).mockReturnValue(
+      createUseLoungePostsMock({
+        data: { lounge_posts: [createLoungePost({ id: 7 })] },
+      }),
+    );
+
+    render(<LoungePage />);
+
+    await user.click(screen.getByRole('button', { name: 'Reply' }));
+    await user.type(
+      screen.getByRole('textbox', { name: 'Reply to lounge post 7' }),
+      'Reply body',
+    );
+    await user.click(screen.getByRole('button', { name: 'Post reply' }));
+
+    expect(
+      screen.queryByRole('textbox', { name: 'Reply to lounge post 7' }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('guest does not see reply form by default', () => {
+    vi.mocked(useLoungePosts).mockReturnValue(
+      createUseLoungePostsMock({
+        data: { lounge_posts: [createLoungePost({ id: 7 })] },
+      }),
+    );
+
+    render(<LoungePage />);
+
+    expect(screen.getByText('Sign in to reply.')).toBeInTheDocument();
+    expect(
+      screen.queryByRole('textbox', { name: 'Reply to lounge post 7' }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Reply' }),
+    ).not.toBeInTheDocument();
   });
 
   it('edit lounge post flow saves updated body', async () => {
@@ -402,7 +574,9 @@ describe('LoungePage', () => {
     render(<LoungePage />);
 
     await user.click(screen.getByRole('button', { name: 'Edit' }));
-    await user.clear(screen.getByRole('textbox', { name: 'Edit lounge post 1' }));
+    await user.clear(
+      screen.getByRole('textbox', { name: 'Edit lounge post 1' }),
+    );
     await user.type(
       screen.getByRole('textbox', { name: 'Edit lounge post 1' }),
       'Updated lounge post',
@@ -432,7 +606,9 @@ describe('LoungePage', () => {
     render(<LoungePage />);
 
     await user.click(screen.getByRole('button', { name: 'Edit' }));
-    await user.clear(screen.getByRole('textbox', { name: 'Edit lounge reply 10' }));
+    await user.clear(
+      screen.getByRole('textbox', { name: 'Edit lounge reply 10' }),
+    );
     await user.type(
       screen.getByRole('textbox', { name: 'Edit lounge reply 10' }),
       'Updated reply',
@@ -577,9 +753,9 @@ describe('LoungePage', () => {
 
     render(<LoungePage />);
 
-    expect(screen.getByLabelText('lounge post reaction score')).toHaveTextContent(
-      'Score 0',
-    );
+    expect(
+      screen.getByLabelText('lounge post reaction score'),
+    ).toHaveTextContent('Score 0');
     expect(
       screen.queryByRole('button', { name: 'Like lounge post' }),
     ).not.toBeInTheDocument();
@@ -682,6 +858,5 @@ describe('LoungePage', () => {
     expect(document.getElementById('lounge-reply-10')).toHaveClass(
       'ring-amber-400',
     );
-
   });
 });

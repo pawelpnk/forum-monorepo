@@ -3,11 +3,12 @@ module Notifications
     include Sidekiq::Job
 
     def perform(record_type_or_post_id, record_id = nil)
-      notifiable = if record_id.nil?
-                     Post.includes(:user, :topic).find(record_type_or_post_id)
-                   else
-                     mentionable_scope(record_type_or_post_id).find(record_id)
-                   end
+      notifiable =
+        if record_id.nil?
+          Post.includes(:user, :topic).find(record_type_or_post_id)
+        else
+          mentionable_scope(record_type_or_post_id).find(record_id)
+        end
 
       Mentions::MentionNotifierService.new(notifiable: notifiable).call
     end
