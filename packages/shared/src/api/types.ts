@@ -15,6 +15,8 @@ export type PostAuthor = {
   role: UserRole;
 };
 
+export type ContentAuthor = PostAuthor;
+
 export type Post = {
   id: number;
   body: string;
@@ -82,6 +84,9 @@ export type NotificationActor = {
 export type NotificationMetadata = {
   topic_id?: number;
   post_id?: number;
+  lounge_post_id?: number;
+  lounge_reply_id?: number;
+  target_type?: string;
   excerpt?: string;
   actor_username?: string;
   [key: string]: unknown;
@@ -171,6 +176,62 @@ export type PostReactionDetails = {
   likes: ReactionUser[];
   dislikes: ReactionUser[];
 };
+
+export type LoungeReply = {
+  id: number;
+  lounge_post_id: number;
+  body: string;
+  created_at: string;
+  author: ContentAuthor;
+  mentioned_users: MentionedUser[];
+  reaction_score: number;
+  my_reaction: ReactionKind | null;
+  can_react: boolean;
+  can_edit: boolean;
+  can_delete: boolean;
+};
+
+export type LoungePost = {
+  id: number;
+  body: string;
+  created_at: string;
+  author: ContentAuthor;
+  mentioned_users: MentionedUser[];
+  reaction_score: number;
+  my_reaction: ReactionKind | null;
+  can_react: boolean;
+  can_edit: boolean;
+  can_delete: boolean;
+  replies: LoungeReply[];
+};
+
+export type LoungePostResponse = {
+  lounge_post: LoungePost;
+};
+
+export type LoungeReplyResponse = {
+  lounge_reply: LoungeReply;
+};
+
+export type LoungePostsResponse = {
+  lounge_posts: LoungePost[];
+};
+
+export type CreateLoungePostRequest = {
+  lounge_post: {
+    body: string;
+  };
+};
+
+export type UpdateLoungePostRequest = CreateLoungePostRequest;
+
+export type CreateLoungeReplyRequest = {
+  lounge_reply: {
+    body: string;
+  };
+};
+
+export type UpdateLoungeReplyRequest = CreateLoungeReplyRequest;
 
 export type AuthResponse = {
   user: User;

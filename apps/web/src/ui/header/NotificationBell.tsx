@@ -52,6 +52,10 @@ const openButtonClass = 'text-left';
 const footerClass = 'mt-3 flex justify-end';
 
 function describeNotification(notification: Notification) {
+  if (notification.kind === 'reply') {
+    return 'replied to your lounge post';
+  }
+
   if (notification.kind === 'mention') {
     return 'mentioned you';
   }
@@ -89,6 +93,29 @@ export function NotificationBell() {
 
     const topicId = notification.metadata.topic_id;
     const postId = notification.metadata.post_id;
+    const loungePostId = notification.metadata.lounge_post_id;
+    const loungeReplyId = notification.metadata.lounge_reply_id;
+    const targetType = notification.metadata.target_type;
+
+    if (targetType === 'lounge_post' && typeof loungePostId === 'number') {
+      await navigate({
+        to: '/lounge',
+        hash: `lounge-post-${loungePostId}`,
+      });
+
+      setOpen(false);
+      return;
+    }
+
+    if (targetType === 'lounge_reply' && typeof loungeReplyId === 'number') {
+      await navigate({
+        to: '/lounge',
+        hash: `lounge-reply-${loungeReplyId}`,
+      });
+
+      setOpen(false);
+      return;
+    }
 
     if (typeof topicId === 'number') {
       await navigate({

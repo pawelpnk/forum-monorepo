@@ -3,6 +3,8 @@ class User < ApplicationRecord
 
   has_many :user_sessions, dependent: :destroy
   has_many :posts, dependent: :destroy
+  has_many :lounge_posts, dependent: :destroy
+  has_many :lounge_replies, dependent: :destroy
   has_many :topics, dependent: :destroy
   has_many :given_reactions, class_name: 'Reaction', dependent: :destroy, inverse_of: :user
   has_many :reactions, as: :reactable, dependent: :destroy

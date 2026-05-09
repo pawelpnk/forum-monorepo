@@ -2,12 +2,17 @@ import type { ApiClient } from './client';
 import type {
   AuthResponse,
   Category,
+  CreateLoungePostRequest,
+  CreateLoungeReplyRequest,
   CreatePostResponse,
   MarkNotificationReadResponse,
   NotificationStreamEvent,
   NotificationsResponse,
   PublicUserProfile,
   UnreadCountResponse,
+  LoungePostResponse,
+  LoungePostsResponse,
+  LoungeReplyResponse,
   PostReactionDetails,
   TogglePostReactionResponse,
   MeResponse,
@@ -20,6 +25,8 @@ import type {
   CreateTopicRequest,
   CreateTopicResponse,
   TopicCreationLimit,
+  UpdateLoungePostRequest,
+  UpdateLoungeReplyRequest,
 } from './types';
 
 export function getCategories(api: ApiClient) {
@@ -91,6 +98,103 @@ export function getPostReactionDetails(
 ) {
   return api.get<PostReactionDetails>(
     `/topics/${topicId}/posts/${postId}/reactions`,
+  );
+}
+
+export function getLoungePosts(api: ApiClient) {
+  return api.get<LoungePostsResponse>('/lounge_posts');
+}
+
+export function createLoungePost(api: ApiClient, body: string) {
+  const requestBody: CreateLoungePostRequest = {
+    lounge_post: { body },
+  };
+
+  return api.post<LoungePostResponse>('/lounge_posts', requestBody);
+}
+
+export function updateLoungePost(
+  api: ApiClient,
+  loungePostId: number,
+  body: string,
+) {
+  const requestBody: UpdateLoungePostRequest = {
+    lounge_post: { body },
+  };
+
+  return api.patch<LoungePostResponse>(
+    `/lounge_posts/${loungePostId}`,
+    requestBody,
+  );
+}
+
+export function deleteLoungePost(api: ApiClient, loungePostId: number) {
+  return api.delete<void>(`/lounge_posts/${loungePostId}`);
+}
+
+export function toggleLoungePostReaction(
+  api: ApiClient,
+  loungePostId: number,
+  kind: ReactionKind,
+) {
+  return api.put<LoungePostResponse>(
+    `/lounge_posts/${loungePostId}/reaction`,
+    {
+      reaction: { kind },
+    },
+  );
+}
+
+export function createLoungeReply(
+  api: ApiClient,
+  loungePostId: number,
+  body: string,
+) {
+  const requestBody: CreateLoungeReplyRequest = {
+    lounge_reply: { body },
+  };
+
+  return api.post<LoungeReplyResponse>(
+    `/lounge_posts/${loungePostId}/replies`,
+    requestBody,
+  );
+}
+
+export function updateLoungeReply(
+  api: ApiClient,
+  loungePostId: number,
+  replyId: number,
+  body: string,
+) {
+  const requestBody: UpdateLoungeReplyRequest = {
+    lounge_reply: { body },
+  };
+
+  return api.patch<LoungeReplyResponse>(
+    `/lounge_posts/${loungePostId}/replies/${replyId}`,
+    requestBody,
+  );
+}
+
+export function deleteLoungeReply(
+  api: ApiClient,
+  loungePostId: number,
+  replyId: number,
+) {
+  return api.delete<void>(`/lounge_posts/${loungePostId}/replies/${replyId}`);
+}
+
+export function toggleLoungeReplyReaction(
+  api: ApiClient,
+  loungePostId: number,
+  replyId: number,
+  kind: ReactionKind,
+) {
+  return api.put<LoungeReplyResponse>(
+    `/lounge_posts/${loungePostId}/replies/${replyId}/reaction`,
+    {
+      reaction: { kind },
+    },
   );
 }
 

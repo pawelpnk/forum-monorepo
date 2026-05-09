@@ -1,0 +1,687 @@
+import type { ReactNode } from 'react';
+import { render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { ApiError, LoungePost, LoungeReply } from '@forum/shared';
+import { LoungePage } from './LoungePage';
+import { useAuth } from '../../ui/auth/useAuth';
+import { useLoungePosts } from '../../hooks/queries/lounge/useLoungePosts';
+import { useCreateLoungePost } from '../../hooks/queries/lounge/useCreateLoungePost';
+import { useUpdateLoungePost } from '../../hooks/queries/lounge/useUpdateLoungePost';
+import { useDeleteLoungePost } from '../../hooks/queries/lounge/useDeleteLoungePost';
+import { useToggleLoungePostReaction } from '../../hooks/queries/lounge/useToggleLoungePostReaction';
+import { useCreateLoungeReply } from '../../hooks/queries/lounge/useCreateLoungeReply';
+import { useUpdateLoungeReply } from '../../hooks/queries/lounge/useUpdateLoungeReply';
+import { useDeleteLoungeReply } from '../../hooks/queries/lounge/useDeleteLoungeReply';
+import { useToggleLoungeReplyReaction } from '../../hooks/queries/lounge/useToggleLoungeReplyReaction';
+import { useLocation } from '@tanstack/react-router';
+
+type UseAuthReturn = ReturnType<typeof useAuth>;
+type UseLoungePostsReturn = ReturnType<typeof useLoungePosts>;
+type UseCreateLoungePostReturn = ReturnType<typeof useCreateLoungePost>;
+type UseUpdateLoungePostReturn = ReturnType<typeof useUpdateLoungePost>;
+type UseDeleteLoungePostReturn = ReturnType<typeof useDeleteLoungePost>;
+type UseToggleLoungePostReactionReturn = ReturnType<
+  typeof useToggleLoungePostReaction
+>;
+type UseCreateLoungeReplyReturn = ReturnType<typeof useCreateLoungeReply>;
+type UseUpdateLoungeReplyReturn = ReturnType<typeof useUpdateLoungeReply>;
+type UseDeleteLoungeReplyReturn = ReturnType<typeof useDeleteLoungeReply>;
+type UseToggleLoungeReplyReactionReturn = ReturnType<
+  typeof useToggleLoungeReplyReaction
+>;
+type UseLocationReturn = ReturnType<typeof useLocation>;
+
+const createPostMutateMock = vi.fn();
+const updatePostMutateMock = vi.fn();
+const deletePostMutateMock = vi.fn();
+const togglePostReactionMutateMock = vi.fn();
+const createReplyMutateMock = vi.fn();
+const updateReplyMutateMock = vi.fn();
+const deleteReplyMutateMock = vi.fn();
+const toggleReplyReactionMutateMock = vi.fn();
+const scrollIntoViewMock = vi.fn();
+
+vi.mock('@tanstack/react-router', () => ({
+  useLocation: vi.fn(),
+  Link: ({
+    children,
+    params,
+    className,
+  }: {
+    children: ReactNode;
+    params?: Record<string, string>;
+    className?: string;
+  }) => (
+    <a href={params?.username ? `/users/${params.username}` : '#'} className={className}>
+      {children}
+    </a>
+  ),
+}));
+
+vi.mock('../../ui/auth/useAuth', () => ({
+  useAuth: vi.fn(),
+}));
+
+vi.mock('../../hooks/queries/lounge/useLoungePosts', () => ({
+  useLoungePosts: vi.fn(),
+}));
+
+vi.mock('../../hooks/queries/lounge/useCreateLoungePost', () => ({
+  useCreateLoungePost: vi.fn(),
+}));
+
+vi.mock('../../hooks/queries/lounge/useUpdateLoungePost', () => ({
+  useUpdateLoungePost: vi.fn(),
+}));
+
+vi.mock('../../hooks/queries/lounge/useDeleteLoungePost', () => ({
+  useDeleteLoungePost: vi.fn(),
+}));
+
+vi.mock('../../hooks/queries/lounge/useToggleLoungePostReaction', () => ({
+  useToggleLoungePostReaction: vi.fn(),
+}));
+
+vi.mock('../../hooks/queries/lounge/useCreateLoungeReply', () => ({
+  useCreateLoungeReply: vi.fn(),
+}));
+
+vi.mock('../../hooks/queries/lounge/useUpdateLoungeReply', () => ({
+  useUpdateLoungeReply: vi.fn(),
+}));
+
+vi.mock('../../hooks/queries/lounge/useDeleteLoungeReply', () => ({
+  useDeleteLoungeReply: vi.fn(),
+}));
+
+vi.mock('../../hooks/queries/lounge/useToggleLoungeReplyReaction', () => ({
+  useToggleLoungeReplyReaction: vi.fn(),
+}));
+
+function createLoungeReply(overrides: Partial<LoungeReply> = {}): LoungeReply {
+  return {
+    id: 10,
+    lounge_post_id: 1,
+    body: 'First reply',
+    created_at: '2026-05-09T10:05:00.000Z',
+    author: {
+      id: 2,
+      username: 'bob',
+      role: 'member',
+    },
+    mentioned_users: [],
+    reaction_score: 0,
+    my_reaction: null,
+    can_react: true,
+    can_edit: false,
+    can_delete: false,
+    ...overrides,
+  };
+}
+
+function createLoungePost(overrides: Partial<LoungePost> = {}): LoungePost {
+  return {
+    id: 1,
+    body: 'First lounge post',
+    created_at: '2026-05-09T10:00:00.000Z',
+    author: {
+      id: 1,
+      username: 'alice',
+      role: 'member',
+    },
+    mentioned_users: [],
+    reaction_score: 0,
+    my_reaction: null,
+    can_react: true,
+    can_edit: false,
+    can_delete: false,
+    replies: [],
+    ...overrides,
+  };
+}
+
+function createUseAuthMock(
+  overrides: Partial<UseAuthReturn> = {},
+): UseAuthReturn {
+  return {
+    user: null,
+    status: 'guest',
+    setSession: vi.fn(),
+    setUser: vi.fn(),
+    setStatus: vi.fn(),
+    clearSession: vi.fn(),
+    ...overrides,
+  };
+}
+
+function createUseLoungePostsMock(
+  overrides: Partial<UseLoungePostsReturn> = {},
+): UseLoungePostsReturn {
+  return {
+    data: { lounge_posts: [] },
+    error: null,
+    isLoading: false,
+    isError: false,
+    isPending: false,
+    isSuccess: true,
+    status: 'success',
+    fetchStatus: 'idle',
+    refetch: vi.fn(),
+    ...overrides,
+  } as UseLoungePostsReturn;
+}
+
+function createMutationMock<T>(
+  mutate: ReturnType<typeof vi.fn>,
+  overrides: Partial<T> = {},
+): T {
+  return {
+    mutate,
+    mutateAsync: vi.fn(),
+    reset: vi.fn(),
+    status: 'idle',
+    isIdle: true,
+    isPending: false,
+    isSuccess: false,
+    isError: false,
+    isPaused: false,
+    failureCount: 0,
+    failureReason: null,
+    data: undefined,
+    error: null,
+    variables: undefined,
+    submittedAt: 0,
+    context: undefined,
+    ...overrides,
+  } as T;
+}
+
+function createUseLocationMock(
+  overrides: Partial<UseLocationReturn> = {},
+): UseLocationReturn {
+  return {
+    hash: '',
+    href: '/lounge',
+    pathname: '/lounge',
+    search: '',
+    searchStr: '',
+    state: undefined,
+    ...overrides,
+  } as UseLocationReturn;
+}
+
+describe('LoungePage', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.useRealTimers();
+    HTMLElement.prototype.scrollIntoView = scrollIntoViewMock;
+    vi.spyOn(window, 'requestAnimationFrame').mockImplementation(
+      (callback: FrameRequestCallback) => {
+        callback(0);
+        return 1;
+      },
+    );
+    vi.spyOn(window, 'cancelAnimationFrame').mockImplementation(() => {});
+    vi.mocked(useLocation).mockReturnValue(createUseLocationMock());
+    vi.mocked(useAuth).mockReturnValue(createUseAuthMock());
+    vi.mocked(useLoungePosts).mockReturnValue(createUseLoungePostsMock());
+    vi.mocked(useCreateLoungePost).mockReturnValue(
+      createMutationMock<UseCreateLoungePostReturn>(createPostMutateMock),
+    );
+    vi.mocked(useUpdateLoungePost).mockReturnValue(
+      createMutationMock<UseUpdateLoungePostReturn>(updatePostMutateMock),
+    );
+    vi.mocked(useDeleteLoungePost).mockReturnValue(
+      createMutationMock<UseDeleteLoungePostReturn>(deletePostMutateMock),
+    );
+    vi.mocked(useToggleLoungePostReaction).mockReturnValue(
+      createMutationMock<UseToggleLoungePostReactionReturn>(
+        togglePostReactionMutateMock,
+      ),
+    );
+    vi.mocked(useCreateLoungeReply).mockReturnValue(
+      createMutationMock<UseCreateLoungeReplyReturn>(createReplyMutateMock),
+    );
+    vi.mocked(useUpdateLoungeReply).mockReturnValue(
+      createMutationMock<UseUpdateLoungeReplyReturn>(updateReplyMutateMock),
+    );
+    vi.mocked(useDeleteLoungeReply).mockReturnValue(
+      createMutationMock<UseDeleteLoungeReplyReturn>(deleteReplyMutateMock),
+    );
+    vi.mocked(useToggleLoungeReplyReaction).mockReturnValue(
+      createMutationMock<UseToggleLoungeReplyReactionReturn>(
+        toggleReplyReactionMutateMock,
+      ),
+    );
+  });
+
+  it('renders title and lounge post list', () => {
+    vi.mocked(useLoungePosts).mockReturnValue(
+      createUseLoungePostsMock({
+        data: { lounge_posts: [createLoungePost()] },
+      }),
+    );
+
+    render(<LoungePage />);
+
+    expect(screen.getByRole('heading', { name: 'Lounge' })).toBeInTheDocument();
+    expect(screen.getByText('First lounge post')).toBeInTheDocument();
+  });
+
+  it('guest sees sign-in notice and no create form', () => {
+    render(<LoungePage />);
+
+    expect(screen.getByText('Sign in to create a lounge post.')).toBeInTheDocument();
+    expect(
+      screen.queryByRole('textbox', { name: 'Create lounge post' }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('authenticated user sees create form', () => {
+    vi.mocked(useAuth).mockReturnValue(
+      createUseAuthMock({
+        status: 'authenticated',
+        user: { id: 1, email: 'alice@example.com', username: 'alice' },
+      }),
+    );
+
+    render(<LoungePage />);
+
+    expect(
+      screen.getByRole('textbox', { name: 'Create lounge post' }),
+    ).toBeInTheDocument();
+  });
+
+  it('create lounge post mutation is called', async () => {
+    const user = userEvent.setup();
+    vi.mocked(useAuth).mockReturnValue(
+      createUseAuthMock({
+        status: 'authenticated',
+        user: { id: 1, email: 'alice@example.com', username: 'alice' },
+      }),
+    );
+
+    render(<LoungePage />);
+
+    await user.type(
+      screen.getByRole('textbox', { name: 'Create lounge post' }),
+      'A fresh thought',
+    );
+    await user.click(screen.getByRole('button', { name: 'Post' }));
+
+    expect(createPostMutateMock).toHaveBeenCalledWith(
+      'A fresh thought',
+      expect.objectContaining({ onSuccess: expect.any(Function) }),
+    );
+  });
+
+  it('renders lounge posts newest first', () => {
+    vi.mocked(useLoungePosts).mockReturnValue(
+      createUseLoungePostsMock({
+        data: {
+          lounge_posts: [
+            createLoungePost({ id: 2, body: 'Newest post' }),
+            createLoungePost({ id: 1, body: 'Older post' }),
+          ],
+        },
+      }),
+    );
+
+    render(<LoungePage />);
+
+    const posts = screen.getAllByText(/post$/);
+
+    expect(posts[0]).toHaveTextContent('Newest post');
+    expect(posts[1]).toHaveTextContent('Older post');
+  });
+
+  it('renders replies under the correct post', () => {
+    vi.mocked(useLoungePosts).mockReturnValue(
+      createUseLoungePostsMock({
+        data: {
+          lounge_posts: [
+            createLoungePost({
+              id: 1,
+              body: 'Parent one',
+              replies: [createLoungeReply({ body: 'Reply under one' })],
+            }),
+            createLoungePost({ id: 2, body: 'Parent two', replies: [] }),
+          ],
+        },
+      }),
+    );
+
+    render(<LoungePage />);
+
+    const firstPost = document.getElementById('lounge-post-1');
+    const secondPost = document.getElementById('lounge-post-2');
+
+    expect(firstPost).not.toBeNull();
+    expect(secondPost).not.toBeNull();
+    expect(within(firstPost as HTMLElement).getByText('Reply under one')).toBeInTheDocument();
+    expect(within(secondPost as HTMLElement).queryByText('Reply under one')).not.toBeInTheDocument();
+  });
+
+  it('create reply mutation is called for the correct post', async () => {
+    const user = userEvent.setup();
+    vi.mocked(useAuth).mockReturnValue(
+      createUseAuthMock({
+        status: 'authenticated',
+        user: { id: 1, email: 'alice@example.com', username: 'alice' },
+      }),
+    );
+    vi.mocked(useLoungePosts).mockReturnValue(
+      createUseLoungePostsMock({
+        data: { lounge_posts: [createLoungePost({ id: 7 })] },
+      }),
+    );
+
+    render(<LoungePage />);
+
+    await user.type(
+      screen.getByRole('textbox', { name: 'Reply to lounge post 7' }),
+      'Reply body',
+    );
+    await user.click(screen.getByRole('button', { name: 'Reply' }));
+
+    expect(createReplyMutateMock).toHaveBeenCalledWith(
+      { loungePostId: 7, body: 'Reply body' },
+      expect.objectContaining({ onSuccess: expect.any(Function) }),
+    );
+  });
+
+  it('edit lounge post flow saves updated body', async () => {
+    const user = userEvent.setup();
+    vi.mocked(useLoungePosts).mockReturnValue(
+      createUseLoungePostsMock({
+        data: { lounge_posts: [createLoungePost({ can_edit: true })] },
+      }),
+    );
+
+    render(<LoungePage />);
+
+    await user.click(screen.getByRole('button', { name: 'Edit' }));
+    await user.clear(screen.getByRole('textbox', { name: 'Edit lounge post 1' }));
+    await user.type(
+      screen.getByRole('textbox', { name: 'Edit lounge post 1' }),
+      'Updated lounge post',
+    );
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+
+    expect(updatePostMutateMock).toHaveBeenCalledWith(
+      { loungePostId: 1, body: 'Updated lounge post' },
+      expect.objectContaining({ onSuccess: expect.any(Function) }),
+    );
+  });
+
+  it('edit lounge reply flow saves updated body', async () => {
+    const user = userEvent.setup();
+    vi.mocked(useLoungePosts).mockReturnValue(
+      createUseLoungePostsMock({
+        data: {
+          lounge_posts: [
+            createLoungePost({
+              replies: [createLoungeReply({ can_edit: true })],
+            }),
+          ],
+        },
+      }),
+    );
+
+    render(<LoungePage />);
+
+    await user.click(screen.getByRole('button', { name: 'Edit' }));
+    await user.clear(screen.getByRole('textbox', { name: 'Edit lounge reply 10' }));
+    await user.type(
+      screen.getByRole('textbox', { name: 'Edit lounge reply 10' }),
+      'Updated reply',
+    );
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+
+    expect(updateReplyMutateMock).toHaveBeenCalledWith(
+      { loungePostId: 1, replyId: 10, body: 'Updated reply' },
+      expect.objectContaining({ onSuccess: expect.any(Function) }),
+    );
+  });
+
+  it('delete lounge post confirm true calls mutation', async () => {
+    const user = userEvent.setup();
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
+    vi.mocked(useLoungePosts).mockReturnValue(
+      createUseLoungePostsMock({
+        data: { lounge_posts: [createLoungePost({ can_delete: true })] },
+      }),
+    );
+
+    render(<LoungePage />);
+
+    await user.click(screen.getByRole('button', { name: 'Delete' }));
+
+    expect(deletePostMutateMock).toHaveBeenCalledWith(1);
+  });
+
+  it('delete lounge post confirm false does not call mutation', async () => {
+    const user = userEvent.setup();
+    vi.spyOn(window, 'confirm').mockReturnValue(false);
+    vi.mocked(useLoungePosts).mockReturnValue(
+      createUseLoungePostsMock({
+        data: { lounge_posts: [createLoungePost({ can_delete: true })] },
+      }),
+    );
+
+    render(<LoungePage />);
+
+    await user.click(screen.getByRole('button', { name: 'Delete' }));
+
+    expect(deletePostMutateMock).not.toHaveBeenCalled();
+  });
+
+  it('delete lounge reply confirm true calls mutation', async () => {
+    const user = userEvent.setup();
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
+    vi.mocked(useLoungePosts).mockReturnValue(
+      createUseLoungePostsMock({
+        data: {
+          lounge_posts: [
+            createLoungePost({
+              replies: [createLoungeReply({ can_delete: true })],
+            }),
+          ],
+        },
+      }),
+    );
+
+    render(<LoungePage />);
+
+    await user.click(screen.getByRole('button', { name: 'Delete' }));
+
+    expect(deleteReplyMutateMock).toHaveBeenCalledWith({
+      loungePostId: 1,
+      replyId: 10,
+    });
+  });
+
+  it('delete lounge reply confirm false does not call mutation', async () => {
+    const user = userEvent.setup();
+    vi.spyOn(window, 'confirm').mockReturnValue(false);
+    vi.mocked(useLoungePosts).mockReturnValue(
+      createUseLoungePostsMock({
+        data: {
+          lounge_posts: [
+            createLoungePost({
+              replies: [createLoungeReply({ can_delete: true })],
+            }),
+          ],
+        },
+      }),
+    );
+
+    render(<LoungePage />);
+
+    await user.click(screen.getByRole('button', { name: 'Delete' }));
+
+    expect(deleteReplyMutateMock).not.toHaveBeenCalled();
+  });
+
+  it('reactions on lounge post call the correct mutation', async () => {
+    const user = userEvent.setup();
+    vi.mocked(useLoungePosts).mockReturnValue(
+      createUseLoungePostsMock({
+        data: { lounge_posts: [createLoungePost({ can_react: true })] },
+      }),
+    );
+
+    render(<LoungePage />);
+
+    await user.click(screen.getByRole('button', { name: 'Like lounge post' }));
+
+    expect(togglePostReactionMutateMock).toHaveBeenCalledWith({
+      loungePostId: 1,
+      kind: 'like',
+    });
+  });
+
+  it('reactions on lounge reply call the correct mutation', async () => {
+    const user = userEvent.setup();
+    vi.mocked(useLoungePosts).mockReturnValue(
+      createUseLoungePostsMock({
+        data: {
+          lounge_posts: [
+            createLoungePost({
+              can_react: false,
+              replies: [createLoungeReply({ can_react: true })],
+            }),
+          ],
+        },
+      }),
+    );
+
+    render(<LoungePage />);
+
+    await user.click(screen.getByRole('button', { name: 'Like lounge reply' }));
+
+    expect(toggleReplyReactionMutateMock).toHaveBeenCalledWith({
+      loungePostId: 1,
+      replyId: 10,
+      kind: 'like',
+    });
+  });
+
+  it('owner cannot see reaction buttons when can_react is false', () => {
+    vi.mocked(useLoungePosts).mockReturnValue(
+      createUseLoungePostsMock({
+        data: { lounge_posts: [createLoungePost({ can_react: false })] },
+      }),
+    );
+
+    render(<LoungePage />);
+
+    expect(screen.getByLabelText('lounge post reaction score')).toHaveTextContent(
+      'Score 0',
+    );
+    expect(
+      screen.queryByRole('button', { name: 'Like lounge post' }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('admin badge appears for admin author', () => {
+    vi.mocked(useLoungePosts).mockReturnValue(
+      createUseLoungePostsMock({
+        data: {
+          lounge_posts: [
+            createLoungePost({
+              author: { id: 9, username: 'admin', role: 'admin' },
+            }),
+          ],
+        },
+      }),
+    );
+
+    render(<LoungePage />);
+
+    expect(screen.getByText('Admin')).toBeInTheDocument();
+  });
+
+  it('mentions are highlighted', () => {
+    vi.mocked(useLoungePosts).mockReturnValue(
+      createUseLoungePostsMock({
+        data: {
+          lounge_posts: [
+            createLoungePost({
+              body: 'Hello @alice',
+              mentioned_users: [{ id: 1, username: 'alice' }],
+            }),
+          ],
+        },
+      }),
+    );
+
+    render(<LoungePage />);
+
+    expect(screen.getByRole('link', { name: '@alice' })).toHaveAttribute(
+      'href',
+      '/users/alice',
+    );
+    expect(screen.getByText('@alice')).toHaveClass('text-sky-700');
+  });
+
+  it('ErrorState renders mutation errors', () => {
+    const error: ApiError = {
+      error: {
+        code: 'validation_error',
+        message: 'Body cannot be blank',
+        details: {},
+      },
+    };
+
+    vi.mocked(useAuth).mockReturnValue(
+      createUseAuthMock({
+        status: 'authenticated',
+        user: { id: 1, email: 'alice@example.com', username: 'alice' },
+      }),
+    );
+    vi.mocked(useCreateLoungePost).mockReturnValue(
+      createMutationMock<UseCreateLoungePostReturn>(createPostMutateMock, {
+        error,
+        isError: true,
+        status: 'error',
+      }),
+    );
+
+    render(<LoungePage />);
+
+    expect(screen.getByText('Body cannot be blank')).toBeInTheDocument();
+  });
+
+  it('scrolls to and highlights hash targets', () => {
+    vi.mocked(useLocation).mockReturnValue(
+      createUseLocationMock({
+        hash: 'lounge-reply-10',
+        href: '/lounge#lounge-reply-10',
+      }),
+    );
+    vi.mocked(useLoungePosts).mockReturnValue(
+      createUseLoungePostsMock({
+        data: {
+          lounge_posts: [
+            createLoungePost({
+              replies: [createLoungeReply()],
+            }),
+          ],
+        },
+      }),
+    );
+
+    render(<LoungePage />);
+
+    expect(scrollIntoViewMock).toHaveBeenCalledWith({
+      behavior: 'smooth',
+      block: 'start',
+    });
+    expect(document.getElementById('lounge-reply-10')).toHaveClass(
+      'ring-amber-400',
+    );
+
+  });
+});

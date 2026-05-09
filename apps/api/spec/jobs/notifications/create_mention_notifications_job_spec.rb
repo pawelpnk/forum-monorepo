@@ -78,5 +78,32 @@ RSpec.describe Notifications::CreateMentionNotificationsJob, type: :job do
     it 'performs without TypeError' do
       expect { described_class.new.perform(post_record.id) }.not_to raise_error
     end
+
+    it 'creates lounge post mention notifications' do
+      lounge_post = create(:lounge_post, user: author, body: 'Hi @alice')
+
+      expect { described_class.new.perform('LoungePost', lounge_post.id) }.to change(Notification, :count).by(1)
+
+      notification = Notification.last
+
+      expect(notification.notifiable).to eq(lounge_post)
+      expect(notification.metadata).to include('lounge_post_id' => lounge_post.id, 'target_type' => 'lounge_post')
+    end
+
+    it 'creates lounge reply mention notifications' do
+      lounge_post = create(:lounge_post, user: author)
+      lounge_reply = create(:lounge_reply, lounge_post: lounge_post, user: author, body: 'Hi @alice')
+
+      expect { described_class.new.perform('LoungeReply', lounge_reply.id) }.to change(Notification, :count).by(1)
+
+      notification = Notification.last
+
+      expect(notification.notifiable).to eq(lounge_reply)
+      expect(notification.metadata).to include(
+        'lounge_post_id' => lounge_post.id,
+        'lounge_reply_id' => lounge_reply.id,
+        'target_type' => 'lounge_reply'
+      )
+    end
   end
 end

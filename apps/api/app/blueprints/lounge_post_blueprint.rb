@@ -1,0 +1,46 @@
+class LoungePostBlueprint < Blueprinter::Base
+  identifier :id
+
+  fields :body, :created_at
+
+  field :author do |lounge_post, _options|
+    {
+      id: lounge_post.user.id,
+      username: lounge_post.user.username,
+      role: lounge_post.user.role
+    }
+  end
+
+  field :can_edit do |lounge_post, options|
+    lounge_post.editable_by?(options[:current_user])
+  end
+
+  field :can_delete do |lounge_post, options|
+    lounge_post.deletable_by?(options[:current_user])
+  end
+
+  field :reaction_score do |lounge_post, _options|
+    lounge_post.reaction_score
+  end
+
+  field :my_reaction do |lounge_post, options|
+    lounge_post.reaction_for(options[:current_user])
+  end
+
+  field :can_react do |lounge_post, options|
+    lounge_post.reactable_by?(options[:current_user])
+  end
+
+  field :mentioned_users do |lounge_post, _options|
+    lounge_post.mentioned_users.map do |user|
+      {
+        id: user.id,
+        username: user.username
+      }
+    end
+  end
+
+  field :replies do |lounge_post, options|
+    LoungeReplyBlueprint.render_as_hash(lounge_post.lounge_replies, options)
+  end
+end

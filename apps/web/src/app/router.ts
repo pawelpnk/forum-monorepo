@@ -7,6 +7,7 @@ import {
 import { CategoriesPage } from '../components/categories/CategoriesPage';
 import { TopicsPage } from '../components/topics/TopicsPage';
 import { PostsPage } from '../components/posts/PostsPage';
+import { LoungePage } from '../components/lounge/LoungePage';
 import { RootLayout } from './RootLayout';
 import { SignInPage } from '../components/auth/SignInPage';
 import { SignUpPage } from '../components/auth/SignUpPage';
@@ -43,6 +44,12 @@ const topicPostsRoute = createRoute({
   component: PostsPage,
 });
 
+const loungeRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/lounge',
+  component: LoungePage,
+});
+
 const signInRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/sign_in',
@@ -72,6 +79,7 @@ const routeTree = rootRoute.addChildren([
   categoriesRoute,
   categoryTopicsRoute,
   topicPostsRoute,
+  loungeRoute,
   signInRoute,
   signUpRoute,
   userProfileRoute,
