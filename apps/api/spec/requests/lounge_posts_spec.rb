@@ -208,6 +208,58 @@ RSpec.describe 'Lounge posts', type: :request do
     end
   end
 
+  describe 'GET /lounge_posts/:id/reactions' do
+    let(:owner) { create(:user) }
+    let(:lounge_post) { create(:lounge_post, user: owner) }
+    let(:alice) { create(:user, username: 'alice', email: 'alice@example.com') }
+    let(:bob) { create(:user, username: 'bob', email: 'bob@example.com') }
+    let(:zoe) { create(:user, username: 'zoe', email: 'zoe@example.com') }
+
+    it 'allows guests to view lounge post reaction details' do
+      get_lounge_post_reaction_details
+
+      expect(response).to have_http_status(:ok)
+    end
+
+    it 'returns users who liked ordered by username' do
+      create(:reaction, user: zoe, reactable: lounge_post, kind: 'like')
+      create(:reaction, user: alice, reactable: lounge_post, kind: 'like')
+
+      get_lounge_post_reaction_details
+
+      expect(response_json['likes']).to eq([
+        { 'id' => alice.id, 'username' => 'alice' },
+        { 'id' => zoe.id, 'username' => 'zoe' }
+      ])
+    end
+
+    it 'returns users who disliked' do
+      create(:reaction, :dislike, user: bob, reactable: lounge_post)
+
+      get_lounge_post_reaction_details
+
+      expect(response_json['dislikes']).to eq([
+        { 'id' => bob.id, 'username' => 'bob' }
+      ])
+    end
+
+    it 'does not expose user emails' do
+      create(:reaction, user: alice, reactable: lounge_post, kind: 'like')
+      create(:reaction, :dislike, user: bob, reactable: lounge_post)
+
+      get_lounge_post_reaction_details
+
+      expect(response_json['likes'].first).not_to have_key('email')
+      expect(response_json['dislikes'].first).not_to have_key('email')
+    end
+
+    it 'returns empty arrays when no reactions exist' do
+      get_lounge_post_reaction_details
+
+      expect(response_json).to eq('likes' => [], 'dislikes' => [])
+    end
+  end
+
   describe 'POST /lounge_posts/:lounge_post_id/replies' do
     let(:post_author) { create(:user) }
     let(:reply_author) { create(:user) }
@@ -347,6 +399,68 @@ RSpec.describe 'Lounge posts', type: :request do
     end
   end
 
+  describe 'GET /lounge_posts/:lounge_post_id/replies/:id/reactions' do
+    let(:post_author) { create(:user) }
+    let(:reply_author) { create(:user) }
+    let(:lounge_post) { create(:lounge_post, user: post_author) }
+    let(:lounge_reply) { create(:lounge_reply, lounge_post: lounge_post, user: reply_author) }
+    let(:alice) { create(:user, username: 'alice', email: 'alice@example.com') }
+    let(:bob) { create(:user, username: 'bob', email: 'bob@example.com') }
+    let(:zoe) { create(:user, username: 'zoe', email: 'zoe@example.com') }
+
+    it 'allows guests to view lounge reply reaction details' do
+      get_lounge_reply_reaction_details
+
+      expect(response).to have_http_status(:ok)
+    end
+
+    it 'returns users who liked ordered by username' do
+      create(:reaction, user: zoe, reactable: lounge_reply, kind: 'like')
+      create(:reaction, user: alice, reactable: lounge_reply, kind: 'like')
+
+      get_lounge_reply_reaction_details
+
+      expect(response_json['likes']).to eq([
+        { 'id' => alice.id, 'username' => 'alice' },
+        { 'id' => zoe.id, 'username' => 'zoe' }
+      ])
+    end
+
+    it 'returns users who disliked' do
+      create(:reaction, :dislike, user: bob, reactable: lounge_reply)
+
+      get_lounge_reply_reaction_details
+
+      expect(response_json['dislikes']).to eq([
+        { 'id' => bob.id, 'username' => 'bob' }
+      ])
+    end
+
+    it 'does not expose user emails' do
+      create(:reaction, user: alice, reactable: lounge_reply, kind: 'like')
+      create(:reaction, :dislike, user: bob, reactable: lounge_reply)
+
+      get_lounge_reply_reaction_details
+
+      expect(response_json['likes'].first).not_to have_key('email')
+      expect(response_json['dislikes'].first).not_to have_key('email')
+    end
+
+    it 'returns empty arrays when no reactions exist' do
+      get_lounge_reply_reaction_details
+
+      expect(response_json).to eq('likes' => [], 'dislikes' => [])
+    end
+
+    it 'returns not_found for wrong lounge post path' do
+      other_post = create(:lounge_post, user: post_author)
+
+      get "/lounge_posts/#{other_post.id}/replies/#{lounge_reply.id}/reactions"
+
+      expect_api_error(code: 'not_found', status: :not_found)
+    end
+  end
+
   describe 'mentions and notifications' do
     let(:author) { create(:user, username: 'author', email: 'author@example.com') }
     let(:alice) { create(:user, username: 'alice', email: 'alice@example.com') }
@@ -476,6 +590,10 @@ RSpec.describe 'Lounge posts', type: :request do
     put "/lounge_posts/#{lounge_post.id}/reaction", params: params, headers: headers
   end
 
+  def get_lounge_post_reaction_details
+    get "/lounge_posts/#{lounge_post.id}/reactions"
+  end
+
   def create_lounge_reply(params: reply_params, headers: {})
     post "/lounge_posts/#{lounge_post.id}/replies", params: params, headers: headers
   end
@@ -490,5 +608,9 @@ RSpec.describe 'Lounge posts', type: :request do
 
   def update_lounge_reply_reaction(params: reply_reaction_params, headers: {})
     put "/lounge_posts/#{lounge_post.id}/replies/#{lounge_reply.id}/reaction", params: params, headers: headers
+  end
+
+  def get_lounge_reply_reaction_details
+    get "/lounge_posts/#{lounge_post.id}/replies/#{lounge_reply.id}/reactions"
   end
 end

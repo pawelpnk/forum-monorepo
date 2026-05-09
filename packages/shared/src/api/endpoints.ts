@@ -13,7 +13,7 @@ import type {
   LoungePostResponse,
   LoungePostsResponse,
   LoungeReplyResponse,
-  PostReactionDetails,
+  ReactionDetails,
   TogglePostReactionResponse,
   MeResponse,
   ReactionKind,
@@ -96,7 +96,7 @@ export function getPostReactionDetails(
   topicId: number,
   postId: number,
 ) {
-  return api.get<PostReactionDetails>(
+  return api.get<ReactionDetails>(
     `/topics/${topicId}/posts/${postId}/reactions`,
   );
 }
@@ -143,6 +143,13 @@ export function toggleLoungePostReaction(
       reaction: { kind },
     },
   );
+}
+
+export function getLoungePostReactionDetails(
+  api: ApiClient,
+  loungePostId: number,
+) {
+  return api.get<ReactionDetails>(`/lounge_posts/${loungePostId}/reactions`);
 }
 
 export function createLoungeReply(
@@ -195,6 +202,16 @@ export function toggleLoungeReplyReaction(
     {
       reaction: { kind },
     },
+  );
+}
+
+export function getLoungeReplyReactionDetails(
+  api: ApiClient,
+  loungePostId: number,
+  replyId: number,
+) {
+  return api.get<ReactionDetails>(
+    `/lounge_posts/${loungePostId}/replies/${replyId}/reactions`,
   );
 }
 

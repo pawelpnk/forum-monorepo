@@ -3,6 +3,15 @@ module LoungePosts
     class ReactionsController < ApplicationController
       before_action :authenticate_user!, only: :update
 
+      def index
+        render_payload(
+          {
+            likes: reaction_users_for('like'),
+            dislikes: reaction_users_for('dislike')
+          }
+        )
+      end
+
       def update
         return render_forbidden(message: 'You cannot react to your own content') unless lounge_reply.reactable_by?(current_user)
 
@@ -30,7 +39,7 @@ module LoungePosts
       end
 
       def lounge_reply
-        @lounge_reply ||= lounge_post.lounge_replies.find(params[:reply_id])
+        @lounge_reply ||= lounge_post.lounge_replies.find(reply_id_param)
       end
 
       def reaction_params
@@ -39,6 +48,19 @@ module LoungePosts
 
       def serialization_options
         { current_user: current_user }
+      end
+
+      def reply_id_param
+        params[:reply_id] || params[:id]
+      end
+
+      def reaction_users_for(kind)
+        lounge_reply.reactions
+                    .where(kind: kind)
+                    .joins(:user)
+                    .order('users.username ASC')
+                    .pluck('users.id', 'users.username')
+                    .map { |id, username| { id: id, username: username } }
       end
     end
   end

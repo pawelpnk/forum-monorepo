@@ -18,6 +18,8 @@ import { ErrorState } from '../../ui/feedback/ErrorState';
 import { EmptyState } from '../../ui/feedback/EmptyState';
 import { BodyWithMentions } from '../posts/BodyWithMentions';
 import { LoungeReactionControls } from './LoungeReactionControls';
+import { LoungePostReactionDetailsModal } from './LoungePostReactionDetailsModal';
+import { LoungeReplyReactionDetailsModal } from './LoungeReplyReactionDetailsModal';
 import { joinClasses } from '../../helpers/joinClasses';
 
 const pageClass = 'mx-auto w-full max-w-4xl';
@@ -342,6 +344,13 @@ export function LoungePage() {
                     kind,
                   })
                 }
+                renderDetailsModal={(modalProps) => (
+                  <LoungeReplyReactionDetailsModal
+                    loungePostId={loungePost.id}
+                    replyId={reply.id}
+                    {...modalProps}
+                  />
+                )}
               />
             </>
           )}
@@ -504,6 +513,12 @@ export function LoungePage() {
                             kind,
                           })
                         }
+                        renderDetailsModal={(modalProps) => (
+                          <LoungePostReactionDetailsModal
+                            loungePostId={post.id}
+                            {...modalProps}
+                          />
+                        )}
                       />
                     </>
                   )}

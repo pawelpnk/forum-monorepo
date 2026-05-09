@@ -172,10 +172,12 @@ export type MentionedUser = {
   username: string;
 };
 
-export type PostReactionDetails = {
+export type ReactionDetails = {
   likes: ReactionUser[];
   dislikes: ReactionUser[];
 };
+
+export type PostReactionDetails = ReactionDetails;
 
 export type LoungeReply = {
   id: number;

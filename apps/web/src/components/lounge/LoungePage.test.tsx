@@ -14,6 +14,8 @@ import { useCreateLoungeReply } from '../../hooks/queries/lounge/useCreateLounge
 import { useUpdateLoungeReply } from '../../hooks/queries/lounge/useUpdateLoungeReply';
 import { useDeleteLoungeReply } from '../../hooks/queries/lounge/useDeleteLoungeReply';
 import { useToggleLoungeReplyReaction } from '../../hooks/queries/lounge/useToggleLoungeReplyReaction';
+import { useLoungePostReactionDetails } from '../../hooks/queries/lounge/useLoungePostReactionDetails';
+import { useLoungeReplyReactionDetails } from '../../hooks/queries/lounge/useLoungeReplyReactionDetails';
 import { useLocation } from '@tanstack/react-router';
 
 type UseAuthReturn = ReturnType<typeof useAuth>;
@@ -29,6 +31,12 @@ type UseUpdateLoungeReplyReturn = ReturnType<typeof useUpdateLoungeReply>;
 type UseDeleteLoungeReplyReturn = ReturnType<typeof useDeleteLoungeReply>;
 type UseToggleLoungeReplyReactionReturn = ReturnType<
   typeof useToggleLoungeReplyReaction
+>;
+type UseLoungePostReactionDetailsReturn = ReturnType<
+  typeof useLoungePostReactionDetails
+>;
+type UseLoungeReplyReactionDetailsReturn = ReturnType<
+  typeof useLoungeReplyReactionDetails
 >;
 type UseLocationReturn = ReturnType<typeof useLocation>;
 
@@ -100,6 +108,14 @@ vi.mock('../../hooks/queries/lounge/useDeleteLoungeReply', () => ({
 
 vi.mock('../../hooks/queries/lounge/useToggleLoungeReplyReaction', () => ({
   useToggleLoungeReplyReaction: vi.fn(),
+}));
+
+vi.mock('../../hooks/queries/lounge/useLoungePostReactionDetails', () => ({
+  useLoungePostReactionDetails: vi.fn(),
+}));
+
+vi.mock('../../hooks/queries/lounge/useLoungeReplyReactionDetails', () => ({
+  useLoungeReplyReactionDetails: vi.fn(),
 }));
 
 function createLoungeReply(overrides: Partial<LoungeReply> = {}): LoungeReply {
@@ -200,6 +216,24 @@ function createMutationMock<T>(
   } as T;
 }
 
+function createReactionDetailsMock<T>(overrides: Partial<T> = {}): T {
+  return {
+    data: {
+      likes: [{ id: 1, username: 'alice' }],
+      dislikes: [{ id: 2, username: 'bob' }],
+    },
+    error: null,
+    isLoading: false,
+    isError: false,
+    isPending: false,
+    isSuccess: true,
+    status: 'success',
+    fetchStatus: 'idle',
+    refetch: vi.fn(),
+    ...overrides,
+  } as T;
+}
+
 function createUseLocationMock(
   overrides: Partial<UseLocationReturn> = {},
 ): UseLocationReturn {
@@ -256,6 +290,12 @@ describe('LoungePage', () => {
       createMutationMock<UseToggleLoungeReplyReactionReturn>(
         toggleReplyReactionMutateMock,
       ),
+    );
+    vi.mocked(useLoungePostReactionDetails).mockReturnValue(
+      createReactionDetailsMock<UseLoungePostReactionDetailsReturn>(),
+    );
+    vi.mocked(useLoungeReplyReactionDetails).mockReturnValue(
+      createReactionDetailsMock<UseLoungeReplyReactionDetailsReturn>(),
     );
   });
 
@@ -718,6 +758,36 @@ describe('LoungePage', () => {
     });
   });
 
+  it('lounge post renders View reactions button', () => {
+    vi.mocked(useLoungePosts).mockReturnValue(
+      createUseLoungePostsMock({
+        data: { lounge_posts: [createLoungePost()] },
+      }),
+    );
+
+    render(<LoungePage />);
+
+    expect(
+      screen.getByRole('button', { name: 'View reactions' }),
+    ).toBeInTheDocument();
+  });
+
+  it('clicking lounge post View reactions opens modal', async () => {
+    const user = userEvent.setup();
+    vi.mocked(useLoungePosts).mockReturnValue(
+      createUseLoungePostsMock({
+        data: { lounge_posts: [createLoungePost()] },
+      }),
+    );
+
+    render(<LoungePage />);
+
+    await user.click(screen.getByRole('button', { name: 'View reactions' }));
+
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    expect(screen.getByText('Reactions')).toBeInTheDocument();
+  });
+
   it('reactions on lounge reply call the correct mutation', async () => {
     const user = userEvent.setup();
     vi.mocked(useLoungePosts).mockReturnValue(
@@ -742,6 +812,156 @@ describe('LoungePage', () => {
       replyId: 10,
       kind: 'like',
     });
+  });
+
+  it('lounge reply renders View reactions button', () => {
+    vi.mocked(useLoungePosts).mockReturnValue(
+      createUseLoungePostsMock({
+        data: {
+          lounge_posts: [
+            createLoungePost({
+              can_react: false,
+              replies: [createLoungeReply()],
+            }),
+          ],
+        },
+      }),
+    );
+
+    render(<LoungePage />);
+
+    const reply = document.getElementById('lounge-reply-10');
+
+    expect(reply).not.toBeNull();
+    expect(
+      within(reply as HTMLElement).getByRole('button', {
+        name: 'View reactions',
+      }),
+    ).toBeInTheDocument();
+  });
+
+  it('clicking lounge reply View reactions opens modal', async () => {
+    const user = userEvent.setup();
+    vi.mocked(useLoungePosts).mockReturnValue(
+      createUseLoungePostsMock({
+        data: {
+          lounge_posts: [
+            createLoungePost({
+              can_react: false,
+              replies: [createLoungeReply()],
+            }),
+          ],
+        },
+      }),
+    );
+
+    render(<LoungePage />);
+
+    const reply = document.getElementById('lounge-reply-10');
+
+    expect(reply).not.toBeNull();
+    await user.click(
+      within(reply as HTMLElement).getByRole('button', {
+        name: 'View reactions',
+      }),
+    );
+
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    expect(screen.getByText('Reactions')).toBeInTheDocument();
+  });
+
+  it('modal renders likes and dislikes', async () => {
+    const user = userEvent.setup();
+    vi.mocked(useLoungePosts).mockReturnValue(
+      createUseLoungePostsMock({
+        data: { lounge_posts: [createLoungePost()] },
+      }),
+    );
+
+    render(<LoungePage />);
+
+    await user.click(screen.getByRole('button', { name: 'View reactions' }));
+
+    expect(screen.getByText('Likes')).toBeInTheDocument();
+    expect(screen.getByText('Dislikes')).toBeInTheDocument();
+    const dialog = screen.getByRole('dialog');
+
+    expect(within(dialog).getByRole('link', { name: 'alice' })).toHaveAttribute(
+      'href',
+      '/users/alice',
+    );
+    expect(within(dialog).getByRole('link', { name: 'bob' })).toHaveAttribute(
+      'href',
+      '/users/bob',
+    );
+  });
+
+  it('modal renders empty states', async () => {
+    const user = userEvent.setup();
+    vi.mocked(useLoungePostReactionDetails).mockReturnValue(
+      createReactionDetailsMock<UseLoungePostReactionDetailsReturn>({
+        data: { likes: [], dislikes: [] },
+      }),
+    );
+    vi.mocked(useLoungePosts).mockReturnValue(
+      createUseLoungePostsMock({
+        data: { lounge_posts: [createLoungePost()] },
+      }),
+    );
+
+    render(<LoungePage />);
+
+    await user.click(screen.getByRole('button', { name: 'View reactions' }));
+
+    expect(screen.getByText('No likes yet.')).toBeInTheDocument();
+    expect(screen.getByText('No dislikes yet.')).toBeInTheDocument();
+  });
+
+  it('modal renders error state', async () => {
+    const user = userEvent.setup();
+    vi.mocked(useLoungePostReactionDetails).mockReturnValue(
+      createReactionDetailsMock<UseLoungePostReactionDetailsReturn>({
+        data: undefined,
+        error: {
+          error: {
+            code: 'not_found',
+            message: 'LoungePost not found',
+            details: {},
+          },
+        } as ApiError,
+        isError: true,
+        status: 'error',
+      }),
+    );
+    vi.mocked(useLoungePosts).mockReturnValue(
+      createUseLoungePostsMock({
+        data: { lounge_posts: [createLoungePost()] },
+      }),
+    );
+
+    render(<LoungePage />);
+
+    await user.click(screen.getByRole('button', { name: 'View reactions' }));
+
+    expect(screen.getByText('LoungePost not found')).toBeInTheDocument();
+  });
+
+  it('close button closes modal', async () => {
+    const user = userEvent.setup();
+    vi.mocked(useLoungePosts).mockReturnValue(
+      createUseLoungePostsMock({
+        data: { lounge_posts: [createLoungePost()] },
+      }),
+    );
+
+    render(<LoungePage />);
+
+    await user.click(screen.getByRole('button', { name: 'View reactions' }));
+    await user.click(
+      screen.getByRole('button', { name: 'Close reactions modal' }),
+    );
+
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
   it('owner cannot see reaction buttons when can_react is false', () => {
