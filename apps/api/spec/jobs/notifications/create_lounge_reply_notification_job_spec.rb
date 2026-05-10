@@ -1,20 +1,14 @@
 RSpec.describe Notifications::CreateLoungeReplyNotificationJob, type: :job do
   describe '#perform' do
-    let(:redis_client_class) do
-      Class.new do
-        def publish(*); end
-      end
-    end
+    let(:publisher) { instance_double(Notifications::Publisher, publish_created: true) }
     let(:post_author) { create(:user, username: 'author', email: 'author@example.com') }
     let(:reply_author) { create(:user, username: 'alice', email: 'alice@example.com') }
     let(:lounge_post) { create(:lounge_post, user: post_author) }
     let(:lounge_reply) { create(:lounge_reply, lounge_post: lounge_post, user: reply_author, body: 'Reply body') }
-    let(:redis_connection) { instance_double(redis_client_class) }
 
     before do
       allow(described_class).to receive(:perform_async)
-      allow(Sidekiq).to receive(:redis).and_yield(redis_connection)
-      allow(redis_connection).to receive(:publish)
+      allow(Notifications::Publisher).to receive(:new).and_return(publisher)
     end
 
     it 'creates a reply notification for the lounge post author' do
@@ -53,7 +47,9 @@ RSpec.describe Notifications::CreateLoungeReplyNotificationJob, type: :job do
     it 'publishes notification events' do
       described_class.new.perform(lounge_reply.id)
 
-      expect(redis_connection).to have_received(:publish).with("notifications:user:#{post_author.id}", kind_of(String))
+      notification = Notification.find_by!(recipient: post_author)
+
+      expect(publisher).to have_received(:publish_created).with(notification)
     end
   end
 end

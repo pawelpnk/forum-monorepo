@@ -1,21 +1,15 @@
 RSpec.describe Mentions::PostMentionNotifierService do
   describe '#call' do
-    let(:redis_client_class) do
-      Class.new do
-        def publish(*); end
-      end
-    end
+    let(:publisher) { instance_double(Notifications::Publisher, publish_created: true) }
     let(:author) { create(:user, username: 'author', email: 'author@example.com') }
     let(:alice) { create(:user, username: 'alice', email: 'alice@example.com') }
     let(:bob) { create(:user, username: 'bob', email: 'bob@example.com') }
     let(:topic) { create(:topic, user: author) }
     let(:post_record) { create(:post, topic: topic, user: author, body: 'Hi @alice and @bob and @alice') }
-    let(:redis_connection) { instance_double(redis_client_class) }
 
     before do
       allow(Notifications::CreateMentionNotificationsJob).to receive(:perform_async)
-      allow(Sidekiq).to receive(:redis).and_yield(redis_connection)
-      allow(redis_connection).to receive(:publish)
+      allow(Notifications::Publisher).to receive(:new).and_return(publisher)
     end
 
     it 'creates one mention notification per unique valid mentioned user' do
@@ -51,7 +45,9 @@ RSpec.describe Mentions::PostMentionNotifierService do
 
       described_class.new(post: post_record).call
 
-      expect(redis_connection).to have_received(:publish).with("notifications:user:#{alice.id}", kind_of(String))
+      notification = Notification.find_by!(recipient: alice)
+
+      expect(publisher).to have_received(:publish_created).with(notification)
     end
   end
 end

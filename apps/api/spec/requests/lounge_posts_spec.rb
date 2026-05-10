@@ -539,15 +539,19 @@ RSpec.describe 'Lounge posts', type: :request do
   end
 
   describe 'mentions and notifications' do
+    let(:publisher) { instance_double(Notifications::Publisher, publish_created: true) }
     let(:author) { create(:user, username: 'author', email: 'author@example.com') }
     let(:alice) { create(:user, username: 'alice', email: 'alice@example.com') }
     let(:bob) { create(:user, username: 'bob', email: 'bob@example.com') }
     let(:auth_headers) { { 'Authorization' => "Bearer #{Auth::AccessTokenCreatorService.new(user: author).call}" } }
     let(:alice_headers) { { 'Authorization' => "Bearer #{Auth::AccessTokenCreatorService.new(user: alice).call}" } }
 
+    before do
+      allow(Notifications::Publisher).to receive(:new).and_return(publisher)
+    end
+
     it 'creates lounge post mention notifications' do
-      alice
-      bob
+      [ alice, bob ]
 
       expect { create_lounge_post_inline(body: 'Hi @alice and @bob') }.to change(Notification, :count).by(2)
 
@@ -556,6 +560,7 @@ RSpec.describe 'Lounge posts', type: :request do
       expect(notification).to be_mention
       expect(notification.metadata).to include('lounge_post_id' => LoungePost.last.id, 'target_type' => 'lounge_post', 'actor_username' => 'author')
       expect(notification.metadata['excerpt']).to be_present
+      expect(publisher).to have_received(:publish_created).with(notification)
     end
 
     it 'creates lounge reply mention notifications' do
