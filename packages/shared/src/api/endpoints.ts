@@ -12,6 +12,7 @@ import type {
   UnreadCountResponse,
   LoungePostResponse,
   LoungePostsResponse,
+  LoungeRepliesResponse,
   LoungeReplyResponse,
   ReactionDetails,
   TogglePostReactionResponse,
@@ -150,6 +151,12 @@ export function getLoungePostReactionDetails(
   loungePostId: number,
 ) {
   return api.get<ReactionDetails>(`/lounge_posts/${loungePostId}/reactions`);
+}
+
+export function getLoungeReplies(api: ApiClient, loungePostId: number) {
+  return api.get<LoungeRepliesResponse>(
+    `/lounge_posts/${loungePostId}/replies`,
+  );
 }
 
 export function createLoungeReply(

@@ -40,7 +40,7 @@ class LoungePostBlueprint < Blueprinter::Base
     end
   end
 
-  field :replies do |lounge_post, options|
-    LoungeReplyBlueprint.render_as_hash(lounge_post.lounge_replies, options)
+  field :replies_count do |lounge_post, _options|
+    lounge_post.lounge_replies_count
   end
 end

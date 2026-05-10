@@ -29,7 +29,7 @@ Rails.application.routes.draw do
   resources :lounge_posts, only: [ :index, :create, :update, :destroy ] do
     resource :reaction, only: [ :update ], controller: 'lounge_posts/reactions'
     get :reactions, on: :member, controller: 'lounge_posts/reactions', action: :index
-    resources :replies, only: [ :create, :update, :destroy ], controller: 'lounge_posts/replies' do
+    resources :replies, only: [ :index, :create, :update, :destroy ], controller: 'lounge_posts/replies' do
       resource :reaction, only: [ :update ], controller: 'lounge_posts/replies/reactions'
       get :reactions, on: :member, controller: 'lounge_posts/replies/reactions', action: :index
     end

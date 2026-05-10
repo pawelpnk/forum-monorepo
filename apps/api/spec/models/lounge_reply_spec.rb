@@ -1,7 +1,10 @@
 RSpec.describe LoungeReply, type: :model do
   describe 'associations' do
     it 'belongs to a lounge post' do
-      expect(described_class.reflect_on_association(:lounge_post).macro).to eq(:belongs_to)
+      association = described_class.reflect_on_association(:lounge_post)
+
+      expect(association.macro).to eq(:belongs_to)
+      expect(association.options[:counter_cache]).to be_truthy
     end
 
     it 'belongs to a user' do

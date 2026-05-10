@@ -111,6 +111,7 @@ export function NotificationBell() {
       await navigate({
         to: '/lounge',
         hash: `lounge-reply-${loungeReplyId}`,
+        state: typeof loungePostId === 'number' ? { loungePostId } : undefined,
       });
 
       setOpen(false);

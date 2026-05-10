@@ -1,6 +1,23 @@
 module LoungePosts
   class RepliesController < ApplicationController
-    before_action :authenticate_user!
+    before_action :authenticate_user!, except: :index
+
+    def index
+      replies = lounge_post
+                .lounge_replies
+                .includes(:user, :reactions)
+                .reorder(created_at: :asc, id: :asc)
+
+      render_payload(
+        {
+          replies: serialize_as_hash(
+            blueprint: LoungeReplyBlueprint,
+            value: replies,
+            options: serialization_options
+          )
+        }
+      )
+    end
 
     def create
       lounge_reply = lounge_post.lounge_replies.new(lounge_reply_params.merge(user: current_user))

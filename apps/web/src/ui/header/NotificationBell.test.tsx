@@ -354,6 +354,7 @@ describe('NotificationBell', () => {
       expect(navigateMock).toHaveBeenCalledWith({
         to: '/lounge',
         hash: 'lounge-reply-8',
+        state: { loungePostId: 4 },
       });
     });
   });

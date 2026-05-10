@@ -18,7 +18,10 @@ export function useCreateLoungeReply() {
     mutationFn: ({ loungePostId, body }) =>
       createLoungeReply(api, loungePostId, body),
 
-    onSuccess: () => {
+    onSuccess: (_data, variables) => {
+      queryClient.invalidateQueries({
+        queryKey: ['loungeReplies', variables.loungePostId],
+      });
       queryClient.invalidateQueries({
         queryKey: ['loungePosts'],
       });

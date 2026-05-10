@@ -1,6 +1,6 @@
 class LoungeReply < ApplicationRecord
   belongs_to :user
-  belongs_to :lounge_post
+  belongs_to :lounge_post, counter_cache: true
   has_many :reactions, as: :reactable, dependent: :destroy
   has_many :notifications, as: :notifiable, dependent: :destroy
 
@@ -22,11 +22,19 @@ class LoungeReply < ApplicationRecord
   end
 
   def reaction_score
+    if reactions.loaded?
+      return reactions.count(&:like?) - reactions.count(&:dislike?)
+    end
+
     reactions.like.count - reactions.dislike.count
   end
 
   def reaction_for(user)
     return nil unless user
+
+    if reactions.loaded?
+      return reactions.find { |reaction| reaction.user_id == user.id }&.kind
+    end
 
     reactions.find_by(user: user)&.kind
   end

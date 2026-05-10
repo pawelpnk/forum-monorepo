@@ -20,7 +20,10 @@ export function useToggleLoungeReplyReaction() {
     mutationFn: ({ loungePostId, replyId, kind }) =>
       toggleLoungeReplyReaction(api, loungePostId, replyId, kind),
 
-    onSuccess: () => {
+    onSuccess: (_data, variables) => {
+      queryClient.invalidateQueries({
+        queryKey: ['loungeReplies', variables.loungePostId],
+      });
       queryClient.invalidateQueries({
         queryKey: ['loungePosts'],
       });

@@ -3,7 +3,7 @@ class LoungePostsController < ApplicationController
 
   def index
     lounge_posts = LoungePost
-                   .includes(:user, :reactions, lounge_replies: [ :user, :reactions ])
+                   .includes(:user, :reactions)
                    .order(created_at: :desc, id: :desc)
 
     render_payload(

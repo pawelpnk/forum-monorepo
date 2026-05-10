@@ -14,7 +14,10 @@ export function useDeleteLoungeReply() {
     mutationFn: ({ loungePostId, replyId }) =>
       deleteLoungeReply(api, loungePostId, replyId),
 
-    onSuccess: () => {
+    onSuccess: (_data, variables) => {
+      queryClient.invalidateQueries({
+        queryKey: ['loungeReplies', variables.loungePostId],
+      });
       queryClient.invalidateQueries({
         queryKey: ['loungePosts'],
       });

@@ -21,16 +21,27 @@ RSpec.describe 'Lounge posts', type: :request do
       expect(matching_ids).to eq([ newer_post.id, older_post.id ])
     end
 
-    it 'returns replies ordered oldest first under each post' do
-      first_reply = create(:lounge_reply, lounge_post: newer_post, user: owner, body: 'First reply', created_at: 10.minutes.ago)
-      second_reply = create(:lounge_reply, lounge_post: newer_post, user: viewer, body: 'Second reply', created_at: 5.minutes.ago)
+    it 'returns lounge posts without reply payloads' do
+      create(:lounge_reply, lounge_post: newer_post, user: owner, body: 'A reply hidden from list')
       older_post
 
       get '/lounge_posts'
 
       payload = response_json['lounge_posts'].find { |post| post['id'] == newer_post.id }
 
-      expect(payload['replies'].map { |reply_payload| reply_payload['id'] }).to eq([ first_reply.id, second_reply.id ])
+      expect(payload).not_to have_key('replies')
+      expect(response.body).not_to include('A reply hidden from list')
+    end
+
+    it 'includes replies_count for each lounge post' do
+      create(:lounge_reply, lounge_post: newer_post, user: owner)
+      create(:lounge_reply, lounge_post: newer_post, user: viewer)
+      older_post
+
+      get '/lounge_posts'
+
+      expect(lounge_post_payload(newer_post.id)).to include('replies_count' => 2)
+      expect(lounge_post_payload(older_post.id)).to include('replies_count' => 0)
     end
 
     it 'returns core capability and reaction fields' do
@@ -41,12 +52,12 @@ RSpec.describe 'Lounge posts', type: :request do
 
       payload = lounge_post_payload(newer_post.id)
 
-      expect(payload).to include('id' => newer_post.id, 'body' => 'Hello @alice and @ghost', 'reaction_score' => 1, 'my_reaction' => nil)
+      expect(payload).to include('id' => newer_post.id, 'body' => 'Hello @alice and @ghost', 'reaction_score' => 1, 'my_reaction' => nil, 'replies_count' => 0)
       expect(payload).to include('can_react' => false, 'can_edit' => true, 'can_delete' => false)
       expect(payload['mentioned_users']).to eq([ { 'id' => mentioned_user.id, 'username' => 'alice' } ])
     end
 
-    it 'returns author and reply payload fields' do
+    it 'returns author fields' do
       reply
 
       get '/lounge_posts', headers: viewer_headers
@@ -54,7 +65,7 @@ RSpec.describe 'Lounge posts', type: :request do
       payload = lounge_post_payload(newer_post.id)
 
       expect(payload['author']).to eq('id' => viewer.id, 'username' => viewer.username, 'role' => viewer.role)
-      expect(payload['replies'].first).to include('id' => reply.id, 'lounge_post_id' => newer_post.id)
+      expect(payload).not_to have_key('replies')
     end
 
     it 'returns admin capability flags' do
@@ -260,6 +271,57 @@ RSpec.describe 'Lounge posts', type: :request do
     end
   end
 
+  describe 'GET /lounge_posts/:lounge_post_id/replies' do
+    let(:post_author) { create(:user) }
+    let(:reply_author) { create(:user) }
+    let(:viewer) { create(:user) }
+    let(:mentioned_user) { create(:user, username: 'mentioned_lounge_reply', email: 'mentioned-lounge-reply@example.com') }
+    let(:lounge_post) { create(:lounge_post, user: post_author) }
+    let(:other_post) { create(:lounge_post, user: post_author) }
+    let(:viewer_headers) { { 'Authorization' => "Bearer #{Auth::AccessTokenCreatorService.new(user: viewer).call}" } }
+
+    it 'allows guests to list replies' do
+      create(:lounge_reply, lounge_post: lounge_post, user: reply_author)
+
+      get_lounge_replies
+
+      expect(response).to have_http_status(:ok)
+      expect(response_json['replies'].size).to eq(1)
+    end
+
+    it 'returns replies for the selected lounge post only' do
+      selected_reply = create(:lounge_reply, lounge_post: lounge_post, user: reply_author, body: 'Selected reply')
+      create(:lounge_reply, lounge_post: other_post, user: reply_author, body: 'Other reply')
+
+      get_lounge_replies
+
+      expect(response_json['replies'].pluck('id')).to eq([ selected_reply.id ])
+      expect(response.body).not_to include('Other reply')
+    end
+
+    it 'returns replies oldest first' do
+      second_reply = create(:lounge_reply, lounge_post: lounge_post, user: reply_author, created_at: 5.minutes.ago)
+      first_reply = create(:lounge_reply, lounge_post: lounge_post, user: viewer, created_at: 10.minutes.ago)
+
+      get_lounge_replies
+
+      expect(response_json['replies'].pluck('id')).to eq([ first_reply.id, second_reply.id ])
+    end
+
+    it 'includes author mentioned users and reaction capability fields' do
+      lounge_reply = create(:lounge_reply, lounge_post: lounge_post, user: reply_author, body: "Hi @#{mentioned_user.username}")
+      create(:reaction, user: viewer, reactable: lounge_reply, kind: 'like')
+
+      get_lounge_replies(headers: viewer_headers)
+
+      payload = response_json['replies'].first
+
+      expect(payload['author']).to eq('id' => reply_author.id, 'username' => reply_author.username, 'role' => reply_author.role)
+      expect(payload['mentioned_users']).to eq([ { 'id' => mentioned_user.id, 'username' => mentioned_user.username } ])
+      expect(payload).to include('reaction_score' => 1, 'my_reaction' => 'like', 'can_react' => true, 'can_edit' => false, 'can_delete' => false)
+    end
+  end
+
   describe 'POST /lounge_posts/:lounge_post_id/replies' do
     let(:post_author) { create(:user) }
     let(:reply_author) { create(:user) }
@@ -281,14 +343,20 @@ RSpec.describe 'Lounge posts', type: :request do
       expect(response).to have_http_status(:unauthorized)
     end
 
-    it 'shows the reply under its lounge post' do
+    it 'shows the reply in the lounge post replies endpoint' do
+      create_lounge_reply(headers: reply_headers)
+
+      get_lounge_replies
+
+      expect(response_json['replies'].first).to include('body' => 'Reply from request spec')
+    end
+
+    it 'increments replies_count in the lounge post list' do
       create_lounge_reply(headers: reply_headers)
 
       get '/lounge_posts'
 
-      payload = response_json['lounge_posts'].find { |post| post['id'] == lounge_post.id }
-
-      expect(payload['replies'].first).to include('body' => 'Reply from request spec')
+      expect(lounge_post_payload(lounge_post.id)).to include('replies_count' => 1)
     end
   end
 
@@ -352,6 +420,15 @@ RSpec.describe 'Lounge posts', type: :request do
       expect { delete_lounge_reply(headers: admin_headers) }.to change(LoungeReply, :count).by(-1)
 
       expect(response).to have_http_status(:no_content)
+    end
+
+    it 'decrements replies_count in the lounge post list' do
+      lounge_reply
+
+      delete_lounge_reply(headers: admin_headers)
+      get '/lounge_posts'
+
+      expect(lounge_post_payload(lounge_post.id)).to include('replies_count' => 0)
     end
 
     it 'does not allow member to delete' do
@@ -592,6 +669,10 @@ RSpec.describe 'Lounge posts', type: :request do
 
   def get_lounge_post_reaction_details
     get "/lounge_posts/#{lounge_post.id}/reactions"
+  end
+
+  def get_lounge_replies(headers: {})
+    get "/lounge_posts/#{lounge_post.id}/replies", headers: headers
   end
 
   def create_lounge_reply(params: reply_params, headers: {})

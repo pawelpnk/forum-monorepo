@@ -19,7 +19,10 @@ export function useUpdateLoungeReply() {
     mutationFn: ({ loungePostId, replyId, body }) =>
       updateLoungeReply(api, loungePostId, replyId, body),
 
-    onSuccess: () => {
+    onSuccess: (_data, variables) => {
+      queryClient.invalidateQueries({
+        queryKey: ['loungeReplies', variables.loungePostId],
+      });
       queryClient.invalidateQueries({
         queryKey: ['loungePosts'],
       });

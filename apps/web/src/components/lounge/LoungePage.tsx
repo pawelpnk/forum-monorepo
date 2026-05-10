@@ -1,8 +1,9 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import type { LoungePost, LoungeReply } from '@forum/shared';
 import { Link, useLocation } from '@tanstack/react-router';
 import { useAuth } from '../../ui/auth/useAuth';
 import { useLoungePosts } from '../../hooks/queries/lounge/useLoungePosts';
+import { useLoungeReplies } from '../../hooks/queries/lounge/useLoungeReplies';
 import { useCreateLoungePost } from '../../hooks/queries/lounge/useCreateLoungePost';
 import { useUpdateLoungePost } from '../../hooks/queries/lounge/useUpdateLoungePost';
 import { useDeleteLoungePost } from '../../hooks/queries/lounge/useDeleteLoungePost';
@@ -66,6 +67,8 @@ const repliesClass =
 const repliesTitleClass =
   'text-sm font-semibold text-zinc-950 dark:text-zinc-50';
 
+const repliesHeaderClass = 'flex flex-wrap items-center justify-between gap-3';
+
 const replyItemClass =
   'scroll-mt-40 rounded-xl border border-zinc-200 bg-zinc-50 p-4 dark:border-zinc-800 dark:bg-zinc-950/50';
 
@@ -78,6 +81,7 @@ const highlightedClass =
   'ring-2 ring-amber-400 bg-amber-50 shadow-lg shadow-amber-500/20 transition-colors duration-1000 dark:ring-amber-300 dark:bg-amber-950/40 dark:shadow-amber-300/10';
 
 const emptyLoungePosts: LoungePost[] = [];
+const emptyReplies: LoungeReply[] = [];
 
 function targetIdFromHash(hash: string) {
   const normalizedHash = hash.startsWith('#') ? hash.slice(1) : hash;
@@ -86,14 +90,83 @@ function targetIdFromHash(hash: string) {
   return match ? normalizedHash : null;
 }
 
-function hasTarget(posts: LoungePost[], targetId: string) {
-  return posts.some((post) => {
-    if (`lounge-post-${post.id}` === targetId) return true;
+function loungePostIdFromLocationState(state: unknown) {
+  if (!state || typeof state !== 'object' || !('loungePostId' in state)) {
+    return null;
+  }
 
-    return post.replies.some(
-      (reply) => `lounge-reply-${reply.id}` === targetId,
-    );
-  });
+  const loungePostId = state.loungePostId;
+
+  return typeof loungePostId === 'number' ? loungePostId : null;
+}
+
+function repliesToggleLabel(repliesCount: number, expanded: boolean) {
+  if (expanded) return 'Hide replies';
+
+  return `Show ${repliesCount} ${repliesCount === 1 ? 'reply' : 'replies'}`;
+}
+
+type LoungeRepliesListProps = {
+  loungePost: LoungePost;
+  expanded: boolean;
+  targetElementId: string | null;
+  onTargetHandled: () => void;
+  renderReply: (loungePost: LoungePost, reply: LoungeReply) => ReactNode;
+};
+
+function LoungeRepliesList({
+  loungePost,
+  expanded,
+  targetElementId,
+  onTargetHandled,
+  renderReply,
+}: LoungeRepliesListProps) {
+  const { data, isLoading, error } = useLoungeReplies(loungePost.id, expanded);
+  const replies = data?.replies ?? emptyReplies;
+
+  useEffect(() => {
+    if (
+      !expanded ||
+      !targetElementId ||
+      !targetElementId.startsWith('lounge-reply-') ||
+      !replies.some((reply) => `lounge-reply-${reply.id}` === targetElementId)
+    ) {
+      return;
+    }
+
+    const element = document.getElementById(targetElementId);
+
+    element?.scrollIntoView({
+      behavior: 'smooth',
+      block: 'start',
+    });
+
+    const timeoutId = window.setTimeout(onTargetHandled, 2500);
+
+    return () => {
+      window.clearTimeout(timeoutId);
+    };
+  }, [expanded, onTargetHandled, replies, targetElementId]);
+
+  if (!expanded) return null;
+
+  if (isLoading) {
+    return <p className={subtitleClass}>Loading replies...</p>;
+  }
+
+  if (error) {
+    return <ErrorState error={error} />;
+  }
+
+  if (replies.length === 0) {
+    return <p className={noticeClass}>No replies yet.</p>;
+  }
+
+  return (
+    <ul className="mt-3 space-y-3">
+      {replies.map((reply) => renderReply(loungePost, reply))}
+    </ul>
+  );
 }
 
 export function LoungePage() {
@@ -103,11 +176,13 @@ export function LoungePage() {
   const [newPostBody, setNewPostBody] = useState('');
   const [replyDrafts, setReplyDrafts] = useState<Record<number, string>>({});
   const [replyingToPostId, setReplyingToPostId] = useState<number | null>(null);
+  const [expandedReplyPostIds, setExpandedReplyPostIds] = useState<
+    Record<number, boolean>
+  >({});
   const [editingPostId, setEditingPostId] = useState<number | null>(null);
   const [editingReplyId, setEditingReplyId] = useState<number | null>(null);
   const [draftBody, setDraftBody] = useState('');
   const [targetElementId, setTargetElementId] = useState<string | null>(null);
-  const hasScheduledHighlightRef = useRef(false);
 
   const { data, isLoading, error } = useLoungePosts();
   const createPost = useCreateLoungePost();
@@ -126,24 +201,35 @@ export function LoungePage() {
     updateReply.error ??
     deleteReply.error;
 
+  const clearTargetElement = useCallback(() => {
+    setTargetElementId(null);
+  }, []);
+
   useEffect(() => {
     const targetId = targetIdFromHash(location.hash);
+    const targetLoungePostId = loungePostIdFromLocationState(location.state);
 
     const frameId = window.requestAnimationFrame(() => {
       setTargetElementId(targetId);
-      hasScheduledHighlightRef.current = false;
+
+      if (targetId?.startsWith('lounge-reply-') && targetLoungePostId) {
+        setExpandedReplyPostIds((current) => ({
+          ...current,
+          [targetLoungePostId]: true,
+        }));
+      }
     });
 
     return () => {
       window.cancelAnimationFrame(frameId);
     };
-  }, [location.hash]);
+  }, [location.hash, location.state]);
 
   useEffect(() => {
     if (
       !targetElementId ||
-      hasScheduledHighlightRef.current ||
-      !hasTarget(loungePosts, targetElementId)
+      !targetElementId.startsWith('lounge-post-') ||
+      !loungePosts.some((post) => `lounge-post-${post.id}` === targetElementId)
     ) {
       return;
     }
@@ -155,16 +241,12 @@ export function LoungePage() {
       block: 'start',
     });
 
-    hasScheduledHighlightRef.current = true;
-
-    const timeoutId = window.setTimeout(() => {
-      setTargetElementId(null);
-    }, 2500);
+    const timeoutId = window.setTimeout(clearTargetElement, 2500);
 
     return () => {
       window.clearTimeout(timeoutId);
     };
-  }, [targetElementId, loungePosts]);
+  }, [clearTargetElement, targetElementId, loungePosts]);
 
   function submitPost() {
     createPost.mutate(newPostBody, {
@@ -184,9 +266,20 @@ export function LoungePage() {
             [loungePostId]: '',
           }));
           setReplyingToPostId(null);
+          setExpandedReplyPostIds((current) => ({
+            ...current,
+            [loungePostId]: true,
+          }));
         },
       },
     );
+  }
+
+  function setRepliesExpanded(loungePostId: number, expanded: boolean) {
+    setExpandedReplyPostIds((current) => ({
+      ...current,
+      [loungePostId]: expanded,
+    }));
   }
 
   function startReplying(loungePostId: number) {
@@ -446,6 +539,7 @@ export function LoungePage() {
           {loungePosts.map((post) => {
             const replyDraft = replyDrafts[post.id] ?? '';
             const isReplying = replyingToPostId === post.id;
+            const repliesExpanded = expandedReplyPostIds[post.id] === true;
             const isHighlighted = targetElementId === `lounge-post-${post.id}`;
 
             return (
@@ -550,13 +644,34 @@ export function LoungePage() {
                     )}
 
                   <div className={repliesClass}>
-                    <h2 className={repliesTitleClass}>Replies</h2>
+                    <div className={repliesHeaderClass}>
+                      <h2 className={repliesTitleClass}>
+                        Replies ({post.replies_count})
+                      </h2>
 
-                    {post.replies.length > 0 && (
-                      <ul className="mt-3 space-y-3">
-                        {post.replies.map((reply) => renderReply(post, reply))}
-                      </ul>
-                    )}
+                      {(post.replies_count > 0 || repliesExpanded) && (
+                        <Button
+                          variant="secondary"
+                          size="sm"
+                          onClick={() =>
+                            setRepliesExpanded(post.id, !repliesExpanded)
+                          }
+                        >
+                          {repliesToggleLabel(
+                            post.replies_count,
+                            repliesExpanded,
+                          )}
+                        </Button>
+                      )}
+                    </div>
+
+                    <LoungeRepliesList
+                      loungePost={post}
+                      expanded={repliesExpanded}
+                      targetElementId={targetElementId}
+                      onTargetHandled={clearTargetElement}
+                      renderReply={renderReply}
+                    />
 
                     {isAuthenticated && !isReplying && (
                       <div className={replyFormClass}>

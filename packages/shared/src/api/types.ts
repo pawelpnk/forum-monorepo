@@ -204,7 +204,7 @@ export type LoungePost = {
   can_react: boolean;
   can_edit: boolean;
   can_delete: boolean;
-  replies: LoungeReply[];
+  replies_count: number;
 };
 
 export type LoungePostResponse = {
@@ -217,6 +217,10 @@ export type LoungeReplyResponse = {
 
 export type LoungePostsResponse = {
   lounge_posts: LoungePost[];
+};
+
+export type LoungeRepliesResponse = {
+  replies: LoungeReply[];
 };
 
 export type CreateLoungePostRequest = {

@@ -21,11 +21,19 @@ class LoungePost < ApplicationRecord
   end
 
   def reaction_score
+    if reactions.loaded?
+      return reactions.count(&:like?) - reactions.count(&:dislike?)
+    end
+
     reactions.like.count - reactions.dislike.count
   end
 
   def reaction_for(user)
     return nil unless user
+
+    if reactions.loaded?
+      return reactions.find { |reaction| reaction.user_id == user.id }&.kind
+    end
 
     reactions.find_by(user: user)&.kind
   end
