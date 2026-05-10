@@ -6,8 +6,8 @@ module Topics
       def index
         render_payload(
           {
-            likes: reaction_users_for('like'),
-            dislikes: reaction_users_for('dislike')
+            likes: Reactions::UsersByKindQuery.new(reactable: post, kind: 'like').call,
+            dislikes: Reactions::UsersByKindQuery.new(reactable: post, kind: 'dislike').call
           }
         )
       end
@@ -46,15 +46,6 @@ module Topics
 
       def post_id_param
         params[:post_id] || params[:id]
-      end
-
-      def reaction_users_for(kind)
-        post.reactions
-          .where(kind: kind)
-          .joins(:user)
-          .order('users.username ASC')
-          .pluck('users.id', 'users.username')
-          .map { |id, username| { id: id, username: username } }
       end
     end
   end

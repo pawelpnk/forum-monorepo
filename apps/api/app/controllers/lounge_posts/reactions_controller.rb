@@ -5,8 +5,8 @@ module LoungePosts
     def index
       render_payload(
         {
-          likes: reaction_users_for('like'),
-          dislikes: reaction_users_for('dislike')
+          likes: Reactions::UsersByKindQuery.new(reactable: lounge_post, kind: 'like').call,
+          dislikes: Reactions::UsersByKindQuery.new(reactable: lounge_post, kind: 'dislike').call
         }
       )
     end
@@ -47,15 +47,6 @@ module LoungePosts
 
     def lounge_post_id_param
       params[:lounge_post_id] || params[:id]
-    end
-
-    def reaction_users_for(kind)
-      lounge_post.reactions
-                 .where(kind: kind)
-                 .joins(:user)
-                 .order('users.username ASC')
-                 .pluck('users.id', 'users.username')
-                 .map { |id, username| { id: id, username: username } }
     end
   end
 end
