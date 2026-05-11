@@ -15,7 +15,7 @@ module Notifications
       )
       return unless notification.new_record?
 
-      notification.metadata = metadata
+      notification.metadata = Notifications::LoungeReplyMetadataBuilder.new(lounge_reply: lounge_reply).call
       notification.save!
 
       Notifications::Publisher.publish_created(notification)
@@ -27,16 +27,6 @@ module Notifications
 
     def lounge_post
       lounge_reply.lounge_post
-    end
-
-    def metadata
-      {
-        lounge_post_id: lounge_post.id,
-        lounge_reply_id: lounge_reply.id,
-        excerpt: lounge_reply.body.truncate(120),
-        actor_username: lounge_reply.user.username,
-        target_type: 'lounge_reply'
-      }
     end
   end
 end

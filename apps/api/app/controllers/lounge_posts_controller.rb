@@ -2,9 +2,7 @@ class LoungePostsController < ApplicationController
   before_action :authenticate_user!, only: [ :create, :update, :destroy ]
 
   def index
-    lounge_posts = LoungePost
-                   .includes(:user, :reactions)
-                   .order(created_at: :desc, id: :desc)
+    lounge_posts = LoungePosts::ListQuery.new.call
 
     render_payload(
       {

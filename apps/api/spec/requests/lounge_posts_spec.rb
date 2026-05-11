@@ -57,6 +57,19 @@ RSpec.describe 'Lounge posts', type: :request do
       expect(payload['mentioned_users']).to eq([ { 'id' => mentioned_user.id, 'username' => 'alice' } ])
     end
 
+    it 'keeps the lounge post response shape' do
+      expected_keys = %w[id body created_at author mentioned_users reaction_score my_reaction can_react can_edit can_delete replies_count]
+      newer_post
+
+      get '/lounge_posts'
+
+      payload = lounge_post_payload(newer_post.id)
+
+      expect(payload.keys).to match_array(expected_keys)
+      expect(payload['author'].keys).to match_array(%w[id username role])
+      expect(payload).not_to have_key('replies')
+    end
+
     it 'returns author fields' do
       reply
 

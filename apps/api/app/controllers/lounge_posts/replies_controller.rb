@@ -3,10 +3,7 @@ module LoungePosts
     before_action :authenticate_user!, except: :index
 
     def index
-      replies = lounge_post
-                .lounge_replies
-                .includes(:user, :reactions)
-                .reorder(created_at: :asc, id: :asc)
+      replies = LoungePosts::RepliesQuery.new(lounge_post: lounge_post).call
 
       render_payload(
         {
