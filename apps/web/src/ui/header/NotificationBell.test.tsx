@@ -281,6 +281,84 @@ describe('NotificationBell', () => {
     });
   });
 
+  it('navigates to lounge post notifications', async () => {
+    const user = userEvent.setup();
+    const notification = buildNotification({
+      metadata: {
+        lounge_post_id: 4,
+        excerpt: 'Lounge mention',
+        actor_username: 'alice',
+        target_type: 'lounge_post',
+      },
+      notifiable_type: 'LoungePost',
+      notifiable_id: 4,
+    });
+
+    markReadMutateAsyncMock.mockResolvedValue({
+      notification: { ...notification, read_at: '2026-05-03T10:05:00.000Z' },
+      unread_count: 0,
+    });
+    vi.mocked(useNotifications).mockReturnValue(
+      createUseNotificationsMock({
+        data: { notifications: [notification] },
+      }),
+    );
+
+    render(<NotificationBell />);
+
+    await user.click(screen.getByRole('button', { name: 'Notifications' }));
+    await user.click(screen.getByRole('button', { name: 'Open' }));
+
+    await waitFor(() => {
+      expect(navigateMock).toHaveBeenCalledWith({
+        to: '/lounge',
+        hash: 'lounge-post-4',
+      });
+    });
+  });
+
+  it('navigates to lounge reply notifications', async () => {
+    const user = userEvent.setup();
+    const notification = buildNotification({
+      kind: 'reply',
+      metadata: {
+        lounge_post_id: 4,
+        lounge_reply_id: 8,
+        excerpt: 'Reply text',
+        actor_username: 'alice',
+        target_type: 'lounge_reply',
+      },
+      notifiable_type: 'LoungeReply',
+      notifiable_id: 8,
+    });
+
+    markReadMutateAsyncMock.mockResolvedValue({
+      notification: { ...notification, read_at: '2026-05-03T10:05:00.000Z' },
+      unread_count: 0,
+    });
+    vi.mocked(useNotifications).mockReturnValue(
+      createUseNotificationsMock({
+        data: { notifications: [notification] },
+      }),
+    );
+
+    render(<NotificationBell />);
+
+    await user.click(screen.getByRole('button', { name: 'Notifications' }));
+
+    expect(screen.getByText('replied to your lounge post')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Open' }));
+
+    await waitFor(() => {
+      expect(navigateMock).toHaveBeenCalledWith({
+        to: '/lounge',
+        hash: 'lounge-reply-8',
+        state: { loungePostId: 4 },
+      });
+    });
+  });
+
   it('calls mark all as read mutation', async () => {
     const user = userEvent.setup();
 

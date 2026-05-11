@@ -26,6 +26,15 @@ Rails.application.routes.draw do
   patch '/notifications/read_all', to: 'notifications#read_all'
   get '/notifications/stream', to: 'notifications/streams#show'
 
+  resources :lounge_posts, only: [ :index, :create, :update, :destroy ] do
+    resource :reaction, only: [ :update ], controller: 'lounge_posts/reactions'
+    get :reactions, on: :member, controller: 'lounge_posts/reactions', action: :index
+    resources :replies, only: [ :index, :create, :update, :destroy ], controller: 'lounge_posts/replies' do
+      resource :reaction, only: [ :update ], controller: 'lounge_posts/replies/reactions'
+      get :reactions, on: :member, controller: 'lounge_posts/replies/reactions', action: :index
+    end
+  end
+
   resources :categories, only: [ :index ] do
     get :topics, on: :member, controller: 'categories/topics', action: :index
     post :topics, on: :member, controller: 'categories/topics', action: :create

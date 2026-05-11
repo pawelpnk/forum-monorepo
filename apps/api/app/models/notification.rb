@@ -4,7 +4,8 @@ class Notification < ApplicationRecord
   belongs_to :notifiable, polymorphic: true
 
   enum :kind, {
-    mention: 'mention'
+    mention: 'mention',
+    reply: 'reply'
   }, validate: true
 
   scope :unread, -> { where(read_at: nil) }

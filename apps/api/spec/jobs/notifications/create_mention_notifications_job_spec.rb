@@ -1,23 +1,17 @@
 RSpec.describe Notifications::CreateMentionNotificationsJob, type: :job do
   describe '#perform' do
-    let(:redis_client_class) do
-      Class.new do
-        def publish(*); end
-      end
-    end
+    let(:publisher) { instance_double(Notifications::Publisher, publish_created: true) }
     let(:author) { create(:user, username: 'author', email: 'author@example.com') }
     let(:alice) { create(:user, username: 'alice', email: 'alice@example.com') }
     let(:bob) { create(:user, username: 'bob', email: 'bob@example.com') }
     let(:topic) { create(:topic, user: author) }
     let(:post_record) { create(:post, topic: topic, user: author, body: 'Hi @alice and @bob and @alice') }
-    let(:redis_connection) { instance_double(redis_client_class) }
 
     before do
       alice
       bob
       allow(described_class).to receive(:perform_async)
-      allow(Sidekiq).to receive(:redis).and_yield(redis_connection)
-      allow(redis_connection).to receive(:publish)
+      allow(Notifications::Publisher).to receive(:new).and_return(publisher)
     end
 
     it 'creates notifications' do
@@ -49,13 +43,17 @@ RSpec.describe Notifications::CreateMentionNotificationsJob, type: :job do
     it 'publishes Redis event for each created notification' do
       described_class.new.perform(post_record.id)
 
-      expect(redis_connection).to have_received(:publish).with("notifications:user:#{alice.id}", kind_of(String))
+      notification = Notification.find_by!(recipient: alice)
+
+      expect(publisher).to have_received(:publish_created).with(notification)
     end
 
     it 'publishes Redis event for each recipient' do
       described_class.new.perform(post_record.id)
 
-      expect(redis_connection).to have_received(:publish).with("notifications:user:#{bob.id}", kind_of(String))
+      notification = Notification.find_by!(recipient: bob)
+
+      expect(publisher).to have_received(:publish_created).with(notification)
     end
 
     it 'saves notification in the database for offline users' do
@@ -77,6 +75,29 @@ RSpec.describe Notifications::CreateMentionNotificationsJob, type: :job do
 
     it 'performs without TypeError' do
       expect { described_class.new.perform(post_record.id) }.not_to raise_error
+    end
+
+    it 'creates lounge post mention notifications' do
+      lounge_post = create(:lounge_post, user: author, body: 'Hi @alice')
+
+      expect { described_class.new.perform('LoungePost', lounge_post.id) }.to change(Notification, :count).by(1)
+
+      notification = Notification.last
+
+      expect(notification.notifiable).to eq(lounge_post)
+      expect(notification.metadata).to include('lounge_post_id' => lounge_post.id, 'target_type' => 'lounge_post')
+    end
+
+    it 'creates lounge reply mention notifications' do
+      lounge_post = create(:lounge_post, user: author)
+      lounge_reply = create(:lounge_reply, lounge_post: lounge_post, user: author, body: 'Hi @alice')
+
+      expect { described_class.new.perform('LoungeReply', lounge_reply.id) }.to change(Notification, :count).by(1)
+
+      notification = Notification.last
+
+      expect(notification.notifiable).to eq(lounge_reply)
+      expect(notification.metadata).to include('lounge_post_id' => lounge_post.id, 'lounge_reply_id' => lounge_reply.id, 'target_type' => 'lounge_reply')
     end
   end
 end

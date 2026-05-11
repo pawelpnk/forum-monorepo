@@ -10,13 +10,13 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_05_03_190000) do
+ActiveRecord::Schema[8.1].define(version: 2026_05_10_090000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
   # Custom types defined in this database.
   # Note that some types may not work with other database engines. Be careful if changing database.
-  create_enum "notification_kind", ["mention"]
+  create_enum "notification_kind", ["mention", "reply"]
   create_enum "reaction_kind", ["like", "dislike"]
   create_enum "user_role", ["member", "admin"]
 
@@ -24,6 +24,25 @@ ActiveRecord::Schema[8.1].define(version: 2026_05_03_190000) do
     t.datetime "created_at", null: false
     t.string "name"
     t.datetime "updated_at", null: false
+  end
+
+  create_table "lounge_posts", force: :cascade do |t|
+    t.text "body", null: false
+    t.datetime "created_at", null: false
+    t.integer "lounge_replies_count", default: 0, null: false
+    t.datetime "updated_at", null: false
+    t.bigint "user_id", null: false
+    t.index ["user_id"], name: "index_lounge_posts_on_user_id"
+  end
+
+  create_table "lounge_replies", force: :cascade do |t|
+    t.text "body", null: false
+    t.datetime "created_at", null: false
+    t.bigint "lounge_post_id", null: false
+    t.datetime "updated_at", null: false
+    t.bigint "user_id", null: false
+    t.index ["lounge_post_id"], name: "index_lounge_replies_on_lounge_post_id"
+    t.index ["user_id"], name: "index_lounge_replies_on_user_id"
   end
 
   create_table "notifications", force: :cascade do |t|
@@ -99,6 +118,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_05_03_190000) do
     t.index ["username"], name: "index_users_on_username", unique: true
   end
 
+  add_foreign_key "lounge_posts", "users"
+  add_foreign_key "lounge_replies", "lounge_posts"
+  add_foreign_key "lounge_replies", "users"
   add_foreign_key "notifications", "users", column: "actor_id"
   add_foreign_key "notifications", "users", column: "recipient_id"
   add_foreign_key "posts", "topics"
