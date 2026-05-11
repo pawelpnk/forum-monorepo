@@ -12,6 +12,7 @@ Rails.application.routes.draw do
   mount Sidekiq::Web => '/sidekiq'
 
   get '/status', to: 'status#show'
+  get '/search', to: 'search#index'
 
   post '/sign_up', to: 'auth/registrations#create'
   post '/sign_in', to: 'auth/sessions#create'

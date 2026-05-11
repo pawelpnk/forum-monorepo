@@ -1,4 +1,6 @@
 class Post < ApplicationRecord
+  include SearchableRecord
+
   belongs_to :topic
   belongs_to :user
   has_many :reactions, as: :reactable, dependent: :destroy

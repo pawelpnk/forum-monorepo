@@ -1,4 +1,6 @@
 class LoungeReply < ApplicationRecord
+  include SearchableRecord
+
   belongs_to :user
   belongs_to :lounge_post, counter_cache: true
   has_many :reactions, as: :reactable, dependent: :destroy

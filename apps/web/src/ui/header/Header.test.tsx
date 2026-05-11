@@ -119,6 +119,10 @@ describe('Header', () => {
       'href',
       '/lounge',
     );
+    expect(screen.getByRole('link', { name: 'Search' })).toHaveAttribute(
+      'href',
+      '/search',
+    );
     expect(screen.getByRole('link', { name: 'Sign in' })).toHaveAttribute(
       'href',
       '/sign_in',

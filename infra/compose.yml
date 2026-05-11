@@ -15,12 +15,30 @@ services:
     ports:
       - "6379:6379"
 
+  elasticsearch:
+    image: docker.elastic.co/elasticsearch/elasticsearch:8.15.3
+    environment:
+      discovery.type: single-node
+      xpack.security.enabled: "false"
+      ES_JAVA_OPTS: -Xms512m -Xmx512m
+    ports:
+      - "9200:9200"
+    volumes:
+      - es_data:/usr/share/elasticsearch/data
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:9200/_cluster/health?wait_for_status=yellow&timeout=1s || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+
   api:
     build:
       context: ../apps/api
       dockerfile: ../../infra/docker/api.Dockerfile
     env_file:
       - ../.env
+    environment:
+      ELASTICSEARCH_URL: http://elasticsearch:9200
     depends_on:
       - db
       - redis
@@ -37,6 +55,7 @@ services:
     env_file:
       - ../.env
     environment:
+      ELASTICSEARCH_URL: http://elasticsearch:9200
       REDIS_URL: redis://redis:6379/0
     depends_on:
       - db
@@ -64,6 +83,7 @@ services:
 
 volumes:
   db_data:
+  es_data:
   bundle_cache:
   web_node_modules:
   root_node_modules:

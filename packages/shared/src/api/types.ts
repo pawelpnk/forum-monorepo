@@ -239,6 +239,20 @@ export type CreateLoungeReplyRequest = {
 
 export type UpdateLoungeReplyRequest = CreateLoungeReplyRequest;
 
+export type SearchResult = {
+  type: string;
+  record_id: number;
+  title: string;
+  excerpt: string | null;
+  url: string;
+  created_at: string;
+};
+
+export type SearchResponse = {
+  query: string;
+  results: SearchResult[];
+};
+
 export type AuthResponse = {
   user: User;
   access_token: string;
