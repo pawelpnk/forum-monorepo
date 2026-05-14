@@ -58,9 +58,8 @@ module Search
       }
     }.freeze
 
-    def initialize(client: nil, url: Rails.application.config.elasticsearch_url)
-      @client = client
-      @url = url
+    def initialize
+      @client = nil
     end
 
     def ping
@@ -100,20 +99,17 @@ module Search
       false
     end
 
-    def raw
-      client
-    end
-
     private
-
-    attr_reader :url
 
     def index_name
       Search::IndexName::INDEX_NAME
     end
 
     def client
-      @client ||= Elasticsearch::Client.new(url: url, log: false)
+      @client ||= Elasticsearch::Client.new(
+        url: Rails.application.config.elasticsearch_url,
+        log: false
+      )
     end
 
     def not_found_error?(error)

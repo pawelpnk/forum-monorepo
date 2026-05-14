@@ -1,4 +1,33 @@
 RSpec.describe Search::Client do
+  let(:indices_client) { instance_spy(SearchClientIndices, exists?: false, create: true, delete: true) }
+  let(:elasticsearch_client) do
+    instance_double(
+      Elasticsearch::Client,
+      indices: indices_client,
+      ping: true,
+      index: true,
+      search: { 'hits' => { 'hits' => [] } },
+      delete: true
+    )
+  end
+  let(:not_found_error_class) do
+    Class.new(StandardError) do
+      def status = 404
+    end
+  end
+
+  before do
+    stub_const(
+      'SearchClientIndices',
+      Class.new do
+        def exists?(index:) = nil
+        def create(index:, body:) = nil
+        def delete(index:) = nil
+      end
+    )
+    allow(Elasticsearch::Client).to receive(:new).and_return(elasticsearch_client)
+  end
+
   describe 'INDEX_BODY' do
     let(:settings) { described_class::INDEX_BODY.fetch(:settings) }
     let(:properties) { described_class::INDEX_BODY.dig(:mappings, :properties) }
@@ -38,21 +67,8 @@ RSpec.describe Search::Client do
   end
 
   describe '#create_index_if_missing' do
-    let(:indices_client) { instance_spy(SearchClientIndices, exists?: false, create: true) }
-    let(:elasticsearch_client) { instance_double(Elasticsearch::Client, indices: indices_client) }
-
-    before do
-      stub_const(
-        'SearchClientIndices',
-        Class.new do
-          def exists?(index:) = nil
-          def create(index:, body:) = nil
-        end
-      )
-    end
-
     it 'creates the configured search index when missing' do
-      result = described_class.new(client: elasticsearch_client).create_index_if_missing
+      result = described_class.new.create_index_if_missing
 
       expect(result).to be(true)
       expect(indices_client).to have_received(:create).with(
@@ -63,23 +79,45 @@ RSpec.describe Search::Client do
   end
 
   describe '#ping' do
-    let(:elasticsearch_client) { instance_double(Elasticsearch::Client, ping: true) }
-
     it 'delegates to the Elasticsearch client' do
-      result = described_class.new(client: elasticsearch_client).ping
+      result = described_class.new.ping
 
       expect(result).to be(true)
       expect(elasticsearch_client).to have_received(:ping)
     end
+
+    it 'builds the Elasticsearch client with the configured URL' do
+      described_class.new.ping
+
+      expect(Elasticsearch::Client).to have_received(:new).with(
+        url: Rails.application.config.elasticsearch_url,
+        log: false
+      )
+    end
+  end
+
+  describe '#delete_index' do
+    it 'deletes the configured search index' do
+      result = described_class.new.delete_index
+
+      expect(result).to be(true)
+      expect(indices_client).to have_received(:delete).with(index: Search::IndexName::INDEX_NAME)
+    end
+
+    it 'ignores not found responses' do
+      allow(indices_client).to receive(:delete).and_raise(not_found_error_class)
+
+      result = described_class.new.delete_index
+
+      expect(result).to be(false)
+    end
   end
 
   describe '#index_document' do
-    let(:elasticsearch_client) { instance_double(Elasticsearch::Client, index: true) }
-
     it 'indexes the document into the configured search index' do
       body = { document_id: 'user:1', type: 'user' }
 
-      described_class.new(client: elasticsearch_client).index_document(document_id: 'user:1', body: body)
+      described_class.new.index_document(document_id: 'user:1', body: body)
 
       expect(elasticsearch_client).to have_received(:index).with(
         index: Search::IndexName::INDEX_NAME,
@@ -90,12 +128,10 @@ RSpec.describe Search::Client do
   end
 
   describe '#search' do
-    let(:elasticsearch_client) { instance_double(Elasticsearch::Client, search: { 'hits' => { 'hits' => [] } }) }
-
     it 'searches the configured search index' do
       body = { query: { match_all: {} } }
 
-      result = described_class.new(client: elasticsearch_client).search(body: body)
+      result = described_class.new.search(body: body)
 
       expect(result).to eq('hits' => { 'hits' => [] })
       expect(elasticsearch_client).to have_received(:search).with(index: Search::IndexName::INDEX_NAME, body: body)
@@ -103,15 +139,8 @@ RSpec.describe Search::Client do
   end
 
   describe '#delete_document' do
-    let(:elasticsearch_client) { instance_double(Elasticsearch::Client, delete: true) }
-    let(:not_found_error_class) do
-      Class.new(StandardError) do
-        def status = 404
-      end
-    end
-
     it 'deletes the document from the configured search index' do
-      result = described_class.new(client: elasticsearch_client).delete_document(document_id: 'user:1')
+      result = described_class.new.delete_document(document_id: 'user:1')
 
       expect(result).to be(true)
       expect(elasticsearch_client).to have_received(:delete).with(index: Search::IndexName::INDEX_NAME, id: 'user:1')
@@ -120,19 +149,9 @@ RSpec.describe Search::Client do
     it 'ignores not found responses' do
       allow(elasticsearch_client).to receive(:delete).and_raise(not_found_error_class)
 
-      result = described_class.new(client: elasticsearch_client).delete_document(document_id: 'missing:1')
+      result = described_class.new.delete_document(document_id: 'missing:1')
 
       expect(result).to be(false)
-    end
-  end
-
-  describe '#raw' do
-    let(:elasticsearch_client) { instance_double(Elasticsearch::Client) }
-
-    it 'returns the configured Elasticsearch client' do
-      result = described_class.new(client: elasticsearch_client).raw
-
-      expect(result).to eq(elasticsearch_client)
     end
   end
 end
