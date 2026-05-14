@@ -2,7 +2,7 @@ import type { SearchResult } from '@forum/shared';
 import {
   formatSearchResultDate,
   readableSearchResultType,
-} from '../../helpers/search';
+} from '../../utils/search/search';
 import { Card } from '../../ui/primitives/card/Card';
 
 type Props = {

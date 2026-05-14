@@ -6,7 +6,7 @@ import { EmptyState } from '../../ui/feedback/EmptyState';
 import {
   getInitialSearchQueryFromUrl,
   updateSearchQueryParam,
-} from '../../helpers/search';
+} from '../../utils/search/search';
 import { SearchResultItem } from './SearchResultItem';
 
 const pageClass = 'mx-auto w-full max-w-4xl';
