@@ -16,9 +16,21 @@ class LoungePostsController < ApplicationController
   end
 
   def create
-    lounge_post = current_user.lounge_posts.new(lounge_post_params)
+    if Subscription.limit_reached?(current_user, 'LoungePost')
+      return render_forbidden(
+        message: 'Subscription limit reached. Unfollow something before creating a new thread.'
+      )
+    end
 
-    lounge_post.save!
+    lounge_post = nil
+
+    LoungePost.transaction do
+      lounge_post = current_user.lounge_posts.create!(lounge_post_params)
+      current_user.subscriptions.create!(
+        subscribable: lounge_post,
+        last_seen_at: Time.current
+      )
+    end
 
     render_payload(
       {

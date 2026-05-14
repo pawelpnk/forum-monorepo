@@ -1,4 +1,10 @@
-import { useCallback, useEffect, useState, type ReactNode } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
 import type { LoungePost, LoungeReply } from '@forum/shared';
 import { Link, useLocation } from '@tanstack/react-router';
 import { useAuth } from '../../ui/auth/useAuth';
@@ -12,6 +18,11 @@ import { useCreateLoungeReply } from '../../hooks/queries/lounge/useCreateLounge
 import { useUpdateLoungeReply } from '../../hooks/queries/lounge/useUpdateLoungeReply';
 import { useDeleteLoungeReply } from '../../hooks/queries/lounge/useDeleteLoungeReply';
 import { useToggleLoungeReplyReaction } from '../../hooks/queries/lounge/useToggleLoungeReplyReaction';
+import { useCreateBookmark } from '../../hooks/queries/bookmarks/useCreateBookmark';
+import { useDeleteBookmark } from '../../hooks/queries/bookmarks/useDeleteBookmark';
+import { useCreateSubscription } from '../../hooks/queries/subscriptions/useCreateSubscription';
+import { useDeleteSubscription } from '../../hooks/queries/subscriptions/useDeleteSubscription';
+import { useMarkSubscriptionSeen } from '../../hooks/queries/subscriptions/useMarkSubscriptionSeen';
 import { Card } from '../../ui/primitives/card/Card';
 import { Button } from '../../ui/primitives/button/Button';
 import { Textarea } from '../../ui/primitives/textarea/Textarea';
@@ -183,6 +194,7 @@ export function LoungePage() {
   const [editingReplyId, setEditingReplyId] = useState<number | null>(null);
   const [draftBody, setDraftBody] = useState('');
   const [targetElementId, setTargetElementId] = useState<string | null>(null);
+  const seenLoungePostIdsRef = useRef<Set<number>>(new Set());
 
   const { data, isLoading, error } = useLoungePosts();
   const createPost = useCreateLoungePost();
@@ -193,17 +205,39 @@ export function LoungePage() {
   const updateReply = useUpdateLoungeReply();
   const deleteReply = useDeleteLoungeReply();
   const toggleReplyReaction = useToggleLoungeReplyReaction();
+  const createBookmark = useCreateBookmark();
+  const deleteBookmark = useDeleteBookmark();
+  const createSubscription = useCreateSubscription();
+  const deleteSubscription = useDeleteSubscription();
+  const markSubscriptionSeen = useMarkSubscriptionSeen();
 
   const loungePosts = data?.lounge_posts ?? emptyLoungePosts;
   const actionError =
     updatePost.error ??
     deletePost.error ??
     updateReply.error ??
-    deleteReply.error;
+    deleteReply.error ??
+    createBookmark.error ??
+    deleteBookmark.error ??
+    createSubscription.error ??
+    deleteSubscription.error;
 
   const clearTargetElement = useCallback(() => {
     setTargetElementId(null);
   }, []);
+
+  const markLoungePostSeen = useCallback(
+    (loungePostId: number) => {
+      if (seenLoungePostIdsRef.current.has(loungePostId)) return;
+
+      seenLoungePostIdsRef.current.add(loungePostId);
+      markSubscriptionSeen.mutate({
+        subscribableType: 'LoungePost',
+        subscribableId: loungePostId,
+      });
+    },
+    [markSubscriptionSeen],
+  );
 
   useEffect(() => {
     const targetId = targetIdFromHash(location.hash);
@@ -248,6 +282,16 @@ export function LoungePage() {
     };
   }, [clearTargetElement, targetElementId, loungePosts]);
 
+  useEffect(() => {
+    if (!isAuthenticated) return;
+
+    loungePosts.forEach((post) => {
+      if (expandedReplyPostIds[post.id] === true && post.subscribed) {
+        markLoungePostSeen(post.id);
+      }
+    });
+  }, [expandedReplyPostIds, isAuthenticated, loungePosts, markLoungePostSeen]);
+
   function submitPost() {
     createPost.mutate(newPostBody, {
       onSuccess: () => setNewPostBody(''),
@@ -280,6 +324,14 @@ export function LoungePage() {
       ...current,
       [loungePostId]: expanded,
     }));
+
+    if (!expanded) return;
+
+    const loungePost = loungePosts.find((post) => post.id === loungePostId);
+
+    if (isAuthenticated && loungePost?.subscribed) {
+      markLoungePostSeen(loungePostId);
+    }
   }
 
   function startReplying(loungePostId: number) {
@@ -350,6 +402,36 @@ export function LoungePage() {
     if (!window.confirm('Delete this lounge reply?')) return;
 
     deleteReply.mutate({ loungePostId, replyId });
+  }
+
+  function toggleBookmark(
+    bookmarkableType: 'LoungePost' | 'LoungeReply',
+    bookmarkableId: number,
+    bookmarked: boolean,
+  ) {
+    const variables = {
+      bookmarkableType,
+      bookmarkableId,
+    };
+
+    if (bookmarked) {
+      deleteBookmark.mutate(variables);
+    } else {
+      createBookmark.mutate(variables);
+    }
+  }
+
+  function toggleSubscription(loungePost: LoungePost) {
+    const variables = {
+      subscribableType: 'LoungePost' as const,
+      subscribableId: loungePost.id,
+    };
+
+    if (loungePost.subscribed) {
+      deleteSubscription.mutate(variables);
+    } else {
+      createSubscription.mutate(variables);
+    }
   }
 
   function renderAuthor(author: LoungePost['author']) {
@@ -448,9 +530,24 @@ export function LoungePage() {
             </>
           )}
 
-          {(reply.can_edit || reply.can_delete) &&
+          {(reply.can_bookmark || reply.can_edit || reply.can_delete) &&
             editingReplyId !== reply.id && (
               <div className={actionsClass}>
+                {reply.can_bookmark && (
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    onClick={() =>
+                      toggleBookmark('LoungeReply', reply.id, reply.bookmarked)
+                    }
+                    disabled={
+                      createBookmark.isPending || deleteBookmark.isPending
+                    }
+                  >
+                    {reply.bookmarked ? 'Saved' : 'Save'}
+                  </Button>
+                )}
+
                 {reply.can_edit && (
                   <Button
                     variant="secondary"
@@ -617,9 +714,46 @@ export function LoungePage() {
                     </>
                   )}
 
-                  {(post.can_edit || post.can_delete) &&
+                  {(post.can_bookmark ||
+                    post.can_subscribe ||
+                    post.can_edit ||
+                    post.can_delete) &&
                     editingPostId !== post.id && (
                       <div className={actionsClass}>
+                        {post.can_bookmark && (
+                          <Button
+                            variant="secondary"
+                            size="sm"
+                            onClick={() =>
+                              toggleBookmark(
+                                'LoungePost',
+                                post.id,
+                                post.bookmarked,
+                              )
+                            }
+                            disabled={
+                              createBookmark.isPending ||
+                              deleteBookmark.isPending
+                            }
+                          >
+                            {post.bookmarked ? 'Saved' : 'Save'}
+                          </Button>
+                        )}
+
+                        {post.can_subscribe && (
+                          <Button
+                            variant="secondary"
+                            size="sm"
+                            onClick={() => toggleSubscription(post)}
+                            disabled={
+                              createSubscription.isPending ||
+                              deleteSubscription.isPending
+                            }
+                          >
+                            {post.subscribed ? 'Following' : 'Follow'}
+                          </Button>
+                        )}
+
                         {post.can_edit && (
                           <Button
                             variant="secondary"

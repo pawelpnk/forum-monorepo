@@ -10,15 +10,26 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_05_10_090000) do
+ActiveRecord::Schema[8.1].define(version: 2026_05_11_102000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
   # Custom types defined in this database.
   # Note that some types may not work with other database engines. Be careful if changing database.
-  create_enum "notification_kind", ["mention", "reply"]
+  create_enum "notification_kind", ["mention", "reply", "topic_subscription", "lounge_post_subscription"]
   create_enum "reaction_kind", ["like", "dislike"]
   create_enum "user_role", ["member", "admin"]
+
+  create_table "bookmarks", force: :cascade do |t|
+    t.bigint "bookmarkable_id", null: false
+    t.string "bookmarkable_type", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.bigint "user_id", null: false
+    t.index ["bookmarkable_type", "bookmarkable_id"], name: "index_bookmarks_on_bookmarkable_type_and_bookmarkable_id"
+    t.index ["user_id", "bookmarkable_type", "bookmarkable_id"], name: "idx_on_user_id_bookmarkable_type_bookmarkable_id_6ffe98ac1b", unique: true
+    t.index ["user_id"], name: "index_bookmarks_on_user_id"
+  end
 
   create_table "categories", force: :cascade do |t|
     t.datetime "created_at", null: false
@@ -85,6 +96,19 @@ ActiveRecord::Schema[8.1].define(version: 2026_05_10_090000) do
     t.index ["user_id"], name: "index_reactions_on_user_id"
   end
 
+  create_table "subscriptions", force: :cascade do |t|
+    t.datetime "created_at", null: false
+    t.datetime "last_seen_at"
+    t.integer "last_seen_record_id"
+    t.bigint "subscribable_id", null: false
+    t.string "subscribable_type", null: false
+    t.datetime "updated_at", null: false
+    t.bigint "user_id", null: false
+    t.index ["subscribable_type", "subscribable_id"], name: "index_subscriptions_on_subscribable_type_and_subscribable_id"
+    t.index ["user_id", "subscribable_type", "subscribable_id"], name: "idx_on_user_id_subscribable_type_subscribable_id_fb68f3bd3a", unique: true
+    t.index ["user_id"], name: "index_subscriptions_on_user_id"
+  end
+
   create_table "topics", force: :cascade do |t|
     t.bigint "category_id", null: false
     t.datetime "created_at", null: false
@@ -118,6 +142,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_05_10_090000) do
     t.index ["username"], name: "index_users_on_username", unique: true
   end
 
+  add_foreign_key "bookmarks", "users"
   add_foreign_key "lounge_posts", "users"
   add_foreign_key "lounge_replies", "lounge_posts"
   add_foreign_key "lounge_replies", "users"
@@ -126,6 +151,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_05_10_090000) do
   add_foreign_key "posts", "topics"
   add_foreign_key "posts", "users"
   add_foreign_key "reactions", "users"
+  add_foreign_key "subscriptions", "users"
   add_foreign_key "topics", "categories"
   add_foreign_key "topics", "users"
   add_foreign_key "user_sessions", "users"

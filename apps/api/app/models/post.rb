@@ -5,10 +5,12 @@ class Post < ApplicationRecord
   belongs_to :user
   has_many :reactions, as: :reactable, dependent: :destroy
   has_many :notifications, as: :notifiable, dependent: :destroy
+  has_many :bookmarks, as: :bookmarkable, dependent: :destroy
 
   validates :body, presence: true, length: { minimum: 1, maximum: 10_000 }
 
   after_create_commit :enqueue_mention_notifications
+  after_create_commit :enqueue_topic_subscription_notifications
 
   def editable_by?(user)
     return false unless user
@@ -38,11 +40,25 @@ class Post < ApplicationRecord
     Mentions::PostMentionExtractor.new(body: body, author: user).call
   end
 
+  def bookmarked_by?(user)
+    return false unless user
+
+    user.bookmarked?(self)
+  end
+
+  def bookmarkable_by?(user)
+    user.present?
+  end
+
   private
 
   def enqueue_mention_notifications
     return if mentioned_users.empty?
 
     Notifications::CreateMentionNotificationsJob.perform_async(id)
+  end
+
+  def enqueue_topic_subscription_notifications
+    Notifications::CreateSubscriptionNotificationsJob.perform_async(self.class.name, id)
   end
 end

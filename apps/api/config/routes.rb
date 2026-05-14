@@ -26,6 +26,13 @@ Rails.application.routes.draw do
   patch '/notifications/:id/read', to: 'notifications#read'
   patch '/notifications/read_all', to: 'notifications#read_all'
   get '/notifications/stream', to: 'notifications/streams#show'
+  get '/bookmarks', to: 'bookmarks#index'
+  post '/bookmarks', to: 'bookmarks#create'
+  delete '/bookmarks', to: 'bookmarks#destroy'
+  get '/subscriptions', to: 'subscriptions#index'
+  post '/subscriptions', to: 'subscriptions#create'
+  delete '/subscriptions', to: 'subscriptions#destroy'
+  patch '/subscriptions/seen', to: 'subscriptions#seen'
 
   resources :lounge_posts, only: [ :index, :create, :update, :destroy ] do
     resource :reaction, only: [ :update ], controller: 'lounge_posts/reactions'

@@ -12,6 +12,11 @@ import { Button } from '../../ui/primitives/button/Button';
 import { Textarea } from '../../ui/primitives/textarea/Textarea';
 import { useUpdatePost } from '../../hooks/queries/posts/useUpdatePost';
 import { useDeletePost } from '../../hooks/queries/posts/useDeletePost';
+import { useCreateBookmark } from '../../hooks/queries/bookmarks/useCreateBookmark';
+import { useDeleteBookmark } from '../../hooks/queries/bookmarks/useDeleteBookmark';
+import { useCreateSubscription } from '../../hooks/queries/subscriptions/useCreateSubscription';
+import { useDeleteSubscription } from '../../hooks/queries/subscriptions/useDeleteSubscription';
+import { useMarkSubscriptionSeen } from '../../hooks/queries/subscriptions/useMarkSubscriptionSeen';
 import { PostReactionControls } from './PostReactionControls';
 import { PostBodyWithMentions } from './PostBodyWithMentions';
 
@@ -54,6 +59,8 @@ const replySubtitleClass = 'mt-1 text-sm text-zinc-600 dark:text-zinc-400';
 
 const actionsClass = 'mt-4 flex items-center gap-2';
 
+const topicActionsClass = 'mt-4 flex flex-wrap items-center gap-2';
+
 const editFormClass = 'mt-4 space-y-3';
 
 const editFooterClass = 'flex items-center justify-end gap-2';
@@ -74,18 +81,31 @@ export function PostsPage() {
   const topicIdNum = Number(topicId);
   const topicIdOrNull = Number.isFinite(topicIdNum) ? topicIdNum : null;
   const { status } = useAuth();
+  const isAuthenticated = status === 'authenticated';
   const [editingPostId, setEditingPostId] = useState<number | null>(null);
   const [draftBody, setDraftBody] = useState('');
   const [targetPostId, setTargetPostId] = useState<number | null>(null);
   const hasScheduledHighlightRef = useRef(false);
+  const seenTopicIdRef = useRef<number | null>(null);
 
   const { data: topicAndPosts, isLoading, error } = usePosts(topicIdOrNull);
   const updatePost = useUpdatePost(topicIdNum);
   const deletePost = useDeletePost(topicIdNum);
+  const createBookmark = useCreateBookmark();
+  const deleteBookmark = useDeleteBookmark();
+  const createSubscription = useCreateSubscription();
+  const deleteSubscription = useDeleteSubscription();
+  const markSubscriptionSeen = useMarkSubscriptionSeen();
 
   const categoryId = topicAndPosts?.topic.category_id;
   const { data: categories } = useCategories();
-  const postActionError = updatePost.error ?? deletePost.error;
+  const postActionError =
+    updatePost.error ??
+    deletePost.error ??
+    createBookmark.error ??
+    deleteBookmark.error ??
+    createSubscription.error ??
+    deleteSubscription.error;
 
   const categoryName =
     categories?.find((category) => category.id === categoryId)?.name ??
@@ -132,6 +152,26 @@ export function PostsPage() {
       window.clearTimeout(timeoutId);
     };
   }, [targetPostId, topicAndPosts]);
+
+  useEffect(() => {
+    if (
+      !isAuthenticated ||
+      !topicAndPosts?.topic.subscribed ||
+      !topicIdOrNull ||
+      seenTopicIdRef.current === topicIdOrNull
+    ) {
+      return;
+    }
+
+    const latestPost = topicAndPosts.posts.at(-1);
+    seenTopicIdRef.current = topicIdOrNull;
+
+    markSubscriptionSeen.mutate({
+      subscribableType: 'Topic',
+      subscribableId: topicIdOrNull,
+      lastSeenRecordId: latestPost?.id,
+    });
+  }, [isAuthenticated, markSubscriptionSeen, topicAndPosts, topicIdOrNull]);
 
   if (!topicIdOrNull) {
     return (
@@ -186,6 +226,45 @@ export function PostsPage() {
     deletePost.mutate(postId);
   }
 
+  function toggleTopicBookmark() {
+    const variables = {
+      bookmarkableType: 'Topic' as const,
+      bookmarkableId: topicAndPosts.topic.id,
+    };
+
+    if (topicAndPosts.topic.bookmarked) {
+      deleteBookmark.mutate(variables);
+    } else {
+      createBookmark.mutate(variables);
+    }
+  }
+
+  function togglePostBookmark(postId: number, bookmarked: boolean) {
+    const variables = {
+      bookmarkableType: 'Post' as const,
+      bookmarkableId: postId,
+    };
+
+    if (bookmarked) {
+      deleteBookmark.mutate(variables);
+    } else {
+      createBookmark.mutate(variables);
+    }
+  }
+
+  function toggleTopicSubscription() {
+    const variables = {
+      subscribableType: 'Topic' as const,
+      subscribableId: topicAndPosts.topic.id,
+    };
+
+    if (topicAndPosts.topic.subscribed) {
+      deleteSubscription.mutate(variables);
+    } else {
+      createSubscription.mutate(variables);
+    }
+  }
+
   return (
     <div className={pageClass}>
       <div className={breadcrumbsWrapperClass}>
@@ -210,6 +289,34 @@ export function PostsPage() {
           <span className={topicNameClass}>{topicAndPosts.topic.title}</span>.
         </p>
       </div>
+
+      {isAuthenticated && (
+        <div className={topicActionsClass}>
+          {topicAndPosts.topic.can_bookmark && (
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={toggleTopicBookmark}
+              disabled={createBookmark.isPending || deleteBookmark.isPending}
+            >
+              {topicAndPosts.topic.bookmarked ? 'Saved' : 'Save topic'}
+            </Button>
+          )}
+
+          {topicAndPosts.topic.can_subscribe && (
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={toggleTopicSubscription}
+              disabled={
+                createSubscription.isPending || deleteSubscription.isPending
+              }
+            >
+              {topicAndPosts.topic.subscribed ? 'Following' : 'Follow topic'}
+            </Button>
+          )}
+        </div>
+      )}
 
       {postActionError && <ErrorState error={postActionError} />}
 
@@ -280,9 +387,24 @@ export function PostsPage() {
                   </>
                 )}
 
-                {(post.can_edit || post.can_delete) &&
+                {(post.can_bookmark || post.can_edit || post.can_delete) &&
                   editingPostId !== post.id && (
                     <div className={actionsClass}>
+                      {post.can_bookmark && (
+                        <Button
+                          variant="secondary"
+                          size="sm"
+                          onClick={() =>
+                            togglePostBookmark(post.id, post.bookmarked)
+                          }
+                          disabled={
+                            createBookmark.isPending || deleteBookmark.isPending
+                          }
+                        >
+                          {post.bookmarked ? 'Saved' : 'Save'}
+                        </Button>
+                      )}
+
                       {post.can_edit && (
                         <Button
                           variant="secondary"

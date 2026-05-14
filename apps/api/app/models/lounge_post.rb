@@ -5,6 +5,8 @@ class LoungePost < ApplicationRecord
   has_many :lounge_replies, -> { order(:created_at, :id) }, dependent: :destroy, inverse_of: :lounge_post
   has_many :reactions, as: :reactable, dependent: :destroy
   has_many :notifications, as: :notifiable, dependent: :destroy
+  has_many :bookmarks, as: :bookmarkable, dependent: :destroy
+  has_many :subscriptions, as: :subscribable, dependent: :destroy
 
   validates :body, presence: true, length: { minimum: 1, maximum: 10_000 }
 
@@ -48,6 +50,26 @@ class LoungePost < ApplicationRecord
 
   def mentioned_users
     Mentions::MentionExtractor.new(body: body, author: user).call
+  end
+
+  def bookmarked_by?(user)
+    return false unless user
+
+    user.bookmarked?(self)
+  end
+
+  def bookmarkable_by?(user)
+    user.present?
+  end
+
+  def subscribed_by?(user)
+    return false unless user
+
+    user.subscribed?(self)
+  end
+
+  def subscribable_by?(user)
+    user.present?
   end
 
   private

@@ -4,6 +4,11 @@ module Categories
 
     def create
       return render_forbidden(message: 'Daily topic limit reached') unless current_user.can_create_topic_today?
+      if Subscription.limit_reached?(current_user, 'Topic')
+        return render_forbidden(
+          message: 'Subscription limit reached. Unfollow something before creating a new thread.'
+        )
+      end
 
       topic = nil
 
@@ -16,6 +21,11 @@ module Categories
         topic.posts.create!(
           body: topic_params[:body],
           user: current_user
+        )
+
+        current_user.subscriptions.create!(
+          subscribable: topic,
+          last_seen_at: Time.current
         )
       end
 

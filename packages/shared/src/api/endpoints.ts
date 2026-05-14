@@ -1,6 +1,10 @@
 import type { ApiClient } from './client';
 import type {
   AuthResponse,
+  BookmarkableType,
+  BookmarkRequest,
+  BookmarkResponse,
+  BookmarksResponse,
   Category,
   CreateCategoryRequest,
   CreateCategoryResponse,
@@ -8,6 +12,7 @@ import type {
   CreateLoungeReplyRequest,
   CreatePostResponse,
   MarkNotificationReadResponse,
+  MarkSubscriptionSeenRequest,
   NotificationStreamEvent,
   NotificationsResponse,
   PublicUserProfile,
@@ -24,6 +29,10 @@ import type {
   SearchResponse,
   SignInRequest,
   SignUpRequest,
+  SubscribableType,
+  SubscriptionRequest,
+  SubscriptionResponse,
+  SubscriptionsResponse,
   Topic,
   TopicPosts,
   CreateTopicRequest,
@@ -37,6 +46,99 @@ import type {
 
 export function getCategories(api: ApiClient) {
   return api.get<Category[]>('/categories');
+}
+
+function bookmarkRequest(
+  bookmarkableType: BookmarkableType,
+  bookmarkableId: number,
+): BookmarkRequest {
+  return {
+    bookmark: {
+      bookmarkable_type: bookmarkableType,
+      bookmarkable_id: bookmarkableId,
+    },
+  };
+}
+
+function subscriptionRequest(
+  subscribableType: SubscribableType,
+  subscribableId: number,
+): SubscriptionRequest {
+  return {
+    subscription: {
+      subscribable_type: subscribableType,
+      subscribable_id: subscribableId,
+    },
+  };
+}
+
+export function getBookmarks(api: ApiClient) {
+  return api.get<BookmarksResponse>('/bookmarks');
+}
+
+export function createBookmark(
+  api: ApiClient,
+  bookmarkableType: BookmarkableType,
+  bookmarkableId: number,
+) {
+  return api.post<BookmarkResponse>(
+    '/bookmarks',
+    bookmarkRequest(bookmarkableType, bookmarkableId),
+  );
+}
+
+export function deleteBookmark(
+  api: ApiClient,
+  bookmarkableType: BookmarkableType,
+  bookmarkableId: number,
+) {
+  return api.delete<void>(
+    '/bookmarks',
+    bookmarkRequest(bookmarkableType, bookmarkableId),
+  );
+}
+
+export function getSubscriptions(api: ApiClient) {
+  return api.get<SubscriptionsResponse>('/subscriptions');
+}
+
+export function createSubscription(
+  api: ApiClient,
+  subscribableType: SubscribableType,
+  subscribableId: number,
+) {
+  return api.post<SubscriptionResponse>(
+    '/subscriptions',
+    subscriptionRequest(subscribableType, subscribableId),
+  );
+}
+
+export function deleteSubscription(
+  api: ApiClient,
+  subscribableType: SubscribableType,
+  subscribableId: number,
+) {
+  return api.delete<void>(
+    '/subscriptions',
+    subscriptionRequest(subscribableType, subscribableId),
+  );
+}
+
+export function markSubscriptionSeen(
+  api: ApiClient,
+  subscribableType: SubscribableType,
+  subscribableId: number,
+  lastSeenRecordId?: number,
+) {
+  const requestBody: MarkSubscriptionSeenRequest = {
+    subscription: {
+      subscribable_type: subscribableType,
+      subscribable_id: subscribableId,
+      ...(lastSeenRecordId ? { last_seen_record_id: lastSeenRecordId } : {}),
+    },
+  };
+
+  return api.patch<void>('/subscriptions/seen', requestBody);
 }
 
 export function createCategory(api: ApiClient, name: string) {

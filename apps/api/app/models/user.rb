@@ -8,6 +8,8 @@ class User < ApplicationRecord
   has_many :lounge_posts, dependent: :destroy
   has_many :lounge_replies, dependent: :destroy
   has_many :topics, dependent: :destroy
+  has_many :bookmarks, dependent: :destroy
+  has_many :subscriptions, dependent: :destroy
   has_many :given_reactions, class_name: 'Reaction', dependent: :destroy, inverse_of: :user
   has_many :reactions, as: :reactable, dependent: :destroy
   has_many :received_notifications, class_name: 'Notification', foreign_key: :recipient_id, dependent: :destroy, inverse_of: :recipient
@@ -60,5 +62,13 @@ class User < ApplicationRecord
 
   def posts_reaction_score
     posts.includes(:reactions).sum(&:reaction_score)
+  end
+
+  def bookmarked?(record)
+    bookmarks.exists?(bookmarkable: record)
+  end
+
+  def subscribed?(record)
+    subscriptions.exists?(subscribable: record)
   end
 end

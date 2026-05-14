@@ -31,6 +31,22 @@ class LoungePostBlueprint < Blueprinter::Base
     lounge_post.reactable_by?(options[:current_user])
   end
 
+  field :bookmarked do |lounge_post, options|
+    lounge_post.bookmarked_by?(options[:current_user])
+  end
+
+  field :can_bookmark do |lounge_post, options|
+    lounge_post.bookmarkable_by?(options[:current_user])
+  end
+
+  field :subscribed do |lounge_post, options|
+    lounge_post.subscribed_by?(options[:current_user])
+  end
+
+  field :can_subscribe do |lounge_post, options|
+    lounge_post.subscribable_by?(options[:current_user])
+  end
+
   field :mentioned_users do |lounge_post, _options|
     lounge_post.mentioned_users.map do |user|
       {
