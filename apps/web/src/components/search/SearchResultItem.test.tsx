@@ -1,8 +1,15 @@
 import { render, screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import userEvent from '@testing-library/user-event';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { SearchResult } from '@forum/shared';
 import { formatSearchResultDate } from '../../utils/search/search';
 import { SearchResultItem } from './SearchResultItem';
+
+const navigateMock = vi.hoisted(() => vi.fn());
+
+vi.mock('@tanstack/react-router', () => ({
+  useNavigate: () => navigateMock,
+}));
 
 const result: SearchResult = {
   type: 'lounge_post',
@@ -22,6 +29,10 @@ function renderSearchResultItem(searchResult: SearchResult = result) {
 }
 
 describe('SearchResultItem', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
   it('renders result title', () => {
     renderSearchResultItem();
 
@@ -52,6 +63,94 @@ describe('SearchResultItem', () => {
     expect(
       screen.getByRole('link', { name: 'Lounge post by pawel' }),
     ).toHaveAttribute('href', '/lounge#lounge-post-1');
+  });
+
+  it('clicking user result navigates client-side', async () => {
+    const user = userEvent.setup();
+
+    renderSearchResultItem({
+      ...result,
+      type: 'user',
+      title: 'pawel',
+      url: '/users/pawel',
+    });
+
+    await user.click(screen.getByRole('link', { name: 'pawel' }));
+
+    expect(navigateMock).toHaveBeenCalledWith({
+      to: '/users/$username',
+      params: { username: 'pawel' },
+    });
+  });
+
+  it('clicking topic result navigates client-side', async () => {
+    const user = userEvent.setup();
+
+    renderSearchResultItem({
+      ...result,
+      type: 'topic',
+      title: 'Welcome topic',
+      url: '/topics/12/posts',
+    });
+
+    await user.click(screen.getByRole('link', { name: 'Welcome topic' }));
+
+    expect(navigateMock).toHaveBeenCalledWith({
+      to: '/topics/$topicId/posts',
+      params: { topicId: '12' },
+      hash: undefined,
+    });
+  });
+
+  it('clicking forum post result preserves hash', async () => {
+    const user = userEvent.setup();
+
+    renderSearchResultItem({
+      ...result,
+      type: 'forum_post',
+      title: 'Post in welcome topic',
+      url: '/topics/12/posts#post-45',
+    });
+
+    await user.click(
+      screen.getByRole('link', { name: 'Post in welcome topic' }),
+    );
+
+    expect(navigateMock).toHaveBeenCalledWith({
+      to: '/topics/$topicId/posts',
+      params: { topicId: '12' },
+      hash: 'post-45',
+    });
+  });
+
+  it('clicking lounge result preserves hash', async () => {
+    const user = userEvent.setup();
+
+    renderSearchResultItem();
+
+    await user.click(
+      screen.getByRole('link', { name: 'Lounge post by pawel' }),
+    );
+
+    expect(navigateMock).toHaveBeenCalledWith({
+      to: '/lounge',
+      hash: 'lounge-post-1',
+    });
+  });
+
+  it('raw full page reload is not used', () => {
+    renderSearchResultItem();
+
+    const link = screen.getByRole('link', { name: 'Lounge post by pawel' });
+    const event = new MouseEvent('click', { bubbles: true, cancelable: true });
+
+    link.dispatchEvent(event);
+
+    expect(event.defaultPrevented).toBe(true);
+    expect(navigateMock).toHaveBeenCalledWith({
+      to: '/lounge',
+      hash: 'lounge-post-1',
+    });
   });
 
   it('renders formatted date', () => {

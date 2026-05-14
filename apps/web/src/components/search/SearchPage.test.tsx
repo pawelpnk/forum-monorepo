@@ -23,6 +23,12 @@ vi.mock('../../app/api', () => ({
   api: {},
 }));
 
+const navigateMock = vi.hoisted(() => vi.fn());
+
+vi.mock('@tanstack/react-router', () => ({
+  useNavigate: () => navigateMock,
+}));
+
 import { search } from '@forum/shared';
 
 const resultsResponse: SearchResponse = {

@@ -1,6 +1,9 @@
+import type { MouseEvent } from 'react';
+import { useNavigate } from '@tanstack/react-router';
 import type { SearchResult } from '@forum/shared';
 import {
   formatSearchResultDate,
+  parseSearchResultUrl,
   readableSearchResultType,
 } from '../../utils/search/search';
 import { Card } from '../../ui/primitives/card/Card';
@@ -23,6 +26,17 @@ const excerptClass = 'mt-2 text-sm leading-6 text-zinc-700 dark:text-zinc-300';
 const metaClass = 'mt-3 text-xs text-zinc-500 dark:text-zinc-500';
 
 export function SearchResultItem({ result }: Props) {
+  const navigate = useNavigate();
+  const navigation = parseSearchResultUrl(result.url);
+
+  function handleResultClick(event: MouseEvent<HTMLAnchorElement>) {
+    event.preventDefault();
+
+    if (!navigation) return;
+
+    void navigate(navigation);
+  }
+
   return (
     <li>
       <Card className={resultCardClass}>
@@ -30,7 +44,11 @@ export function SearchResultItem({ result }: Props) {
           {readableSearchResultType(result.type)}
         </span>
 
-        <a href={result.url} className={resultLinkClass}>
+        <a
+          href={result.url}
+          className={resultLinkClass}
+          onClick={handleResultClick}
+        >
           {result.title}
         </a>
 
