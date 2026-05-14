@@ -1,22 +1,5 @@
 module Search
   class DocumentBuilder
-    def self.document_id_for(record)
-      case record
-      when User
-        "user:#{record.id}"
-      when Topic
-        "topic:#{record.id}"
-      when Post
-        "forum_post:#{record.id}"
-      when LoungePost
-        "lounge_post:#{record.id}"
-      when LoungeReply
-        "lounge_reply:#{record.id}"
-      else
-        raise ArgumentError, "Unsupported search record: #{record.class.name}"
-      end
-    end
-
     def initialize(record)
       @record = record
     end
@@ -46,7 +29,7 @@ module Search
       {
         type: type,
         record_id: record.id,
-        document_id: self.class.document_id_for(record),
+        document_id: Search::DocumentIdBuilder.new(record).call,
         title: title,
         body: body,
         author_username: author_username,

@@ -7,11 +7,11 @@ module SearchableRecord
     after_destroy_commit :enqueue_search_delete
   end
 
-  def search_document_id
-    Search::DocumentBuilder.document_id_for(self)
-  end
-
   private
+
+  def search_document_id
+    Search::DocumentIdBuilder.new(self).call
+  end
 
   def enqueue_search_create
     enqueue_search_index

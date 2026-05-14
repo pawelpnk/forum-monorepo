@@ -14,8 +14,9 @@ RSpec.describe Search::DeleteDocumentJob, type: :job do
 
     it 'uses deterministic document_id from searchable records' do
       lounge_reply = create(:lounge_reply)
+      document_id = Search::DocumentIdBuilder.new(lounge_reply).call
 
-      described_class.new.perform(lounge_reply.search_document_id)
+      described_class.new.perform(document_id)
 
       expect(search_client).to have_received(:delete_document).with(document_id: "lounge_reply:#{lounge_reply.id}")
     end
