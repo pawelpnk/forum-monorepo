@@ -8,6 +8,14 @@ RSpec.describe Search::GlobalQuery do
     let(:author_exact_match) { should_clauses.find { |clause| clause.dig(:term, 'author_username.keyword') } }
     let(:author_prefix_match) { should_clauses.find { |clause| clause.dig(:prefix, 'author_username.keyword') } }
     let(:author_ngram_match) { multi_match_clauses.find { |clause| clause[:fields].include?('author_username.ngram^6') } }
+    let(:call_global_query) { proc { described_class.new(query: 'rails', limit: 20, client: search_client).call } }
+    let(:unavailable_attributes) do
+      {
+        code: 'search_unavailable',
+        message: 'Search is temporarily unavailable',
+        details: {}
+      }
+    end
     let(:normalized_result) do
       {
         type: 'lounge_post',
@@ -163,9 +171,9 @@ RSpec.describe Search::GlobalQuery do
     it 'raises unavailable when Elasticsearch fails' do
       allow(search_client).to receive(:search).and_raise(StandardError, 'connection failed')
 
-      expect {
-        described_class.new(query: 'rails', limit: 20, client: search_client).call
-      }.to raise_error(Search::GlobalQuery::Unavailable, 'connection failed')
+      expect(&call_global_query).to raise_error(UnavailableError) { |error|
+        expect(error).to have_attributes(unavailable_attributes)
+      }
     end
   end
 end

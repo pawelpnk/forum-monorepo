@@ -20,6 +20,12 @@ RSpec.describe 'Search', type: :request do
         'details' => {}
       }
     end
+    let(:search_unavailable_exception) do
+      UnavailableError.new(
+        'Search is temporarily unavailable',
+        code: 'search_unavailable'
+      )
+    end
 
     it 'returns empty results for blank query' do
       get '/search', params: { q: '' }
@@ -46,12 +52,12 @@ RSpec.describe 'Search', type: :request do
 
     it 'handles Elasticsearch unavailable with a controlled error' do
       allow(Search::GlobalQuery).to receive(:new).and_return(search_query)
-      allow(search_query).to receive(:call).and_raise(Search::GlobalQuery::Unavailable)
+      allow(search_query).to receive(:call).and_raise(search_unavailable_exception)
 
       get '/search', params: { q: 'rails' }
 
       expect(response).to have_http_status(:service_unavailable)
-      expect(response_json['error']).to include(unavailable_error)
+      expect(response_json).to eq('error' => unavailable_error)
     end
   end
 end

@@ -80,6 +80,15 @@ export function toUiError(error: unknown): UiError {
       };
     }
 
+    if (code === 'search_unavailable') {
+      return {
+        title: 'Search unavailable',
+        message: apiError.message,
+        code,
+        details: apiError.details,
+      };
+    }
+
     return {
       title: 'Something went wrong',
       message: error.error.message,

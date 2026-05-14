@@ -18,4 +18,21 @@ describe('toUiError', () => {
       details: {},
     });
   });
+
+  it('maps search unavailable ApiError to Search unavailable title and backend message', () => {
+    expect(
+      toUiError({
+        error: {
+          code: 'search_unavailable',
+          message: 'Search is temporarily unavailable',
+          details: {},
+        },
+      }),
+    ).toEqual({
+      title: 'Search unavailable',
+      message: 'Search is temporarily unavailable',
+      code: 'search_unavailable',
+      details: {},
+    });
+  });
 });

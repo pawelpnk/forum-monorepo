@@ -138,8 +138,9 @@ describe('SearchPage', () => {
 
     renderSearchPage();
 
+    expect(await screen.findByText('Search unavailable')).toBeInTheDocument();
     expect(
-      await screen.findByText('Search is temporarily unavailable'),
+      screen.getByText('Search is temporarily unavailable'),
     ).toBeInTheDocument();
   });
 

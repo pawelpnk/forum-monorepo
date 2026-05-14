@@ -1,7 +1,5 @@
 module Search
   class GlobalQuery
-    class Unavailable < StandardError; end
-
     DEFAULT_LIMIT = 20
     MAX_LIMIT = 50
     SEARCH_TYPES = %w[
@@ -104,8 +102,11 @@ module Search
 
     def search_response
       client.search(body: search_body)
-    rescue StandardError => e
-      raise Unavailable, e.message
+    rescue StandardError
+      raise UnavailableError.new(
+        'Search is temporarily unavailable',
+        code: 'search_unavailable'
+      )
     end
 
     def normalized_limit
