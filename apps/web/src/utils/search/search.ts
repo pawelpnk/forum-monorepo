@@ -6,6 +6,21 @@ const typeLabels: Record<string, string> = {
   lounge_reply: 'Lounge reply',
 };
 
+export type SearchResultNavigation =
+  | {
+      to: '/users/$username';
+      params: { username: string };
+    }
+  | {
+      to: '/topics/$topicId/posts';
+      params: { topicId: string };
+      hash?: string;
+    }
+  | {
+      to: '/lounge';
+      hash?: string;
+    };
+
 export function getInitialSearchQueryFromUrl() {
   return new URLSearchParams(window.location.search).get('q') ?? '';
 }
@@ -31,4 +46,39 @@ export function updateSearchQueryParam(query: string) {
   }
 
   window.history.replaceState(window.history.state, '', url);
+}
+
+export function parseSearchResultUrl(
+  url: string,
+): SearchResultNavigation | null {
+  const parsedUrl = new URL(url, window.location.origin);
+  const hash = parsedUrl.hash ? parsedUrl.hash.slice(1) : undefined;
+  const userMatch = parsedUrl.pathname.match(/^\/users\/([^/]+)$/);
+  const topicPostsMatch = parsedUrl.pathname.match(
+    /^\/topics\/([^/]+)\/posts$/,
+  );
+
+  if (userMatch) {
+    return {
+      to: '/users/$username',
+      params: { username: decodeURIComponent(userMatch[1]) },
+    };
+  }
+
+  if (topicPostsMatch) {
+    return {
+      to: '/topics/$topicId/posts',
+      params: { topicId: topicPostsMatch[1] },
+      hash,
+    };
+  }
+
+  if (parsedUrl.pathname === '/lounge') {
+    return {
+      to: '/lounge',
+      hash,
+    };
+  }
+
+  return null;
 }

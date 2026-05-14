@@ -68,7 +68,7 @@ pnpm api:audit:check
 
 - rebuild search index locally after search mapping changes
 
-pnpm api:rails search:reset
+pnpm elasticsearch:rebuild:index
 
 # web
 
