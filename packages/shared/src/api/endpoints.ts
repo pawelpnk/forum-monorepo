@@ -2,6 +2,8 @@ import type { ApiClient } from './client';
 import type {
   AuthResponse,
   Category,
+  CreateCategoryRequest,
+  CreateCategoryResponse,
   CreateLoungePostRequest,
   CreateLoungeReplyRequest,
   CreatePostResponse,
@@ -27,12 +29,41 @@ import type {
   CreateTopicRequest,
   CreateTopicResponse,
   TopicCreationLimit,
+  UpdateCategoryRequest,
+  UpdateCategoryResponse,
   UpdateLoungePostRequest,
   UpdateLoungeReplyRequest,
 } from './types';
 
 export function getCategories(api: ApiClient) {
   return api.get<Category[]>('/categories');
+}
+
+export function createCategory(api: ApiClient, name: string) {
+  const requestBody: CreateCategoryRequest = {
+    category: { name },
+  };
+
+  return api.post<CreateCategoryResponse>('/categories', requestBody);
+}
+
+export function updateCategory(
+  api: ApiClient,
+  categoryId: number,
+  name: string,
+) {
+  const requestBody: UpdateCategoryRequest = {
+    category: { name },
+  };
+
+  return api.patch<UpdateCategoryResponse>(
+    `/categories/${categoryId}`,
+    requestBody,
+  );
+}
+
+export function deleteCategory(api: ApiClient, categoryId: number) {
+  return api.delete<void>(`/categories/${categoryId}`);
 }
 
 export function getCategoryTopics(api: ApiClient, categoryId: number) {

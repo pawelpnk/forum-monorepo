@@ -36,7 +36,7 @@ Rails.application.routes.draw do
     end
   end
 
-  resources :categories, only: [ :index ] do
+  resources :categories, only: [ :index, :create, :update, :destroy ] do
     get :topics, on: :member, controller: 'categories/topics', action: :index
     post :topics, on: :member, controller: 'categories/topics', action: :create
     resources :topics, only: [ :destroy ], controller: 'categories/topics'
