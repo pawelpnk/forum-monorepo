@@ -19,6 +19,7 @@ import type {
   MeResponse,
   ReactionKind,
   RefreshResponse,
+  SearchResponse,
   SignInRequest,
   SignUpRequest,
   Topic,
@@ -219,6 +220,18 @@ export function getLoungeReplyReactionDetails(
 ) {
   return api.get<ReactionDetails>(
     `/lounge_posts/${loungePostId}/replies/${replyId}/reactions`,
+  );
+}
+
+export function search(api: ApiClient, query: string) {
+  const trimmedQuery = query.trim();
+
+  if (!trimmedQuery) {
+    return Promise.resolve<SearchResponse>({ query: '', results: [] });
+  }
+
+  return api.get<SearchResponse>(
+    `/search?q=${encodeURIComponent(trimmedQuery)}`,
   );
 }
 

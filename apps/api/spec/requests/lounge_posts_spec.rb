@@ -652,15 +652,14 @@ RSpec.describe 'Lounge posts', type: :request do
   end
 
   def create_lounge_post_inline(body:)
-    Sidekiq::Testing.inline! do
-      create_lounge_post(params: { lounge_post: { body: body } }, headers: auth_headers)
-    end
+    create_lounge_post(params: { lounge_post: { body: body } }, headers: auth_headers)
+    Notifications::CreateMentionNotificationsJob.drain
   end
 
   def create_lounge_reply_inline(lounge_post:, body:, headers:)
-    Sidekiq::Testing.inline! do
-      post "/lounge_posts/#{lounge_post.id}/replies", params: { lounge_reply: { body: body } }, headers: headers
-    end
+    post "/lounge_posts/#{lounge_post.id}/replies", params: { lounge_reply: { body: body } }, headers: headers
+    Notifications::CreateMentionNotificationsJob.drain
+    Notifications::CreateLoungeReplyNotificationJob.drain
   end
 
   def create_mentioned_users

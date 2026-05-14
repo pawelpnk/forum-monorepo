@@ -5,6 +5,7 @@ module ErrorHandling
     rescue_from ActionController::ParameterMissing, with: :render_bad_request
     rescue_from ActiveRecord::RecordNotFound, with: :render_not_found
     rescue_from ActiveRecord::RecordInvalid, with: :render_unprocessable_entity
+    rescue_from UnavailableError, with: :render_unavailable
   end
 
   private
@@ -69,5 +70,15 @@ module ErrorHandling
         details: record.errors.to_hash(true)
       )
     }, status: :unprocessable_entity
+  end
+
+  def render_unavailable(exception)
+    render json: {
+      error: error_schema(
+        code: exception.code,
+        message: exception.message,
+        details: exception.details
+      )
+    }, status: :service_unavailable
   end
 end

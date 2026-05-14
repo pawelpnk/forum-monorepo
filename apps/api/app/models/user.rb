@@ -1,4 +1,6 @@
 class User < ApplicationRecord
+  include SearchableRecord
+
   has_secure_password
 
   has_many :user_sessions, dependent: :destroy
