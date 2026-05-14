@@ -33,7 +33,26 @@ export type Post = {
 
 export type ReactionKind = 'like' | 'dislike';
 
-export type User = { id: number; email: string; username: string; };
+export type User = {
+  id: number;
+  email: string;
+  username: string;
+  role: UserRole;
+};
+
+export type CreateCategoryRequest = {
+  category: {
+    name: string;
+  };
+};
+
+export type CreateCategoryResponse = {
+  category: Category;
+};
+
+export type UpdateCategoryRequest = CreateCategoryRequest;
+
+export type UpdateCategoryResponse = CreateCategoryResponse;
 
 export type PublicUser = {
   id: number;
