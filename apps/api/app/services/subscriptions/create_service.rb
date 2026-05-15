@@ -24,10 +24,6 @@ module Subscriptions
 
     attr_reader :user, :subscribable_type, :subscribable_id, :subscribable, :subscription, :status
 
-    def subscribable
-      @subscribable ||= Subscription.find_subscribable!(subscribable_type, subscribable_id)
-    end
-
     def find_subscribable
       @subscribable = Subscription.find_subscribable!(subscribable_type, subscribable_id)
     end
