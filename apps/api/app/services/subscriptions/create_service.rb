@@ -12,7 +12,7 @@ module Subscriptions
       find_subscribable
       find_subscription
       set_status
-      raise_forbidden_error! if new_record_or_limit_reached?
+      raise_forbidden_error! if new_record_and_limit_reached?
 
       set_last_seen_at
       subscription_save!
@@ -44,7 +44,7 @@ module Subscriptions
       raise ForbiddenError, 'Subscription limit reached'
     end
 
-    def new_record_or_limit_reached?
+    def new_record_and_limit_reached?
       subscription.new_record? && Subscription.limit_reached?(user, subscription.subscribable_type)
     end
 

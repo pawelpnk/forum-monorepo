@@ -12,7 +12,7 @@ module UserFollows
 
       find_user_follow
       set_status
-      raise_forbidden_error!('User follow limit reached') if new_record_or_limit_reached?
+      raise_forbidden_error!('User follow limit reached') if new_record_and_limit_reached?
 
       user_follow_save!
 
@@ -43,7 +43,7 @@ module UserFollows
       @status = user_follow.new_record? ? :created : :ok
     end
 
-    def new_record_or_limit_reached?
+    def new_record_and_limit_reached?
       user_follow.new_record? && UserFollow.limit_reached?(user)
     end
 

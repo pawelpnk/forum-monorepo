@@ -12,7 +12,7 @@ module Bookmarks
       find_bookmarkable
       find_bookmark
       set_status
-      raise_forbidden_error! if new_record_or_limit_reached?
+      raise_forbidden_error! if new_record_and_limit_reached?
 
       bookmark_save!
 
@@ -39,7 +39,7 @@ module Bookmarks
       raise ForbiddenError, 'Bookmark limit reached'
     end
 
-    def new_record_or_limit_reached?
+    def new_record_and_limit_reached?
       bookmark.new_record? && Bookmark.limit_reached?(user, bookmark.bookmarkable_type)
     end
 
