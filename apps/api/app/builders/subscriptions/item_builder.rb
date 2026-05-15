@@ -2,11 +2,29 @@ module Subscriptions
   class ItemBuilder
     def initialize(subscription:)
       @subscription = subscription
+      @record = subscription.subscribable
     end
 
     def call
       ensure_supported!
+      payload_response
+    end
 
+    private
+
+    attr_reader :subscription, :record
+
+    def ensure_supported!
+      return if correct_type?
+
+      raise ArgumentError, "Unsupported subscribable: #{record.class.name}"
+    end
+
+    def correct_type?
+      record.is_a?(Topic) || record.is_a?(LoungePost)
+    end
+
+    def payload_response
       {
         type: subscription.subscribable_type,
         id: record.id,
@@ -17,20 +35,6 @@ module Subscriptions
         unread_count: subscription.unread_count,
         last_target_url: subscription.last_target_url
       }
-    end
-
-    private
-
-    attr_reader :subscription
-
-    def record
-      @record ||= subscription.subscribable
-    end
-
-    def ensure_supported!
-      return if record.is_a?(Topic) || record.is_a?(LoungePost)
-
-      raise ArgumentError, "Unsupported subscribable: #{record.class.name}"
     end
 
     def title

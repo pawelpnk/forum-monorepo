@@ -2,11 +2,29 @@ module Bookmarks
   class ItemBuilder
     def initialize(bookmark:)
       @bookmark = bookmark
+      @record = bookmark.bookmarkable
     end
 
     def call
       ensure_supported!
+      payload_response
+    end
 
+    private
+
+    attr_reader :bookmark, :record
+
+    def ensure_supported!
+      return if correct_type?
+
+      raise ArgumentError, "Unsupported bookmarkable: #{record.class.name}"
+    end
+
+    def correct_type?
+      record.is_a?(Topic) || record.is_a?(Post) || record.is_a?(LoungePost) || record.is_a?(LoungeReply)
+    end
+
+    def payload_response
       {
         type: bookmark.bookmarkable_type,
         id: record.id,
@@ -15,20 +33,6 @@ module Bookmarks
         url: url,
         bookmarked_at: bookmark.created_at
       }
-    end
-
-    private
-
-    attr_reader :bookmark
-
-    def record
-      @record ||= bookmark.bookmarkable
-    end
-
-    def ensure_supported!
-      return if record.is_a?(Topic) || record.is_a?(Post) || record.is_a?(LoungePost) || record.is_a?(LoungeReply)
-
-      raise ArgumentError, "Unsupported bookmarkable: #{record.class.name}"
     end
 
     def title
