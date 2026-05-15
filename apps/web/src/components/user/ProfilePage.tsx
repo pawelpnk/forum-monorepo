@@ -1,5 +1,5 @@
 import type { MouseEvent } from 'react';
-import type { BookmarkItem, SubscriptionItem } from '@forum/shared';
+import type { BookmarkItem, SubscriptionItem, UserFollow } from '@forum/shared';
 import { useNavigate } from '@tanstack/react-router';
 import { useAuth } from '../../ui/auth/useAuth';
 import { AuthenticatedOnly } from '../../ui/auth/AuthenticatedOnly';
@@ -10,6 +10,8 @@ import { useBookmarks } from '../../hooks/queries/bookmarks/useBookmarks';
 import { useDeleteBookmark } from '../../hooks/queries/bookmarks/useDeleteBookmark';
 import { useSubscriptions } from '../../hooks/queries/subscriptions/useSubscriptions';
 import { useDeleteSubscription } from '../../hooks/queries/subscriptions/useDeleteSubscription';
+import { useUserFollows } from '../../hooks/queries/userFollows/useUserFollows';
+import { useDeleteUserFollow } from '../../hooks/queries/userFollows/useDeleteUserFollow';
 import { parseSearchResultUrl } from '../../utils/search/search';
 
 const pageClass = 'mx-auto w-full max-w-2xl';
@@ -58,14 +60,18 @@ export function ProfilePage() {
   const isAuthenticated = status === 'authenticated';
   const bookmarks = useBookmarks(isAuthenticated);
   const subscriptions = useSubscriptions(isAuthenticated);
+  const userFollows = useUserFollows(isAuthenticated);
   const deleteBookmark = useDeleteBookmark();
   const deleteSubscription = useDeleteSubscription();
+  const deleteUserFollow = useDeleteUserFollow();
 
   const error =
     bookmarks.error ??
     subscriptions.error ??
+    userFollows.error ??
     deleteBookmark.error ??
-    deleteSubscription.error;
+    deleteSubscription.error ??
+    deleteUserFollow.error;
 
   function openUrl(event: MouseEvent<HTMLAnchorElement>, url: string) {
     const navigation = parseSearchResultUrl(url);
@@ -143,6 +149,38 @@ export function ProfilePage() {
     );
   }
 
+  function renderUserFollowItem(item: UserFollow) {
+    return (
+      <li key={item.id} className={itemClass}>
+        <div className={itemHeaderClass}>
+          <div>
+            <a
+              href={item.url}
+              className={itemLinkClass}
+              onClick={(event) => openUrl(event, item.url)}
+            >
+              {item.username}
+            </a>
+            <div className={itemMetaClass}>{item.role}</div>
+          </div>
+
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={() =>
+              deleteUserFollow.mutate({
+                followedId: item.id,
+              })
+            }
+            disabled={deleteUserFollow.isPending}
+          >
+            Unfollow user
+          </Button>
+        </div>
+      </li>
+    );
+  }
+
   function renderBookmarkSection(title: string, items: BookmarkItem[]) {
     return (
       <section className={sectionClass}>
@@ -164,6 +202,19 @@ export function ProfilePage() {
           <ul className={itemListClass}>{items.map(renderSubscriptionItem)}</ul>
         ) : (
           <p className={emptyClass}>Nothing followed yet.</p>
+        )}
+      </section>
+    );
+  }
+
+  function renderUserFollowSection(title: string, items: UserFollow[]) {
+    return (
+      <section className={sectionClass}>
+        <h2 className={sectionTitleClass}>{title}</h2>
+        {items.length ? (
+          <ul className={itemListClass}>{items.map(renderUserFollowItem)}</ul>
+        ) : (
+          <p className={emptyClass}>No followed users yet.</p>
         )}
       </section>
     );
@@ -194,38 +245,46 @@ export function ProfilePage() {
 
           {error && <ErrorState error={error} />}
 
-          {(bookmarks.isLoading || subscriptions.isLoading) && (
+          {(bookmarks.isLoading ||
+            subscriptions.isLoading ||
+            userFollows.isLoading) && (
             <p className={itemMetaClass}>Loading saved and followed items...</p>
           )}
 
-          {!bookmarks.isLoading && !subscriptions.isLoading && (
-            <div className={sectionsClass}>
-              {renderBookmarkSection(
-                'Saved topics',
-                bookmarks.data?.topics ?? [],
-              )}
-              {renderBookmarkSection(
-                'Saved forum posts',
-                bookmarks.data?.posts ?? [],
-              )}
-              {renderBookmarkSection(
-                'Saved lounge posts',
-                bookmarks.data?.lounge_posts ?? [],
-              )}
-              {renderBookmarkSection(
-                'Saved lounge replies',
-                bookmarks.data?.lounge_replies ?? [],
-              )}
-              {renderSubscriptionSection(
-                'Followed topics',
-                subscriptions.data?.topics ?? [],
-              )}
-              {renderSubscriptionSection(
-                'Followed lounge posts',
-                subscriptions.data?.lounge_posts ?? [],
-              )}
-            </div>
-          )}
+          {!bookmarks.isLoading &&
+            !subscriptions.isLoading &&
+            !userFollows.isLoading && (
+              <div className={sectionsClass}>
+                {renderBookmarkSection(
+                  'Saved topics',
+                  bookmarks.data?.topics ?? [],
+                )}
+                {renderBookmarkSection(
+                  'Saved forum posts',
+                  bookmarks.data?.posts ?? [],
+                )}
+                {renderBookmarkSection(
+                  'Saved lounge posts',
+                  bookmarks.data?.lounge_posts ?? [],
+                )}
+                {renderBookmarkSection(
+                  'Saved lounge replies',
+                  bookmarks.data?.lounge_replies ?? [],
+                )}
+                {renderSubscriptionSection(
+                  'Followed topics',
+                  subscriptions.data?.topics ?? [],
+                )}
+                {renderSubscriptionSection(
+                  'Followed lounge posts',
+                  subscriptions.data?.lounge_posts ?? [],
+                )}
+                {renderUserFollowSection(
+                  'Followed users',
+                  userFollows.data?.users ?? [],
+                )}
+              </div>
+            )}
         </Card>
       </div>
     </AuthenticatedOnly>

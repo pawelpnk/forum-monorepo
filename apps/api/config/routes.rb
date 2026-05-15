@@ -33,6 +33,9 @@ Rails.application.routes.draw do
   post '/subscriptions', to: 'subscriptions#create'
   delete '/subscriptions', to: 'subscriptions#destroy'
   patch '/subscriptions/seen', to: 'subscriptions#seen'
+  get '/user_follows', to: 'user_follows#index'
+  post '/user_follows', to: 'user_follows#create'
+  delete '/user_follows', to: 'user_follows#destroy'
 
   resources :lounge_posts, only: [ :index, :create, :update, :destroy ] do
     resource :reaction, only: [ :update ], controller: 'lounge_posts/reactions'

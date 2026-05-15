@@ -10,13 +10,13 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_05_11_102000) do
+ActiveRecord::Schema[8.1].define(version: 2026_05_11_104000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
   # Custom types defined in this database.
   # Note that some types may not work with other database engines. Be careful if changing database.
-  create_enum "notification_kind", ["mention", "reply", "topic_subscription", "lounge_post_subscription"]
+  create_enum "notification_kind", ["mention", "reply", "topic_subscription", "lounge_post_subscription", "followed_user_post"]
   create_enum "reaction_kind", ["like", "dislike"]
   create_enum "user_role", ["member", "admin"]
 
@@ -119,6 +119,16 @@ ActiveRecord::Schema[8.1].define(version: 2026_05_11_102000) do
     t.index ["user_id"], name: "index_topics_on_user_id"
   end
 
+  create_table "user_follows", force: :cascade do |t|
+    t.datetime "created_at", null: false
+    t.bigint "followed_id", null: false
+    t.bigint "follower_id", null: false
+    t.datetime "updated_at", null: false
+    t.index ["followed_id"], name: "index_user_follows_on_followed_id"
+    t.index ["follower_id", "followed_id"], name: "index_user_follows_on_follower_id_and_followed_id", unique: true
+    t.index ["follower_id"], name: "index_user_follows_on_follower_id"
+  end
+
   create_table "user_sessions", force: :cascade do |t|
     t.datetime "created_at", null: false
     t.datetime "expires_at", null: false
@@ -154,5 +164,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_05_11_102000) do
   add_foreign_key "subscriptions", "users"
   add_foreign_key "topics", "categories"
   add_foreign_key "topics", "users"
+  add_foreign_key "user_follows", "users", column: "followed_id"
+  add_foreign_key "user_follows", "users", column: "follower_id"
   add_foreign_key "user_sessions", "users"
 end

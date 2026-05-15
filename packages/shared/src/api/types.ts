@@ -67,6 +67,10 @@ export type PublicUser = {
   reaction_score: number;
   my_reaction: ReactionKind | null;
   can_react: boolean;
+  followed_by_current_user: boolean;
+  can_follow: boolean;
+  followers_count: number;
+  following_count: number;
 };
 
 export type PublicUserStats = {
@@ -353,6 +357,28 @@ export type MarkSubscriptionSeenRequest = {
 
 export type SubscriptionResponse = {
   subscription: SubscriptionItem;
+};
+
+export type UserFollow = {
+  id: number;
+  username: string;
+  role: UserRole;
+  url: string;
+  followed_at: string;
+};
+
+export type UserFollowsResponse = {
+  users: UserFollow[];
+};
+
+export type UserFollowRequest = {
+  user_follow: {
+    followed_id: number;
+  };
+};
+
+export type UserFollowResponse = {
+  user: UserFollow;
 };
 
 export type AuthResponse = {

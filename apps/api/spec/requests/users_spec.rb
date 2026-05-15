@@ -18,6 +18,22 @@ RSpec.describe 'Users', type: :request do
         'can_react' => true
       }
     end
+    let(:expected_guest_follow_payload) do
+      {
+        'followed_by_current_user' => false,
+        'can_follow' => false,
+        'followers_count' => 1,
+        'following_count' => 1
+      }
+    end
+    let(:expected_authenticated_follow_payload) do
+      {
+        'followed_by_current_user' => true,
+        'can_follow' => true,
+        'followers_count' => 1,
+        'following_count' => 0
+      }
+    end
 
     before do
       older_topic
@@ -41,6 +57,34 @@ RSpec.describe 'Users', type: :request do
       get "/users/#{profile_user.username}", headers: auth_headers
 
       expect(response_json['user']).to include(expected_user_payload)
+    end
+
+    it 'returns user follow flags and counts for guests' do
+      create(:user_follow, follower: viewer, followed: profile_user)
+      create(:user_follow, follower: profile_user, followed: viewer)
+
+      get "/users/#{profile_user.username}"
+
+      expect(response_json['user']).to include(expected_guest_follow_payload)
+    end
+
+    it 'returns followed_by_current_user for authenticated viewers' do
+      create(:user_follow, follower: viewer, followed: profile_user)
+
+      get "/users/#{profile_user.username}", headers: auth_headers
+
+      expect(response_json['user']).to include(expected_authenticated_follow_payload)
+    end
+
+    it 'does not allow profile owner to follow self' do
+      owner_headers = { 'Authorization' => "Bearer #{Auth::AccessTokenCreatorService.new(user: profile_user).call}" }
+
+      get "/users/#{profile_user.username}", headers: owner_headers
+
+      expect(response_json['user']).to include(
+        'followed_by_current_user' => false,
+        'can_follow' => false
+      )
     end
 
     it 'does not expose email' do

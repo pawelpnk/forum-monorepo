@@ -28,6 +28,10 @@ describe('useToggleUserReaction', () => {
         reaction_score: 3,
         my_reaction: 'like',
         can_react: true,
+        followed_by_current_user: false,
+        can_follow: true,
+        followers_count: 0,
+        following_count: 0,
       },
       stats: {
         topics_count: 1,

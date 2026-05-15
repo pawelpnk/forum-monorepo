@@ -7,16 +7,21 @@ import { useBookmarks } from '../../hooks/queries/bookmarks/useBookmarks';
 import { useDeleteBookmark } from '../../hooks/queries/bookmarks/useDeleteBookmark';
 import { useSubscriptions } from '../../hooks/queries/subscriptions/useSubscriptions';
 import { useDeleteSubscription } from '../../hooks/queries/subscriptions/useDeleteSubscription';
+import { useUserFollows } from '../../hooks/queries/userFollows/useUserFollows';
+import { useDeleteUserFollow } from '../../hooks/queries/userFollows/useDeleteUserFollow';
 
 type UseAuthReturn = ReturnType<typeof useAuth>;
 type UseBookmarksReturn = ReturnType<typeof useBookmarks>;
 type UseSubscriptionsReturn = ReturnType<typeof useSubscriptions>;
+type UseUserFollowsReturn = ReturnType<typeof useUserFollows>;
 type UseDeleteBookmarkReturn = ReturnType<typeof useDeleteBookmark>;
 type UseDeleteSubscriptionReturn = ReturnType<typeof useDeleteSubscription>;
+type UseDeleteUserFollowReturn = ReturnType<typeof useDeleteUserFollow>;
 
 const navigateMock = vi.fn();
 const deleteBookmarkMutateMock = vi.fn();
 const deleteSubscriptionMutateMock = vi.fn();
+const deleteUserFollowMutateMock = vi.fn();
 
 vi.mock('@tanstack/react-router', () => ({
   useNavigate: () => navigateMock,
@@ -46,6 +51,14 @@ vi.mock('../../hooks/queries/subscriptions/useSubscriptions', () => ({
 
 vi.mock('../../hooks/queries/subscriptions/useDeleteSubscription', () => ({
   useDeleteSubscription: vi.fn(),
+}));
+
+vi.mock('../../hooks/queries/userFollows/useUserFollows', () => ({
+  useUserFollows: vi.fn(),
+}));
+
+vi.mock('../../hooks/queries/userFollows/useDeleteUserFollow', () => ({
+  useDeleteUserFollow: vi.fn(),
 }));
 
 function createUseAuthMock(
@@ -109,6 +122,25 @@ function createUseSubscriptionsMock(
   } as UseSubscriptionsReturn;
 }
 
+function createUseUserFollowsMock(
+  overrides: Partial<UseUserFollowsReturn> = {},
+): UseUserFollowsReturn {
+  return {
+    data: {
+      users: [],
+    },
+    error: null,
+    isLoading: false,
+    isError: false,
+    isPending: false,
+    isSuccess: true,
+    status: 'success',
+    fetchStatus: 'idle',
+    refetch: vi.fn(),
+    ...overrides,
+  } as UseUserFollowsReturn;
+}
+
 function createMutationMock<T>(
   mutate: ReturnType<typeof vi.fn>,
   overrides: Partial<T> = {},
@@ -140,6 +172,7 @@ describe('ProfilePage', () => {
     vi.mocked(useAuth).mockReturnValue(createUseAuthMock());
     vi.mocked(useBookmarks).mockReturnValue(createUseBookmarksMock());
     vi.mocked(useSubscriptions).mockReturnValue(createUseSubscriptionsMock());
+    vi.mocked(useUserFollows).mockReturnValue(createUseUserFollowsMock());
     vi.mocked(useDeleteBookmark).mockReturnValue(
       createMutationMock<UseDeleteBookmarkReturn>(deleteBookmarkMutateMock),
     );
@@ -147,6 +180,9 @@ describe('ProfilePage', () => {
       createMutationMock<UseDeleteSubscriptionReturn>(
         deleteSubscriptionMutateMock,
       ),
+    );
+    vi.mocked(useDeleteUserFollow).mockReturnValue(
+      createMutationMock<UseDeleteUserFollowReturn>(deleteUserFollowMutateMock),
     );
   });
 
@@ -225,6 +261,21 @@ describe('ProfilePage', () => {
         },
       }),
     );
+    vi.mocked(useUserFollows).mockReturnValue(
+      createUseUserFollowsMock({
+        data: {
+          users: [
+            {
+              id: 12,
+              username: 'alice',
+              role: 'member',
+              url: '/users/alice',
+              followed_at: '2026-05-14T10:00:00Z',
+            },
+          ],
+        },
+      }),
+    );
 
     render(<ProfilePage />);
 
@@ -238,6 +289,11 @@ describe('ProfilePage', () => {
       screen.getByRole('link', { name: 'Followed topic' }),
     ).toHaveAttribute('href', '/topics/7/posts#post-9');
     expect(screen.getByText('3 unread')).toBeInTheDocument();
+    expect(screen.getByText('Followed users')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'alice' })).toHaveAttribute(
+      'href',
+      '/users/alice',
+    );
   });
 
   it('clicking saved and followed item navigates client side', async () => {
@@ -280,6 +336,21 @@ describe('ProfilePage', () => {
         },
       }),
     );
+    vi.mocked(useUserFollows).mockReturnValue(
+      createUseUserFollowsMock({
+        data: {
+          users: [
+            {
+              id: 12,
+              username: 'alice',
+              role: 'member',
+              url: '/users/alice',
+              followed_at: '2026-05-14T10:00:00Z',
+            },
+          ],
+        },
+      }),
+    );
 
     render(<ProfilePage />);
 
@@ -287,6 +358,7 @@ describe('ProfilePage', () => {
     await user.click(
       screen.getByRole('link', { name: 'Followed lounge post' }),
     );
+    await user.click(screen.getByRole('link', { name: 'alice' }));
 
     expect(navigateMock).toHaveBeenCalledWith({
       to: '/topics/$topicId/posts',
@@ -296,6 +368,10 @@ describe('ProfilePage', () => {
     expect(navigateMock).toHaveBeenCalledWith({
       to: '/lounge',
       hash: 'lounge-reply-2',
+    });
+    expect(navigateMock).toHaveBeenCalledWith({
+      to: '/users/$username',
+      params: { username: 'alice' },
     });
   });
 
@@ -339,11 +415,27 @@ describe('ProfilePage', () => {
         },
       }),
     );
+    vi.mocked(useUserFollows).mockReturnValue(
+      createUseUserFollowsMock({
+        data: {
+          users: [
+            {
+              id: 12,
+              username: 'alice',
+              role: 'member',
+              url: '/users/alice',
+              followed_at: '2026-05-14T10:00:00Z',
+            },
+          ],
+        },
+      }),
+    );
 
     render(<ProfilePage />);
 
     await user.click(screen.getByRole('button', { name: 'Unsave' }));
     await user.click(screen.getByRole('button', { name: 'Unfollow' }));
+    await user.click(screen.getByRole('button', { name: 'Unfollow user' }));
 
     expect(deleteBookmarkMutateMock).toHaveBeenCalledWith({
       bookmarkableType: 'Topic',
@@ -352,6 +444,9 @@ describe('ProfilePage', () => {
     expect(deleteSubscriptionMutateMock).toHaveBeenCalledWith({
       subscribableType: 'Topic',
       subscribableId: 7,
+    });
+    expect(deleteUserFollowMutateMock).toHaveBeenCalledWith({
+      followedId: 12,
     });
   });
 });

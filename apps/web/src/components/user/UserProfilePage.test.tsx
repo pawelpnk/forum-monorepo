@@ -1,10 +1,19 @@
 import type { ReactNode } from 'react';
 import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { ApiError, PublicUserProfile } from '@forum/shared';
 import { UserProfilePage } from './UserProfilePage';
 import { useUserProfile } from '../../hooks/queries/users/useUserProfile';
+import { useCreateUserFollow } from '../../hooks/queries/userFollows/useCreateUserFollow';
+import { useDeleteUserFollow } from '../../hooks/queries/userFollows/useDeleteUserFollow';
 
 type UseUserProfileReturn = ReturnType<typeof useUserProfile>;
+type UseCreateUserFollowReturn = ReturnType<typeof useCreateUserFollow>;
+type UseDeleteUserFollowReturn = ReturnType<typeof useDeleteUserFollow>;
+
+const createUserFollowMutateMock = vi.fn();
+const deleteUserFollowMutateMock = vi.fn();
 
 function createUseUserProfileMock(
   overrides: Partial<UseUserProfileReturn> = {},
@@ -44,6 +53,14 @@ vi.mock('../../hooks/queries/users/useUserProfile', () => ({
   useUserProfile: vi.fn(),
 }));
 
+vi.mock('../../hooks/queries/userFollows/useCreateUserFollow', () => ({
+  useCreateUserFollow: vi.fn(),
+}));
+
+vi.mock('../../hooks/queries/userFollows/useDeleteUserFollow', () => ({
+  useDeleteUserFollow: vi.fn(),
+}));
+
 vi.mock('./UserReactionControls', () => ({
   UserReactionControls: ({
     user,
@@ -59,64 +76,106 @@ vi.mock('./UserReactionControls', () => ({
   ),
 }));
 
+function createMutationMock<T>(
+  mutate: ReturnType<typeof vi.fn>,
+  overrides: Partial<T> = {},
+): T {
+  return {
+    mutate,
+    mutateAsync: vi.fn(),
+    reset: vi.fn(),
+    status: 'idle',
+    isIdle: true,
+    isPending: false,
+    isSuccess: false,
+    isError: false,
+    isPaused: false,
+    failureCount: 0,
+    failureReason: null,
+    data: undefined,
+    error: null,
+    variables: undefined,
+    submittedAt: 0,
+    context: undefined,
+    ...overrides,
+  } as T;
+}
+
+function buildProfile(
+  overrides: Partial<PublicUserProfile> = {},
+): PublicUserProfile {
+  return {
+    user: {
+      id: 1,
+      username: 'alice',
+      role: 'member',
+      reaction_score: 7,
+      my_reaction: 'like',
+      can_react: true,
+      followed_by_current_user: false,
+      can_follow: true,
+      followers_count: 5,
+      following_count: 6,
+    },
+    stats: {
+      topics_count: 3,
+      posts_count: 12,
+      posts_reaction_score: 18,
+    },
+    recent_topics: [
+      {
+        id: 2,
+        title: 'Newest topic',
+        category_id: 5,
+        category_name: 'General',
+        created_at: '2026-05-05T12:00:00Z',
+      },
+      {
+        id: 1,
+        title: 'Older topic',
+        category_id: 5,
+        category_name: 'General',
+        created_at: '2026-05-04T12:00:00Z',
+      },
+    ],
+    recent_posts: [
+      {
+        id: 9,
+        excerpt: 'Newest post excerpt',
+        topic_id: 2,
+        topic_title: 'Newest topic',
+        category_id: 5,
+        category_name: 'General',
+        created_at: '2026-05-05T13:00:00Z',
+        reaction_score: 4,
+      },
+      {
+        id: 8,
+        excerpt: 'Older post excerpt',
+        topic_id: 1,
+        topic_title: 'Older topic',
+        category_id: 5,
+        category_name: 'General',
+        created_at: '2026-05-04T13:00:00Z',
+        reaction_score: 1,
+      },
+    ],
+    ...overrides,
+  };
+}
+
 describe('UserProfilePage', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.mocked(useCreateUserFollow).mockReturnValue(
+      createMutationMock<UseCreateUserFollowReturn>(createUserFollowMutateMock),
+    );
+    vi.mocked(useDeleteUserFollow).mockReturnValue(
+      createMutationMock<UseDeleteUserFollowReturn>(deleteUserFollowMutateMock),
+    );
     vi.mocked(useUserProfile).mockReturnValue(
       createUseUserProfileMock({
-        data: {
-          user: {
-            id: 1,
-            username: 'alice',
-            role: 'member',
-            reaction_score: 7,
-            my_reaction: 'like',
-            can_react: true,
-          },
-          stats: {
-            topics_count: 3,
-            posts_count: 12,
-            posts_reaction_score: 18,
-          },
-          recent_topics: [
-            {
-              id: 2,
-              title: 'Newest topic',
-              category_id: 5,
-              category_name: 'General',
-              created_at: '2026-05-05T12:00:00Z',
-            },
-            {
-              id: 1,
-              title: 'Older topic',
-              category_id: 5,
-              category_name: 'General',
-              created_at: '2026-05-04T12:00:00Z',
-            },
-          ],
-          recent_posts: [
-            {
-              id: 9,
-              excerpt: 'Newest post excerpt',
-              topic_id: 2,
-              topic_title: 'Newest topic',
-              category_id: 5,
-              category_name: 'General',
-              created_at: '2026-05-05T13:00:00Z',
-              reaction_score: 4,
-            },
-            {
-              id: 8,
-              excerpt: 'Older post excerpt',
-              topic_id: 1,
-              topic_title: 'Older topic',
-              category_id: 5,
-              category_name: 'General',
-              created_at: '2026-05-04T13:00:00Z',
-              reaction_score: 1,
-            },
-          ],
-        },
+        data: buildProfile(),
         isSuccess: true,
         status: 'success',
       }),
@@ -132,6 +191,15 @@ describe('UserProfilePage', () => {
     expect(screen.getByText('12')).toBeInTheDocument();
     expect(screen.getByText('18')).toBeInTheDocument();
     expect(screen.getByText('7')).toBeInTheDocument();
+  });
+
+  it('renders followers and following counts', () => {
+    render(<UserProfilePage />);
+
+    expect(screen.getByText('Followers')).toBeInTheDocument();
+    expect(screen.getByText('Following')).toBeInTheDocument();
+    expect(screen.getByText('5')).toBeInTheDocument();
+    expect(screen.getByText('6')).toBeInTheDocument();
   });
 
   it('renders topics newest first', () => {
@@ -165,7 +233,7 @@ describe('UserProfilePage', () => {
   it('shows score only when profile cannot be reacted to', () => {
     vi.mocked(useUserProfile).mockReturnValue(
       createUseUserProfileMock({
-        data: {
+        data: buildProfile({
           user: {
             id: 1,
             username: 'alice',
@@ -173,6 +241,10 @@ describe('UserProfilePage', () => {
             reaction_score: 7,
             my_reaction: null,
             can_react: false,
+            followed_by_current_user: false,
+            can_follow: false,
+            followers_count: 0,
+            following_count: 0,
           },
           stats: {
             topics_count: 0,
@@ -181,7 +253,7 @@ describe('UserProfilePage', () => {
           },
           recent_topics: [],
           recent_posts: [],
-        },
+        }),
         isSuccess: true,
         status: 'success',
       }),
@@ -196,5 +268,134 @@ describe('UserProfilePage', () => {
     render(<UserProfilePage />);
 
     expect(screen.getByText('Like active')).toBeInTheDocument();
+  });
+
+  it('does not show follow button for guests', () => {
+    vi.mocked(useUserProfile).mockReturnValue(
+      createUseUserProfileMock({
+        data: buildProfile({
+          user: {
+            ...buildProfile().user,
+            followed_by_current_user: false,
+            can_follow: false,
+          },
+        }),
+        isSuccess: true,
+        status: 'success',
+      }),
+    );
+
+    render(<UserProfilePage />);
+
+    expect(
+      screen.queryByRole('button', { name: 'Follow' }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('does not show follow button for own profile', () => {
+    vi.mocked(useUserProfile).mockReturnValue(
+      createUseUserProfileMock({
+        data: buildProfile({
+          user: {
+            ...buildProfile().user,
+            followed_by_current_user: false,
+            can_follow: false,
+          },
+        }),
+        isSuccess: true,
+        status: 'success',
+      }),
+    );
+
+    render(<UserProfilePage />);
+
+    expect(
+      screen.queryByRole('button', { name: 'Follow' }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('shows Follow button for another user profile', () => {
+    render(<UserProfilePage />);
+
+    expect(screen.getByRole('button', { name: 'Follow' })).toBeInTheDocument();
+  });
+
+  it('shows Following state for a followed profile', () => {
+    vi.mocked(useUserProfile).mockReturnValue(
+      createUseUserProfileMock({
+        data: buildProfile({
+          user: {
+            ...buildProfile().user,
+            followed_by_current_user: true,
+          },
+        }),
+        isSuccess: true,
+        status: 'success',
+      }),
+    );
+
+    render(<UserProfilePage />);
+
+    expect(
+      screen.getByRole('button', { name: 'Following' }),
+    ).toBeInTheDocument();
+  });
+
+  it('clicking Follow calls create user follow mutation', async () => {
+    const user = userEvent.setup();
+
+    render(<UserProfilePage />);
+
+    await user.click(screen.getByRole('button', { name: 'Follow' }));
+
+    expect(createUserFollowMutateMock).toHaveBeenCalledWith({ followedId: 1 });
+  });
+
+  it('clicking Following calls delete user follow mutation', async () => {
+    const user = userEvent.setup();
+    vi.mocked(useUserProfile).mockReturnValue(
+      createUseUserProfileMock({
+        data: buildProfile({
+          user: {
+            ...buildProfile().user,
+            followed_by_current_user: true,
+          },
+        }),
+        isSuccess: true,
+        status: 'success',
+      }),
+    );
+
+    render(<UserProfilePage />);
+
+    await user.click(screen.getByRole('button', { name: 'Following' }));
+
+    expect(deleteUserFollowMutateMock).toHaveBeenCalledWith({ followedId: 1 });
+  });
+
+  it('renders follow mutation errors', () => {
+    const error: ApiError = {
+      error: {
+        code: 'forbidden',
+        message: 'User follow limit reached',
+        details: {},
+      },
+    };
+
+    vi.mocked(useCreateUserFollow).mockReturnValue(
+      createMutationMock<UseCreateUserFollowReturn>(
+        createUserFollowMutateMock,
+        {
+          error,
+          isError: true,
+          status: 'error',
+        },
+      ),
+    );
+
+    render(<UserProfilePage />);
+
+    expect(screen.getByText('Forbidden')).toBeInTheDocument();
+    expect(screen.getByText('User follow limit reached')).toBeInTheDocument();
   });
 });

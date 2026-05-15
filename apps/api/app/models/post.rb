@@ -11,6 +11,7 @@ class Post < ApplicationRecord
 
   after_create_commit :enqueue_mention_notifications
   after_create_commit :enqueue_topic_subscription_notifications
+  after_create_commit :enqueue_followed_user_notifications
 
   def editable_by?(user)
     return false unless user
@@ -60,5 +61,9 @@ class Post < ApplicationRecord
 
   def enqueue_topic_subscription_notifications
     Notifications::CreateSubscriptionNotificationsJob.perform_async(self.class.name, id)
+  end
+
+  def enqueue_followed_user_notifications
+    Notifications::CreateFollowedUserNotificationsJob.perform_async(self.class.name, id)
   end
 end

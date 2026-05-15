@@ -42,6 +42,9 @@ import type {
   UpdateCategoryResponse,
   UpdateLoungePostRequest,
   UpdateLoungeReplyRequest,
+  UserFollowRequest,
+  UserFollowResponse,
+  UserFollowsResponse,
 } from './types';
 
 export function getCategories(api: ApiClient) {
@@ -68,6 +71,14 @@ function subscriptionRequest(
     subscription: {
       subscribable_type: subscribableType,
       subscribable_id: subscribableId,
+    },
+  };
+}
+
+function userFollowRequest(followedId: number): UserFollowRequest {
+  return {
+    user_follow: {
+      followed_id: followedId,
     },
   };
 }
@@ -139,6 +150,21 @@ export function markSubscriptionSeen(
   };
 
   return api.patch<void>('/subscriptions/seen', requestBody);
+}
+
+export function getUserFollows(api: ApiClient) {
+  return api.get<UserFollowsResponse>('/user_follows');
+}
+
+export function createUserFollow(api: ApiClient, followedId: number) {
+  return api.post<UserFollowResponse>(
+    '/user_follows',
+    userFollowRequest(followedId),
+  );
+}
+
+export function deleteUserFollow(api: ApiClient, followedId: number) {
+  return api.delete<void>('/user_follows', userFollowRequest(followedId));
 }
 
 export function createCategory(api: ApiClient, name: string) {

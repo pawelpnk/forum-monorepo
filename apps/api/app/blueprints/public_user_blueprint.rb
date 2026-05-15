@@ -14,4 +14,20 @@ class PublicUserBlueprint < Blueprinter::Base
   field :can_react do |user, options|
     user.reactable_by?(options[:current_user])
   end
+
+  field :followed_by_current_user do |user, options|
+    user.followed_by?(options[:current_user])
+  end
+
+  field :can_follow do |user, options|
+    user.followable_by?(options[:current_user])
+  end
+
+  field :followers_count do |user, _options|
+    user.followers.count
+  end
+
+  field :following_count do |user, _options|
+    user.following.count
+  end
 end

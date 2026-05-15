@@ -68,6 +68,10 @@ function describeNotification(notification: Notification) {
     return 'replied in a lounge post you follow';
   }
 
+  if (notification.kind === 'followed_user_post') {
+    return 'created new content';
+  }
+
   return 'New notification';
 }
 

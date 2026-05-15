@@ -11,6 +11,7 @@ class LoungePost < ApplicationRecord
   validates :body, presence: true, length: { minimum: 1, maximum: 10_000 }
 
   after_create_commit :enqueue_mention_notifications
+  after_create_commit :enqueue_followed_user_notifications
 
   def editable_by?(user)
     return false unless user
@@ -78,5 +79,9 @@ class LoungePost < ApplicationRecord
     return if mentioned_users.empty?
 
     Notifications::CreateMentionNotificationsJob.perform_async(self.class.name, id)
+  end
+
+  def enqueue_followed_user_notifications
+    Notifications::CreateFollowedUserNotificationsJob.perform_async(self.class.name, id)
   end
 end
