@@ -5,6 +5,7 @@ module ErrorHandling
     rescue_from ActionController::ParameterMissing, with: :render_bad_request
     rescue_from ActiveRecord::RecordNotFound, with: :render_not_found
     rescue_from ActiveRecord::RecordInvalid, with: :render_unprocessable_entity
+    rescue_from ForbiddenError, with: :render_forbidden_error
     rescue_from UnavailableError, with: :render_unavailable
   end
 
@@ -44,6 +45,16 @@ module ErrorHandling
         code: code,
         message: error_message,
         details: {}
+      )
+    }, status: :forbidden
+  end
+
+  def render_forbidden_error(exception)
+    render json: {
+      error: error_schema(
+        code: exception.code,
+        message: exception.message,
+        details: exception.details
       )
     }, status: :forbidden
   end
