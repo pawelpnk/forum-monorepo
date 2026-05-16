@@ -1,10 +1,8 @@
 import type { MouseEvent } from 'react';
-import type { BookmarkItem, SubscriptionItem, UserFollow } from '@forum/shared';
 import { useNavigate } from '@tanstack/react-router';
 import { useAuth } from '../../ui/auth/useAuth';
 import { AuthenticatedOnly } from '../../ui/auth/AuthenticatedOnly';
 import { Card } from '../../ui/primitives/card/Card';
-import { Button } from '../../ui/primitives/button/Button';
 import { ErrorState } from '../../ui/feedback/ErrorState';
 import { useBookmarks } from '../../hooks/queries/bookmarks/useBookmarks';
 import { useDeleteBookmark } from '../../hooks/queries/bookmarks/useDeleteBookmark';
@@ -13,6 +11,10 @@ import { useDeleteSubscription } from '../../hooks/queries/subscriptions/useDele
 import { useUserFollows } from '../../hooks/queries/userFollows/useUserFollows';
 import { useDeleteUserFollow } from '../../hooks/queries/userFollows/useDeleteUserFollow';
 import { parseSearchResultUrl } from '../../utils/search/search';
+import { ProfileBookmarkSection } from '../profile/ProfileBookmarkSection';
+import { ProfileField } from '../profile/ProfileField';
+import { ProfileSubscriptionSection } from '../profile/ProfileSubscriptionSection';
+import { ProfileUserFollowSection } from '../profile/ProfileUserFollowSection';
 
 const pageClass = 'mx-auto w-full max-w-2xl';
 
@@ -25,34 +27,9 @@ const subtitleClass = 'mt-2 text-sm text-zinc-600 dark:text-zinc-400';
 
 const listClass = 'space-y-4';
 
-const fieldCardClass =
-  'rounded-xl border border-zinc-200 bg-zinc-50 px-4 py-3 dark:border-zinc-800 dark:bg-zinc-950';
-
-const labelClass =
-  'text-xs uppercase tracking-wide text-zinc-500 dark:text-zinc-500';
-
-const valueClass = 'mt-1 text-zinc-900 dark:text-zinc-100';
-
 const sectionsClass = 'mt-6 space-y-6';
 
-const sectionClass = 'space-y-3';
-
-const sectionTitleClass =
-  'text-base font-semibold text-zinc-950 dark:text-zinc-50';
-
-const itemListClass = 'space-y-2';
-
-const itemClass =
-  'rounded-xl border border-zinc-200 bg-zinc-50 p-3 dark:border-zinc-800 dark:bg-zinc-950';
-
-const itemHeaderClass = 'flex items-start justify-between gap-3';
-
-const itemLinkClass =
-  'font-medium text-zinc-900 transition hover:text-black dark:text-zinc-100 dark:hover:text-white';
-
 const itemMetaClass = 'mt-1 text-sm text-zinc-600 dark:text-zinc-400';
-
-const emptyClass = 'text-sm text-zinc-500 dark:text-zinc-500';
 
 export function ProfilePage() {
   const { user, status } = useAuth();
@@ -81,145 +58,6 @@ export function ProfilePage() {
     void navigate(navigation);
   }
 
-  function renderBookmarkItem(item: BookmarkItem) {
-    return (
-      <li key={`${item.type}-${item.id}`} className={itemClass}>
-        <div className={itemHeaderClass}>
-          <div>
-            <a
-              href={item.url}
-              className={itemLinkClass}
-              onClick={(event) => openUrl(event, item.url)}
-            >
-              {item.title ?? item.excerpt ?? `${item.type} #${item.id}`}
-            </a>
-            {item.excerpt && (
-              <div className={itemMetaClass}>{item.excerpt}</div>
-            )}
-          </div>
-
-          <Button
-            variant="secondary"
-            size="sm"
-            onClick={() =>
-              deleteBookmark.mutate({
-                bookmarkableType: item.type,
-                bookmarkableId: item.id,
-              })
-            }
-            disabled={deleteBookmark.isPending}
-          >
-            Unsave
-          </Button>
-        </div>
-      </li>
-    );
-  }
-
-  function renderSubscriptionItem(item: SubscriptionItem) {
-    return (
-      <li key={`${item.type}-${item.id}`} className={itemClass}>
-        <div className={itemHeaderClass}>
-          <div>
-            <a
-              href={item.last_target_url}
-              className={itemLinkClass}
-              onClick={(event) => openUrl(event, item.last_target_url)}
-            >
-              {item.title ?? item.excerpt ?? `${item.type} #${item.id}`}
-            </a>
-            <div className={itemMetaClass}>{item.unread_count} unread</div>
-          </div>
-
-          <Button
-            variant="secondary"
-            size="sm"
-            onClick={() =>
-              deleteSubscription.mutate({
-                subscribableType: item.type,
-                subscribableId: item.id,
-              })
-            }
-            disabled={deleteSubscription.isPending}
-          >
-            Unfollow
-          </Button>
-        </div>
-      </li>
-    );
-  }
-
-  function renderUserFollowItem(item: UserFollow) {
-    return (
-      <li key={item.id} className={itemClass}>
-        <div className={itemHeaderClass}>
-          <div>
-            <a
-              href={item.url}
-              className={itemLinkClass}
-              onClick={(event) => openUrl(event, item.url)}
-            >
-              {item.username}
-            </a>
-            <div className={itemMetaClass}>{item.role}</div>
-          </div>
-
-          <Button
-            variant="secondary"
-            size="sm"
-            onClick={() =>
-              deleteUserFollow.mutate({
-                followedId: item.id,
-              })
-            }
-            disabled={deleteUserFollow.isPending}
-          >
-            Unfollow user
-          </Button>
-        </div>
-      </li>
-    );
-  }
-
-  function renderBookmarkSection(title: string, items: BookmarkItem[]) {
-    return (
-      <section className={sectionClass}>
-        <h2 className={sectionTitleClass}>{title}</h2>
-        {items.length ? (
-          <ul className={itemListClass}>{items.map(renderBookmarkItem)}</ul>
-        ) : (
-          <p className={emptyClass}>Nothing saved yet.</p>
-        )}
-      </section>
-    );
-  }
-
-  function renderSubscriptionSection(title: string, items: SubscriptionItem[]) {
-    return (
-      <section className={sectionClass}>
-        <h2 className={sectionTitleClass}>{title}</h2>
-        {items.length ? (
-          <ul className={itemListClass}>{items.map(renderSubscriptionItem)}</ul>
-        ) : (
-          <p className={emptyClass}>Nothing followed yet.</p>
-        )}
-      </section>
-    );
-  }
-
-  function renderUserFollowSection(title: string, items: UserFollow[]) {
-    return (
-      <section className={sectionClass}>
-        <h2 className={sectionTitleClass}>{title}</h2>
-        {items.length ? (
-          <ul className={itemListClass}>{items.map(renderUserFollowItem)}</ul>
-        ) : (
-          <p className={emptyClass}>No followed users yet.</p>
-        )}
-      </section>
-    );
-  }
-
   return (
     <AuthenticatedOnly>
       <div className={pageClass}>
@@ -231,15 +69,8 @@ export function ProfilePage() {
 
           {user && (
             <div className={listClass}>
-              <div className={fieldCardClass}>
-                <div className={labelClass}>Username</div>
-                <div className={valueClass}>{user.username}</div>
-              </div>
-
-              <div className={fieldCardClass}>
-                <div className={labelClass}>Email</div>
-                <div className={valueClass}>{user.email}</div>
-              </div>
+              <ProfileField label="Username" value={user.username} />
+              <ProfileField label="Email" value={user.email} />
             </div>
           )}
 
@@ -255,34 +86,89 @@ export function ProfilePage() {
             !subscriptions.isLoading &&
             !userFollows.isLoading && (
               <div className={sectionsClass}>
-                {renderBookmarkSection(
-                  'Saved topics',
-                  bookmarks.data?.topics ?? [],
-                )}
-                {renderBookmarkSection(
-                  'Saved forum posts',
-                  bookmarks.data?.posts ?? [],
-                )}
-                {renderBookmarkSection(
-                  'Saved lounge posts',
-                  bookmarks.data?.lounge_posts ?? [],
-                )}
-                {renderBookmarkSection(
-                  'Saved lounge replies',
-                  bookmarks.data?.lounge_replies ?? [],
-                )}
-                {renderSubscriptionSection(
-                  'Followed topics',
-                  subscriptions.data?.topics ?? [],
-                )}
-                {renderSubscriptionSection(
-                  'Followed lounge posts',
-                  subscriptions.data?.lounge_posts ?? [],
-                )}
-                {renderUserFollowSection(
-                  'Followed users',
-                  userFollows.data?.users ?? [],
-                )}
+                <ProfileBookmarkSection
+                  isPending={deleteBookmark.isPending}
+                  items={bookmarks.data?.topics ?? []}
+                  onOpenUrl={openUrl}
+                  onUnsave={(item) =>
+                    deleteBookmark.mutate({
+                      bookmarkableType: item.type,
+                      bookmarkableId: item.id,
+                    })
+                  }
+                  title="Saved topics"
+                />
+                <ProfileBookmarkSection
+                  isPending={deleteBookmark.isPending}
+                  items={bookmarks.data?.posts ?? []}
+                  onOpenUrl={openUrl}
+                  onUnsave={(item) =>
+                    deleteBookmark.mutate({
+                      bookmarkableType: item.type,
+                      bookmarkableId: item.id,
+                    })
+                  }
+                  title="Saved forum posts"
+                />
+                <ProfileBookmarkSection
+                  isPending={deleteBookmark.isPending}
+                  items={bookmarks.data?.lounge_posts ?? []}
+                  onOpenUrl={openUrl}
+                  onUnsave={(item) =>
+                    deleteBookmark.mutate({
+                      bookmarkableType: item.type,
+                      bookmarkableId: item.id,
+                    })
+                  }
+                  title="Saved lounge posts"
+                />
+                <ProfileBookmarkSection
+                  isPending={deleteBookmark.isPending}
+                  items={bookmarks.data?.lounge_replies ?? []}
+                  onOpenUrl={openUrl}
+                  onUnsave={(item) =>
+                    deleteBookmark.mutate({
+                      bookmarkableType: item.type,
+                      bookmarkableId: item.id,
+                    })
+                  }
+                  title="Saved lounge replies"
+                />
+                <ProfileSubscriptionSection
+                  isPending={deleteSubscription.isPending}
+                  items={subscriptions.data?.topics ?? []}
+                  onOpenUrl={openUrl}
+                  onUnfollow={(item) =>
+                    deleteSubscription.mutate({
+                      subscribableType: item.type,
+                      subscribableId: item.id,
+                    })
+                  }
+                  title="Followed topics"
+                />
+                <ProfileSubscriptionSection
+                  isPending={deleteSubscription.isPending}
+                  items={subscriptions.data?.lounge_posts ?? []}
+                  onOpenUrl={openUrl}
+                  onUnfollow={(item) =>
+                    deleteSubscription.mutate({
+                      subscribableType: item.type,
+                      subscribableId: item.id,
+                    })
+                  }
+                  title="Followed lounge posts"
+                />
+                <ProfileUserFollowSection
+                  isPending={deleteUserFollow.isPending}
+                  items={userFollows.data?.users ?? []}
+                  onOpenUrl={openUrl}
+                  onUnfollow={(item) =>
+                    deleteUserFollow.mutate({
+                      followedId: item.id,
+                    })
+                  }
+                  title="Followed users"
+                />
               </div>
             )}
         </Card>
