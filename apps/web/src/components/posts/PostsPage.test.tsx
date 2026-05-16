@@ -9,6 +9,11 @@ import { useUpdatePost } from '../../hooks/queries/posts/useUpdatePost';
 import { useDeletePost } from '../../hooks/queries/posts/useDeletePost';
 import { useTogglePostReaction } from '../../hooks/queries/posts/useTogglePostReaction';
 import { usePostReactionDetails } from '../../hooks/queries/posts/usePostReactionDetails';
+import { useCreateBookmark } from '../../hooks/queries/bookmarks/useCreateBookmark';
+import { useDeleteBookmark } from '../../hooks/queries/bookmarks/useDeleteBookmark';
+import { useCreateSubscription } from '../../hooks/queries/subscriptions/useCreateSubscription';
+import { useDeleteSubscription } from '../../hooks/queries/subscriptions/useDeleteSubscription';
+import { useMarkSubscriptionSeen } from '../../hooks/queries/subscriptions/useMarkSubscriptionSeen';
 
 type UsePostsReturn = ReturnType<typeof usePosts>;
 type UseCategoriesReturn = ReturnType<typeof useCategories>;
@@ -17,11 +22,21 @@ type UseUpdatePostReturn = ReturnType<typeof useUpdatePost>;
 type UseDeletePostReturn = ReturnType<typeof useDeletePost>;
 type UseTogglePostReactionReturn = ReturnType<typeof useTogglePostReaction>;
 type UsePostReactionDetailsReturn = ReturnType<typeof usePostReactionDetails>;
+type UseCreateBookmarkReturn = ReturnType<typeof useCreateBookmark>;
+type UseDeleteBookmarkReturn = ReturnType<typeof useDeleteBookmark>;
+type UseCreateSubscriptionReturn = ReturnType<typeof useCreateSubscription>;
+type UseDeleteSubscriptionReturn = ReturnType<typeof useDeleteSubscription>;
+type UseMarkSubscriptionSeenReturn = ReturnType<typeof useMarkSubscriptionSeen>;
 type UseLocationReturn = ReturnType<typeof useLocation>;
 
 const updateMutateMock = vi.fn();
 const deleteMutateMock = vi.fn();
 const toggleReactionMutateMock = vi.fn();
+const createBookmarkMutateMock = vi.fn();
+const deleteBookmarkMutateMock = vi.fn();
+const createSubscriptionMutateMock = vi.fn();
+const deleteSubscriptionMutateMock = vi.fn();
+const markSubscriptionSeenMutateMock = vi.fn();
 const scrollIntoViewMock = vi.fn();
 
 function createPost(overrides: Partial<Post> = {}): Post {
@@ -40,6 +55,8 @@ function createPost(overrides: Partial<Post> = {}): Post {
     reaction_score: 0,
     my_reaction: null,
     can_react: false,
+    bookmarked: false,
+    can_bookmark: false,
     mentioned_users: [],
     ...overrides,
   };
@@ -185,6 +202,31 @@ function createUsePostReactionDetailsMock(
   } as UsePostReactionDetailsReturn;
 }
 
+function createMutationMock<T>(
+  mutate: ReturnType<typeof vi.fn>,
+  overrides: Partial<T> = {},
+): T {
+  return {
+    mutate,
+    mutateAsync: vi.fn(),
+    reset: vi.fn(),
+    status: 'idle',
+    isIdle: true,
+    isPending: false,
+    isSuccess: false,
+    isError: false,
+    isPaused: false,
+    failureCount: 0,
+    failureReason: null,
+    data: undefined,
+    error: null,
+    variables: undefined,
+    submittedAt: 0,
+    context: undefined,
+    ...overrides,
+  } as T;
+}
+
 vi.mock('@tanstack/react-router', () => ({
   useParams: vi.fn(),
   useLocation: vi.fn(),
@@ -227,6 +269,26 @@ vi.mock('../../hooks/queries/posts/useTogglePostReaction', () => ({
 
 vi.mock('../../hooks/queries/posts/usePostReactionDetails', () => ({
   usePostReactionDetails: vi.fn(),
+}));
+
+vi.mock('../../hooks/queries/bookmarks/useCreateBookmark', () => ({
+  useCreateBookmark: vi.fn(),
+}));
+
+vi.mock('../../hooks/queries/bookmarks/useDeleteBookmark', () => ({
+  useDeleteBookmark: vi.fn(),
+}));
+
+vi.mock('../../hooks/queries/subscriptions/useCreateSubscription', () => ({
+  useCreateSubscription: vi.fn(),
+}));
+
+vi.mock('../../hooks/queries/subscriptions/useDeleteSubscription', () => ({
+  useDeleteSubscription: vi.fn(),
+}));
+
+vi.mock('../../hooks/queries/subscriptions/useMarkSubscriptionSeen', () => ({
+  useMarkSubscriptionSeen: vi.fn(),
 }));
 
 vi.mock('../../ui/feedback/ErrorState', () => ({
@@ -298,6 +360,27 @@ describe('PostsPage', () => {
     );
     vi.mocked(usePostReactionDetails).mockReturnValue(
       createUsePostReactionDetailsMock(),
+    );
+    vi.mocked(useCreateBookmark).mockReturnValue(
+      createMutationMock<UseCreateBookmarkReturn>(createBookmarkMutateMock),
+    );
+    vi.mocked(useDeleteBookmark).mockReturnValue(
+      createMutationMock<UseDeleteBookmarkReturn>(deleteBookmarkMutateMock),
+    );
+    vi.mocked(useCreateSubscription).mockReturnValue(
+      createMutationMock<UseCreateSubscriptionReturn>(
+        createSubscriptionMutateMock,
+      ),
+    );
+    vi.mocked(useDeleteSubscription).mockReturnValue(
+      createMutationMock<UseDeleteSubscriptionReturn>(
+        deleteSubscriptionMutateMock,
+      ),
+    );
+    vi.mocked(useMarkSubscriptionSeen).mockReturnValue(
+      createMutationMock<UseMarkSubscriptionSeenReturn>(
+        markSubscriptionSeenMutateMock,
+      ),
     );
     vi.mocked(useCategories).mockReturnValue(
       createUseCategoriesMock({
@@ -395,6 +478,89 @@ describe('PostsPage', () => {
       'href',
       '/users/alice',
     );
+  });
+
+  it('shows save and follow actions for authenticated user', async () => {
+    const user = userEvent.setup();
+    vi.mocked(useAuth).mockReturnValue(
+      createUseAuthMock({
+        status: 'authenticated',
+        user: { id: 1, email: 'test@example.com', username: 'tester' },
+      }),
+    );
+    vi.mocked(usePosts).mockReturnValue(
+      createUsePostsMock({
+        data: {
+          topic: {
+            id: 7,
+            title: 'Welcome',
+            category_id: 3,
+            can_delete: false,
+            bookmarked: false,
+            can_bookmark: true,
+            subscribed: false,
+            can_subscribe: true,
+          },
+          posts: [createPost({ can_bookmark: true })],
+        },
+        isSuccess: true,
+        status: 'success',
+      }),
+    );
+
+    render(<PostsPage />);
+
+    await user.click(screen.getByRole('button', { name: 'Save topic' }));
+    await user.click(screen.getByRole('button', { name: 'Follow topic' }));
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+
+    expect(createBookmarkMutateMock).toHaveBeenCalledWith({
+      bookmarkableType: 'Topic',
+      bookmarkableId: 7,
+    });
+    expect(createSubscriptionMutateMock).toHaveBeenCalledWith({
+      subscribableType: 'Topic',
+      subscribableId: 7,
+    });
+    expect(createBookmarkMutateMock).toHaveBeenCalledWith({
+      bookmarkableType: 'Post',
+      bookmarkableId: 1,
+    });
+  });
+
+  it('renders active saved and following state', () => {
+    vi.mocked(useAuth).mockReturnValue(
+      createUseAuthMock({
+        status: 'authenticated',
+        user: { id: 1, email: 'test@example.com', username: 'tester' },
+      }),
+    );
+    vi.mocked(usePosts).mockReturnValue(
+      createUsePostsMock({
+        data: {
+          topic: {
+            id: 7,
+            title: 'Welcome',
+            category_id: 3,
+            can_delete: false,
+            bookmarked: true,
+            can_bookmark: true,
+            subscribed: true,
+            can_subscribe: true,
+          },
+          posts: [createPost({ bookmarked: true, can_bookmark: true })],
+        },
+        isSuccess: true,
+        status: 'success',
+      }),
+    );
+
+    render(<PostsPage />);
+
+    expect(screen.getAllByRole('button', { name: 'Saved' })).toHaveLength(2);
+    expect(
+      screen.getByRole('button', { name: 'Following' }),
+    ).toBeInTheDocument();
   });
 
   it('shows admin badge for admin authors', () => {

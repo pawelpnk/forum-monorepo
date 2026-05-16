@@ -5,7 +5,10 @@ class Notification < ApplicationRecord
 
   enum :kind, {
     mention: 'mention',
-    reply: 'reply'
+    reply: 'reply',
+    topic_subscription: 'topic_subscription',
+    lounge_post_subscription: 'lounge_post_subscription',
+    followed_user_post: 'followed_user_post'
   }, validate: true
 
   scope :unread, -> { where(read_at: nil) }

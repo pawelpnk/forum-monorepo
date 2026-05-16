@@ -359,6 +359,86 @@ describe('NotificationBell', () => {
     });
   });
 
+  it('renders and navigates followed user forum post notifications', async () => {
+    const user = userEvent.setup();
+    const notification = buildNotification({
+      kind: 'followed_user_post',
+      metadata: {
+        topic_id: 7,
+        post_id: 9,
+        actor_username: 'alice',
+        target_type: 'forum_post',
+      },
+      notifiable_type: 'Post',
+      notifiable_id: 9,
+    });
+
+    markReadMutateAsyncMock.mockResolvedValue({
+      notification: { ...notification, read_at: '2026-05-03T10:05:00.000Z' },
+      unread_count: 0,
+    });
+    vi.mocked(useNotifications).mockReturnValue(
+      createUseNotificationsMock({
+        data: { notifications: [notification] },
+      }),
+    );
+
+    render(<NotificationBell />);
+
+    await user.click(screen.getByRole('button', { name: 'Notifications' }));
+
+    expect(screen.getByText('created new content')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Open' }));
+
+    await waitFor(() => {
+      expect(navigateMock).toHaveBeenCalledWith({
+        to: '/topics/$topicId/posts',
+        params: { topicId: '7' },
+        hash: 'post-9',
+      });
+    });
+  });
+
+  it('renders and navigates followed user lounge post notifications', async () => {
+    const user = userEvent.setup();
+    const notification = buildNotification({
+      kind: 'followed_user_post',
+      metadata: {
+        lounge_post_id: 4,
+        actor_username: 'alice',
+        target_type: 'lounge_post',
+      },
+      notifiable_type: 'LoungePost',
+      notifiable_id: 4,
+    });
+
+    markReadMutateAsyncMock.mockResolvedValue({
+      notification: { ...notification, read_at: '2026-05-03T10:05:00.000Z' },
+      unread_count: 0,
+    });
+    vi.mocked(useNotifications).mockReturnValue(
+      createUseNotificationsMock({
+        data: { notifications: [notification] },
+      }),
+    );
+
+    render(<NotificationBell />);
+
+    await user.click(screen.getByRole('button', { name: 'Notifications' }));
+
+    expect(screen.getByText('created new content')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Open' }));
+
+    await waitFor(() => {
+      expect(navigateMock).toHaveBeenCalledWith({
+        to: '/lounge',
+        hash: 'lounge-post-4',
+      });
+    });
+  });
+
   it('calls mark all as read mutation', async () => {
     const user = userEvent.setup();
 

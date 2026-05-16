@@ -3,6 +3,9 @@ import { useUserProfile } from '../../hooks/queries/users/useUserProfile';
 import { ErrorState } from '../../ui/feedback/ErrorState';
 import { EmptyState } from '../../ui/feedback/EmptyState';
 import { Card } from '../../ui/primitives/card/Card';
+import { Button } from '../../ui/primitives/button/Button';
+import { useCreateUserFollow } from '../../hooks/queries/userFollows/useCreateUserFollow';
+import { useDeleteUserFollow } from '../../hooks/queries/userFollows/useDeleteUserFollow';
 import { UserReactionControls } from './UserReactionControls';
 
 const pageClass = 'mx-auto w-full max-w-5xl';
@@ -18,6 +21,8 @@ const subtitleClass = 'mt-2 text-sm text-zinc-600 dark:text-zinc-400';
 
 const roleClass =
   'mt-3 inline-flex rounded-full border border-zinc-300 bg-white px-3 py-1 text-xs font-medium uppercase tracking-wide text-zinc-700 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-200';
+
+const headerActionsClass = 'mt-5 flex flex-wrap items-center gap-3';
 
 const statsGridClass = 'mt-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-4';
 
@@ -55,6 +60,9 @@ const emptyClass =
 export function UserProfilePage() {
   const { username } = useParams({ from: '/users/$username' });
   const { data, isLoading, error } = useUserProfile(username);
+  const createUserFollow = useCreateUserFollow();
+  const deleteUserFollow = useDeleteUserFollow();
+  const followError = createUserFollow.error ?? deleteUserFollow.error;
 
   if (isLoading) {
     return (
@@ -80,6 +88,31 @@ export function UserProfilePage() {
         </p>
         <div className={roleClass}>{data.user.role}</div>
 
+        {(data.user.can_follow || data.user.followed_by_current_user) && (
+          <div className={headerActionsClass}>
+            <Button
+              variant={
+                data.user.followed_by_current_user ? 'secondary' : 'primary'
+              }
+              onClick={() => {
+                if (data.user.followed_by_current_user) {
+                  deleteUserFollow.mutate({ followedId: data.user.id });
+                  return;
+                }
+
+                createUserFollow.mutate({ followedId: data.user.id });
+              }}
+              disabled={
+                createUserFollow.isPending || deleteUserFollow.isPending
+              }
+            >
+              {data.user.followed_by_current_user ? 'Following' : 'Follow'}
+            </Button>
+          </div>
+        )}
+
+        {followError && <ErrorState error={followError} />}
+
         <div className={statsGridClass}>
           <div className={statCardClass}>
             <div className={statLabelClass}>Topics created</div>
@@ -98,6 +131,14 @@ export function UserProfilePage() {
           <div className={statCardClass}>
             <div className={statLabelClass}>User reputation</div>
             <div className={statValueClass}>{data.user.reaction_score}</div>
+          </div>
+          <div className={statCardClass}>
+            <div className={statLabelClass}>Followers</div>
+            <div className={statValueClass}>{data.user.followers_count}</div>
+          </div>
+          <div className={statCardClass}>
+            <div className={statLabelClass}>Following</div>
+            <div className={statValueClass}>{data.user.following_count}</div>
           </div>
         </div>
 

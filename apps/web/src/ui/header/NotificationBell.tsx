@@ -60,6 +60,18 @@ function describeNotification(notification: Notification) {
     return 'mentioned you';
   }
 
+  if (notification.kind === 'topic_subscription') {
+    return 'posted in a topic you follow';
+  }
+
+  if (notification.kind === 'lounge_post_subscription') {
+    return 'replied in a lounge post you follow';
+  }
+
+  if (notification.kind === 'followed_user_post') {
+    return 'created new content';
+  }
+
   return 'New notification';
 }
 

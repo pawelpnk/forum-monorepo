@@ -41,6 +41,10 @@ function createUser(overrides: Partial<PublicUser> = {}): PublicUser {
     reaction_score: 4,
     my_reaction: null,
     can_react: true,
+    followed_by_current_user: false,
+    can_follow: true,
+    followers_count: 0,
+    following_count: 0,
     ...overrides,
   };
 }

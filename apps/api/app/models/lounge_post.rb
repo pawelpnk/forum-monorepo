@@ -5,10 +5,13 @@ class LoungePost < ApplicationRecord
   has_many :lounge_replies, -> { order(:created_at, :id) }, dependent: :destroy, inverse_of: :lounge_post
   has_many :reactions, as: :reactable, dependent: :destroy
   has_many :notifications, as: :notifiable, dependent: :destroy
+  has_many :bookmarks, as: :bookmarkable, dependent: :destroy
+  has_many :subscriptions, as: :subscribable, dependent: :destroy
 
   validates :body, presence: true, length: { minimum: 1, maximum: 10_000 }
 
   after_create_commit :enqueue_mention_notifications
+  after_create_commit :enqueue_followed_user_notifications
 
   def editable_by?(user)
     return false unless user
@@ -50,11 +53,35 @@ class LoungePost < ApplicationRecord
     Mentions::MentionExtractor.new(body: body, author: user).call
   end
 
+  def bookmarked_by?(user)
+    return false unless user
+
+    user.bookmarked?(self)
+  end
+
+  def bookmarkable_by?(user)
+    user.present?
+  end
+
+  def subscribed_by?(user)
+    return false unless user
+
+    user.subscribed?(self)
+  end
+
+  def subscribable_by?(user)
+    user.present?
+  end
+
   private
 
   def enqueue_mention_notifications
     return if mentioned_users.empty?
 
     Notifications::CreateMentionNotificationsJob.perform_async(self.class.name, id)
+  end
+
+  def enqueue_followed_user_notifications
+    Notifications::CreateFollowedUserNotificationsJob.perform_async(self.class.name, id)
   end
 end

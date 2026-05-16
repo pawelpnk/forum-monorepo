@@ -57,8 +57,12 @@ RSpec.describe 'Lounge posts', type: :request do
       expect(payload['mentioned_users']).to eq([ { 'id' => mentioned_user.id, 'username' => 'alice' } ])
     end
 
-    it 'keeps the lounge post response shape' do
-      expected_keys = %w[id body created_at author mentioned_users reaction_score my_reaction can_react can_edit can_delete replies_count]
+    it 'keeps the lounge post response shape' do # rubocop:disable RSpec/ExampleLength
+      expected_keys = %w[
+        id body created_at author mentioned_users reaction_score my_reaction
+        can_react can_edit can_delete bookmarked can_bookmark subscribed
+        can_subscribe replies_count
+      ]
       newer_post
 
       get '/lounge_posts'
@@ -102,6 +106,25 @@ RSpec.describe 'Lounge posts', type: :request do
       expect(response).to have_http_status(:created)
       expect(response_json['lounge_post']).to include('body' => 'Hello from the lounge')
       expect(response_json['lounge_post']['author']).to include('id' => user.id, 'username' => user.username)
+    end
+
+    it 'auto-subscribes the author after creating lounge post' do
+      expect { create_lounge_post(headers: auth_headers) }.to change(Subscription, :count).by(1)
+
+      expect(Subscription.last.user).to eq(user)
+      expect(Subscription.last.subscribable).to eq(LoungePost.last)
+    end
+
+    it 'fails when auto-subscribe would exceed subscription limit' do # rubocop:disable RSpec/ExampleLength
+      create_list(:lounge_post, 15).each do |followed_post|
+        create(:subscription, user: user, subscribable: followed_post)
+      end
+
+      expect { create_lounge_post(headers: auth_headers) }.not_to change(LoungePost, :count)
+      expect(response).to have_http_status(:forbidden)
+      expect(response_json['error']['message']).to eq(
+        'Subscription limit reached. Unfollow something before creating a new thread.'
+      )
     end
 
     it 'does not accept user_id from params' do
@@ -321,7 +344,7 @@ RSpec.describe 'Lounge posts', type: :request do
       expect(response_json['replies'].pluck('id')).to eq([ first_reply.id, second_reply.id ])
     end
 
-    it 'includes author mentioned users and reaction capability fields' do
+    it 'includes author mentioned users and reaction capability fields' do # rubocop:disable RSpec/ExampleLength
       lounge_reply = create(:lounge_reply, lounge_post: lounge_post, user: reply_author, body: "Hi @#{mentioned_user.username}")
       create(:reaction, user: viewer, reactable: lounge_reply, kind: 'like')
 
@@ -332,6 +355,7 @@ RSpec.describe 'Lounge posts', type: :request do
       expect(payload['author']).to eq('id' => reply_author.id, 'username' => reply_author.username, 'role' => reply_author.role)
       expect(payload['mentioned_users']).to eq([ { 'id' => mentioned_user.id, 'username' => mentioned_user.username } ])
       expect(payload).to include('reaction_score' => 1, 'my_reaction' => 'like', 'can_react' => true, 'can_edit' => false, 'can_delete' => false)
+      expect(payload).to include('bookmarked' => false, 'can_bookmark' => true)
     end
   end
 

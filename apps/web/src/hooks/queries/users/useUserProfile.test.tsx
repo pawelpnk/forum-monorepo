@@ -30,6 +30,10 @@ describe('useUserProfile', () => {
         reaction_score: 5,
         my_reaction: null,
         can_react: false,
+        followed_by_current_user: false,
+        can_follow: false,
+        followers_count: 0,
+        following_count: 0,
       },
       stats: {
         topics_count: 3,

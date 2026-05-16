@@ -1,0 +1,68 @@
+import type { ApiError } from '@forum/shared';
+import { Button } from '../../ui/primitives/button/Button';
+import { Textarea } from '../../ui/primitives/textarea/Textarea';
+import { ErrorState } from '../../ui/feedback/ErrorState';
+
+type Props = {
+  body: string;
+  error: ApiError | null;
+  isPending: boolean;
+  loungePostId: number;
+  onBodyChange: (body: string) => void;
+  onCancel: () => void;
+  onSubmit: () => void;
+};
+
+const replyFormClass = 'mt-4 space-y-3';
+
+const footerClass = 'flex items-center justify-between gap-3';
+
+const counterClass = 'text-xs text-zinc-500 dark:text-zinc-500';
+
+const editFooterClass = 'flex items-center justify-end gap-2';
+
+export function LoungeReplyForm({
+  body,
+  error,
+  isPending,
+  loungePostId,
+  onBodyChange,
+  onCancel,
+  onSubmit,
+}: Props) {
+  return (
+    <div className={replyFormClass}>
+      {error && <ErrorState error={error} />}
+
+      <Textarea
+        aria-label={`Reply to lounge post ${loungePostId}`}
+        value={body}
+        onChange={(event) => onBodyChange(event.target.value)}
+        disabled={isPending}
+        placeholder="Write a reply..."
+      />
+
+      <div className={footerClass}>
+        <span className={counterClass}>{body.length} characters</span>
+
+        <div className={editFooterClass}>
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={onCancel}
+            disabled={isPending}
+          >
+            Cancel
+          </Button>
+          <Button
+            size="sm"
+            onClick={onSubmit}
+            disabled={isPending || body.trim().length === 0}
+          >
+            {isPending ? 'Replying...' : 'Post reply'}
+          </Button>
+        </div>
+      </div>
+    </div>
+  );
+}

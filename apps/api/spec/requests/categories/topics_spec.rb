@@ -61,6 +61,25 @@ RSpec.describe 'Categories::TopicsController', type: :request do
         expect(Post.last.topic).to eq(Topic.last)
       end
 
+      it 'auto-subscribes the author after creating topic' do
+        expect { create_topic(headers: auth_headers) }.to change(Subscription, :count).by(1)
+
+        expect(Subscription.last.user).to eq(user)
+        expect(Subscription.last.subscribable).to eq(Topic.last)
+      end
+
+      it 'fails when auto-subscribe would exceed subscription limit' do # rubocop:disable RSpec/ExampleLength
+        create_list(:topic, 5, category: category).each do |followed_topic|
+          create(:subscription, user: user, subscribable: followed_topic)
+        end
+
+        expect { create_topic(headers: auth_headers) }.to not_change(Topic, :count).and not_change(Post, :count)
+        expect(response).to have_http_status(:forbidden)
+        expect(response_json['error']['message']).to eq(
+          'Subscription limit reached. Unfollow something before creating a new thread.'
+        )
+      end
+
       it 'ignores user_id from params if sent' do
         create_topic(
           params: { topic: { title: 'ActiveRecord', body: 'Let us discuss associations.', user_id: other_user.id } },

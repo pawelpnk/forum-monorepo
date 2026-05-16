@@ -5,6 +5,10 @@ export type Topic = {
   title: string;
   category_id: number;
   can_delete: boolean;
+  bookmarked: boolean;
+  can_bookmark: boolean;
+  subscribed: boolean;
+  can_subscribe: boolean;
 };
 
 export type UserRole = 'member' | 'admin';
@@ -28,6 +32,8 @@ export type Post = {
   reaction_score: number;
   my_reaction: ReactionKind | null;
   can_react: boolean;
+  bookmarked: boolean;
+  can_bookmark: boolean;
   mentioned_users: MentionedUser[];
 };
 
@@ -61,6 +67,10 @@ export type PublicUser = {
   reaction_score: number;
   my_reaction: ReactionKind | null;
   can_react: boolean;
+  followed_by_current_user: boolean;
+  can_follow: boolean;
+  followers_count: number;
+  following_count: number;
 };
 
 export type PublicUserStats = {
@@ -108,6 +118,7 @@ export type NotificationMetadata = {
   target_type?: string;
   excerpt?: string;
   actor_username?: string;
+  unread_count?: number;
   [key: string]: unknown;
 };
 
@@ -210,6 +221,8 @@ export type LoungeReply = {
   can_react: boolean;
   can_edit: boolean;
   can_delete: boolean;
+  bookmarked: boolean;
+  can_bookmark: boolean;
 };
 
 export type LoungePost = {
@@ -223,6 +236,10 @@ export type LoungePost = {
   can_react: boolean;
   can_edit: boolean;
   can_delete: boolean;
+  bookmarked: boolean;
+  can_bookmark: boolean;
+  subscribed: boolean;
+  can_subscribe: boolean;
   replies_count: number;
 };
 
@@ -270,6 +287,98 @@ export type SearchResult = {
 export type SearchResponse = {
   query: string;
   results: SearchResult[];
+};
+
+export type BookmarkableType =
+  | 'Topic'
+  | 'Post'
+  | 'LoungePost'
+  | 'LoungeReply';
+
+export type BookmarkItem = {
+  type: BookmarkableType;
+  id: number;
+  title: string | null;
+  excerpt: string | null;
+  url: string;
+  bookmarked_at: string;
+};
+
+export type BookmarksResponse = {
+  topics: BookmarkItem[];
+  posts: BookmarkItem[];
+  lounge_posts: BookmarkItem[];
+  lounge_replies: BookmarkItem[];
+};
+
+export type BookmarkRequest = {
+  bookmark: {
+    bookmarkable_type: BookmarkableType;
+    bookmarkable_id: number;
+  };
+};
+
+export type BookmarkResponse = {
+  bookmark: BookmarkItem;
+};
+
+export type SubscribableType = 'Topic' | 'LoungePost';
+
+export type SubscriptionItem = {
+  type: SubscribableType;
+  id: number;
+  title: string | null;
+  excerpt: string | null;
+  url: string;
+  subscribed_at: string;
+  unread_count: number;
+  last_target_url: string;
+};
+
+export type SubscriptionsResponse = {
+  topics: SubscriptionItem[];
+  lounge_posts: SubscriptionItem[];
+};
+
+export type SubscriptionRequest = {
+  subscription: {
+    subscribable_type: SubscribableType;
+    subscribable_id: number;
+  };
+};
+
+export type MarkSubscriptionSeenRequest = {
+  subscription: {
+    subscribable_type: SubscribableType;
+    subscribable_id: number;
+    last_seen_record_id?: number;
+  };
+};
+
+export type SubscriptionResponse = {
+  subscription: SubscriptionItem;
+};
+
+export type UserFollow = {
+  id: number;
+  username: string;
+  role: UserRole;
+  url: string;
+  followed_at: string;
+};
+
+export type UserFollowsResponse = {
+  users: UserFollow[];
+};
+
+export type UserFollowRequest = {
+  user_follow: {
+    followed_id: number;
+  };
+};
+
+export type UserFollowResponse = {
+  user: UserFollow;
 };
 
 export type AuthResponse = {

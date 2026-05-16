@@ -31,6 +31,14 @@ class PostBlueprint < Blueprinter::Base
     post.reactable_by?(options[:current_user])
   end
 
+  field :bookmarked do |post, options|
+    post.bookmarked_by?(options[:current_user])
+  end
+
+  field :can_bookmark do |post, options|
+    post.bookmarkable_by?(options[:current_user])
+  end
+
   field :mentioned_users do |post, _options|
     post.mentioned_users.map do |user|
       {

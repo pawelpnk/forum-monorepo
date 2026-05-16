@@ -17,6 +17,11 @@ import { useDeleteLoungeReply } from '../../hooks/queries/lounge/useDeleteLounge
 import { useToggleLoungeReplyReaction } from '../../hooks/queries/lounge/useToggleLoungeReplyReaction';
 import { useLoungePostReactionDetails } from '../../hooks/queries/lounge/useLoungePostReactionDetails';
 import { useLoungeReplyReactionDetails } from '../../hooks/queries/lounge/useLoungeReplyReactionDetails';
+import { useCreateBookmark } from '../../hooks/queries/bookmarks/useCreateBookmark';
+import { useDeleteBookmark } from '../../hooks/queries/bookmarks/useDeleteBookmark';
+import { useCreateSubscription } from '../../hooks/queries/subscriptions/useCreateSubscription';
+import { useDeleteSubscription } from '../../hooks/queries/subscriptions/useDeleteSubscription';
+import { useMarkSubscriptionSeen } from '../../hooks/queries/subscriptions/useMarkSubscriptionSeen';
 import { useLocation } from '@tanstack/react-router';
 
 type UseAuthReturn = ReturnType<typeof useAuth>;
@@ -40,6 +45,11 @@ type UseLoungePostReactionDetailsReturn = ReturnType<
 type UseLoungeReplyReactionDetailsReturn = ReturnType<
   typeof useLoungeReplyReactionDetails
 >;
+type UseCreateBookmarkReturn = ReturnType<typeof useCreateBookmark>;
+type UseDeleteBookmarkReturn = ReturnType<typeof useDeleteBookmark>;
+type UseCreateSubscriptionReturn = ReturnType<typeof useCreateSubscription>;
+type UseDeleteSubscriptionReturn = ReturnType<typeof useDeleteSubscription>;
+type UseMarkSubscriptionSeenReturn = ReturnType<typeof useMarkSubscriptionSeen>;
 type UseLocationReturn = ReturnType<typeof useLocation>;
 
 const createPostMutateMock = vi.fn();
@@ -50,6 +60,11 @@ const createReplyMutateMock = vi.fn();
 const updateReplyMutateMock = vi.fn();
 const deleteReplyMutateMock = vi.fn();
 const toggleReplyReactionMutateMock = vi.fn();
+const createBookmarkMutateMock = vi.fn();
+const deleteBookmarkMutateMock = vi.fn();
+const createSubscriptionMutateMock = vi.fn();
+const deleteSubscriptionMutateMock = vi.fn();
+const markSubscriptionSeenMutateMock = vi.fn();
 const scrollIntoViewMock = vi.fn();
 
 vi.mock('@tanstack/react-router', () => ({
@@ -124,6 +139,26 @@ vi.mock('../../hooks/queries/lounge/useLoungeReplyReactionDetails', () => ({
   useLoungeReplyReactionDetails: vi.fn(),
 }));
 
+vi.mock('../../hooks/queries/bookmarks/useCreateBookmark', () => ({
+  useCreateBookmark: vi.fn(),
+}));
+
+vi.mock('../../hooks/queries/bookmarks/useDeleteBookmark', () => ({
+  useDeleteBookmark: vi.fn(),
+}));
+
+vi.mock('../../hooks/queries/subscriptions/useCreateSubscription', () => ({
+  useCreateSubscription: vi.fn(),
+}));
+
+vi.mock('../../hooks/queries/subscriptions/useDeleteSubscription', () => ({
+  useDeleteSubscription: vi.fn(),
+}));
+
+vi.mock('../../hooks/queries/subscriptions/useMarkSubscriptionSeen', () => ({
+  useMarkSubscriptionSeen: vi.fn(),
+}));
+
 function createLoungeReply(overrides: Partial<LoungeReply> = {}): LoungeReply {
   return {
     id: 10,
@@ -141,6 +176,8 @@ function createLoungeReply(overrides: Partial<LoungeReply> = {}): LoungeReply {
     can_react: true,
     can_edit: false,
     can_delete: false,
+    bookmarked: false,
+    can_bookmark: false,
     ...overrides,
   };
 }
@@ -161,6 +198,10 @@ function createLoungePost(overrides: Partial<LoungePost> = {}): LoungePost {
     can_react: true,
     can_edit: false,
     can_delete: false,
+    bookmarked: false,
+    can_bookmark: false,
+    subscribed: false,
+    can_subscribe: false,
     replies_count: 0,
     ...overrides,
   };
@@ -321,6 +362,27 @@ describe('LoungePage', () => {
     vi.mocked(useLoungeReplyReactionDetails).mockReturnValue(
       createReactionDetailsMock<UseLoungeReplyReactionDetailsReturn>(),
     );
+    vi.mocked(useCreateBookmark).mockReturnValue(
+      createMutationMock<UseCreateBookmarkReturn>(createBookmarkMutateMock),
+    );
+    vi.mocked(useDeleteBookmark).mockReturnValue(
+      createMutationMock<UseDeleteBookmarkReturn>(deleteBookmarkMutateMock),
+    );
+    vi.mocked(useCreateSubscription).mockReturnValue(
+      createMutationMock<UseCreateSubscriptionReturn>(
+        createSubscriptionMutateMock,
+      ),
+    );
+    vi.mocked(useDeleteSubscription).mockReturnValue(
+      createMutationMock<UseDeleteSubscriptionReturn>(
+        deleteSubscriptionMutateMock,
+      ),
+    );
+    vi.mocked(useMarkSubscriptionSeen).mockReturnValue(
+      createMutationMock<UseMarkSubscriptionSeenReturn>(
+        markSubscriptionSeenMutateMock,
+      ),
+    );
   });
 
   it('renders title and lounge post list', () => {
@@ -334,6 +396,99 @@ describe('LoungePage', () => {
 
     expect(screen.getByRole('heading', { name: 'Lounge' })).toBeInTheDocument();
     expect(screen.getByText('First lounge post')).toBeInTheDocument();
+  });
+
+  it('shows save and follow actions for authenticated user on lounge post', async () => {
+    const user = userEvent.setup();
+    vi.mocked(useAuth).mockReturnValue(
+      createUseAuthMock({
+        status: 'authenticated',
+        user: { id: 1, email: 'alice@example.com', username: 'alice' },
+      }),
+    );
+    vi.mocked(useLoungePosts).mockReturnValue(
+      createUseLoungePostsMock({
+        data: {
+          lounge_posts: [
+            createLoungePost({ can_bookmark: true, can_subscribe: true }),
+          ],
+        },
+      }),
+    );
+
+    render(<LoungePage />);
+
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    await user.click(screen.getByRole('button', { name: 'Follow' }));
+
+    expect(createBookmarkMutateMock).toHaveBeenCalledWith({
+      bookmarkableType: 'LoungePost',
+      bookmarkableId: 1,
+    });
+    expect(createSubscriptionMutateMock).toHaveBeenCalledWith({
+      subscribableType: 'LoungePost',
+      subscribableId: 1,
+    });
+  });
+
+  it('shows active saved and following state for lounge post', () => {
+    vi.mocked(useAuth).mockReturnValue(
+      createUseAuthMock({
+        status: 'authenticated',
+        user: { id: 1, email: 'alice@example.com', username: 'alice' },
+      }),
+    );
+    vi.mocked(useLoungePosts).mockReturnValue(
+      createUseLoungePostsMock({
+        data: {
+          lounge_posts: [
+            createLoungePost({
+              bookmarked: true,
+              can_bookmark: true,
+              subscribed: true,
+              can_subscribe: true,
+            }),
+          ],
+        },
+      }),
+    );
+
+    render(<LoungePage />);
+
+    expect(screen.getByRole('button', { name: 'Saved' })).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Following' }),
+    ).toBeInTheDocument();
+  });
+
+  it('shows save action for authenticated user on lounge reply', async () => {
+    const user = userEvent.setup();
+    vi.mocked(useAuth).mockReturnValue(
+      createUseAuthMock({
+        status: 'authenticated',
+        user: { id: 1, email: 'alice@example.com', username: 'alice' },
+      }),
+    );
+    vi.mocked(useLoungePosts).mockReturnValue(
+      createUseLoungePostsMock({
+        data: { lounge_posts: [createLoungePost({ replies_count: 1 })] },
+      }),
+    );
+    vi.mocked(useLoungeReplies).mockReturnValue(
+      createUseLoungeRepliesMock({
+        data: { replies: [createLoungeReply({ can_bookmark: true })] },
+      }),
+    );
+
+    render(<LoungePage />);
+
+    await user.click(screen.getByRole('button', { name: 'Show 1 reply' }));
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+
+    expect(createBookmarkMutateMock).toHaveBeenCalledWith({
+      bookmarkableType: 'LoungeReply',
+      bookmarkableId: 10,
+    });
   });
 
   it('guest sees sign-in notice and no create form', () => {

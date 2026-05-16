@@ -8,6 +8,20 @@ class User < ApplicationRecord
   has_many :lounge_posts, dependent: :destroy
   has_many :lounge_replies, dependent: :destroy
   has_many :topics, dependent: :destroy
+  has_many :bookmarks, dependent: :destroy
+  has_many :subscriptions, dependent: :destroy
+  has_many :following_relationships,
+           class_name: 'UserFollow',
+           foreign_key: :follower_id,
+           dependent: :destroy,
+           inverse_of: :follower
+  has_many :followed_relationships,
+           class_name: 'UserFollow',
+           foreign_key: :followed_id,
+           dependent: :destroy,
+           inverse_of: :followed
+  has_many :following, through: :following_relationships, source: :followed
+  has_many :followers, through: :followed_relationships, source: :follower
   has_many :given_reactions, class_name: 'Reaction', dependent: :destroy, inverse_of: :user
   has_many :reactions, as: :reactable, dependent: :destroy
   has_many :received_notifications, class_name: 'Notification', foreign_key: :recipient_id, dependent: :destroy, inverse_of: :recipient
@@ -60,5 +74,26 @@ class User < ApplicationRecord
 
   def posts_reaction_score
     posts.includes(:reactions).sum(&:reaction_score)
+  end
+
+  def bookmarked?(record)
+    bookmarks.exists?(bookmarkable: record)
+  end
+
+  def subscribed?(record)
+    subscriptions.exists?(subscribable: record)
+  end
+
+  def followed_by?(user)
+    return false unless user
+
+    followed_relationships.exists?(follower: user)
+  end
+
+  def followable_by?(user)
+    return false unless user
+    return false if UserFollow.limit_reached?(user) && !followed_by?(user)
+
+    user != self
   end
 end

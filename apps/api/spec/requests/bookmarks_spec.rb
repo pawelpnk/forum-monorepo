@@ -1,0 +1,122 @@
+# rubocop:disable RSpec/ExampleLength, RSpec/MultipleExpectations
+RSpec.describe 'BookmarksController', type: :request do
+  let(:user) { create(:user) }
+  let(:headers) { { 'Authorization' => "Bearer #{Auth::AccessTokenCreatorService.new(user: user).call}" } }
+  let(:category) { create(:category) }
+  let(:topic) { create(:topic, category: category, title: 'Saved topic') }
+  let(:post_record) { create(:post, topic: topic, body: 'Saved forum post body') }
+  let(:lounge_post) { create(:lounge_post, body: 'Saved lounge post body') }
+  let(:lounge_reply) { create(:lounge_reply, lounge_post: lounge_post, body: 'Saved lounge reply body') }
+
+  describe 'POST /bookmarks' do
+    it 'user can bookmark each allowed type' do
+      expect do
+        post '/bookmarks', params: bookmark_params('Topic', topic.id), headers: headers
+        post '/bookmarks', params: bookmark_params('Post', post_record.id), headers: headers
+        post '/bookmarks', params: bookmark_params('LoungePost', lounge_post.id), headers: headers
+        post '/bookmarks', params: bookmark_params('LoungeReply', lounge_reply.id), headers: headers
+      end.to change(Bookmark, :count).by(4)
+
+      expect(response).to have_http_status(:created)
+    end
+
+    it 'guest cannot bookmark' do
+      expect do
+        post '/bookmarks', params: bookmark_params('Topic', topic.id)
+      end.not_to change(Bookmark, :count)
+
+      expect_api_error(code: 'unauthorized', status: :unauthorized)
+    end
+
+    it 'duplicate bookmark does not duplicate' do
+      create(:bookmark, user: user, bookmarkable: topic)
+
+      expect do
+        post '/bookmarks', params: bookmark_params('Topic', topic.id), headers: headers
+      end.not_to change(Bookmark, :count)
+
+      expect(response).to have_http_status(:ok)
+    end
+
+    it 'limits bookmarks per type' do
+      create_list(:topic, 20, category: category).each do |saved_topic|
+        create(:bookmark, user: user, bookmarkable: saved_topic)
+      end
+
+      expect do
+        post '/bookmarks', params: bookmark_params('Topic', topic.id), headers: headers
+      end.not_to change(Bookmark, :count)
+
+      expect(response).to have_http_status(:forbidden)
+      expect(response_json['error']['message']).to eq('Bookmark limit reached')
+    end
+
+    it 'rejects disallowed type' do
+      post '/bookmarks', params: bookmark_params('User', user.id), headers: headers
+
+      expect_api_error(code: 'not_found', status: :not_found)
+    end
+  end
+
+  describe 'DELETE /bookmarks' do
+    it 'user can unbookmark' do
+      create(:bookmark, user: user, bookmarkable: topic)
+
+      expect do
+        delete '/bookmarks', params: bookmark_params('Topic', topic.id), headers: headers
+      end.to change(Bookmark, :count).by(-1)
+
+      expect(response).to have_http_status(:no_content)
+    end
+  end
+
+  describe 'GET /bookmarks' do
+    it 'groups saved items' do
+      create(:bookmark, user: user, bookmarkable: topic)
+      create(:bookmark, user: user, bookmarkable: post_record)
+      create(:bookmark, user: user, bookmarkable: lounge_post)
+      create(:bookmark, user: user, bookmarkable: lounge_reply)
+
+      get '/bookmarks', headers: headers
+
+      expect(response).to have_http_status(:ok)
+      expect(response_json['topics'].first).to include(
+        'type' => 'Topic',
+        'id' => topic.id,
+        'title' => 'Saved topic',
+        'url' => "/topics/#{topic.id}/posts"
+      )
+      expect(response_json['posts'].first).to include('type' => 'Post')
+      expect(response_json['lounge_posts'].first).to include('type' => 'LoungePost')
+      expect(response_json['lounge_replies'].first).to include('type' => 'LoungeReply')
+      expect(response_json['topics'].first).to have_key('bookmarked_at')
+    end
+  end
+
+  describe 'payload flags' do
+    it 'returns bookmark flags for guest and member' do
+      create(:bookmark, user: user, bookmarkable: topic)
+      create(:bookmark, user: user, bookmarkable: post_record)
+
+      get "/topics/#{topic.id}/posts"
+
+      expect(response_json['topic']).to include('bookmarked' => false, 'can_bookmark' => false)
+      expect(response_json['posts'].first).to include('bookmarked' => false, 'can_bookmark' => false)
+
+      get "/topics/#{topic.id}/posts", headers: headers
+
+      expect(response_json['topic']).to include('bookmarked' => true, 'can_bookmark' => true)
+      expect(response_json['posts'].first).to include('bookmarked' => true, 'can_bookmark' => true)
+    end
+  end
+
+  def bookmark_params(type, id)
+    {
+      bookmark: {
+        bookmarkable_type: type,
+        bookmarkable_id: id
+      }
+    }
+  end
+end
+# rubocop:enable RSpec/ExampleLength, RSpec/MultipleExpectations
