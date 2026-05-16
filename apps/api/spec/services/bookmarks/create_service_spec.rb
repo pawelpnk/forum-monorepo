@@ -4,6 +4,11 @@ RSpec.describe Bookmarks::CreateService do
     let(:user) { create(:user) }
     let(:category) { create(:category) }
     let(:topic) { create(:topic, category: category) }
+    let(:bookmark_limit_records) do
+      create_list(:topic, 20, category: category).map do |saved_topic|
+        create(:bookmark, user: user, bookmarkable: saved_topic)
+      end
+    end
 
     it 'creates bookmark and returns created status' do
       result = nil
@@ -36,9 +41,7 @@ RSpec.describe Bookmarks::CreateService do
     end
 
     it 'enforces bookmark limit' do
-      create_list(:topic, 20, category: category).each do |saved_topic|
-        create(:bookmark, user: user, bookmarkable: saved_topic)
-      end
+      bookmark_limit_records
 
       expect do
         described_class.new(
@@ -48,7 +51,7 @@ RSpec.describe Bookmarks::CreateService do
         ).call
       end.to raise_error(ForbiddenError, 'Bookmark limit reached')
 
-      expect(Bookmark.count).to eq(20)
+      expect(user.bookmarks.count).to eq(20)
     end
   end
 end

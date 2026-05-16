@@ -4,6 +4,11 @@ RSpec.describe Subscriptions::CreateService do
     let(:user) { create(:user) }
     let(:category) { create(:category) }
     let(:topic) { create(:topic, category: category) }
+    let(:subscription_limit_records) do
+      create_list(:topic, 5, category: category).map do |followed_topic|
+        create(:subscription, user: user, subscribable: followed_topic)
+      end
+    end
 
     it 'creates subscription, sets last_seen_at, and returns created status' do
       result = nil
@@ -37,9 +42,7 @@ RSpec.describe Subscriptions::CreateService do
     end
 
     it 'enforces subscription limit' do
-      create_list(:topic, 5, category: category).each do |followed_topic|
-        create(:subscription, user: user, subscribable: followed_topic)
-      end
+      subscription_limit_records
 
       expect do
         described_class.new(
@@ -49,7 +52,7 @@ RSpec.describe Subscriptions::CreateService do
         ).call
       end.to raise_error(ForbiddenError, 'Subscription limit reached')
 
-      expect(Subscription.count).to eq(5)
+      expect(user.subscriptions.count).to eq(5)
     end
   end
 end

@@ -3,6 +3,11 @@ RSpec.describe UserFollows::CreateService do
   describe '#call' do
     let(:user) { create(:user) }
     let(:followed) { create(:user) }
+    let(:follow_limit_records) do
+      create_list(:user, 20).map do |target_user|
+        create(:user_follow, follower: user, followed: target_user)
+      end
+    end
 
     it 'creates follow and returns created status' do
       result = nil
@@ -31,19 +36,17 @@ RSpec.describe UserFollows::CreateService do
         described_class.new(user: user, followed_id: user.id).call
       end.to raise_error(ForbiddenError, 'You cannot follow yourself')
 
-      expect(UserFollow.count).to eq(0)
+      expect(user.following_relationships.count).to eq(0)
     end
 
     it 'enforces follow limit' do
-      create_list(:user, 20).each do |target_user|
-        create(:user_follow, follower: user, followed: target_user)
-      end
+      follow_limit_records
 
       expect do
         described_class.new(user: user, followed_id: followed.id).call
       end.to raise_error(ForbiddenError, 'User follow limit reached')
 
-      expect(UserFollow.count).to eq(20)
+      expect(user.following_relationships.count).to eq(20)
     end
   end
 end
