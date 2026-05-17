@@ -1,11 +1,15 @@
 RSpec.describe Mentions::PostMentionNotifierService do
   describe '#call' do
+    subject(:notify_mentions) { service.call }
+
+    let(:service) { described_class.new(post: post_record) }
     let(:publisher) { instance_double(Notifications::Publisher, publish_created: true) }
     let(:author) { create(:user, username: 'author', email: 'author@example.com') }
     let(:alice) { create(:user, username: 'alice', email: 'alice@example.com') }
     let(:bob) { create(:user, username: 'bob', email: 'bob@example.com') }
     let(:topic) { create(:topic, user: author) }
     let(:post_record) { create(:post, topic: topic, user: author, body: 'Hi @alice and @bob and @alice') }
+    let(:mentioned_users) { [ alice, bob ] }
 
     before do
       allow(Notifications::CreateMentionNotificationsJob).to receive(:perform_async)
@@ -13,26 +17,23 @@ RSpec.describe Mentions::PostMentionNotifierService do
     end
 
     it 'creates one mention notification per unique valid mentioned user' do
-      alice
-      bob
+      mentioned_users
 
-      expect { described_class.new(post: post_record).call }.to change(Notification, :count).by(2)
+      expect { notify_mentions }.to change(Notification, :count).by(2)
     end
 
     it 'sets the mentioned users as recipients' do
-      alice
-      bob
+      mentioned_users
 
-      described_class.new(post: post_record).call
+      notify_mentions
 
       expect(post_record.notifications.order(:id).pluck(:recipient_id)).to eq([ alice.id, bob.id ])
     end
 
     it 'stores mention metadata' do
-      alice
-      bob
+      mentioned_users
 
-      described_class.new(post: post_record).call
+      notify_mentions
 
       notification = Notification.find_by!(recipient: alice)
 
@@ -40,10 +41,9 @@ RSpec.describe Mentions::PostMentionNotifierService do
     end
 
     it 'publishes notification events' do
-      alice
-      bob
+      mentioned_users
 
-      described_class.new(post: post_record).call
+      notify_mentions
 
       notification = Notification.find_by!(recipient: alice)
 

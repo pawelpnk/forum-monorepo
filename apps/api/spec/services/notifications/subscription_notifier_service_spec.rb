@@ -1,8 +1,8 @@
-# rubocop:disable RSpec/ExampleLength
 RSpec.describe Notifications::SubscriptionNotifierService do
   describe '#call' do
-    subject(:notify_subscribers) { described_class.new(notifiable: notifiable).call }
+    subject(:notify_subscribers) { service.call }
 
+    let(:service) { described_class.new(notifiable: notifiable) }
     let(:category) { create(:category) }
     let(:actor) { create(:user, username: 'actor') }
     let(:subscriber) { create(:user, username: 'subscriber') }
@@ -13,29 +13,51 @@ RSpec.describe Notifications::SubscriptionNotifierService do
     let(:notifiable) { post_record }
     let(:post_record) { create(:post, topic: topic, user: actor) }
     let(:reply) { create(:lounge_reply, lounge_post: lounge_post, user: actor) }
-
-    before do
-      allow(Notifications::Publisher).to receive(:publish_created)
-    end
-
-    it 'creates topic subscription notification for subscribers except actor' do
-      subscriber_subscription
-      actor_subscription
-
-      notify_subscribers
-
-      notification = Notification.find_by!(recipient: subscriber, kind: 'topic_subscription')
-      expect(notification.actor).to eq(actor)
-      expect(notification.notifiable).to eq(post_record)
-      expect(notification.metadata).to include(
+    let(:topic_metadata) do
+      {
         'topic_id' => topic.id,
         'post_id' => post_record.id,
         'unread_count' => 1,
         'actor_username' => 'actor',
         'target_type' => 'forum_post'
-      )
-      expect(Notification.where(recipient: actor, kind: 'topic_subscription')).to be_empty
-      expect(Notifications::Publisher).to have_received(:publish_created).with(notification)
+      }
+    end
+    let(:lounge_post_metadata) do
+      {
+        'lounge_post_id' => lounge_post.id,
+        'lounge_reply_id' => reply.id,
+        'unread_count' => 1,
+        'actor_username' => 'actor',
+        'target_type' => 'lounge_reply'
+      }
+    end
+
+    before do
+      allow(Notifications::Publisher).to receive(:publish_created)
+    end
+
+    context 'with a topic post' do
+      let(:notification) { Notification.find_by!(recipient: subscriber, kind: 'topic_subscription') }
+
+      before do
+        subscriber_subscription
+        actor_subscription
+        notify_subscribers
+      end
+
+      it 'creates notification metadata for subscribers' do
+        expect(notification.actor).to eq(actor)
+        expect(notification.notifiable).to eq(post_record)
+        expect(notification.metadata).to include(topic_metadata)
+      end
+
+      it 'does not notify actor' do
+        expect(Notification.where(recipient: actor, kind: 'topic_subscription')).to be_empty
+      end
+
+      it 'publishes created notification' do
+        expect(Notifications::Publisher).to have_received(:publish_created).with(notification)
+      end
     end
 
     context 'with a lounge reply' do
@@ -44,24 +66,25 @@ RSpec.describe Notifications::SubscriptionNotifierService do
       end
       let(:actor_subscription) { create(:subscription, user: actor, subscribable: lounge_post, last_seen_at: 1.hour.ago) }
       let(:notifiable) { reply }
+      let(:notification) { Notification.find_by!(recipient: subscriber, kind: 'lounge_post_subscription') }
 
-      it 'creates lounge post subscription notification for subscribers except actor' do
+      before do
         subscriber_subscription
         actor_subscription
-
         notify_subscribers
+      end
 
-        notification = Notification.find_by!(recipient: subscriber, kind: 'lounge_post_subscription')
+      it 'creates notification metadata for subscribers' do
         expect(notification.actor).to eq(actor)
         expect(notification.notifiable).to eq(reply)
-        expect(notification.metadata).to include(
-          'lounge_post_id' => lounge_post.id,
-          'lounge_reply_id' => reply.id,
-          'unread_count' => 1,
-          'actor_username' => 'actor',
-          'target_type' => 'lounge_reply'
-        )
+        expect(notification.metadata).to include(lounge_post_metadata)
+      end
+
+      it 'does not notify actor' do
         expect(Notification.where(recipient: actor, kind: 'lounge_post_subscription')).to be_empty
+      end
+
+      it 'publishes created notification' do
         expect(Notifications::Publisher).to have_received(:publish_created).with(notification)
       end
     end
@@ -69,11 +92,10 @@ RSpec.describe Notifications::SubscriptionNotifierService do
     it 'is idempotent' do
       subscriber_subscription
 
-      notify_subscribers
-      notify_subscribers
+      service.call
+      service.call
 
       expect(Notification.where(recipient: subscriber, notifiable: post_record, kind: 'topic_subscription').count).to eq(1)
     end
   end
 end
-# rubocop:enable RSpec/ExampleLength
