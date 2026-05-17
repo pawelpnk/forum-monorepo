@@ -1,43 +1,56 @@
 RSpec.describe LoungePosts::RepliesQuery do
   describe '#call' do
+    subject(:results) { described_class.new(lounge_post: lounge_post).call }
+
     let(:lounge_post) { create(:lounge_post) }
     let(:other_lounge_post) { create(:lounge_post) }
     let(:author) { create(:user) }
 
-    it 'returns replies for the given lounge post only' do
-      selected_reply = create(:lounge_reply, lounge_post: lounge_post, user: author)
-      create(:lounge_reply, lounge_post: other_lounge_post, user: author)
+    context 'when replies exist for multiple lounge posts' do
+      let(:selected_reply) { create(:lounge_reply, lounge_post: lounge_post, user: author) }
+      let(:other_reply) { create(:lounge_reply, lounge_post: other_lounge_post, user: author) }
 
-      results = described_class.new(lounge_post: lounge_post).call
+      it 'returns replies for the given lounge post only' do
+        selected_reply
+        other_reply
 
-      expect(results).to eq([ selected_reply ])
+        expect(results).to eq([ selected_reply ])
+      end
     end
 
-    it 'orders by created_at ascending' do
-      second_reply = create(:lounge_reply, lounge_post: lounge_post, created_at: 5.minutes.ago)
-      first_reply = create(:lounge_reply, lounge_post: lounge_post, created_at: 10.minutes.ago)
+    context 'when replies have different timestamps' do
+      let(:second_reply) { create(:lounge_reply, lounge_post: lounge_post, created_at: 5.minutes.ago) }
+      let(:first_reply) { create(:lounge_reply, lounge_post: lounge_post, created_at: 10.minutes.ago) }
 
-      results = described_class.new(lounge_post: lounge_post).call
+      it 'orders by created_at ascending' do
+        second_reply
+        first_reply
 
-      expect(results).to eq([ first_reply, second_reply ])
+        expect(results).to eq([ first_reply, second_reply ])
+      end
     end
 
-    it 'orders by id ascending when created_at is equal' do
-      timestamp = Time.zone.parse('2026-05-10 10:00:00')
-      first_reply = create(:lounge_reply, lounge_post: lounge_post, created_at: timestamp)
-      second_reply = create(:lounge_reply, lounge_post: lounge_post, created_at: timestamp)
+    context 'when replies have the same timestamp' do
+      let(:timestamp) { Time.zone.parse('2026-05-10 10:00:00') }
+      let(:first_reply) { create(:lounge_reply, lounge_post: lounge_post, created_at: timestamp) }
+      let(:second_reply) { create(:lounge_reply, lounge_post: lounge_post, created_at: timestamp) }
 
-      results = described_class.new(lounge_post: lounge_post).call
+      it 'orders by id ascending' do
+        first_reply
+        second_reply
 
-      expect(results).to eq([ first_reply, second_reply ])
+        expect(results).to eq([ first_reply, second_reply ])
+      end
     end
 
-    it 'does not return replies from another lounge post' do
-      create(:lounge_reply, lounge_post: other_lounge_post, user: author)
+    context 'when only another lounge post has replies' do
+      let(:other_reply) { create(:lounge_reply, lounge_post: other_lounge_post, user: author) }
 
-      results = described_class.new(lounge_post: lounge_post).call
+      it 'does not return replies from another lounge post' do
+        other_reply
 
-      expect(results).to be_empty
+        expect(results).to be_empty
+      end
     end
   end
 end

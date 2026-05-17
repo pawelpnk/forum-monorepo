@@ -6,6 +6,17 @@ RSpec.describe Notifications::CreateMentionNotificationsJob, type: :job do
     let(:bob) { create(:user, username: 'bob', email: 'bob@example.com') }
     let(:topic) { create(:topic, user: author) }
     let(:post_record) { create(:post, topic: topic, user: author, body: 'Hi @alice and @bob and @alice') }
+    let(:self_mention_post) { create(:post, topic: topic, user: author, body: 'Hello @author') }
+    let(:mentioned_users) do
+      Array.new(11) do |index|
+        create(:user, username: "mention_job_#{index}", email: "mention-job-#{index}@example.com")
+      end
+    end
+    let(:capped_post_body) { mentioned_users.map { |mentioned| "@#{mentioned.username}" }.join(' ') }
+    let(:capped_post) { create(:post, topic: topic, user: author, body: capped_post_body) }
+    let(:lounge_post) { create(:lounge_post, user: author, body: 'Hi @alice') }
+    let(:reply_lounge_post) { create(:lounge_post, user: author) }
+    let(:lounge_reply) { create(:lounge_reply, lounge_post: reply_lounge_post, user: author, body: 'Hi @alice') }
 
     before do
       alice
@@ -25,18 +36,10 @@ RSpec.describe Notifications::CreateMentionNotificationsJob, type: :job do
     end
 
     it 'ignores self mention' do
-      self_mention_post = create(:post, topic: topic, user: author, body: 'Hello @author')
-
       expect { described_class.new.perform(self_mention_post.id) }.not_to change(Notification, :count)
     end
 
     it 'respects max 10 active mentioned users' do
-      mentioned_users = Array.new(11) do |index|
-        create(:user, username: "mention_job_#{index}", email: "mention-job-#{index}@example.com")
-      end
-      body = mentioned_users.map { |mentioned| "@#{mentioned.username}" }.join(' ')
-      capped_post = create(:post, topic: topic, user: author, body: body)
-
       expect { described_class.new.perform(capped_post.id) }.to change(Notification, :count).by(10)
     end
 
@@ -78,8 +81,6 @@ RSpec.describe Notifications::CreateMentionNotificationsJob, type: :job do
     end
 
     it 'creates lounge post mention notifications' do
-      lounge_post = create(:lounge_post, user: author, body: 'Hi @alice')
-
       expect { described_class.new.perform('LoungePost', lounge_post.id) }.to change(Notification, :count).by(1)
 
       notification = Notification.last
@@ -89,15 +90,12 @@ RSpec.describe Notifications::CreateMentionNotificationsJob, type: :job do
     end
 
     it 'creates lounge reply mention notifications' do
-      lounge_post = create(:lounge_post, user: author)
-      lounge_reply = create(:lounge_reply, lounge_post: lounge_post, user: author, body: 'Hi @alice')
-
       expect { described_class.new.perform('LoungeReply', lounge_reply.id) }.to change(Notification, :count).by(1)
 
       notification = Notification.last
 
       expect(notification.notifiable).to eq(lounge_reply)
-      expect(notification.metadata).to include('lounge_post_id' => lounge_post.id, 'lounge_reply_id' => lounge_reply.id, 'target_type' => 'lounge_reply')
+      expect(notification.metadata).to include('lounge_post_id' => reply_lounge_post.id, 'lounge_reply_id' => lounge_reply.id, 'target_type' => 'lounge_reply')
     end
   end
 end

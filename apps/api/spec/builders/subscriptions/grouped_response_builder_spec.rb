@@ -1,17 +1,20 @@
-# rubocop:disable RSpec/ExampleLength, RSpec/MultipleExpectations
 RSpec.describe Subscriptions::GroupedResponseBuilder do
   describe '#call' do
+    subject(:result) { described_class.new(subscriptions: subscriptions).call }
+
     let(:user) { create(:user) }
     let(:topic) { create(:topic, title: 'Followed topic') }
     let(:lounge_post) { create(:lounge_post, body: 'Followed lounge post body') }
+    let(:topic_subscription) { create(:subscription, user: user, subscribable: topic) }
+    let(:lounge_post_subscription) { create(:subscription, user: user, subscribable: lounge_post) }
+    let(:subscriptions) do
+      topic_subscription
+      lounge_post_subscription
 
-    it 'groups subscriptions by subscribable type with item response shape' do
-      topic_subscription = create(:subscription, user: user, subscribable: topic)
-      create(:subscription, user: user, subscribable: lounge_post)
-
-      result = described_class.new(subscriptions: user.subscriptions.includes(:subscribable)).call
-
-      expect(result[:topics].first).to include(
+      user.subscriptions.includes(:subscribable)
+    end
+    let(:expected_topic_item) do
+      {
         type: 'Topic',
         id: topic.id,
         title: 'Followed topic',
@@ -20,9 +23,12 @@ RSpec.describe Subscriptions::GroupedResponseBuilder do
         subscribed_at: topic_subscription.created_at,
         unread_count: 0,
         last_target_url: "/topics/#{topic.id}/posts"
-      )
+      }
+    end
+
+    it 'groups subscriptions by subscribable type with item response shape' do
+      expect(result[:topics].first).to include(expected_topic_item)
       expect(result[:lounge_posts].first).to include(type: 'LoungePost')
     end
   end
 end
-# rubocop:enable RSpec/ExampleLength, RSpec/MultipleExpectations

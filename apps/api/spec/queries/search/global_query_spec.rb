@@ -1,14 +1,12 @@
 RSpec.describe Search::GlobalQuery do
   describe '#call' do
+    subject(:result) { service.call }
+
+    let(:query) { 'rails' }
+    let(:limit) { 20 }
+    let(:service) { described_class.new(query: query, limit: limit, client: search_client) }
     let(:search_client) { instance_double(Search::Client) }
     let(:captured_search_body) { {} }
-    let(:bool_query) { captured_search_body.dig(:query, :bool) }
-    let(:should_clauses) { bool_query.fetch(:should) }
-    let(:multi_match_clauses) { should_clauses.filter_map { |clause| clause[:multi_match] } }
-    let(:author_exact_match) { should_clauses.find { |clause| clause.dig(:term, 'author_username.keyword') } }
-    let(:author_prefix_match) { should_clauses.find { |clause| clause.dig(:prefix, 'author_username.keyword') } }
-    let(:author_ngram_match) { multi_match_clauses.find { |clause| clause[:fields].include?('author_username.ngram^6') } }
-    let(:call_global_query) { proc { described_class.new(query: 'rails', limit: 20, client: search_client).call } }
     let(:unavailable_attributes) do
       {
         code: 'search_unavailable',
@@ -56,124 +54,187 @@ RSpec.describe Search::GlobalQuery do
       end
     end
 
-    it 'returns empty results for blank query' do
-      results = described_class.new(query: ' ', limit: 20, client: search_client).call
+    context 'with a blank query' do
+      let(:query) { ' ' }
 
-      expect(results).to eq([])
-      expect(search_client).not_to have_received(:search)
+      it 'returns empty results without searching' do
+        expect(result).to eq([])
+        expect(search_client).not_to have_received(:search)
+      end
     end
 
-    it 'returns empty results for query shorter than two characters' do
-      results = described_class.new(query: 'r', limit: 20, client: search_client).call
+    context 'with a query shorter than two characters' do
+      let(:query) { 'r' }
 
-      expect(results).to eq([])
-      expect(search_client).not_to have_received(:search)
+      it 'returns empty results without searching' do
+        expect(result).to eq([])
+        expect(search_client).not_to have_received(:search)
+      end
     end
 
-    it 'sets search size and type filtering' do
-      described_class.new(query: 'rails', limit: 10, client: search_client).call
+    context 'with a valid query' do
+      let(:limit) { 10 }
 
-      expect(captured_search_body[:size]).to eq(10)
-      expect(bool_query[:filter]).to include(terms: { type: described_class::SEARCH_TYPES })
-      expect(bool_query[:minimum_should_match]).to eq(1)
+      before { result }
+
+      it 'sets search size and type filtering' do
+        expect(captured_search_body[:size]).to eq(limit)
+        expect(bool_query[:filter]).to include(terms: { type: described_class::SEARCH_TYPES })
+        expect(bool_query[:minimum_should_match]).to eq(1)
+      end
+
+      it 'adds exact and prefix matching tiers for short fields' do
+        expect(should_clauses).to include(
+          hash_including(term: hash_including('title.keyword' => hash_including(value: query, boost: 20))),
+          hash_including(prefix: hash_including('author_username.keyword' => hash_including(value: query, boost: 12)))
+        )
+      end
+
+      it 'keeps body search on the regular full-text field' do
+        all_multi_match_fields = multi_match_clauses.flat_map { |clause| clause[:fields] }
+
+        expect(all_multi_match_fields).to include('body')
+        expect(all_multi_match_fields.grep(/body\.ngram/)).to eq([])
+      end
     end
 
-    it 'adds exact and prefix matching tiers for short fields' do
-      described_class.new(query: 'rails', limit: 10, client: search_client).call
+    context 'with a username prefix fragment' do
+      let(:query) { 'pa' }
+      let(:limit) { 10 }
 
-      expect(should_clauses).to include(
-        hash_including(term: hash_including('title.keyword' => hash_including(value: 'rails', boost: 20))),
-        hash_including(prefix: hash_including('author_username.keyword' => hash_including(value: 'rails', boost: 12)))
-      )
+      before { result }
+
+      it 'uses ngram matching so "pa" can find username "pawel"' do
+        expect(multi_match_clauses).to include(
+          hash_including(query: 'pa', fields: include('author_username.ngram^6'))
+        )
+      end
     end
 
-    it 'uses ngram matching so "pa" can find username "pawel"' do
-      described_class.new(query: 'pa', limit: 10, client: search_client).call
+    context 'with a username middle fragment' do
+      let(:query) { 'wel' }
+      let(:limit) { 10 }
 
-      expect(multi_match_clauses).to include(
-        hash_including(query: 'pa', fields: include('author_username.ngram^6'))
-      )
+      before { result }
+
+      it 'uses ngram matching so "wel" can find username "pawel"' do
+        expect(multi_match_clauses).to include(
+          hash_including(query: 'wel', fields: include('author_username.ngram^6'))
+        )
+      end
     end
 
-    it 'uses ngram matching so "wel" can find username "pawel"' do
-      described_class.new(query: 'wel', limit: 10, client: search_client).call
+    context 'with a full username query' do
+      let(:query) { 'pawel' }
+      let(:limit) { 10 }
 
-      expect(multi_match_clauses).to include(
-        hash_including(query: 'wel', fields: include('author_username.ngram^6'))
-      )
+      before { result }
+
+      it 'boosts exact matches above prefix and ngram matches' do
+        exact_boost = author_exact_match.dig(:term, 'author_username.keyword', :boost)
+        prefix_boost = author_prefix_match.dig(:prefix, 'author_username.keyword', :boost)
+        ngram_boost = author_ngram_match[:fields].last.split('^').last.to_i
+
+        expect(exact_boost).to be > prefix_boost
+        expect(prefix_boost).to be > ngram_boost
+      end
     end
 
-    it 'boosts full username exact matches above prefix and ngram matches' do
-      described_class.new(query: 'pawel', limit: 10, client: search_client).call
+    context 'with a two-character username fragment' do
+      let(:query) { 'jo' }
+      let(:limit) { 10 }
 
-      exact_boost = author_exact_match.dig(:term, 'author_username.keyword', :boost)
-      prefix_boost = author_prefix_match.dig(:prefix, 'author_username.keyword', :boost)
-      ngram_boost = author_ngram_match[:fields].last.split('^').last.to_i
+      before { result }
 
-      expect(exact_boost).to be > prefix_boost
-      expect(prefix_boost).to be > ngram_boost
+      it 'searches short username fragments' do
+        expect(search_client).to have_received(:search)
+        expect(multi_match_clauses).to include(
+          hash_including(query: 'jo', fields: include('author_username.ngram^6'))
+        )
+      end
     end
 
-    it 'searches two-character fragments for short usernames' do
-      described_class.new(query: 'jo', limit: 10, client: search_client).call
+    context 'with a title middle fragment' do
+      let(:query) { 'astic' }
+      let(:limit) { 10 }
 
-      expect(search_client).to have_received(:search)
-      expect(multi_match_clauses).to include(
-        hash_including(query: 'jo', fields: include('author_username.ngram^6'))
-      )
+      before { result }
+
+      it 'uses title ngrams so topic titles can be found by a middle fragment' do
+        expect(multi_match_clauses).to include(
+          hash_including(query: 'astic', fields: include('title.ngram^6'))
+        )
+      end
     end
 
-    it 'uses title ngrams so topic titles can be found by a middle fragment' do
-      described_class.new(query: 'astic', limit: 10, client: search_client).call
+    context 'with Elasticsearch hits' do
+      it 'maps hits into normalized results' do
+        expect(result).to eq([ normalized_result ])
+      end
 
-      expect(multi_match_clauses).to include(
-        hash_including(query: 'astic', fields: include('title.ngram^6'))
-      )
+      it 'does not expose raw Elasticsearch internals' do
+        expect(result.first.keys).to match_array(%i[type record_id title excerpt url created_at])
+        expect(result.first).not_to have_key(:_id)
+        expect(result.first).not_to have_key(:_score)
+        expect(result.first).not_to have_key(:document_id)
+        expect(result.first).not_to have_key(:author_username)
+      end
     end
 
-    it 'keeps body search on the regular full-text field' do
-      described_class.new(query: 'rails', limit: 10, client: search_client).call
+    context 'with no limit' do
+      let(:limit) { nil }
 
-      all_multi_match_fields = multi_match_clauses.flat_map { |clause| clause[:fields] }
+      before { result }
 
-      expect(all_multi_match_fields).to include('body')
-      expect(all_multi_match_fields.grep(/body\.ngram/)).to eq([])
+      it 'uses the default limit' do
+        expect(search_client).to have_received(:search).with(body: hash_including(size: 20))
+      end
     end
 
-    it 'maps hits into normalized results' do
-      results = described_class.new(query: 'rails', limit: 10, client: search_client).call
+    context 'with a limit above the maximum' do
+      let(:limit) { 100 }
 
-      expect(results).to eq([ normalized_result ])
+      before { result }
+
+      it 'caps limit at 50' do
+        expect(search_client).to have_received(:search).with(body: hash_including(size: 50))
+      end
     end
 
-    it 'does not expose raw Elasticsearch internals' do
-      results = described_class.new(query: 'rails', limit: 10, client: search_client).call
+    context 'when Elasticsearch fails' do
+      before do
+        allow(search_client).to receive(:search).and_raise(StandardError, 'connection failed')
+      end
 
-      expect(results.first.keys).to match_array(%i[type record_id title excerpt url created_at])
-      expect(results.first).not_to have_key(:_id)
-      expect(results.first).not_to have_key(:_score)
-      expect(results.first).not_to have_key(:document_id)
-      expect(results.first).not_to have_key(:author_username)
+      it 'raises unavailable error' do
+        expect { result }.to raise_error(UnavailableError) { |error|
+          expect(error).to have_attributes(unavailable_attributes)
+        }
+      end
     end
 
-    it 'uses the default limit' do
-      described_class.new(query: 'rails', limit: nil, client: search_client).call
-
-      expect(search_client).to have_received(:search).with(body: hash_including(size: 20))
+    def bool_query
+      captured_search_body.dig(:query, :bool)
     end
 
-    it 'caps limit at 50' do
-      described_class.new(query: 'rails', limit: 100, client: search_client).call
-
-      expect(search_client).to have_received(:search).with(body: hash_including(size: 50))
+    def should_clauses
+      bool_query.fetch(:should)
     end
 
-    it 'raises unavailable when Elasticsearch fails' do
-      allow(search_client).to receive(:search).and_raise(StandardError, 'connection failed')
+    def multi_match_clauses
+      should_clauses.filter_map { |clause| clause[:multi_match] }
+    end
 
-      expect(&call_global_query).to raise_error(UnavailableError) { |error|
-        expect(error).to have_attributes(unavailable_attributes)
-      }
+    def author_exact_match
+      should_clauses.find { |clause| clause.dig(:term, 'author_username.keyword') }
+    end
+
+    def author_prefix_match
+      should_clauses.find { |clause| clause.dig(:prefix, 'author_username.keyword') }
+    end
+
+    def author_ngram_match
+      multi_match_clauses.find { |clause| clause[:fields].include?('author_username.ngram^6') }
     end
   end
 end

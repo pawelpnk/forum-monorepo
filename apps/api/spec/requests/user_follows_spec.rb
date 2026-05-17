@@ -3,6 +3,12 @@ RSpec.describe 'UserFollowsController', type: :request do
   let(:user) { create(:user) }
   let(:followed_user) { create(:user, username: 'alice', email: 'alice@example.com') }
   let(:headers) { { 'Authorization' => "Bearer #{Auth::AccessTokenCreatorService.new(user: user).call}" } }
+  let(:user_follow) { create(:user_follow, follower: user, followed: followed_user) }
+  let(:follow_limit_records) do
+    create_list(:user, 20).map do |target_user|
+      create(:user_follow, follower: user, followed: target_user)
+    end
+  end
 
   describe 'POST /user_follows' do
     it 'user can follow another user' do
@@ -39,7 +45,7 @@ RSpec.describe 'UserFollowsController', type: :request do
     end
 
     it 'duplicate follow does not duplicate' do
-      create(:user_follow, follower: user, followed: followed_user)
+      user_follow
 
       expect do
         post '/user_follows', params: user_follow_params(followed_user.id), headers: headers
@@ -49,9 +55,7 @@ RSpec.describe 'UserFollowsController', type: :request do
     end
 
     it 'enforces max 20 followed users' do
-      create_list(:user, 20).each do |target_user|
-        create(:user_follow, follower: user, followed: target_user)
-      end
+      follow_limit_records
 
       expect do
         post '/user_follows', params: user_follow_params(followed_user.id), headers: headers
@@ -64,7 +68,7 @@ RSpec.describe 'UserFollowsController', type: :request do
 
   describe 'DELETE /user_follows' do
     it 'user can unfollow' do
-      create(:user_follow, follower: user, followed: followed_user)
+      user_follow
 
       expect do
         delete '/user_follows', params: user_follow_params(followed_user.id), headers: headers
@@ -76,7 +80,7 @@ RSpec.describe 'UserFollowsController', type: :request do
 
   describe 'GET /user_follows' do
     it 'lists followed users without exposing email' do
-      create(:user_follow, follower: user, followed: followed_user)
+      user_follow
 
       get '/user_follows', headers: headers
 

@@ -1,19 +1,30 @@
-# rubocop:disable RSpec/ExampleLength, RSpec/MultipleExpectations
 RSpec.describe Bookmarks::CreateService do
   describe '#call' do
+    subject(:create_bookmark) do
+      described_class.new(
+        user: user,
+        bookmarkable_type: bookmarkable_type,
+        bookmarkable_id: bookmarkable_id
+      ).call
+    end
+
     let(:user) { create(:user) }
     let(:category) { create(:category) }
     let(:topic) { create(:topic, category: category) }
+    let(:bookmarkable_type) { 'Topic' }
+    let(:bookmarkable_id) { topic.id }
+    let(:bookmark) { create(:bookmark, user: user, bookmarkable: topic) }
+    let(:bookmark_limit_records) do
+      create_list(:topic, 20, category: category).map do |saved_topic|
+        create(:bookmark, user: user, bookmarkable: saved_topic)
+      end
+    end
 
     it 'creates bookmark and returns created status' do
       result = nil
 
       expect do
-        result = described_class.new(
-          user: user,
-          bookmarkable_type: 'Topic',
-          bookmarkable_id: topic.id
-        ).call
+        result = create_bookmark
       end.to change(Bookmark, :count).by(1)
 
       expect(result.bookmark).to eq(user.bookmarks.find_by!(bookmarkable: topic))
@@ -21,14 +32,10 @@ RSpec.describe Bookmarks::CreateService do
     end
 
     it 'returns ok status for existing bookmark without duplicating' do
-      bookmark = create(:bookmark, user: user, bookmarkable: topic)
+      bookmark
 
       expect do
-        result = described_class.new(
-          user: user,
-          bookmarkable_type: 'Topic',
-          bookmarkable_id: topic.id
-        ).call
+        result = create_bookmark
 
         expect(result.bookmark).to eq(bookmark)
         expect(result.status).to eq(:ok)
@@ -36,20 +43,13 @@ RSpec.describe Bookmarks::CreateService do
     end
 
     it 'enforces bookmark limit' do
-      create_list(:topic, 20, category: category).each do |saved_topic|
-        create(:bookmark, user: user, bookmarkable: saved_topic)
-      end
+      bookmark_limit_records
 
       expect do
-        described_class.new(
-          user: user,
-          bookmarkable_type: 'Topic',
-          bookmarkable_id: topic.id
-        ).call
+        create_bookmark
       end.to raise_error(ForbiddenError, 'Bookmark limit reached')
 
-      expect(Bookmark.count).to eq(20)
+      expect(user.bookmarks.count).to eq(20)
     end
   end
 end
-# rubocop:enable RSpec/ExampleLength, RSpec/MultipleExpectations

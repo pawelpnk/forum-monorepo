@@ -55,14 +55,15 @@ RSpec.describe Notifications::RedisPubsub do
 
   describe '#unsubscribe' do
     let(:pubsub) { instance_double(RedisClient::PubSub) }
+    let(:pubsub_service) { described_class.new }
 
-    it 'unsubscribes and closes the pubsub connection' do
+    before do
       allow(pubsub).to receive(:call)
       allow(pubsub).to receive(:close)
-
-      pubsub_service = described_class.new
       pubsub_service.instance_variable_set(:@pubsub, pubsub)
+    end
 
+    it 'unsubscribes and closes the pubsub connection' do
       pubsub_service.unsubscribe('notifications:user:7')
 
       expect(pubsub).to have_received(:call).with('UNSUBSCRIBE', 'notifications:user:7')

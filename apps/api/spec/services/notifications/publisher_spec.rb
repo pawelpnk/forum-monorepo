@@ -15,6 +15,8 @@ RSpec.describe Notifications::Publisher do
   end
 
   describe '#publish_created' do
+    subject(:publish_created) { described_class.new(redis: redis_client).publish_created(notification) }
+
     let(:redis_client_class) do
       Class.new do
         def publish(*); end
@@ -25,6 +27,7 @@ RSpec.describe Notifications::Publisher do
     let(:recipient) { create(:user) }
     let(:actor) { create(:user, username: 'author') }
     let(:notifiable) { create(:post, user: actor) }
+    let(:read_notification) { create(:notification, recipient: recipient, read_at: 1.minute.ago) }
     let(:notification) do
       create(
         :notification,
@@ -42,15 +45,15 @@ RSpec.describe Notifications::Publisher do
     end
 
     it 'publishes notification payload to the recipient channel' do
-      described_class.new(redis: redis_client).publish_created(notification)
+      publish_created
 
       expect(redis_client).to have_received(:publish).with("notifications:user:#{recipient.id}", kind_of(String))
     end
 
     it 'includes notification details and unread count in the payload' do
-      create(:notification, recipient: recipient, read_at: 1.minute.ago)
+      read_notification
 
-      described_class.new(redis: redis_client).publish_created(notification)
+      publish_created
 
       expect(published_payload).to include('type' => 'notification.created', 'unread_count' => 1)
       expect(published_payload['notification']).to include('id' => notification.id, 'notifiable_id' => notifiable.id)

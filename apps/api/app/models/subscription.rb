@@ -38,18 +38,7 @@ class Subscription < ApplicationRecord
   end
 
   def last_target_url
-    case subscribable
-    when Topic
-      latest_post = subscribable.posts.order(created_at: :desc, id: :desc).first
-      return "/topics/#{subscribable.id}/posts" unless latest_post
-
-      "/topics/#{subscribable.id}/posts#post-#{latest_post.id}"
-    when LoungePost
-      latest_reply = subscribable.lounge_replies.order(created_at: :desc, id: :desc).first
-      return "/lounge#lounge-post-#{subscribable.id}" unless latest_reply
-
-      "/lounge#lounge-reply-#{latest_reply.id}"
-    end
+    Subscriptions::LastTargetUrlBuilder.new(subscription: self).call
   end
 
   private

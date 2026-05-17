@@ -1,33 +1,44 @@
 RSpec.describe LoungePosts::ListQuery do
   describe '#call' do
-    it 'returns lounge posts newest first' do
-      older_post = create(:lounge_post, created_at: 1.day.from_now)
-      newer_post = create(:lounge_post, created_at: 2.days.from_now)
+    subject(:results) { described_class.new.call }
 
-      results = described_class.new.call
+    context 'when posts have different timestamps' do
+      let(:older_post) { create(:lounge_post, created_at: 1.day.from_now) }
+      let(:newer_post) { create(:lounge_post, created_at: 2.days.from_now) }
 
-      expect(results.first(2)).to eq([ newer_post, older_post ])
+      it 'returns lounge posts newest first' do
+        older_post
+        newer_post
+
+        expect(results.first(2)).to eq([ newer_post, older_post ])
+      end
     end
 
-    it 'orders by id descending when created_at is equal' do
-      timestamp = 3.days.from_now
-      first_post = create(:lounge_post, created_at: timestamp)
-      second_post = create(:lounge_post, created_at: timestamp)
+    context 'when posts have the same timestamp' do
+      let(:timestamp) { 3.days.from_now }
+      let(:first_post) { create(:lounge_post, created_at: timestamp) }
+      let(:second_post) { create(:lounge_post, created_at: timestamp) }
 
-      results = described_class.new.call
+      it 'orders by id descending' do
+        first_post
+        second_post
 
-      expect(results.first(2)).to eq([ second_post, first_post ])
+        expect(results.first(2)).to eq([ second_post, first_post ])
+      end
     end
 
-    it 'includes only LoungePost records' do
-      lounge_post = create(:lounge_post)
-      forum_post = create(:post)
+    context 'when other post records exist' do
+      let(:lounge_post) { create(:lounge_post) }
+      let(:forum_post) { create(:post) }
 
-      results = described_class.new.call
+      it 'includes only LoungePost records' do
+        lounge_post
+        forum_post
 
-      expect(results).to include(lounge_post)
-      expect(results).not_to include(forum_post)
-      expect(results).to all(be_a(LoungePost))
+        expect(results).to include(lounge_post)
+        expect(results).not_to include(forum_post)
+        expect(results).to all(be_a(LoungePost))
+      end
     end
   end
 end

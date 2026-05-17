@@ -1,5 +1,8 @@
 RSpec.describe Mentions::MentionNotifierService do
   describe '#call' do
+    subject(:notify_mentions) { service.call }
+
+    let(:service) { described_class.new(notifiable: post_record) }
     let(:publisher) { instance_double(Notifications::Publisher, publish_created: true) }
     let(:metadata_builder) { instance_double(Notifications::MentionMetadataBuilder, call: { source: 'builder' }) }
     let(:author) { create(:user, username: 'author', email: 'author@example.com') }
@@ -14,7 +17,7 @@ RSpec.describe Mentions::MentionNotifierService do
     end
 
     it 'creates notification with metadata from builder' do
-      described_class.new(notifiable: post_record).call
+      notify_mentions
 
       notification = Notification.find_by!(recipient: alice)
 
@@ -23,7 +26,7 @@ RSpec.describe Mentions::MentionNotifierService do
     end
 
     it 'publishes created notification' do
-      described_class.new(notifiable: post_record).call
+      notify_mentions
 
       notification = Notification.find_by!(recipient: alice)
 
@@ -31,9 +34,9 @@ RSpec.describe Mentions::MentionNotifierService do
     end
 
     it 'stays idempotent' do
-      described_class.new(notifiable: post_record).call
+      service.call
 
-      expect { described_class.new(notifiable: post_record).call }.not_to change(Notification, :count)
+      expect { service.call }.not_to change(Notification, :count)
     end
   end
 end

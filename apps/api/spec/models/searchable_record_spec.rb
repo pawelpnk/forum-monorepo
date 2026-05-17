@@ -2,6 +2,9 @@ RSpec.describe SearchableRecord, type: :model do
   before do
     Notification.delete_all
     Reaction.delete_all
+    Bookmark.delete_all
+    Subscription.delete_all
+    UserFollow.delete_all
     LoungeReply.delete_all
     LoungePost.delete_all
     Post.delete_all
@@ -15,6 +18,9 @@ RSpec.describe SearchableRecord, type: :model do
   after do
     Notification.delete_all
     Reaction.delete_all
+    Bookmark.delete_all
+    Subscription.delete_all
+    UserFollow.delete_all
     LoungeReply.delete_all
     LoungePost.delete_all
     Post.delete_all

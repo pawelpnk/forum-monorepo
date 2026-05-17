@@ -1,8 +1,8 @@
 import React from 'react';
-import { act, renderHook } from '@testing-library/react';
+import { act, renderHook, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { Notification } from '@forum/shared';
+import type { ApiError, Notification } from '@forum/shared';
 import { useMarkAllNotificationsRead } from './useMarkAllNotificationsRead';
 
 vi.mock('@forum/shared', async () => {
@@ -88,5 +88,40 @@ describe('useMarkAllNotificationsRead', () => {
         expect.objectContaining({ id: 2, read_at: expect.any(String) }),
       ]),
     });
+  });
+
+  it('exposes ApiError from markAllNotificationsRead failure', async () => {
+    const queryClient = new QueryClient({
+      defaultOptions: {
+        mutations: { retry: false },
+      },
+    });
+    const error: ApiError = {
+      error: {
+        code: 'forbidden',
+        message: 'Forbidden',
+        details: {},
+      },
+    };
+
+    vi.mocked(markAllNotificationsRead).mockRejectedValue(error);
+
+    const wrapper = ({ children }: React.PropsWithChildren) => (
+      <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+    );
+
+    const { result } = renderHook(() => useMarkAllNotificationsRead(), {
+      wrapper,
+    });
+
+    await act(async () => {
+      await expect(result.current.mutateAsync()).rejects.toEqual(error);
+    });
+
+    await waitFor(() => {
+      expect(result.current.isError).toBe(true);
+    });
+
+    expect(result.current.error).toEqual(error);
   });
 });

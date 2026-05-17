@@ -1,5 +1,7 @@
 RSpec.describe Notifications::StreamService do
   describe '#call' do
+    subject(:stream_notifications) { service.call }
+
     let(:stream) { instance_double(ActionController::Live::Buffer) }
     let(:pubsub) { instance_double(Notifications::RedisPubsub) }
     let(:service) do
@@ -18,7 +20,7 @@ RSpec.describe Notifications::StreamService do
     it 'subscribes to the user notifications channel' do
       allow(pubsub).to receive(:subscribe)
 
-      service.call
+      stream_notifications
 
       expect(pubsub).to have_received(:subscribe).with(
         'notifications:user:7',
@@ -31,7 +33,7 @@ RSpec.describe Notifications::StreamService do
         block.call('{"type":"notification.created"}')
       end
 
-      service.call
+      stream_notifications
 
       expect(stream).to have_received(:write).with(": connected\n\n")
       expect(stream).to have_received(:write).with("event: notification.created\n")
@@ -44,7 +46,7 @@ RSpec.describe Notifications::StreamService do
         block.call('{"type":"notification.created"}')
       end
 
-      service.call
+      stream_notifications
 
       expect(stream).to have_received(:write).with(": keepalive\n\n")
     end
@@ -52,7 +54,7 @@ RSpec.describe Notifications::StreamService do
     it 'unsubscribes in ensure' do
       allow(pubsub).to receive(:subscribe).and_raise(IOError)
 
-      expect { service.call }.to raise_error(IOError)
+      expect { stream_notifications }.to raise_error(IOError)
       expect(pubsub).to have_received(:unsubscribe).with('notifications:user:7')
     end
   end

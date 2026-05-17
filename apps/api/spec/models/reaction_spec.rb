@@ -4,9 +4,10 @@ RSpec.describe Reaction, type: :model do
   let(:post_record) { create(:post) }
   let(:other_post) { create(:post) }
   let(:reactable_user) { create(:user) }
+  let(:existing_reaction) { create(:reaction, user: user, reactable: post_record, kind: 'like') }
 
   it 'validates one reaction per user per reactable' do
-    create(:reaction, user: user, reactable: post_record, kind: 'like')
+    existing_reaction
 
     duplicate_reaction = build(:reaction, user: user, reactable: post_record, kind: 'dislike')
 
@@ -14,7 +15,7 @@ RSpec.describe Reaction, type: :model do
   end
 
   it 'allows the same user to react to different posts' do
-    create(:reaction, user: user, reactable: post_record, kind: 'like')
+    existing_reaction
 
     reaction = build(:reaction, user: user, reactable: other_post, kind: 'dislike')
 
@@ -22,7 +23,7 @@ RSpec.describe Reaction, type: :model do
   end
 
   it 'allows different users to react to the same post' do
-    create(:reaction, user: user, reactable: post_record, kind: 'like')
+    existing_reaction
 
     reaction = build(:reaction, user: other_user, reactable: post_record, kind: 'dislike')
 
