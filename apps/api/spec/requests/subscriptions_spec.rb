@@ -5,6 +5,16 @@ RSpec.describe 'SubscriptionsController', type: :request do
   let(:category) { create(:category) }
   let(:topic) { create(:topic, category: category, title: 'Followed topic') }
   let(:lounge_post) { create(:lounge_post, body: 'Followed lounge post body') }
+  let(:post_record) { create(:post, topic: topic) }
+  let(:subscription) { create(:subscription, user: user, subscribable: topic, last_seen_at: 1.day.ago) }
+  let(:lounge_subscription) do
+    create(:subscription, user: user, subscribable: lounge_post, last_seen_at: 1.hour.ago)
+  end
+  let(:subscription_limit_records) do
+    create_list(:topic, 5, category: category).map do |followed_topic|
+      create(:subscription, user: user, subscribable: followed_topic)
+    end
+  end
 
   describe 'POST /subscriptions' do
     it 'user can subscribe Topic' do
@@ -32,7 +42,7 @@ RSpec.describe 'SubscriptionsController', type: :request do
     end
 
     it 'duplicate subscription does not duplicate' do
-      create(:subscription, user: user, subscribable: topic)
+      subscription
 
       expect do
         post '/subscriptions', params: subscription_params('Topic', topic.id), headers: headers
@@ -42,9 +52,7 @@ RSpec.describe 'SubscriptionsController', type: :request do
     end
 
     it 'limits subscriptions per type' do
-      create_list(:topic, 5, category: category).each do |followed_topic|
-        create(:subscription, user: user, subscribable: followed_topic)
-      end
+      subscription_limit_records
 
       expect do
         post '/subscriptions', params: subscription_params('Topic', topic.id), headers: headers
@@ -55,7 +63,7 @@ RSpec.describe 'SubscriptionsController', type: :request do
     end
 
     it 'rejects disallowed type' do
-      post '/subscriptions', params: subscription_params('Post', create(:post).id), headers: headers
+      post '/subscriptions', params: subscription_params('Post', post_record.id), headers: headers
 
       expect_api_error(code: 'not_found', status: :not_found)
     end
@@ -63,7 +71,7 @@ RSpec.describe 'SubscriptionsController', type: :request do
 
   describe 'DELETE /subscriptions' do
     it 'user can unsubscribe' do
-      create(:subscription, user: user, subscribable: topic)
+      subscription
 
       expect do
         delete '/subscriptions', params: subscription_params('Topic', topic.id), headers: headers
@@ -74,12 +82,17 @@ RSpec.describe 'SubscriptionsController', type: :request do
   end
 
   describe 'GET /subscriptions' do
+    let(:subscription) { create(:subscription, user: user, subscribable: topic, last_seen_at: 1.hour.ago) }
+    let(:old_post) { create(:post, topic: topic, created_at: 2.hours.ago) }
+    let(:latest_post) { create(:post, topic: topic, created_at: 5.minutes.ago) }
+    let(:latest_reply) { create(:lounge_reply, lounge_post: lounge_post, created_at: 5.minutes.ago) }
+
     it 'groups followed items with unread count and last target url' do
-      subscription = create(:subscription, user: user, subscribable: topic, last_seen_at: 1.hour.ago)
-      old_post = create(:post, topic: topic, created_at: 2.hours.ago)
-      latest_post = create(:post, topic: topic, created_at: 5.minutes.ago)
-      lounge_subscription = create(:subscription, user: user, subscribable: lounge_post, last_seen_at: 1.hour.ago)
-      latest_reply = create(:lounge_reply, lounge_post: lounge_post, created_at: 5.minutes.ago)
+      subscription
+      old_post
+      latest_post
+      lounge_subscription
+      latest_reply
 
       get '/subscriptions', headers: headers
 
@@ -105,8 +118,8 @@ RSpec.describe 'SubscriptionsController', type: :request do
 
   describe 'PATCH /subscriptions/seen' do
     it 'updates last_seen_at and last_seen_record_id' do
-      subscription = create(:subscription, user: user, subscribable: topic, last_seen_at: 1.day.ago)
-      post_record = create(:post, topic: topic)
+      subscription
+      post_record
 
       patch(
         '/subscriptions/seen',
@@ -122,7 +135,7 @@ RSpec.describe 'SubscriptionsController', type: :request do
 
   describe 'payload flags' do
     it 'returns subscription flags for guest and member' do
-      create(:subscription, user: user, subscribable: topic)
+      subscription
 
       get "/topics/#{topic.id}/posts"
 

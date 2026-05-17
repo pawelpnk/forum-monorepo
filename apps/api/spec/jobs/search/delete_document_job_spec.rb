@@ -1,6 +1,8 @@
 RSpec.describe Search::DeleteDocumentJob, type: :job do
   describe '#perform' do
     let(:search_client) { instance_double(Search::Client, delete_document: true) }
+    let(:lounge_reply) { create(:lounge_reply) }
+    let(:document_id) { Search::DocumentIdBuilder.new(lounge_reply).call }
 
     before do
       allow(Search::Client).to receive(:new).and_return(search_client)
@@ -13,9 +15,6 @@ RSpec.describe Search::DeleteDocumentJob, type: :job do
     end
 
     it 'uses deterministic document_id from searchable records' do
-      lounge_reply = create(:lounge_reply)
-      document_id = Search::DocumentIdBuilder.new(lounge_reply).call
-
       described_class.new.perform(document_id)
 
       expect(search_client).to have_received(:delete_document).with(document_id: "lounge_reply:#{lounge_reply.id}")

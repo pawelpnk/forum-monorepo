@@ -1,10 +1,13 @@
 RSpec.describe Notifications::MentionMetadataBuilder do
   describe '#call' do
+    subject(:metadata) { described_class.new(notifiable: notifiable).call }
+
     let(:author) { create(:user, username: 'author', email: 'author@example.com') }
     let(:topic) { create(:topic, user: author) }
     let(:post_record) { create(:post, topic: topic, user: author, body: 'Hello from a post') }
     let(:lounge_post) { create(:lounge_post, user: author, body: 'Hello from the lounge') }
     let(:lounge_reply) { create(:lounge_reply, lounge_post: lounge_post, user: author, body: 'Hello from a reply') }
+    let(:notifiable) { post_record }
     let(:post_metadata) do
       {
         topic_id: topic.id,
@@ -31,47 +34,55 @@ RSpec.describe Notifications::MentionMetadataBuilder do
       }
     end
 
-    it 'builds Post metadata' do
-      metadata = described_class.new(notifiable: post_record).call
+    context 'with a forum post' do
+      let(:notifiable) { post_record }
 
-      expect(metadata).to eq(post_metadata)
+      it 'builds Post metadata' do
+        expect(metadata).to eq(post_metadata)
+      end
     end
 
-    it 'builds LoungePost metadata' do
-      metadata = described_class.new(notifiable: lounge_post).call
+    context 'with a lounge post' do
+      let(:notifiable) { lounge_post }
 
-      expect(metadata).to eq(lounge_post_metadata)
+      it 'builds LoungePost metadata' do
+        expect(metadata).to eq(lounge_post_metadata)
+      end
     end
 
-    it 'builds LoungeReply metadata' do
-      metadata = described_class.new(notifiable: lounge_reply).call
+    context 'with a lounge reply' do
+      let(:notifiable) { lounge_reply }
 
-      expect(metadata).to eq(lounge_reply_metadata)
+      it 'builds LoungeReply metadata' do
+        expect(metadata).to eq(lounge_reply_metadata)
+      end
     end
 
-    it 'returns an empty hash for unsupported notifiable records' do
-      metadata = described_class.new(notifiable: Object.new).call
+    context 'with an unsupported notifiable record' do
+      let(:notifiable) { Object.new }
 
-      expect(metadata).to eq({})
+      it 'returns an empty hash' do
+        expect(metadata).to eq({})
+      end
     end
 
-    it 'truncates excerpt to 120 characters' do
-      long_body = 'a' * 130
-      lounge_post = create(:lounge_post, user: author, body: long_body)
+    context 'with a long body' do
+      let(:long_body) { 'a' * 130 }
+      let(:notifiable) { create(:lounge_post, user: author, body: long_body) }
 
-      metadata = described_class.new(notifiable: lounge_post).call
-
-      expect(metadata[:excerpt]).to eq(long_body.truncate(120))
-      expect(metadata[:excerpt].length).to eq(120)
+      it 'truncates excerpt to 120 characters' do
+        expect(metadata[:excerpt]).to eq(long_body.truncate(120))
+        expect(metadata[:excerpt].length).to eq(120)
+      end
     end
 
-    it 'uses actor username from notifiable user' do
-      actor = create(:user, username: 'notifiable_actor', email: 'notifiable-actor@example.com')
-      lounge_post = create(:lounge_post, user: actor)
+    context 'with another actor' do
+      let(:actor) { create(:user, username: 'notifiable_actor', email: 'notifiable-actor@example.com') }
+      let(:notifiable) { create(:lounge_post, user: actor) }
 
-      metadata = described_class.new(notifiable: lounge_post).call
-
-      expect(metadata[:actor_username]).to eq('notifiable_actor')
+      it 'uses actor username from notifiable user' do
+        expect(metadata[:actor_username]).to eq('notifiable_actor')
+      end
     end
   end
 end

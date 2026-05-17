@@ -5,6 +5,7 @@ RSpec.describe Notifications::CreateLoungeReplyNotificationJob, type: :job do
     let(:reply_author) { create(:user, username: 'alice', email: 'alice@example.com') }
     let(:lounge_post) { create(:lounge_post, user: post_author) }
     let(:lounge_reply) { create(:lounge_reply, lounge_post: lounge_post, user: reply_author, body: 'Reply body') }
+    let(:own_reply) { create(:lounge_reply, lounge_post: lounge_post, user: post_author) }
 
     before do
       allow(described_class).to receive(:perform_async)
@@ -28,8 +29,6 @@ RSpec.describe Notifications::CreateLoungeReplyNotificationJob, type: :job do
     end
 
     it 'does not notify when replying to own lounge post' do
-      own_reply = create(:lounge_reply, lounge_post: lounge_post, user: post_author)
-
       expect { described_class.new.perform(own_reply.id) }.not_to change(Notification, :count)
     end
 

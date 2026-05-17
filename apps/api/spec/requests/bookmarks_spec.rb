@@ -7,6 +7,15 @@ RSpec.describe 'BookmarksController', type: :request do
   let(:post_record) { create(:post, topic: topic, body: 'Saved forum post body') }
   let(:lounge_post) { create(:lounge_post, body: 'Saved lounge post body') }
   let(:lounge_reply) { create(:lounge_reply, lounge_post: lounge_post, body: 'Saved lounge reply body') }
+  let(:topic_bookmark) { create(:bookmark, user: user, bookmarkable: topic) }
+  let(:post_bookmark) { create(:bookmark, user: user, bookmarkable: post_record) }
+  let(:lounge_post_bookmark) { create(:bookmark, user: user, bookmarkable: lounge_post) }
+  let(:lounge_reply_bookmark) { create(:bookmark, user: user, bookmarkable: lounge_reply) }
+  let(:bookmark_limit_records) do
+    create_list(:topic, 20, category: category).map do |saved_topic|
+      create(:bookmark, user: user, bookmarkable: saved_topic)
+    end
+  end
 
   describe 'POST /bookmarks' do
     it 'user can bookmark each allowed type' do
@@ -29,7 +38,7 @@ RSpec.describe 'BookmarksController', type: :request do
     end
 
     it 'duplicate bookmark does not duplicate' do
-      create(:bookmark, user: user, bookmarkable: topic)
+      topic_bookmark
 
       expect do
         post '/bookmarks', params: bookmark_params('Topic', topic.id), headers: headers
@@ -39,9 +48,7 @@ RSpec.describe 'BookmarksController', type: :request do
     end
 
     it 'limits bookmarks per type' do
-      create_list(:topic, 20, category: category).each do |saved_topic|
-        create(:bookmark, user: user, bookmarkable: saved_topic)
-      end
+      bookmark_limit_records
 
       expect do
         post '/bookmarks', params: bookmark_params('Topic', topic.id), headers: headers
@@ -60,7 +67,7 @@ RSpec.describe 'BookmarksController', type: :request do
 
   describe 'DELETE /bookmarks' do
     it 'user can unbookmark' do
-      create(:bookmark, user: user, bookmarkable: topic)
+      topic_bookmark
 
       expect do
         delete '/bookmarks', params: bookmark_params('Topic', topic.id), headers: headers
@@ -72,10 +79,10 @@ RSpec.describe 'BookmarksController', type: :request do
 
   describe 'GET /bookmarks' do
     it 'groups saved items' do
-      create(:bookmark, user: user, bookmarkable: topic)
-      create(:bookmark, user: user, bookmarkable: post_record)
-      create(:bookmark, user: user, bookmarkable: lounge_post)
-      create(:bookmark, user: user, bookmarkable: lounge_reply)
+      topic_bookmark
+      post_bookmark
+      lounge_post_bookmark
+      lounge_reply_bookmark
 
       get '/bookmarks', headers: headers
 
@@ -95,8 +102,8 @@ RSpec.describe 'BookmarksController', type: :request do
 
   describe 'payload flags' do
     it 'returns bookmark flags for guest and member' do
-      create(:bookmark, user: user, bookmarkable: topic)
-      create(:bookmark, user: user, bookmarkable: post_record)
+      topic_bookmark
+      post_bookmark
 
       get "/topics/#{topic.id}/posts"
 

@@ -1,10 +1,12 @@
 RSpec.describe Post, type: :model do
   describe '#reaction_score' do
     let(:post_record) { create(:post) }
+    let(:like_reactions) { create_list(:reaction, 2, reactable: post_record, kind: 'like') }
+    let(:dislike_reaction) { create(:reaction, :dislike, reactable: post_record) }
 
     it 'returns likes minus dislikes' do
-      create_list(:reaction, 2, reactable: post_record, kind: 'like')
-      create(:reaction, :dislike, reactable: post_record)
+      like_reactions
+      dislike_reaction
 
       expect(post_record.reaction_score).to eq(1)
     end
@@ -13,9 +15,10 @@ RSpec.describe Post, type: :model do
   describe '#reaction_for' do
     let(:post_record) { create(:post) }
     let(:user) { create(:user) }
+    let(:reaction) { create(:reaction, :dislike, user: user, reactable: post_record) }
 
     it 'returns the reaction kind for the user' do
-      create(:reaction, :dislike, user: user, reactable: post_record)
+      reaction
 
       expect(post_record.reaction_for(user)).to eq('dislike')
     end

@@ -1,9 +1,19 @@
-# rubocop:disable RSpec/ExampleLength, RSpec/MultipleExpectations
 RSpec.describe Subscriptions::CreateService do
   describe '#call' do
+    subject(:create_subscription) do
+      described_class.new(
+        user: user,
+        subscribable_type: subscribable_type,
+        subscribable_id: subscribable_id
+      ).call
+    end
+
     let(:user) { create(:user) }
     let(:category) { create(:category) }
     let(:topic) { create(:topic, category: category) }
+    let(:subscribable_type) { 'Topic' }
+    let(:subscribable_id) { topic.id }
+    let(:subscription) { create(:subscription, user: user, subscribable: topic) }
     let(:subscription_limit_records) do
       create_list(:topic, 5, category: category).map do |followed_topic|
         create(:subscription, user: user, subscribable: followed_topic)
@@ -14,11 +24,7 @@ RSpec.describe Subscriptions::CreateService do
       result = nil
 
       expect do
-        result = described_class.new(
-          user: user,
-          subscribable_type: 'Topic',
-          subscribable_id: topic.id
-        ).call
+        result = create_subscription
       end.to change(Subscription, :count).by(1)
 
       expect(result.subscription).to eq(user.subscriptions.find_by!(subscribable: topic))
@@ -27,14 +33,10 @@ RSpec.describe Subscriptions::CreateService do
     end
 
     it 'returns ok status for existing subscription without duplicating' do
-      subscription = create(:subscription, user: user, subscribable: topic)
+      subscription
 
       expect do
-        result = described_class.new(
-          user: user,
-          subscribable_type: 'Topic',
-          subscribable_id: topic.id
-        ).call
+        result = create_subscription
 
         expect(result.subscription).to eq(subscription)
         expect(result.status).to eq(:ok)
@@ -45,15 +47,10 @@ RSpec.describe Subscriptions::CreateService do
       subscription_limit_records
 
       expect do
-        described_class.new(
-          user: user,
-          subscribable_type: 'Topic',
-          subscribable_id: topic.id
-        ).call
+        create_subscription
       end.to raise_error(ForbiddenError, 'Subscription limit reached')
 
       expect(user.subscriptions.count).to eq(5)
     end
   end
 end
-# rubocop:enable RSpec/ExampleLength, RSpec/MultipleExpectations

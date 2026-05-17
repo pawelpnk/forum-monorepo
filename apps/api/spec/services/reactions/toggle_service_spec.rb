@@ -6,6 +6,8 @@ RSpec.describe Reactions::ToggleService do
     let(:reacting_user) { create(:user) }
     let(:post_record) { create(:post, user: owner) }
     let(:kind) { 'like' }
+    let(:like_reaction) { create(:reaction, user: reacting_user, reactable: post_record, kind: 'like') }
+    let(:dislike_reaction) { create(:reaction, user: reacting_user, reactable: post_record, kind: 'dislike') }
 
     it 'creates like when no reaction exists' do
       expect { call_service }.to change(Reaction, :count).by(1)
@@ -20,33 +22,39 @@ RSpec.describe Reactions::ToggleService do
     end
 
     it 'clicking same like removes reaction' do
-      create(:reaction, user: reacting_user, reactable: post_record, kind: 'like')
+      like_reaction
 
       expect { call_service }.to change(Reaction, :count).by(-1)
     end
 
-    it 'clicking same dislike removes reaction' do
-      create(:reaction, user: reacting_user, reactable: post_record, kind: 'dislike')
+    context 'when toggling a dislike' do
+      let(:kind) { 'dislike' }
 
-      expect {
-        described_class.new(user: reacting_user, reactable: post_record, kind: 'dislike').call
-      }.to change(Reaction, :count).by(-1)
+      it 'clicking same dislike removes reaction' do
+        dislike_reaction
+
+        expect { call_service }.to change(Reaction, :count).by(-1)
+      end
     end
 
-    it 'switching like to dislike updates existing reaction' do
-      reaction = create(:reaction, user: reacting_user, reactable: post_record, kind: 'like')
+    context 'when switching to dislike' do
+      let(:kind) { 'dislike' }
 
-      described_class.new(user: reacting_user, reactable: post_record, kind: 'dislike').call
+      it 'updates existing reaction' do
+        like_reaction
 
-      expect(reaction.reload).to be_dislike
+        call_service
+
+        expect(like_reaction.reload).to be_dislike
+      end
     end
 
     it 'switching dislike to like updates existing reaction' do
-      reaction = create(:reaction, :dislike, user: reacting_user, reactable: post_record)
+      dislike_reaction
 
       call_service
 
-      expect(reaction.reload).to be_like
+      expect(dislike_reaction.reload).to be_like
     end
 
     it 'raises when owner reacts to own post' do
