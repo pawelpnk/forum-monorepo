@@ -107,34 +107,19 @@ RSpec.describe Subscription, type: :model do
 
   describe '#last_target_url' do
     let(:topic) { create(:topic) }
-    let(:lounge_post) { create(:lounge_post) }
     let(:subscription) { create(:subscription, subscribable: topic) }
-    let(:lounge_subscription) { create(:subscription, subscribable: lounge_post) }
-    let(:old_post) { create(:post, topic: topic, created_at: 2.hours.ago) }
-    let(:latest_post) { create(:post, topic: topic, created_at: 5.minutes.ago) }
-    let(:old_reply) { create(:lounge_reply, lounge_post: lounge_post, created_at: 2.hours.ago) }
-    let(:latest_reply) { create(:lounge_reply, lounge_post: lounge_post, created_at: 5.minutes.ago) }
+    let(:builder) { instance_double(Subscriptions::LastTargetUrlBuilder, call: '/target') }
 
-    it 'points topic subscriptions at the newest post' do
-      old_post
-      latest_post
-
-      expect(subscription.last_target_url).to eq("/topics/#{topic.id}/posts#post-#{latest_post.id}")
+    before do
+      allow(Subscriptions::LastTargetUrlBuilder)
+        .to receive(:new)
+        .with(subscription: subscription)
+        .and_return(builder)
     end
 
-    it 'falls back to the topic posts URL when no posts exist' do
-      expect(subscription.last_target_url).to eq("/topics/#{topic.id}/posts")
-    end
-
-    it 'points lounge subscriptions at the newest reply' do
-      old_reply
-      latest_reply
-
-      expect(lounge_subscription.last_target_url).to eq("/lounge#lounge-reply-#{latest_reply.id}")
-    end
-
-    it 'falls back to the lounge post URL when no replies exist' do
-      expect(lounge_subscription.last_target_url).to eq("/lounge#lounge-post-#{lounge_post.id}")
+    it 'delegates URL construction to Subscriptions::LastTargetUrlBuilder' do
+      expect(subscription.last_target_url).to eq('/target')
+      expect(builder).to have_received(:call)
     end
   end
 end
