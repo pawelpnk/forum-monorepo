@@ -4,6 +4,7 @@ RSpec.describe 'Message reactions', type: :request do
   let(:non_member) { create(:user) }
   let(:conversation) { create(:conversation, created_by: user, participant_users: [ user, other_user ]) }
   let(:message) { create(:message, conversation: conversation, user: user) }
+  let(:author_headers) { { 'Authorization' => "Bearer #{Auth::AccessTokenCreatorService.new(user: user).call}" } }
   let(:auth_headers) { { 'Authorization' => "Bearer #{Auth::AccessTokenCreatorService.new(user: other_user).call}" } }
   let(:non_member_headers) { { 'Authorization' => "Bearer #{Auth::AccessTokenCreatorService.new(user: non_member).call}" } }
   let(:reaction_params) { { reaction: { kind: 'heart' } } }
@@ -38,6 +39,15 @@ RSpec.describe 'Message reactions', type: :request do
           headers: non_member_headers
 
       expect(response).to have_http_status(:not_found)
+    end
+
+    it 'does not allow authors to heart their own message' do
+      put "/conversations/#{conversation.id}/messages/#{message.id}/reaction",
+          params: reaction_params,
+          headers: author_headers
+
+      expect(response).to have_http_status(:forbidden)
+      expect(response_json['error']['message']).to eq('You cannot react to your own message')
     end
   end
 

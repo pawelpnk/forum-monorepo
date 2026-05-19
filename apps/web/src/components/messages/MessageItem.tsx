@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import type { ConversationKind, Message } from '@forum/shared';
 import { joinClasses } from '../../helpers/joinClasses';
-import { Button } from '../../ui/primitives/button/Button';
 import { useMessageReactionDetails } from '../../hooks/queries/messages/useMessageReactionDetails';
 import { formatMessageTimestamp } from '../../utils/messages/formatMessageTimestamp';
 
@@ -25,8 +24,14 @@ const otherBubbleClass =
 const authorClass = 'mb-1 text-xs font-semibold opacity-80';
 const bodyClass = 'whitespace-pre-wrap break-words text-sm leading-6';
 const metaClass = 'mt-2 text-xs opacity-70';
-const actionsClass = 'mt-2 flex flex-wrap items-center gap-2';
-const subtleButtonClass = 'px-2 py-1 text-xs';
+const actionsClass = 'mt-2 flex items-center gap-1.5';
+const iconButtonClass = `inline-flex h-6 min-w-6 items-center justify-center rounded-full border border-zinc-300 
+  bg-white px-1.5 text-xs leading-none text-zinc-600 transition hover:bg-zinc-50 disabled:cursor-not-allowed 
+  disabled:opacity-50 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-300 dark:hover:bg-zinc-900`;
+const activeIconButtonClass =
+  'border-rose-300 bg-rose-50 text-rose-700 dark:border-rose-900 dark:bg-rose-950 dark:text-rose-200';
+const countButtonClass = `${iconButtonClass} px-2 font-semibold`;
+const seenButtonClass = `${iconButtonClass} px-2`;
 const detailsClass =
   'mt-2 rounded-xl border border-zinc-200 bg-zinc-50 p-3 text-xs text-zinc-600 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-400';
 const detailsTitleClass = 'font-semibold text-zinc-800 dark:text-zinc-200';
@@ -76,37 +81,46 @@ export function MessageItem({
         </div>
 
         <div className={actionsClass}>
-          <Button
-            variant="secondary"
-            size="sm"
-            className={subtleButtonClass}
-            aria-pressed={message.hearted_by_current_user}
-            onClick={() => onToggleHeart(message.id)}
-            disabled={reactionPending}
-          >
-            {message.hearted_by_current_user ? 'Hearted' : 'Heart'}
-          </Button>
+          {!message.mine && (
+            <button
+              type="button"
+              className={joinClasses(
+                iconButtonClass,
+                message.hearted_by_current_user ? activeIconButtonClass : null,
+              )}
+              aria-label={
+                message.hearted_by_current_user
+                  ? 'Remove heart'
+                  : 'Heart message'
+              }
+              aria-pressed={message.hearted_by_current_user}
+              onClick={() => onToggleHeart(message.id)}
+              disabled={reactionPending}
+            >
+              ♥
+            </button>
+          )}
 
           {message.heart_count > 0 && (
-            <Button
-              variant="secondary"
-              size="sm"
-              className={subtleButtonClass}
+            <button
+              type="button"
+              className={countButtonClass}
+              aria-label="Show heart reactions"
               onClick={() => setShowReactionDetails((current) => !current)}
             >
-              {message.heart_count} hearts
-            </Button>
+              {message.heart_count}
+            </button>
           )}
 
           {conversationKind === 'room' && (
-            <Button
-              variant="secondary"
-              size="sm"
-              className={subtleButtonClass}
+            <button
+              type="button"
+              className={seenButtonClass}
+              aria-label="Show seen details"
               onClick={() => setShowReadDetails((current) => !current)}
             >
-              Seen details
-            </Button>
+              Seen
+            </button>
           )}
         </div>
 

@@ -1,6 +1,6 @@
 module Messaging
   class NotifyInactiveRecipientsService
-    ACTIVE_READ_WINDOW = 30.seconds
+    ACTIVE_READ_WINDOW = 5.minutes
 
     def initialize(message:)
       @message = message

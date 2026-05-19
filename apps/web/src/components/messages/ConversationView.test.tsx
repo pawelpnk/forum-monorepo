@@ -45,7 +45,23 @@ vi.mock('../../hooks/queries/messages/useMessageReactionDetails', () => ({
 }));
 
 vi.mock('./AddMembersPanel', () => ({
-  AddMembersPanel: () => <div>Add members panel</div>,
+  AddMembersPanel: ({
+    onAdded,
+    onCancel,
+  }: {
+    onAdded?: () => void;
+    onCancel: () => void;
+  }) => (
+    <div>
+      <div>Add members panel</div>
+      <button type="button" onClick={onCancel}>
+        Cancel add members
+      </button>
+      <button type="button" onClick={onAdded}>
+        Finish add members
+      </button>
+    </div>
+  ),
 }));
 
 const createMessageMutateAsyncMock = vi.fn();
@@ -149,7 +165,104 @@ describe('ConversationView', () => {
       screen.getByRole('button', { name: 'Load older' }),
     ).toBeInTheDocument();
   });
+
+  it('shows add members action for room creators', () => {
+    mockConversation({
+      ...conversation,
+      kind: 'room',
+      title: 'Room',
+      can_add_members: true,
+    });
+
+    renderConversationView(3);
+
+    expect(
+      screen.getByRole('button', { name: 'Add members' }),
+    ).toBeInTheDocument();
+    expect(screen.queryByText('Add members panel')).not.toBeInTheDocument();
+  });
+
+  it('does not show add members action for non-creators', () => {
+    mockConversation({
+      ...conversation,
+      kind: 'room',
+      title: 'Room',
+      can_add_members: false,
+    });
+
+    renderConversationView(3);
+
+    expect(
+      screen.queryByRole('button', { name: 'Add members' }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('does not show add members action for direct conversations', () => {
+    mockConversation({
+      ...conversation,
+      kind: 'direct',
+      can_add_members: true,
+    });
+
+    renderConversationView(3);
+
+    expect(
+      screen.queryByRole('button', { name: 'Add members' }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('opens and cancels the add members form', async () => {
+    const user = userEvent.setup();
+    mockConversation({
+      ...conversation,
+      kind: 'room',
+      title: 'Room',
+      can_add_members: true,
+    });
+
+    renderConversationView(3);
+
+    await user.click(screen.getByRole('button', { name: 'Add members' }));
+    expect(screen.getByText('Add members panel')).toBeInTheDocument();
+
+    await user.click(
+      screen.getByRole('button', { name: 'Cancel add members' }),
+    );
+    expect(screen.queryByText('Add members panel')).not.toBeInTheDocument();
+  });
+
+  it('closes the add members form after successful add', async () => {
+    const user = userEvent.setup();
+    mockConversation({
+      ...conversation,
+      kind: 'room',
+      title: 'Room',
+      can_add_members: true,
+    });
+
+    renderConversationView(3);
+
+    await user.click(screen.getByRole('button', { name: 'Add members' }));
+    await user.click(
+      screen.getByRole('button', { name: 'Finish add members' }),
+    );
+
+    expect(screen.queryByText('Add members panel')).not.toBeInTheDocument();
+  });
 });
+
+function mockConversation(
+  currentConversation: NonNullable<
+    ReturnType<typeof useConversation>['data']
+  >['conversation'],
+) {
+  vi.mocked(useConversation).mockReturnValue(
+    queryResult<ReturnType<typeof useConversation>>({
+      data: { conversation: currentConversation },
+      isLoading: false,
+    }),
+  );
+}
 
 function renderConversationView(conversationId: number | null) {
   const queryClient = new QueryClient();

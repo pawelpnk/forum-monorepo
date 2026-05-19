@@ -19,9 +19,14 @@ const activeItemClass =
 const inactiveItemClass =
   'border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-950';
 
+const unreadItemClass =
+  'border-zinc-300 bg-zinc-50 shadow-sm dark:border-zinc-700 dark:bg-zinc-900';
+
 const rowClass = 'flex items-start justify-between gap-3';
 
 const titleClass = 'text-sm font-semibold text-zinc-950 dark:text-zinc-50';
+
+const unreadTitleClass = 'font-bold';
 
 const previewClass =
   'mt-1 line-clamp-2 text-sm text-zinc-600 dark:text-zinc-400';
@@ -43,15 +48,25 @@ export function ConversationList({
           <Link
             to="/messages/$conversationId"
             params={{ conversationId: String(conversation.id) }}
+            aria-current={
+              conversation.id === activeConversationId ? 'page' : undefined
+            }
+            data-unread={conversation.unread_count > 0 ? 'true' : undefined}
             className={`${itemClass} ${
               conversation.id === activeConversationId
                 ? activeItemClass
-                : inactiveItemClass
+                : conversation.unread_count > 0
+                  ? unreadItemClass
+                  : inactiveItemClass
             }`}
           >
             <div className={rowClass}>
               <div>
-                <div className={titleClass}>
+                <div
+                  className={`${titleClass} ${
+                    conversation.unread_count > 0 ? unreadTitleClass : ''
+                  }`}
+                >
                   {conversationDisplayTitle(conversation, currentUserId)}
                 </div>
                 <div className={previewClass}>

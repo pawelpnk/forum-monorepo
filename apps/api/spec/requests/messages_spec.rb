@@ -94,6 +94,24 @@ RSpec.describe 'Messages', type: :request do
       expect(Messaging::Broadcaster).to have_received(:conversation_updated).with(conversation)
     end
 
+    it 'broadcasts conversation list updates to members' do
+      allow(CurrentUserConversationsChannel).to receive(:broadcast_to)
+
+      post "/conversations/#{conversation.id}/messages", params: message_params, headers: auth_headers
+
+      expected_payload = hash_including(event: 'conversation_updated', conversation_id: conversation.id)
+      expect(CurrentUserConversationsChannel).to have_received(:broadcast_to).with(user, expected_payload)
+      expect(CurrentUserConversationsChannel).to have_received(:broadcast_to).with(other_user, expected_payload)
+    end
+
+    it 'does not broadcast conversation list updates to non-members' do
+      allow(CurrentUserConversationsChannel).to receive(:broadcast_to)
+
+      post "/conversations/#{conversation.id}/messages", params: message_params, headers: auth_headers
+
+      expect(CurrentUserConversationsChannel).not_to have_received(:broadcast_to).with(non_member, anything)
+    end
+
     it 'creates notifications for inactive recipients' do
       expect {
         post "/conversations/#{conversation.id}/messages", params: message_params, headers: auth_headers
@@ -147,6 +165,17 @@ RSpec.describe 'Messages', type: :request do
       expect(response).to have_http_status(:ok)
       expect(membership.reload.last_read_message_id).to eq(message.id)
       expect(membership.last_read_at).to be_present
+    end
+
+    it 'broadcasts conversation list updates when unread state changes' do
+      message = create(:message, conversation: conversation, user: other_user)
+      allow(Messaging::Broadcaster).to receive(:message_read)
+      allow(Messaging::Broadcaster).to receive(:conversation_updated)
+
+      patch "/conversations/#{conversation.id}/read", params: { message_id: message.id }, headers: auth_headers
+
+      expect(Messaging::Broadcaster).to have_received(:message_read).with(conversation, user, message.id)
+      expect(Messaging::Broadcaster).to have_received(:conversation_updated).with(conversation)
     end
 
     it 'does not mark read for non-members' do

@@ -25,6 +25,8 @@ const shellClass =
   'flex min-h-[640px] flex-col rounded-xl border border-zinc-200 bg-zinc-50 dark:border-zinc-800 dark:bg-zinc-950';
 const headerClass =
   'border-b border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-950';
+const headerRowClass = 'flex items-start justify-between gap-3';
+const headerActionClass = 'shrink-0';
 const titleClass = 'text-lg font-semibold text-zinc-950 dark:text-zinc-50';
 const subtitleClass = 'mt-1 text-sm text-zinc-500 dark:text-zinc-400';
 const messagesClass = 'flex-1 space-y-4 overflow-y-auto p-4';
@@ -36,6 +38,9 @@ const loadOlderClass = 'flex justify-center';
 export function ConversationView({ conversationId, currentUserId }: Props) {
   const queryClient = useQueryClient();
   const [body, setBody] = useState('');
+  const [addMembersConversationId, setAddMembersConversationId] = useState<
+    number | null
+  >(null);
   const [olderState, setOlderState] = useState<OlderMessagesState>({
     conversationId: null,
     messages: [],
@@ -55,6 +60,9 @@ export function ConversationView({ conversationId, currentUserId }: Props) {
   useConversationSocket(conversationId);
 
   const activeConversation = conversation.data?.conversation;
+  const showAddMembers = addMembersConversationId === conversationId;
+  const canAddMembers =
+    activeConversation?.kind === 'room' && activeConversation.can_add_members;
   const activeOlderState =
     olderState.conversationId === conversationId ? olderState : null;
   const messages = useMemo(
@@ -167,18 +175,39 @@ export function ConversationView({ conversationId, currentUserId }: Props) {
   return (
     <div className={shellClass}>
       <div className={headerClass}>
-        <h1 className={titleClass}>
-          {activeConversation
-            ? conversationDisplayTitle(activeConversation, currentUserId)
-            : 'Messages'}
-        </h1>
-        {activeConversation && (
-          <p className={subtitleClass}>
-            {activeConversation.kind === 'room'
-              ? `${activeConversation.participants.length} people`
-              : 'Direct conversation'}
-          </p>
-        )}
+        <div className={headerRowClass}>
+          <div>
+            <h1 className={titleClass}>
+              {activeConversation
+                ? conversationDisplayTitle(activeConversation, currentUserId)
+                : 'Messages'}
+            </h1>
+            {activeConversation && (
+              <p className={subtitleClass}>
+                {activeConversation.kind === 'room'
+                  ? `${activeConversation.participants.length} people`
+                  : 'Direct conversation'}
+              </p>
+            )}
+          </div>
+
+          {canAddMembers && (
+            <Button
+              variant="secondary"
+              size="sm"
+              className={headerActionClass}
+              onClick={() =>
+                setAddMembersConversationId((current) =>
+                  current === activeConversation.id
+                    ? null
+                    : activeConversation.id,
+                )
+              }
+            >
+              Add members
+            </Button>
+          )}
+        </div>
       </div>
 
       {error && (
@@ -228,9 +257,13 @@ export function ConversationView({ conversationId, currentUserId }: Props) {
             ))}
           </div>
 
-          {activeConversation.can_add_members && (
+          {canAddMembers && showAddMembers && (
             <div className="p-4 pt-0">
-              <AddMembersPanel conversation={activeConversation} />
+              <AddMembersPanel
+                conversation={activeConversation}
+                onAdded={() => setAddMembersConversationId(null)}
+                onCancel={() => setAddMembersConversationId(null)}
+              />
             </div>
           )}
 

@@ -7,6 +7,8 @@ module Messaging
     end
 
     def call
+      raise ForbiddenError, 'You cannot react to your own message' if message.user == current_user
+
       reaction = message.message_reactions.find_by(user: current_user, kind: kind)
 
       if reaction

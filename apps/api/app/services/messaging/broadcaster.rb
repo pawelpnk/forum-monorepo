@@ -45,6 +45,17 @@ module Messaging
           conversation: ConversationBlueprint.render_as_hash(conversation, current_user: nil)
         }
       )
+
+      conversation.users.find_each do |user|
+        CurrentUserConversationsChannel.broadcast_to(
+          user,
+          {
+            event: 'conversation_updated',
+            conversation_id: conversation.id,
+            conversation: ConversationBlueprint.render_as_hash(conversation, current_user: user)
+          }
+        )
+      end
     end
   end
 end

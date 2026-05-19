@@ -10,15 +10,19 @@ vi.mock('@tanstack/react-router', () => ({
     to,
     params,
     className,
+    ...props
   }: {
     children: React.ReactNode;
     to: string;
     params: Record<string, string>;
     className?: string;
+    'aria-current'?: 'page';
+    'data-unread'?: 'true';
   }) => (
     <a
       href={to.replace('$conversationId', params.conversationId)}
       className={className}
+      {...props}
     >
       {children}
     </a>
@@ -39,6 +43,38 @@ describe('ConversationList', () => {
     expect(screen.getByText('Hello')).toBeInTheDocument();
     expect(screen.getByText('1')).toBeInTheDocument();
     expect(screen.getByRole('link')).toHaveAttribute('href', '/messages/3');
+    expect(screen.getByRole('link')).toHaveAttribute('aria-current', 'page');
+    expect(screen.getByRole('link')).toHaveAttribute('data-unread', 'true');
+  });
+
+  it('marks unread conversations without losing active selection', () => {
+    const otherConversation: Conversation = {
+      ...conversation,
+      id: 4,
+      unread_count: 3,
+      last_message: {
+        ...conversation.last_message!,
+        id: 11,
+        body: 'Newer message',
+      },
+    };
+
+    render(
+      <ConversationList
+        conversations={[conversation, otherConversation]}
+        activeConversationId={3}
+        currentUserId={1}
+      />,
+    );
+
+    expect(screen.getByRole('link', { name: /Hello/ })).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
+    expect(screen.getByRole('link', { name: /Newer message/ })).toHaveAttribute(
+      'data-unread',
+      'true',
+    );
   });
 
   it('renders room title from participant names when title is missing', () => {

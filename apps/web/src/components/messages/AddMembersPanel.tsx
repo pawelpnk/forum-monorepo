@@ -7,6 +7,8 @@ import { UserSearchPicker, type PickedUser } from './UserSearchPicker';
 
 type Props = {
   conversation: Conversation;
+  onAdded?: () => void;
+  onCancel: () => void;
 };
 
 const panelClass =
@@ -16,8 +18,9 @@ const selectedClass = 'mt-3 flex flex-wrap gap-2';
 const chipClass =
   'inline-flex items-center gap-2 rounded-full border border-zinc-300 px-3 py-1 text-xs text-zinc-700 dark:border-zinc-700 dark:text-zinc-200';
 const footerClass = 'mt-4';
+const footerButtonsClass = 'flex gap-2';
 
-export function AddMembersPanel({ conversation }: Props) {
+export function AddMembersPanel({ conversation, onAdded, onCancel }: Props) {
   const [selectedUsers, setSelectedUsers] = useState<PickedUser[]>([]);
   const addMembers = useAddConversationMembers();
   const remainingSlots = 10 - conversation.participants.length;
@@ -36,6 +39,7 @@ export function AddMembersPanel({ conversation }: Props) {
       userIds: selectedUsers.map((user) => user.id),
     });
     setSelectedUsers([]);
+    onAdded?.();
   }
 
   return (
@@ -78,12 +82,22 @@ export function AddMembersPanel({ conversation }: Props) {
       )}
 
       <div className={footerClass}>
-        <Button
-          onClick={() => void submit()}
-          disabled={addMembers.isPending || selectedUsers.length === 0}
-        >
-          {addMembers.isPending ? 'Adding...' : 'Add people'}
-        </Button>
+        <div className={footerButtonsClass}>
+          <Button
+            variant="secondary"
+            onClick={onCancel}
+            disabled={addMembers.isPending}
+          >
+            Cancel
+          </Button>
+
+          <Button
+            onClick={() => void submit()}
+            disabled={addMembers.isPending || selectedUsers.length === 0}
+          >
+            {addMembers.isPending ? 'Adding...' : 'Add people'}
+          </Button>
+        </div>
       </div>
     </div>
   );

@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { useAuth } from '../../ui/auth/useAuth';
 import { useRefreshSession } from '../../hooks/queries/auth/useRefreshSession';
 
@@ -9,10 +9,13 @@ type Props = {
 export function AuthBootstrap({ children }: Props) {
   const { status, setStatus, clearSession } = useAuth();
   const refreshMutation = useRefreshSession();
+  const refreshStartedRef = useRef(false);
 
   useEffect(() => {
     if (status !== 'idle') return;
+    if (refreshStartedRef.current) return;
 
+    refreshStartedRef.current = true;
     setStatus('bootstrapping');
 
     refreshMutation.mutate(undefined, {

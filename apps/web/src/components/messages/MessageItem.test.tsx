@@ -16,8 +16,7 @@ describe('MessageItem', () => {
     vi.clearAllMocks();
   });
 
-  it('renders message body, timestamp, heart button, and seen status', async () => {
-    const user = userEvent.setup();
+  it('renders own message body, timestamp, and seen status without heart action', () => {
     const onToggleHeart = vi.fn();
 
     render(
@@ -37,8 +36,31 @@ describe('MessageItem', () => {
 
     expect(screen.getByText('Hello')).toBeInTheDocument();
     expect(screen.getByText(/Seen/)).toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Heart message' }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Remove heart' }),
+    ).not.toBeInTheDocument();
+  });
 
-    await user.click(screen.getByRole('button', { name: 'Heart' }));
+  it('toggles hearts for messages from other users', async () => {
+    const user = userEvent.setup();
+    const onToggleHeart = vi.fn();
+
+    render(
+      <MessageItem
+        conversationKind="direct"
+        message={{
+          ...message,
+          author: { id: 2, username: 'bob', role: 'member' },
+          mine: false,
+        }}
+        onToggleHeart={onToggleHeart}
+      />,
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Heart message' }));
 
     expect(onToggleHeart).toHaveBeenCalledWith(10);
   });
@@ -49,16 +71,27 @@ describe('MessageItem', () => {
     render(
       <MessageItem
         conversationKind="room"
-        message={{ ...message, heart_count: 1 }}
+        message={{
+          ...message,
+          author: { id: 2, username: 'bob', role: 'member' },
+          mine: false,
+          heart_count: 1,
+        }}
         onToggleHeart={vi.fn()}
       />,
     );
 
-    await user.click(screen.getByRole('button', { name: 'Seen details' }));
+    await user.click(screen.getByRole('button', { name: 'Show seen details' }));
     expect(screen.getByText('Read by')).toBeInTheDocument();
     expect(screen.getByText('Unread by')).toBeInTheDocument();
 
-    await user.click(screen.getByRole('button', { name: '1 hearts' }));
+    const countButton = screen.getByRole('button', {
+      name: 'Show heart reactions',
+    });
+    expect(countButton).toHaveTextContent('1');
+    expect(screen.queryByText('1 hearts')).not.toBeInTheDocument();
+
+    await user.click(countButton);
     expect(screen.getByText('Hearts')).toBeInTheDocument();
     expect(screen.getAllByText('bob').length).toBeGreaterThan(0);
   });

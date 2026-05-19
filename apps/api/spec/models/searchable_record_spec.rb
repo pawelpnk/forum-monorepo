@@ -11,6 +11,12 @@ RSpec.describe SearchableRecord, type: :model do
     Topic.delete_all
     Category.delete_all
     UserSession.delete_all
+    MessageReaction.delete_all
+    ConversationMembership.update_all(last_read_message_id: nil)
+    Conversation.update_all(last_message_id: nil)
+    Message.delete_all
+    ConversationMembership.delete_all
+    Conversation.delete_all
     User.delete_all
     Sidekiq::Worker.clear_all
   end
@@ -27,6 +33,12 @@ RSpec.describe SearchableRecord, type: :model do
     Topic.delete_all
     Category.delete_all
     UserSession.delete_all
+    MessageReaction.delete_all
+    ConversationMembership.update_all(last_read_message_id: nil)
+    Conversation.update_all(last_message_id: nil)
+    Message.delete_all
+    ConversationMembership.delete_all
+    Conversation.delete_all
     User.delete_all
     Sidekiq::Worker.clear_all
   end

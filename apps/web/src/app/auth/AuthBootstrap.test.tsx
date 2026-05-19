@@ -1,4 +1,5 @@
 import { render, screen } from '@testing-library/react';
+import { StrictMode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { AuthBootstrap } from './AuthBootstrap';
 
@@ -92,6 +93,19 @@ describe('AuthBootstrap', () => {
         onError: expect.any(Function),
       }),
     );
+  });
+
+  it('does not refresh twice during strict mode bootstrap', () => {
+    render(
+      <StrictMode>
+        <AuthBootstrap>
+          <div>App content</div>
+        </AuthBootstrap>
+      </StrictMode>,
+    );
+
+    expect(setStatusMock).toHaveBeenCalledOnce();
+    expect(mutateMock).toHaveBeenCalledOnce();
   });
 
   it('does nothing when status is not idle', () => {
