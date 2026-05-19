@@ -1,12 +1,6 @@
 RSpec.describe Messages::PaginatedQuery do
   describe '#call' do
-    subject(:result) do
-      described_class.new(
-        conversation: conversation,
-        before_id: before_id,
-        limit: limit
-      ).call
-    end
+    subject(:result) { query.call }
 
     let(:user) { create(:user) }
     let(:other_user) { create(:user) }
@@ -16,19 +10,28 @@ RSpec.describe Messages::PaginatedQuery do
     let(:message_count) { 3 }
     let(:before_id) { nil }
     let(:limit) { nil }
-
-    before do
-      messages
+    let(:query) do
+      described_class.new(
+        conversation: conversation,
+        before_id: before_id,
+        limit: limit
+      )
     end
 
-    it 'returns latest messages oldest-first' do
-      expect(result[:messages]).to eq(messages)
+    context 'without before_id' do
+      it 'returns latest messages oldest-first' do
+        messages
+
+        expect(result[:messages]).to eq(messages)
+      end
     end
 
     context 'with more messages than the default limit' do
       let(:message_count) { 25 }
 
       it 'respects default limit 20' do
+        messages
+
         expect(result[:messages]).to eq(messages.last(20))
       end
     end
@@ -38,6 +41,8 @@ RSpec.describe Messages::PaginatedQuery do
       let(:limit) { 75 }
 
       it 'caps limit at 50' do
+        messages
+
         expect(result[:messages]).to eq(messages.last(50))
       end
     end
@@ -48,14 +53,20 @@ RSpec.describe Messages::PaginatedQuery do
       let(:limit) { 5 }
 
       it 'respects before_id' do
+        messages
+
         expect(result[:messages]).to eq(messages[5..9])
       end
 
       it 'returns next_before_id' do
+        messages
+
         expect(result[:next_before_id]).to eq(messages[5].id)
       end
 
       it 'returns has_more true when older messages exist' do
+        messages
+
         expect(result[:has_more]).to be(true)
       end
     end
@@ -64,16 +75,16 @@ RSpec.describe Messages::PaginatedQuery do
       let(:limit) { 5 }
 
       it 'returns has_more false' do
+        messages
+
         expect(result[:has_more]).to be(false)
       end
     end
 
     context 'with message reactions' do
-      before do
-        reaction
-      end
-
       it 'preloads needed associations' do
+        reaction
+
         returned_message = result[:messages].first
         expect(returned_message.association(:user)).to be_loaded
         expect(returned_message.association(:message_reactions)).to be_loaded

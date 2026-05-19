@@ -1,20 +1,29 @@
 RSpec.describe CurrentUserConversationsChannel, type: :channel do
+  subject(:perform_subscribe) { subscribe }
+
   let(:user) { create(:user) }
+  let(:current_user) { user }
 
-  it 'allows authenticated users to subscribe to their conversation updates' do
-    stub_connection current_user: user
-
-    subscribe
-
-    expect(subscription).to be_confirmed
-    expect(subscription).to have_stream_for(user)
+  before do
+    stub_connection current_user: current_user
   end
 
-  it 'rejects unauthenticated subscriptions' do
-    stub_connection current_user: nil
+  context 'when user is authenticated' do
+    it 'allows authenticated users to subscribe to their conversation updates' do
+      perform_subscribe
 
-    subscribe
+      expect(subscription).to be_confirmed
+      expect(subscription).to have_stream_for(user)
+    end
+  end
 
-    expect(subscription).to be_rejected
+  context 'when user is unauthenticated' do
+    let(:current_user) { nil }
+
+    it 'rejects unauthenticated subscriptions' do
+      perform_subscribe
+
+      expect(subscription).to be_rejected
+    end
   end
 end

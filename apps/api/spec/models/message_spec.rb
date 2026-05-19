@@ -3,29 +3,39 @@ RSpec.describe Message, type: :model do
   let(:member) { conversation.users.first }
   let(:non_member) { create(:user) }
 
-  it 'belongs to a conversation and user' do
-    message = create(:message, conversation: conversation, user: member)
+  describe 'associations' do
+    let(:message) { create(:message, conversation: conversation, user: member) }
 
-    expect(message.conversation).to eq(conversation)
-    expect(message.user).to eq(member)
+    it 'belongs to a conversation and user' do
+      expect(message.conversation).to eq(conversation)
+      expect(message.user).to eq(member)
+    end
   end
 
-  it 'requires body' do
-    message = build(:message, conversation: conversation, user: member, body: '')
+  describe 'validations' do
+    context 'without a body' do
+      let(:message) { build(:message, conversation: conversation, user: member, body: '') }
 
-    expect(message).not_to be_valid
-  end
+      it 'requires body' do
+        expect(message).not_to be_valid
+      end
+    end
 
-  it 'limits body length' do
-    message = build(:message, conversation: conversation, user: member, body: 'a' * 5_001)
+    context 'with a body longer than the maximum' do
+      let(:message) { build(:message, conversation: conversation, user: member, body: 'a' * 5_001) }
 
-    expect(message).not_to be_valid
-  end
+      it 'limits body length' do
+        expect(message).not_to be_valid
+      end
+    end
 
-  it 'requires sender to be a conversation member' do
-    message = build(:message, conversation: conversation, user: non_member)
+    context 'when sender is not a conversation member' do
+      let(:message) { build(:message, conversation: conversation, user: non_member) }
 
-    expect(message).not_to be_valid
-    expect(message.errors[:user]).to include('must be a member of the conversation')
+      it 'requires sender to be a conversation member' do
+        expect(message).not_to be_valid
+        expect(message.errors[:user]).to include('must be a member of the conversation')
+      end
+    end
   end
 end

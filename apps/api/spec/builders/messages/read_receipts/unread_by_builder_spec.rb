@@ -1,6 +1,6 @@
 RSpec.describe Messages::ReadReceipts::UnreadByBuilder do
   describe '#call' do
-    subject(:result) { described_class.new(message: message_for_builder).call }
+    subject(:result) { builder.call }
 
     let(:author) { create(:user, username: 'author', email: 'author@example.com') }
     let(:reader) { create(:user, username: 'reader', email: 'reader@example.com') }
@@ -22,6 +22,7 @@ RSpec.describe Messages::ReadReceipts::UnreadByBuilder do
     let(:behind_payload) { { id: behind_member.id, username: 'behind_member' } }
     let(:expected_payload) { [ unread_payload, behind_payload ] }
     let(:emails) { [ 'author@example.com', 'reader@example.com', 'unread@example.com', 'behind@example.com' ] }
+    let(:builder) { described_class.new(message: message_for_builder) }
 
     before do
       reader_membership.update!(last_read_message: target_message)
