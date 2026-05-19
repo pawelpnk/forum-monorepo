@@ -4,12 +4,7 @@ class MessageReactionsController < ApplicationController
   def index
     render_payload(
       {
-        hearts: message.message_reactions.heart.includes(:user).map do |reaction|
-          {
-            id: reaction.user.id,
-            username: reaction.user.username
-          }
-        end
+        hearts: Messages::HeartReactionUsersQuery.new(message: message).call
       }
     )
   end
@@ -35,13 +30,17 @@ class MessageReactionsController < ApplicationController
   private
 
   def conversation
-    @conversation ||= current_user.conversations
-                                  .includes(conversation_memberships: :user)
-                                  .find(params[:conversation_id])
+    @conversation ||= Conversations::FindWithMembershipsQuery.new(
+      user: current_user,
+      id: params[:conversation_id]
+    ).call
   end
 
   def message
-    @message ||= conversation.messages.find(params[:message_id])
+    @message ||= Messages::FindQuery.new(
+      conversation: conversation,
+      id: params[:message_id]
+    ).call
   end
 
   def reaction_params

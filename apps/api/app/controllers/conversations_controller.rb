@@ -2,9 +2,7 @@ class ConversationsController < ApplicationController
   before_action :authenticate_user!
 
   def index
-    conversations = current_user.conversations
-                                .includes(:created_by, :users, last_message: :user)
-                                .order(updated_at: :desc)
+    conversations = Conversations::ListQuery.new(user: current_user).call
 
     render_payload(
       {
@@ -61,9 +59,10 @@ class ConversationsController < ApplicationController
   private
 
   def conversation
-    @conversation ||= current_user.conversations
-                                  .includes(:created_by, :users, last_message: :user)
-                                  .find(params[:id])
+    @conversation ||= Conversations::FindQuery.new(
+      user: current_user,
+      id: params[:id]
+    ).call
   end
 
   def direct_params
