@@ -8,13 +8,14 @@ import { ConversationList } from './ConversationList';
 import { ConversationView } from './ConversationView';
 import { CreateConversationPanel } from './CreateConversationPanel';
 
-const pageClass = 'mx-auto w-full max-w-6xl';
+const pageClass =
+  'mx-auto flex h-[calc(100vh-8.5rem)] min-h-0 w-full max-w-6xl flex-col';
 const titleClass =
   'text-2xl font-semibold tracking-tight text-zinc-950 dark:text-zinc-50';
 const subtitleClass = 'mt-2 text-sm text-zinc-600 dark:text-zinc-400';
 const layoutClass =
-  'mt-6 grid gap-6 lg:grid-cols-[minmax(280px,340px)_minmax(0,1fr)]';
-const sidebarClass = 'space-y-4';
+  'mt-6 grid min-h-0 flex-1 gap-6 overflow-hidden lg:grid-cols-[minmax(280px,340px)_minmax(0,1fr)]';
+const sidebarClass = 'flex min-h-0 flex-col gap-4 overflow-y-auto';
 const panelClass =
   'rounded-xl border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-950';
 const panelTitleClass = 'text-sm font-semibold text-zinc-950 dark:text-zinc-50';

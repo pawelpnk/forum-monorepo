@@ -1,4 +1,11 @@
-import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type FormEvent,
+  type KeyboardEvent,
+} from 'react';
 import { getMessages, type Message } from '@forum/shared';
 import { useQueryClient } from '@tanstack/react-query';
 import { ErrorState } from '../../ui/feedback/ErrorState';
@@ -11,6 +18,7 @@ import { useCreateMessage } from '../../hooks/queries/messages/useCreateMessage'
 import { useMarkConversationRead } from '../../hooks/queries/messages/useMarkConversationRead';
 import { useToggleMessageReaction } from '../../hooks/queries/messages/useToggleMessageReaction';
 import { useConversationSocket } from '../../hooks/ui/messages/useConversationSocket';
+import { useConversationScroll } from '../../hooks/ui/messages/useConversationScroll';
 import { conversationDisplayTitle } from './conversationDisplay';
 import { MessageItem } from './MessageItem';
 import { AddMembersPanel } from './AddMembersPanel';
@@ -22,18 +30,19 @@ type Props = {
 };
 
 const shellClass =
-  'flex min-h-[640px] flex-col rounded-xl border border-zinc-200 bg-zinc-50 dark:border-zinc-800 dark:bg-zinc-950';
+  'flex h-full min-h-0 flex-col overflow-hidden rounded-xl border border-zinc-200 bg-zinc-50 dark:border-zinc-800 dark:bg-zinc-950';
 const headerClass =
-  'border-b border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-950';
+  'shrink-0 border-b border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-950';
 const headerRowClass = 'flex items-start justify-between gap-3';
 const headerActionClass = 'shrink-0';
 const titleClass = 'text-lg font-semibold text-zinc-950 dark:text-zinc-50';
 const subtitleClass = 'mt-1 text-sm text-zinc-500 dark:text-zinc-400';
-const messagesClass = 'flex-1 space-y-4 overflow-y-auto p-4';
+const messagesClass = 'min-h-0 flex-1 space-y-4 overflow-y-auto p-4';
 const composerClass =
-  'border-t border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-950';
-const formClass = 'flex gap-3';
+  'shrink-0 border-t border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-950';
+const formClass = 'flex items-end gap-3';
 const loadOlderClass = 'flex justify-center';
+const composerTextareaClass = 'max-h-32 min-h-11 resize-none';
 
 export function ConversationView({ conversationId, currentUserId }: Props) {
   const queryClient = useQueryClient();
@@ -86,6 +95,8 @@ export function ConversationView({ conversationId, currentUserId }: Props) {
     createMessage.error ??
     markRead.error ??
     toggleReaction.error;
+  const { messagesRef, handleMessagesScroll, prepareForOlderMessages } =
+    useConversationScroll({ conversationId, messages });
 
   useEffect(() => {
     lastMarkedReadId.current = null;
@@ -104,8 +115,8 @@ export function ConversationView({ conversationId, currentUserId }: Props) {
     markRead.mutate({ conversationId, messageId: newestMessageId });
   }, [conversationId, markRead, newestMessageId]);
 
-  async function submitMessage(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
+  async function sendMessage() {
+    if (createMessage.isPending) return;
     if (!conversationId || body.trim().length === 0) return;
 
     await createMessage.mutateAsync({
@@ -113,6 +124,18 @@ export function ConversationView({ conversationId, currentUserId }: Props) {
       body: body.trim(),
     });
     setBody('');
+  }
+
+  async function submitMessage(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    await sendMessage();
+  }
+
+  function handleComposerKeyDown(event: KeyboardEvent<HTMLTextAreaElement>) {
+    if (event.key !== 'Enter' || event.shiftKey) return;
+
+    event.preventDefault();
+    void sendMessage();
   }
 
   async function loadOlderMessages() {
@@ -135,6 +158,7 @@ export function ConversationView({ conversationId, currentUserId }: Props) {
           getMessages(api, conversationId, { beforeId: nextBeforeId }),
       });
 
+      prepareForOlderMessages();
       setOlderState((current) => ({
         conversationId,
         messages: mergeMessages(
@@ -224,7 +248,14 @@ export function ConversationView({ conversationId, currentUserId }: Props) {
 
       {!error && activeConversation && (
         <>
-          <div className={messagesClass}>
+          <div
+            ref={messagesRef}
+            className={messagesClass}
+            role="log"
+            aria-label="Messages"
+            aria-live="polite"
+            onScroll={handleMessagesScroll}
+          >
             {hasMore && (
               <div className={loadOlderClass}>
                 <Button
@@ -258,7 +289,7 @@ export function ConversationView({ conversationId, currentUserId }: Props) {
           </div>
 
           {canAddMembers && showAddMembers && (
-            <div className="p-4 pt-0">
+            <div className="shrink-0 p-4 pt-0">
               <AddMembersPanel
                 conversation={activeConversation}
                 onAdded={() => setAddMembersConversationId(null)}
@@ -275,10 +306,12 @@ export function ConversationView({ conversationId, currentUserId }: Props) {
               <Textarea
                 value={body}
                 onChange={(event) => setBody(event.target.value)}
+                onKeyDown={handleComposerKeyDown}
                 placeholder="Write a message"
                 rows={2}
                 maxLength={5000}
                 disabled={createMessage.isPending}
+                className={composerTextareaClass}
               />
               <Button
                 type="submit"

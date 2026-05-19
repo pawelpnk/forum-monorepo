@@ -94,6 +94,18 @@ describe('MessagesPage', () => {
     expect(screen.getByText('Conversation view 3')).toBeInTheDocument();
   });
 
+  it('uses a bounded chat layout with a scrollable conversation column', () => {
+    render(<MessagesPage />);
+
+    expect(
+      screen.getByRole('heading', { name: 'Messages' }).parentElement,
+    ).toHaveClass('h-[calc(100vh-8.5rem)]', 'min-h-0', 'flex-col');
+    expect(screen.getByRole('complementary')).toHaveClass(
+      'min-h-0',
+      'overflow-y-auto',
+    );
+  });
+
   it('renders empty state', () => {
     vi.mocked(useConversations).mockReturnValue(
       conversationsResult({

@@ -89,6 +89,8 @@ describe('MessageItem', () => {
       name: 'Show heart reactions',
     });
     expect(countButton).toHaveTextContent('1');
+    expect(countButton).toHaveClass('absolute');
+    expect(countButton).toHaveClass('text-[10px]');
     expect(screen.queryByText('1 hearts')).not.toBeInTheDocument();
 
     await user.click(countButton);

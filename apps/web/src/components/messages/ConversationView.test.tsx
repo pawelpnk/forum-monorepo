@@ -151,6 +151,51 @@ describe('ConversationView', () => {
     });
   });
 
+  it('sends messages from the composer with Enter', async () => {
+    const user = userEvent.setup();
+    createMessageMutateAsyncMock.mockResolvedValue({ message });
+
+    renderConversationView(3);
+
+    await user.type(
+      screen.getByPlaceholderText('Write a message'),
+      'Hello{enter}',
+    );
+
+    expect(createMessageMutateAsyncMock).toHaveBeenCalledWith({
+      conversationId: 3,
+      body: 'Hello',
+    });
+  });
+
+  it('keeps Shift+Enter as a newline without submitting', async () => {
+    const user = userEvent.setup();
+
+    renderConversationView(3);
+
+    const textarea = screen.getByPlaceholderText('Write a message');
+    await user.click(textarea);
+    await user.type(textarea, 'Line one');
+    await user.keyboard('{Shift>}{Enter}{/Shift}');
+    await user.type(textarea, 'Line two');
+
+    expect(textarea).toHaveValue('Line one\nLine two');
+    expect(createMessageMutateAsyncMock).not.toHaveBeenCalled();
+  });
+
+  it('does not submit whitespace-only messages with Enter', async () => {
+    const user = userEvent.setup();
+
+    renderConversationView(3);
+
+    await user.type(
+      screen.getByPlaceholderText('Write a message'),
+      '   {enter}',
+    );
+
+    expect(createMessageMutateAsyncMock).not.toHaveBeenCalled();
+  });
+
   it('renders load older control when more messages exist', () => {
     vi.mocked(useMessages).mockReturnValue(
       queryResult<ReturnType<typeof useMessages>>({
@@ -161,6 +206,32 @@ describe('ConversationView', () => {
 
     renderConversationView(3);
 
+    expect(
+      screen.getByRole('button', { name: 'Load older' }),
+    ).toBeInTheDocument();
+  });
+
+  it('keeps the message stream scrollable and composer visible with many messages', () => {
+    const messages = Array.from({ length: 40 }, (_, index) => ({
+      ...message,
+      id: index + 1,
+      body: `Message ${index + 1}`,
+    }));
+    vi.mocked(useMessages).mockReturnValue(
+      queryResult<ReturnType<typeof useMessages>>({
+        data: { messages, next_before_id: 1, has_more: true },
+        isLoading: false,
+      }),
+    );
+
+    renderConversationView(3);
+
+    expect(screen.getByRole('log', { name: 'Messages' })).toHaveClass(
+      'min-h-0',
+      'flex-1',
+      'overflow-y-auto',
+    );
+    expect(screen.getByPlaceholderText('Write a message')).toBeInTheDocument();
     expect(
       screen.getByRole('button', { name: 'Load older' }),
     ).toBeInTheDocument();
