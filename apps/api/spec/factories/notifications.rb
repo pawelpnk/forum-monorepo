@@ -10,5 +10,10 @@ FactoryBot.define do
     trait :reply do
       kind { 'reply' }
     end
+
+    trait :message do
+      association :notifiable, factory: :message
+      kind { 'message' }
+    end
   end
 end

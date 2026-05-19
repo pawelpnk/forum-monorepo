@@ -46,6 +46,113 @@ export type User = {
   role: UserRole;
 };
 
+export type ConversationKind = 'direct' | 'room';
+
+export type ConversationParticipant = {
+  id: number;
+  username: string;
+  role: UserRole;
+};
+
+export type MessageReadParticipant = {
+  id: number;
+  username: string;
+};
+
+export type Message = {
+  id: number;
+  conversation_id: number;
+  body: string;
+  author: ConversationParticipant;
+  created_at: string;
+  mine: boolean;
+  heart_count: number;
+  hearted_by_current_user: boolean;
+  read_by: MessageReadParticipant[];
+  unread_by: MessageReadParticipant[];
+};
+
+export type ConversationLastMessage = {
+  id: number;
+  body: string;
+  author: ConversationParticipant;
+  created_at: string;
+};
+
+export type Conversation = {
+  id: number;
+  kind: ConversationKind;
+  title: string | null;
+  participants: ConversationParticipant[];
+  created_by_id: number;
+  last_message: ConversationLastMessage | null;
+  unread_count: number;
+  updated_at: string;
+  can_add_members?: boolean;
+};
+
+export type MessageReactionDetails = {
+  hearts: MessageReadParticipant[];
+};
+
+export type ConversationsResponse = {
+  conversations: Conversation[];
+};
+
+export type ConversationResponse = {
+  conversation: Conversation;
+};
+
+export type MessagesResponse = {
+  messages: Message[];
+  next_before_id: number | null;
+  has_more: boolean;
+};
+
+export type MessageResponse = {
+  message: Message;
+};
+
+export type MarkConversationReadResponse = {
+  last_read_message_id: number;
+  last_read_at: string;
+};
+
+export type CreateDirectConversationRequest = {
+  conversation: {
+    user_id: number;
+  };
+};
+
+export type CreateRoomConversationRequest = {
+  conversation: {
+    title?: string;
+    user_ids: number[];
+  };
+};
+
+export type AddConversationMembersRequest = {
+  conversation: {
+    user_ids: number[];
+  };
+};
+
+export type CreateMessageRequest = {
+  message: {
+    body: string;
+  };
+};
+
+export type MarkConversationReadRequest = {
+  message_id: number;
+};
+
+export type ToggleMessageReactionRequest = {
+  reaction: {
+    kind: 'heart';
+  };
+};
+
 export type CreateCategoryRequest = {
   category: {
     name: string;

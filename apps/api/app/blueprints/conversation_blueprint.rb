@@ -1,0 +1,43 @@
+class ConversationBlueprint < Blueprinter::Base
+  identifier :id
+
+  fields :kind, :created_by_id, :updated_at
+
+  field :title do |conversation, options|
+    conversation.display_title_for(options[:current_user])
+  end
+
+  field :participants do |conversation, _options|
+    conversation.users.sort_by(&:id).map do |user|
+      {
+        id: user.id,
+        username: user.username,
+        role: user.role
+      }
+    end
+  end
+
+  field :last_message do |conversation, options|
+    next nil unless conversation.last_message
+
+    MessageBlueprint.render_as_hash(conversation.last_message, current_user: options[:current_user])
+  end
+
+  field :unread_count do |conversation, options|
+    current_user = options[:current_user]
+    next 0 unless current_user
+
+    membership = conversation.membership_for(current_user)
+    next 0 unless membership
+
+    scope = conversation.messages.where.not(user_id: current_user.id)
+    scope = scope.where('id > ?', membership.last_read_message_id) if membership.last_read_message_id.present?
+    scope.count
+  end
+
+  view :detail do
+    field :can_add_members do |conversation, options|
+      conversation.can_add_members?(options[:current_user])
+    end
+  end
+end

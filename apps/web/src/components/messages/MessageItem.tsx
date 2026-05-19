@@ -1,0 +1,149 @@
+import { useState } from 'react';
+import type { ConversationKind, Message } from '@forum/shared';
+import { joinClasses } from '../../helpers/joinClasses';
+import { Button } from '../../ui/primitives/button/Button';
+import { useMessageReactionDetails } from '../../hooks/queries/messages/useMessageReactionDetails';
+import { formatMessageTimestamp } from '../../utils/messages/formatMessageTimestamp';
+
+type Props = {
+  conversationKind: ConversationKind;
+  message: Message;
+  onToggleHeart: (messageId: number) => void;
+  reactionPending?: boolean;
+};
+
+const rowBaseClass = 'flex w-full';
+const mineRowClass = 'justify-end';
+const otherRowClass = 'justify-start';
+
+const bubbleBaseClass = 'max-w-[78%] rounded-2xl px-4 py-3';
+const mineBubbleClass =
+  'bg-zinc-950 text-zinc-50 dark:bg-zinc-100 dark:text-zinc-950';
+const otherBubbleClass =
+  'border border-zinc-200 bg-white text-zinc-900 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-100';
+
+const authorClass = 'mb-1 text-xs font-semibold opacity-80';
+const bodyClass = 'whitespace-pre-wrap break-words text-sm leading-6';
+const metaClass = 'mt-2 text-xs opacity-70';
+const actionsClass = 'mt-2 flex flex-wrap items-center gap-2';
+const subtleButtonClass = 'px-2 py-1 text-xs';
+const detailsClass =
+  'mt-2 rounded-xl border border-zinc-200 bg-zinc-50 p-3 text-xs text-zinc-600 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-400';
+const detailsTitleClass = 'font-semibold text-zinc-800 dark:text-zinc-200';
+const detailsListClass = 'mt-1';
+
+export function MessageItem({
+  conversationKind,
+  message,
+  onToggleHeart,
+  reactionPending = false,
+}: Props) {
+  const [showReadDetails, setShowReadDetails] = useState(false);
+  const [showReactionDetails, setShowReactionDetails] = useState(false);
+  const reactionDetails = useMessageReactionDetails(
+    message.conversation_id,
+    message.id,
+    showReactionDetails,
+  );
+
+  const otherReaders = message.read_by.filter(
+    (participant) => participant.id !== message.author.id,
+  );
+  const directSeen = message.mine && otherReaders.length > 0;
+
+  return (
+    <div
+      className={joinClasses(
+        rowBaseClass,
+        message.mine ? mineRowClass : otherRowClass,
+      )}
+    >
+      <div
+        className={joinClasses(
+          bubbleBaseClass,
+          message.mine ? mineBubbleClass : otherBubbleClass,
+        )}
+      >
+        {!message.mine && (
+          <div className={authorClass}>{message.author.username}</div>
+        )}
+        <div className={bodyClass}>{message.body}</div>
+        <div className={metaClass}>
+          {formatMessageTimestamp(message.created_at)}
+          {conversationKind === 'direct' && message.mine
+            ? ` - ${directSeen ? 'Seen' : 'Sent'}`
+            : ''}
+        </div>
+
+        <div className={actionsClass}>
+          <Button
+            variant="secondary"
+            size="sm"
+            className={subtleButtonClass}
+            aria-pressed={message.hearted_by_current_user}
+            onClick={() => onToggleHeart(message.id)}
+            disabled={reactionPending}
+          >
+            {message.hearted_by_current_user ? 'Hearted' : 'Heart'}
+          </Button>
+
+          {message.heart_count > 0 && (
+            <Button
+              variant="secondary"
+              size="sm"
+              className={subtleButtonClass}
+              onClick={() => setShowReactionDetails((current) => !current)}
+            >
+              {message.heart_count} hearts
+            </Button>
+          )}
+
+          {conversationKind === 'room' && (
+            <Button
+              variant="secondary"
+              size="sm"
+              className={subtleButtonClass}
+              onClick={() => setShowReadDetails((current) => !current)}
+            >
+              Seen details
+            </Button>
+          )}
+        </div>
+
+        {showReadDetails && (
+          <div className={detailsClass}>
+            <div>
+              <div className={detailsTitleClass}>Read by</div>
+              <div className={detailsListClass}>
+                {message.read_by
+                  .map((participant) => participant.username)
+                  .join(', ') || 'Nobody yet'}
+              </div>
+            </div>
+            <div className="mt-2">
+              <div className={detailsTitleClass}>Unread by</div>
+              <div className={detailsListClass}>
+                {message.unread_by
+                  .map((participant) => participant.username)
+                  .join(', ') || 'Nobody'}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {showReactionDetails && (
+          <div className={detailsClass}>
+            <div className={detailsTitleClass}>Hearts</div>
+            <div className={detailsListClass}>
+              {reactionDetails.isLoading
+                ? 'Loading...'
+                : reactionDetails.data?.hearts
+                    .map((participant) => participant.username)
+                    .join(', ') || 'Nobody yet'}
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}

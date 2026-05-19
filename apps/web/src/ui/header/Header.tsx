@@ -103,6 +103,11 @@ export function Header() {
             <Link to="/search" className={navLinkClass}>
               Search
             </Link>
+            {isAuthenticated && (
+              <Link to="/messages" className={navLinkClass}>
+                Messages
+              </Link>
+            )}
           </nav>
         </div>
 

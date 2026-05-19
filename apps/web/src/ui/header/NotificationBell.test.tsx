@@ -439,6 +439,46 @@ describe('NotificationBell', () => {
     });
   });
 
+  it('renders and navigates message notifications', async () => {
+    const user = userEvent.setup();
+    const notification = buildNotification({
+      kind: 'message',
+      metadata: {
+        conversation_id: 12,
+        message_id: 33,
+        actor_username: 'alice',
+        target_type: 'conversation',
+      },
+      notifiable_type: 'Message',
+      notifiable_id: 33,
+    });
+
+    markReadMutateAsyncMock.mockResolvedValue({
+      notification: { ...notification, read_at: '2026-05-03T10:05:00.000Z' },
+      unread_count: 0,
+    });
+    vi.mocked(useNotifications).mockReturnValue(
+      createUseNotificationsMock({
+        data: { notifications: [notification] },
+      }),
+    );
+
+    render(<NotificationBell />);
+
+    await user.click(screen.getByRole('button', { name: 'Notifications' }));
+
+    expect(screen.getByText('sent you a message')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Open' }));
+
+    await waitFor(() => {
+      expect(navigateMock).toHaveBeenCalledWith({
+        to: '/messages/$conversationId',
+        params: { conversationId: '12' },
+      });
+    });
+  });
+
   it('calls mark all as read mutation', async () => {
     const user = userEvent.setup();
 

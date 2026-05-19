@@ -141,6 +141,7 @@ describe('Header', () => {
           id: 1,
           email: 'test@example.com',
           username: 'tester',
+          role: 'member',
         },
       }),
     );
@@ -151,6 +152,10 @@ describe('Header', () => {
     expect(screen.getByRole('link', { name: 'Profile' })).toHaveAttribute(
       'href',
       '/profile',
+    );
+    expect(screen.getByRole('link', { name: 'Messages' })).toHaveAttribute(
+      'href',
+      '/messages',
     );
     expect(
       screen.getByRole('button', { name: 'Sign out' }),
@@ -197,6 +202,7 @@ describe('Header', () => {
           id: 1,
           email: 'test@example.com',
           username: 'tester',
+          role: 'member',
         },
       }),
     );
@@ -216,6 +222,7 @@ describe('Header', () => {
           id: 1,
           email: 'test@example.com',
           username: 'tester',
+          role: 'member',
         },
       }),
     );

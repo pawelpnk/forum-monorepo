@@ -72,6 +72,10 @@ function describeNotification(notification: Notification) {
     return 'created new content';
   }
 
+  if (notification.kind === 'message') {
+    return 'sent you a message';
+  }
+
   return 'New notification';
 }
 
@@ -107,7 +111,18 @@ export function NotificationBell() {
     const postId = notification.metadata.post_id;
     const loungePostId = notification.metadata.lounge_post_id;
     const loungeReplyId = notification.metadata.lounge_reply_id;
+    const conversationId = notification.metadata.conversation_id;
     const targetType = notification.metadata.target_type;
+
+    if (targetType === 'conversation' && typeof conversationId === 'number') {
+      await navigate({
+        to: '/messages/$conversationId',
+        params: { conversationId: String(conversationId) },
+      });
+
+      setOpen(false);
+      return;
+    }
 
     if (targetType === 'lounge_post' && typeof loungePostId === 'number') {
       await navigate({

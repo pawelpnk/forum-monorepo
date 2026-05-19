@@ -8,11 +8,22 @@ import type {
   Category,
   CreateCategoryRequest,
   CreateCategoryResponse,
+  AddConversationMembersRequest,
+  ConversationResponse,
+  ConversationsResponse,
+  CreateDirectConversationRequest,
+  CreateMessageRequest,
+  CreateRoomConversationRequest,
   CreateLoungePostRequest,
   CreateLoungeReplyRequest,
   CreatePostResponse,
   MarkNotificationReadResponse,
+  MarkConversationReadRequest,
+  MarkConversationReadResponse,
   MarkSubscriptionSeenRequest,
+  MessageReactionDetails,
+  MessageResponse,
+  MessagesResponse,
   NotificationStreamEvent,
   NotificationsResponse,
   PublicUserProfile,
@@ -23,6 +34,7 @@ import type {
   LoungeReplyResponse,
   ReactionDetails,
   TogglePostReactionResponse,
+  ToggleMessageReactionRequest,
   MeResponse,
   ReactionKind,
   RefreshResponse,
@@ -81,6 +93,140 @@ function userFollowRequest(followedId: number): UserFollowRequest {
       followed_id: followedId,
     },
   };
+}
+
+export function getConversations(api: ApiClient) {
+  return api.get<ConversationsResponse>('/conversations');
+}
+
+export function getConversation(api: ApiClient, conversationId: number) {
+  return api.get<ConversationResponse>(`/conversations/${conversationId}`);
+}
+
+export function createDirectConversation(api: ApiClient, userId: number) {
+  const requestBody: CreateDirectConversationRequest = {
+    conversation: {
+      user_id: userId,
+    },
+  };
+
+  return api.post<ConversationResponse>('/conversations/direct', requestBody);
+}
+
+export function createRoomConversation(
+  api: ApiClient,
+  title: string,
+  userIds: number[],
+) {
+  const requestBody: CreateRoomConversationRequest = {
+    conversation: {
+      title,
+      user_ids: userIds,
+    },
+  };
+
+  return api.post<ConversationResponse>('/conversations/rooms', requestBody);
+}
+
+export function addConversationMembers(
+  api: ApiClient,
+  conversationId: number,
+  userIds: number[],
+) {
+  const requestBody: AddConversationMembersRequest = {
+    conversation: {
+      user_ids: userIds,
+    },
+  };
+
+  return api.post<ConversationResponse>(
+    `/conversations/${conversationId}/members`,
+    requestBody,
+  );
+}
+
+export function getMessages(
+  api: ApiClient,
+  conversationId: number,
+  options: { beforeId?: number; limit?: number } = {},
+) {
+  const query = new URLSearchParams();
+
+  if (options.beforeId !== undefined) {
+    query.set('before_id', String(options.beforeId));
+  }
+
+  if (options.limit !== undefined) {
+    query.set('limit', String(options.limit));
+  }
+
+  const queryString = query.toString();
+
+  return api.get<MessagesResponse>(
+    `/conversations/${conversationId}/messages${
+      queryString ? `?${queryString}` : ''
+    }`,
+  );
+}
+
+export function createMessage(
+  api: ApiClient,
+  conversationId: number,
+  body: string,
+) {
+  const requestBody: CreateMessageRequest = {
+    message: {
+      body,
+    },
+  };
+
+  return api.post<MessageResponse>(
+    `/conversations/${conversationId}/messages`,
+    requestBody,
+  );
+}
+
+export function markConversationRead(
+  api: ApiClient,
+  conversationId: number,
+  messageId: number,
+) {
+  const requestBody: MarkConversationReadRequest = {
+    message_id: messageId,
+  };
+
+  return api.patch<MarkConversationReadResponse>(
+    `/conversations/${conversationId}/read`,
+    requestBody,
+  );
+}
+
+export function toggleMessageReaction(
+  api: ApiClient,
+  conversationId: number,
+  messageId: number,
+  kind: 'heart',
+) {
+  const requestBody: ToggleMessageReactionRequest = {
+    reaction: {
+      kind,
+    },
+  };
+
+  return api.put<MessageResponse>(
+    `/conversations/${conversationId}/messages/${messageId}/reaction`,
+    requestBody,
+  );
+}
+
+export function getMessageReactionDetails(
+  api: ApiClient,
+  conversationId: number,
+  messageId: number,
+) {
+  return api.get<MessageReactionDetails>(
+    `/conversations/${conversationId}/messages/${messageId}/reactions`,
+  );
 }
 
 export function getBookmarks(api: ApiClient) {
