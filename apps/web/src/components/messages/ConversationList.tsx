@@ -1,6 +1,6 @@
 import { Link } from '@tanstack/react-router';
 import type { Conversation } from '@forum/shared';
-import { conversationDisplayTitle } from './conversationDisplay';
+import { conversationDisplayTitle } from '../../utils/messages/conversationDisplayTitle';
 
 type Props = {
   conversations: Conversation[];

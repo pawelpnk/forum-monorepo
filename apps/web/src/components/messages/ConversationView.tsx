@@ -19,7 +19,7 @@ import { useMarkConversationRead } from '../../hooks/queries/messages/useMarkCon
 import { useToggleMessageReaction } from '../../hooks/queries/messages/useToggleMessageReaction';
 import { useConversationSocket } from '../../hooks/ui/messages/useConversationSocket';
 import { useConversationScroll } from '../../hooks/ui/messages/useConversationScroll';
-import { conversationDisplayTitle } from './conversationDisplay';
+import { conversationDisplayTitle } from '../../utils/messages/conversationDisplayTitle';
 import { MessageItem } from './MessageItem';
 import { AddMembersPanel } from './AddMembersPanel';
 import { api } from '../../app/api';

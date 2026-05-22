@@ -13,11 +13,7 @@ module Messages
       find_messages
       reverse_messages
 
-      {
-        messages: messages,
-        next_before_id: messages.first&.id,
-        has_more: older_messages?
-      }
+      messages
     end
 
     private
@@ -46,13 +42,6 @@ module Messages
       requested_limit = DEFAULT_LIMIT if requested_limit <= 0
 
       [ requested_limit, MAX_LIMIT ].min
-    end
-
-    def older_messages?
-      first_message = messages.first
-      return false unless first_message
-
-      conversation.messages.where('id < ?', first_message.id).exists?
     end
   end
 end

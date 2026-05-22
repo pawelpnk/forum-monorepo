@@ -56,6 +56,14 @@ RSpec.describe 'Messages', type: :request do
         expect(response_json['has_more']).to be(true)
         expect(response_json['next_before_id']).to eq(messages[5].id)
       end
+
+      it 'keeps pagination response shape unchanged' do
+        messages
+
+        perform_request
+
+        expect(response_json.keys).to include('messages', 'next_before_id', 'has_more')
+      end
     end
 
     context 'with limit above the maximum' do

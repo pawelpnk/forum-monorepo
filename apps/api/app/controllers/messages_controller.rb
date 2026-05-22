@@ -2,21 +2,26 @@ class MessagesController < ApplicationController
   before_action :authenticate_user!
 
   def index
-    result = Messages::PaginatedQuery.new(
+    messages = Messages::PaginatedQuery.new(
       conversation: conversation,
       before_id: params[:before_id],
       limit: params[:limit]
+    ).call
+
+    metadata = Messages::PaginationMetadataBuilder.new(
+      conversation: conversation,
+      messages: messages
     ).call
 
     render_payload(
       {
         messages: serialize_as_hash(
           blueprint: MessageBlueprint,
-          value: result[:messages],
+          value: messages,
           options: serialization_options
         ),
-        next_before_id: result[:next_before_id],
-        has_more: result[:has_more]
+        next_before_id: metadata[:next_before_id],
+        has_more: metadata[:has_more]
       }
     )
   end

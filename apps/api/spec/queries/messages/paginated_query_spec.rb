@@ -22,7 +22,14 @@ RSpec.describe Messages::PaginatedQuery do
       it 'returns latest messages oldest-first' do
         messages
 
-        expect(result[:messages]).to eq(messages)
+        expect(result).to eq(messages)
+      end
+
+      it 'returns an array of messages only' do
+        messages
+
+        expect(result).to all(be_a(Message))
+        expect(result).not_to be_a(Hash)
       end
     end
 
@@ -32,7 +39,7 @@ RSpec.describe Messages::PaginatedQuery do
       it 'respects default limit 20' do
         messages
 
-        expect(result[:messages]).to eq(messages.last(20))
+        expect(result).to eq(messages.last(20))
       end
     end
 
@@ -43,7 +50,7 @@ RSpec.describe Messages::PaginatedQuery do
       it 'caps limit at 50' do
         messages
 
-        expect(result[:messages]).to eq(messages.last(50))
+        expect(result).to eq(messages.last(50))
       end
     end
 
@@ -55,29 +62,7 @@ RSpec.describe Messages::PaginatedQuery do
       it 'respects before_id' do
         messages
 
-        expect(result[:messages]).to eq(messages[5..9])
-      end
-
-      it 'returns next_before_id' do
-        messages
-
-        expect(result[:next_before_id]).to eq(messages[5].id)
-      end
-
-      it 'returns has_more true when older messages exist' do
-        messages
-
-        expect(result[:has_more]).to be(true)
-      end
-    end
-
-    context 'without older messages' do
-      let(:limit) { 5 }
-
-      it 'returns has_more false' do
-        messages
-
-        expect(result[:has_more]).to be(false)
+        expect(result).to eq(messages[5..9])
       end
     end
 
@@ -85,7 +70,7 @@ RSpec.describe Messages::PaginatedQuery do
       it 'preloads needed associations' do
         reaction
 
-        returned_message = result[:messages].first
+        returned_message = result.first
         expect(returned_message.association(:user)).to be_loaded
         expect(returned_message.association(:message_reactions)).to be_loaded
         expect(returned_message.association(:conversation)).to be_loaded
