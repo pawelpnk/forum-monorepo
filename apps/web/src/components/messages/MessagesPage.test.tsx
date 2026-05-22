@@ -89,6 +89,9 @@ describe('MessagesPage', () => {
     expect(
       screen.getByRole('heading', { name: 'Messages' }),
     ).toBeInTheDocument();
+    expect(
+      screen.getByText('Direct chats and small room conversations.'),
+    ).toBeInTheDocument();
     expect(screen.getByText('New conversation panel')).toBeInTheDocument();
     expect(screen.getByText('bob')).toBeInTheDocument();
     expect(screen.getByText('Conversation view 3')).toBeInTheDocument();

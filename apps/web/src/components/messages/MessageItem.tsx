@@ -41,6 +41,7 @@ const detailsClass =
   'mt-2 rounded-xl border border-zinc-200 bg-zinc-50 p-3 text-xs text-zinc-600 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-400';
 const detailsTitleClass = 'font-semibold text-zinc-800 dark:text-zinc-200';
 const detailsListClass = 'mt-1';
+const unreadDetailsClass = 'mt-2';
 
 export function MessageItem({
   conversationKind,
@@ -60,6 +61,29 @@ export function MessageItem({
     (participant) => participant.id !== message.author.id,
   );
   const directSeen = message.mine && otherReaders.length > 0;
+  const directMessageStatus =
+    conversationKind === 'direct' && message.mine
+      ? ` - ${directSeen ? 'Seen' : 'Sent'}`
+      : '';
+  const showHeartSection = !message.mine || message.heart_count > 0;
+  const showHeartAction = !message.mine;
+  const showHeartCount = message.heart_count > 0;
+  const showSeenDetailsAction = conversationKind === 'room';
+  const heartButtonLabel = message.hearted_by_current_user
+    ? 'Remove heart'
+    : 'Heart message';
+  const readByNames = message.read_by
+    .map((participant) => participant.username)
+    .join(', ');
+  const unreadByNames = message.unread_by
+    .map((participant) => participant.username)
+    .join(', ');
+  const heartReactionNames = (reactionDetails.data?.hearts ?? [])
+    .map((participant) => participant.username)
+    .join(', ');
+  const reactionDetailsText = reactionDetails.isLoading
+    ? 'Loading...'
+    : heartReactionNames || 'Nobody yet';
 
   return (
     <div
@@ -80,15 +104,13 @@ export function MessageItem({
         <div className={bodyClass}>{message.body}</div>
         <div className={metaClass}>
           {formatMessageTimestamp(message.created_at)}
-          {conversationKind === 'direct' && message.mine
-            ? ` - ${directSeen ? 'Seen' : 'Sent'}`
-            : ''}
+          {directMessageStatus}
         </div>
 
         <div className={actionsClass}>
-          {(!message.mine || message.heart_count > 0) && (
+          {showHeartSection && (
             <span className={heartClusterClass}>
-              {!message.mine ? (
+              {showHeartAction ? (
                 <button
                   type="button"
                   className={joinClasses(
@@ -97,11 +119,7 @@ export function MessageItem({
                       ? activeIconButtonClass
                       : null,
                   )}
-                  aria-label={
-                    message.hearted_by_current_user
-                      ? 'Remove heart'
-                      : 'Heart message'
-                  }
+                  aria-label={heartButtonLabel}
                   aria-pressed={message.hearted_by_current_user}
                   onClick={() => onToggleHeart(message.id)}
                   disabled={reactionPending}
@@ -114,7 +132,7 @@ export function MessageItem({
                 </span>
               )}
 
-              {message.heart_count > 0 && (
+              {showHeartCount && (
                 <button
                   type="button"
                   className={countButtonClass}
@@ -127,7 +145,7 @@ export function MessageItem({
             </span>
           )}
 
-          {conversationKind === 'room' && (
+          {showSeenDetailsAction && (
             <button
               type="button"
               className={seenButtonClass}
@@ -144,17 +162,13 @@ export function MessageItem({
             <div>
               <div className={detailsTitleClass}>Read by</div>
               <div className={detailsListClass}>
-                {message.read_by
-                  .map((participant) => participant.username)
-                  .join(', ') || 'Nobody yet'}
+                {readByNames || 'Nobody yet'}
               </div>
             </div>
-            <div className="mt-2">
+            <div className={unreadDetailsClass}>
               <div className={detailsTitleClass}>Unread by</div>
               <div className={detailsListClass}>
-                {message.unread_by
-                  .map((participant) => participant.username)
-                  .join(', ') || 'Nobody'}
+                {unreadByNames || 'Nobody'}
               </div>
             </div>
           </div>
@@ -163,13 +177,7 @@ export function MessageItem({
         {showReactionDetails && (
           <div className={detailsClass}>
             <div className={detailsTitleClass}>Hearts</div>
-            <div className={detailsListClass}>
-              {reactionDetails.isLoading
-                ? 'Loading...'
-                : reactionDetails.data?.hearts
-                    .map((participant) => participant.username)
-                    .join(', ') || 'Nobody yet'}
-            </div>
+            <div className={detailsListClass}>{reactionDetailsText}</div>
           </div>
         )}
       </div>

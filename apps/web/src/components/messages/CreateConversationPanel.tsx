@@ -5,7 +5,11 @@ import { Input } from '../../ui/primitives/input/Input';
 import { ErrorState } from '../../ui/feedback/ErrorState';
 import { useCreateDirectConversation } from '../../hooks/queries/messages/useCreateDirectConversation';
 import { useCreateRoomConversation } from '../../hooks/queries/messages/useCreateRoomConversation';
-import { UserSearchPicker, type PickedUser } from './UserSearchPicker';
+import {
+  type PickedUser,
+  useUserSearchPicker,
+} from '../../hooks/ui/messages/useUserSearchPicker';
+import { UserSearchPicker } from '../../hooks/ui/messages/UserSearchPicker';
 
 type Props = {
   currentUserId: number;
@@ -19,34 +23,29 @@ const headerClass = 'flex items-center justify-between gap-3';
 const titleClass = 'text-sm font-semibold text-zinc-950 dark:text-zinc-50';
 const modeClass = 'flex gap-2';
 const sectionClass = 'mt-4 space-y-4';
-const selectedClass = 'flex flex-wrap gap-2';
-const chipClass =
-  'inline-flex items-center gap-2 rounded-full border border-zinc-300 px-3 py-1 text-xs text-zinc-700 dark:border-zinc-700 dark:text-zinc-200';
+const roomTitleInputClass = 'mt-2';
 const helperClass = 'text-sm text-zinc-500 dark:text-zinc-400';
 
 export function CreateConversationPanel({ currentUserId }: Props) {
   const navigate = useNavigate();
   const [mode, setMode] = useState<Mode>('direct');
-  const [selectedUsers, setSelectedUsers] = useState<PickedUser[]>([]);
   const [title, setTitle] = useState('');
+  const maxRoomInvitees = 9;
   const createDirect = useCreateDirectConversation();
   const createRoom = useCreateRoomConversation();
   const error = createDirect.error ?? createRoom.error;
   const isPending = createDirect.isPending || createRoom.isPending;
-  const maxRoomInvitees = 9;
-
-  function addSelectedUser(user: PickedUser) {
-    if (selectedUsers.some((selected) => selected.id === user.id)) return;
-    if (mode === 'room' && selectedUsers.length >= maxRoomInvitees) return;
-
-    setSelectedUsers((current) => [...current, user]);
-  }
-
-  function removeSelectedUser(userId: number) {
-    setSelectedUsers((current) =>
-      current.filter((selected) => selected.id !== userId),
-    );
-  }
+  const directUserPicker = useUserSearchPicker({
+    excludeUserIds: [currentUserId],
+    onPick: (user) => {
+      void startDirect(user);
+    },
+    selectionMode: 'none',
+  });
+  const roomUserPicker = useUserSearchPicker({
+    excludeUserIds: [currentUserId],
+    maxSelected: maxRoomInvitees,
+  });
 
   async function startDirect(user: PickedUser) {
     const response = await createDirect.mutateAsync({ userId: user.id });
@@ -59,9 +58,9 @@ export function CreateConversationPanel({ currentUserId }: Props) {
   async function createRoomConversation() {
     const response = await createRoom.mutateAsync({
       title,
-      userIds: selectedUsers.map((user) => user.id),
+      userIds: roomUserPicker.selectedUserIds,
     });
-    setSelectedUsers([]);
+    roomUserPicker.reset();
     setTitle('');
     await navigate({
       to: '/messages/$conversationId',
@@ -79,7 +78,7 @@ export function CreateConversationPanel({ currentUserId }: Props) {
             size="sm"
             onClick={() => {
               setMode('direct');
-              setSelectedUsers([]);
+              roomUserPicker.reset();
             }}
           >
             Direct
@@ -89,7 +88,7 @@ export function CreateConversationPanel({ currentUserId }: Props) {
             size="sm"
             onClick={() => {
               setMode('room');
-              setSelectedUsers([]);
+              directUserPicker.reset();
             }}
           >
             Room
@@ -103,8 +102,7 @@ export function CreateConversationPanel({ currentUserId }: Props) {
         {mode === 'direct' && (
           <UserSearchPicker
             inputId="direct-message-user-search"
-            excludeUserIds={[currentUserId]}
-            onPick={(user) => void startDirect(user)}
+            picker={directUserPicker}
             disabled={isPending}
           />
         )}
@@ -119,37 +117,19 @@ export function CreateConversationPanel({ currentUserId }: Props) {
                 id="room-title"
                 value={title}
                 onChange={(event) => setTitle(event.target.value)}
-                className="mt-2"
+                className={roomTitleInputClass}
                 disabled={isPending}
               />
             </div>
 
             <UserSearchPicker
               inputId="room-user-search"
-              excludeUserIds={[
-                currentUserId,
-                ...selectedUsers.map((user) => user.id),
-              ]}
-              onPick={addSelectedUser}
-              disabled={isPending || selectedUsers.length >= maxRoomInvitees}
+              picker={roomUserPicker}
+              disabled={
+                isPending ||
+                roomUserPicker.selectedUsers.length >= maxRoomInvitees
+              }
             />
-
-            {selectedUsers.length > 0 && (
-              <div className={selectedClass}>
-                {selectedUsers.map((user) => (
-                  <span key={user.id} className={chipClass}>
-                    {user.username}
-                    <button
-                      type="button"
-                      onClick={() => removeSelectedUser(user.id)}
-                      disabled={isPending}
-                    >
-                      Remove
-                    </button>
-                  </span>
-                ))}
-              </div>
-            )}
 
             <p className={helperClass}>
               Rooms can include up to 10 people including you.
@@ -157,7 +137,7 @@ export function CreateConversationPanel({ currentUserId }: Props) {
 
             <Button
               onClick={() => void createRoomConversation()}
-              disabled={isPending || selectedUsers.length === 0}
+              disabled={isPending || roomUserPicker.selectedUsers.length === 0}
             >
               {isPending ? 'Creating...' : 'Create room'}
             </Button>
