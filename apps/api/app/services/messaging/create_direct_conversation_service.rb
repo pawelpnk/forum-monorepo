@@ -6,36 +6,59 @@ module Messaging
     end
 
     def call
-      target_user = User.find(target_user_id)
-      raise ForbiddenError, 'You cannot create a direct conversation with yourself' if target_user == current_user
+      find_target_user
+      raise_forbidden_error! if direct_conversation_with_self?
 
       User.transaction do
-        User.where(id: [ current_user.id, target_user.id ].sort).lock.to_a
-        existing_conversation || create_conversation(target_user)
+        lock_users
+        find_existing_conversation
+        create_conversation unless conversation
       end
+
+      conversation
     end
 
     private
 
-    attr_reader :current_user, :target_user_id
+    attr_reader :current_user, :target_user_id, :target_user, :conversation
 
-    def existing_conversation
-      Conversation.direct
-                  .joins(:conversation_memberships)
-                  .where(conversation_memberships: { user_id: [ current_user.id, target_user_id.to_i ] })
-                  .group('conversations.id')
-                  .having('COUNT(DISTINCT conversation_memberships.user_id) = ?', Conversation::DIRECT_MEMBERS)
-                  .first
+    def find_target_user
+      @target_user = User.find(target_user_id)
     end
 
-    def create_conversation(target_user)
-      conversation = Conversation.new(kind: 'direct', created_by: current_user)
+    def direct_conversation_with_self?
+      target_user == current_user
+    end
+
+    def raise_forbidden_error!
+      raise ForbiddenError, 'You cannot create a direct conversation with yourself'
+    end
+
+    def lock_users
+      User.where(id: locked_user_ids).lock.to_a
+    end
+
+    def locked_user_ids
+      [ current_user.id, target_user.id ].sort
+    end
+
+    def find_existing_conversation
+      @conversation = Conversations::ExistingDirectQuery.new(
+        current_user: current_user,
+        target_user: target_user
+      ).call
+    end
+
+    def create_conversation
+      @conversation = Conversation.new(kind: 'direct', created_by: current_user)
+      build_memberships
+      conversation.save!
+    end
+
+    def build_memberships
       [ current_user, target_user ].each do |user|
         conversation.conversation_memberships.build(user: user)
       end
-
-      conversation.save!
-      conversation
     end
   end
 end

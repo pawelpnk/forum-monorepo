@@ -5,6 +5,7 @@ RSpec.describe Messaging::AddMembersService do
     let(:creator) { create(:user) }
     let(:member) { create(:user) }
     let(:new_member) { create(:user) }
+    let(:second_new_member) { create(:user) }
     let(:current_user) { creator }
     let(:conversation) { room }
     let(:room) { create(:conversation, :room, created_by: creator, participant_users: [ creator, member ]) }
@@ -19,16 +20,43 @@ RSpec.describe Messaging::AddMembersService do
     end
 
     context 'when requester is the room creator' do
-      it 'adds selected members' do
+      it 'creates memberships for selected users' do
         conversation
 
         expect { call_service }.to change(ConversationMembership, :count).by(1)
+        expect(conversation.reload.users).to include(new_member)
       end
 
-      it 'broadcasts the updated conversation' do
+      it 'broadcasts the updated conversation after successful creation' do
         call_service
 
         expect(Messaging::Broadcaster).to have_received(:conversation_updated).with(conversation)
+      end
+
+      it 'returns conversation' do
+        expect(call_service).to eq(conversation)
+      end
+    end
+
+    context 'when selected ids include current_user' do
+      let(:user_ids) { [ current_user.id, new_member.id ] }
+
+      it 'ignores current_user from selected ids' do
+        call_service
+
+        added_users = conversation.reload.users.where(id: [ current_user.id, new_member.id ])
+        expect(added_users).to contain_exactly(creator, new_member)
+      end
+    end
+
+    context 'when selected ids include duplicates' do
+      let(:user_ids) { [ new_member.id, new_member.id, second_new_member.id ] }
+
+      it 'creates one membership per selected user' do
+        conversation
+
+        expect { call_service }.to change(ConversationMembership, :count).by(2)
+        expect(conversation.reload.users).to include(new_member, second_new_member)
       end
     end
 
@@ -37,6 +65,11 @@ RSpec.describe Messaging::AddMembersService do
 
       it 'raises ForbiddenError' do
         expect { call_service }.to raise_error(ForbiddenError, 'Only the room creator can add members')
+      end
+
+      it 'does not broadcast' do
+        expect { call_service }.to raise_error(ForbiddenError)
+        expect(Messaging::Broadcaster).not_to have_received(:conversation_updated)
       end
     end
 

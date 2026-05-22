@@ -16,20 +16,59 @@ RSpec.describe Messaging::CreateRoomConversationService do
         expect { call_service }.to change(Conversation.room, :count).by(1)
       end
 
-      it 'adds the creator and selected users' do
+      it 'sets title and created_by' do
         conversation = call_service
 
-        expect(conversation.users).to contain_exactly(current_user, selected_user, second_selected_user)
+        expect(conversation.title).to eq('Launch room')
+        expect(conversation.created_by).to eq(current_user)
+      end
+
+      it 'includes current_user membership' do
+        conversation = call_service
+
+        expect(conversation.users).to include(current_user)
+      end
+
+      it 'includes selected users' do
+        conversation = call_service
+
+        expect(conversation.users).to include(selected_user, second_selected_user)
+      end
+
+      it 'returns conversation' do
+        expect(call_service).to be_a(Conversation)
       end
     end
 
     context 'when current user is included in selected ids' do
       let(:user_ids) { [ current_user.id, selected_user.id ] }
 
-      it 'does not duplicate the creator membership' do
+      it 'ignores current_user from selected ids' do
         conversation = call_service
 
         expect(conversation.users).to contain_exactly(current_user, selected_user)
+      end
+    end
+
+    context 'when selected ids include duplicates' do
+      let(:user_ids) { [ selected_user.id, selected_user.id, second_selected_user.id ] }
+
+      it 'keeps selected ids unique' do
+        conversation = call_service
+
+        expect(conversation.users).to contain_exactly(current_user, selected_user, second_selected_user)
+      end
+    end
+
+    context 'when selected ids are not in database order' do
+      let(:user_ids) { [ second_selected_user.id, selected_user.id ] }
+
+      it 'preserves selected user input order after current_user' do
+        conversation = call_service
+
+        expect(conversation.conversation_memberships.map(&:user)).to eq(
+          [ current_user, second_selected_user, selected_user ]
+        )
       end
     end
 

@@ -7,29 +7,53 @@ module Messaging
     end
 
     def call
-      users = selected_users
-      conversation = Conversation.new(kind: 'room', title: title, created_by: current_user)
+      find_selected_users
+      build_conversation
+      build_memberships
+      save_conversation!
 
-      ([ current_user ] + users).each do |user|
-        conversation.conversation_memberships.build(user: user)
-      end
-
-      conversation.save!
       conversation
     end
 
     private
 
-    attr_reader :current_user, :title, :user_ids
+    attr_reader :current_user, :title, :user_ids, :selected_users, :conversation
 
-    def selected_users
-      ids = Array(user_ids).map(&:to_i).uniq - [ current_user.id ]
-      return [] if ids.empty?
+    def find_selected_users
+      @selected_users = []
+      return if selected_user_ids.empty?
 
-      users = User.where(id: ids).to_a
-      raise ActiveRecord::RecordNotFound.new('User not found', 'User') if users.size != ids.size
+      @selected_users = User.where(id: selected_user_ids).to_a
+      raise_if_missing_users!
+      @selected_users = selected_users.sort_by { |user| selected_user_ids.index(user.id) || selected_user_ids.size }
+    end
 
-      users.sort_by { |user| ids.index(user.id) || ids.size }
+    def selected_user_ids
+      @selected_user_ids ||= Array(user_ids).map(&:to_i).uniq - [ current_user.id ]
+    end
+
+    def raise_if_missing_users!
+      return if selected_users.size == selected_user_ids.size
+
+      raise ActiveRecord::RecordNotFound.new('User not found', 'User')
+    end
+
+    def build_conversation
+      @conversation = Conversation.new(kind: 'room', title: title, created_by: current_user)
+    end
+
+    def room_members
+      [ current_user ] + selected_users
+    end
+
+    def build_memberships
+      room_members.each do |user|
+        conversation.conversation_memberships.build(user: user)
+      end
+    end
+
+    def save_conversation!
+      conversation.save!
     end
   end
 end

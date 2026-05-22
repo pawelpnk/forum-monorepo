@@ -29,17 +29,11 @@ class MessageReactionsController < ApplicationController
 
   private
 
-  def conversation
-    @conversation ||= Conversations::FindWithMembershipsQuery.new(
-      user: current_user,
-      id: params[:conversation_id]
-    ).call
-  end
-
   def message
-    @message ||= Messages::FindQuery.new(
-      conversation: conversation,
-      id: params[:message_id]
+    @message ||= Messages::FindForConversationQuery.new(
+      user: current_user,
+      conversation_id: params[:conversation_id],
+      message_id: params[:message_id]
     ).call
   end
 
