@@ -26,6 +26,11 @@ class User < ApplicationRecord
   has_many :reactions, as: :reactable, dependent: :destroy
   has_many :received_notifications, class_name: 'Notification', foreign_key: :recipient_id, dependent: :destroy, inverse_of: :recipient
   has_many :created_notifications, class_name: 'Notification', foreign_key: :actor_id, dependent: :destroy, inverse_of: :actor
+  has_many :conversation_memberships, dependent: :destroy
+  has_many :conversations, through: :conversation_memberships
+  has_many :created_conversations, class_name: 'Conversation', foreign_key: :created_by_id, dependent: :restrict_with_exception, inverse_of: :created_by
+  has_many :messages, dependent: :destroy
+  has_many :message_reactions, dependent: :destroy
 
   enum :role, {
     member: 'member',

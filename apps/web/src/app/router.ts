@@ -9,6 +9,7 @@ import { TopicsPage } from '../components/topics/TopicsPage';
 import { PostsPage } from '../components/posts/PostsPage';
 import { LoungePage } from '../components/lounge/LoungePage';
 import { SearchPage } from '../components/search/SearchPage';
+import { MessagesPage } from '../components/messages/MessagesPage';
 import { RootLayout } from './RootLayout';
 import { SignInPage } from '../components/auth/SignInPage';
 import { SignUpPage } from '../components/auth/SignUpPage';
@@ -57,6 +58,18 @@ const searchRoute = createRoute({
   component: SearchPage,
 });
 
+const messagesRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/messages',
+  component: MessagesPage,
+});
+
+const conversationMessagesRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/messages/$conversationId',
+  component: MessagesPage,
+});
+
 const signInRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/sign_in',
@@ -88,6 +101,8 @@ const routeTree = rootRoute.addChildren([
   topicPostsRoute,
   loungeRoute,
   searchRoute,
+  messagesRoute,
+  conversationMessagesRoute,
   signInRoute,
   signUpRoute,
   userProfileRoute,

@@ -1,4 +1,4 @@
-import { Link, useParams } from '@tanstack/react-router';
+import { Link, useNavigate, useParams } from '@tanstack/react-router';
 import { useUserProfile } from '../../hooks/queries/users/useUserProfile';
 import { ErrorState } from '../../ui/feedback/ErrorState';
 import { EmptyState } from '../../ui/feedback/EmptyState';
@@ -6,6 +6,8 @@ import { Card } from '../../ui/primitives/card/Card';
 import { Button } from '../../ui/primitives/button/Button';
 import { useCreateUserFollow } from '../../hooks/queries/userFollows/useCreateUserFollow';
 import { useDeleteUserFollow } from '../../hooks/queries/userFollows/useDeleteUserFollow';
+import { useCreateDirectConversation } from '../../hooks/queries/messages/useCreateDirectConversation';
+import { useAuth } from '../../ui/auth/useAuth';
 import { UserReactionControls } from './UserReactionControls';
 
 const pageClass = 'mx-auto w-full max-w-5xl';
@@ -59,10 +61,16 @@ const emptyClass =
 
 export function UserProfilePage() {
   const { username } = useParams({ from: '/users/$username' });
+  const navigate = useNavigate();
+  const { user: currentUser, status } = useAuth();
   const { data, isLoading, error } = useUserProfile(username);
   const createUserFollow = useCreateUserFollow();
   const deleteUserFollow = useDeleteUserFollow();
-  const followError = createUserFollow.error ?? deleteUserFollow.error;
+  const createDirectConversation = useCreateDirectConversation();
+  const followError =
+    createUserFollow.error ??
+    deleteUserFollow.error ??
+    createDirectConversation.error;
 
   if (isLoading) {
     return (
@@ -77,6 +85,24 @@ export function UserProfilePage() {
 
   if (!data) {
     return <EmptyState title="User not found." />;
+  }
+
+  const canMessage =
+    status === 'authenticated' &&
+    currentUser !== null &&
+    currentUser.id !== data.user.id;
+
+  async function startDirectMessage() {
+    if (!data) return;
+
+    const response = await createDirectConversation.mutateAsync({
+      userId: data.user.id,
+    });
+
+    await navigate({
+      to: '/messages/$conversationId',
+      params: { conversationId: String(response.conversation.id) },
+    });
   }
 
   return (
@@ -107,6 +133,18 @@ export function UserProfilePage() {
               }
             >
               {data.user.followed_by_current_user ? 'Following' : 'Follow'}
+            </Button>
+          </div>
+        )}
+
+        {canMessage && (
+          <div className={headerActionsClass}>
+            <Button
+              variant="secondary"
+              onClick={() => void startDirectMessage()}
+              disabled={createDirectConversation.isPending}
+            >
+              {createDirectConversation.isPending ? 'Opening...' : 'Message'}
             </Button>
           </div>
         )}

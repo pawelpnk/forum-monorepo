@@ -10,6 +10,7 @@ Rails.application.routes.draw do
   # Defines the root path route ("/")
   # root "posts#index"
   mount Sidekiq::Web => '/sidekiq'
+  mount ActionCable.server => '/cable'
 
   get '/status', to: 'status#show'
   get '/search', to: 'search#index'
@@ -26,6 +27,16 @@ Rails.application.routes.draw do
   patch '/notifications/:id/read', to: 'notifications#read'
   patch '/notifications/read_all', to: 'notifications#read_all'
   get '/notifications/stream', to: 'notifications/streams#show'
+  get '/conversations', to: 'conversations#index'
+  get '/conversations/:id', to: 'conversations#show'
+  post '/conversations/direct', to: 'conversations#direct'
+  post '/conversations/rooms', to: 'conversations#rooms'
+  post '/conversations/:id/members', to: 'conversations#members'
+  get '/conversations/:conversation_id/messages', to: 'messages#index'
+  post '/conversations/:conversation_id/messages', to: 'messages#create'
+  patch '/conversations/:conversation_id/read', to: 'messages#read'
+  put '/conversations/:conversation_id/messages/:message_id/reaction', to: 'message_reactions#update'
+  get '/conversations/:conversation_id/messages/:message_id/reactions', to: 'message_reactions#index'
   get '/bookmarks', to: 'bookmarks#index'
   post '/bookmarks', to: 'bookmarks#create'
   delete '/bookmarks', to: 'bookmarks#destroy'

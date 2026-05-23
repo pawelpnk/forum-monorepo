@@ -5,7 +5,6 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Notification } from '@forum/shared';
 import { NotificationBell } from './NotificationBell';
 import { useNotifications } from '../../hooks/queries/notifications/useNotifications';
-import { useNotificationUnreadCount } from '../../hooks/queries/notifications/useNotificationUnreadCount';
 import { useMarkNotificationRead } from '../../hooks/queries/notifications/useMarkNotificationRead';
 import { useMarkAllNotificationsRead } from '../../hooks/queries/notifications/useMarkAllNotificationsRead';
 
@@ -28,10 +27,6 @@ vi.mock('../../hooks/queries/notifications/useNotifications', () => ({
   useNotifications: vi.fn(),
 }));
 
-vi.mock('../../hooks/queries/notifications/useNotificationUnreadCount', () => ({
-  useNotificationUnreadCount: vi.fn(),
-}));
-
 vi.mock('../../hooks/queries/notifications/useMarkNotificationRead', () => ({
   useMarkNotificationRead: vi.fn(),
 }));
@@ -44,9 +39,6 @@ vi.mock(
 );
 
 type UseNotificationsReturn = ReturnType<typeof useNotifications>;
-type UseNotificationUnreadCountReturn = ReturnType<
-  typeof useNotificationUnreadCount
->;
 type UseMarkNotificationReadReturn = ReturnType<typeof useMarkNotificationRead>;
 type UseMarkAllNotificationsReadReturn = ReturnType<
   typeof useMarkAllNotificationsRead
@@ -111,41 +103,6 @@ function createUseNotificationsMock(
   } as UseNotificationsReturn;
 }
 
-function createUseNotificationUnreadCountMock(
-  overrides: Partial<UseNotificationUnreadCountReturn> = {},
-): UseNotificationUnreadCountReturn {
-  return {
-    data: { unread_count: 0 },
-    error: null,
-    isLoading: false,
-    isSuccess: true,
-    isError: false,
-    isPending: false,
-    fetchStatus: 'idle',
-    status: 'success',
-    refetch: vi.fn(),
-    dataUpdatedAt: 0,
-    errorUpdatedAt: 0,
-    failureCount: 0,
-    failureReason: null,
-    errorUpdateCount: 0,
-    isFetched: true,
-    isFetchedAfterMount: true,
-    isFetching: false,
-    isInitialLoading: false,
-    isLoadingError: false,
-    isPaused: false,
-    isPlaceholderData: false,
-    isRefetchError: false,
-    isRefetching: false,
-    isStale: false,
-    isEnabled: true,
-    promise: Promise.resolve({ unread_count: 0 }),
-    remove: vi.fn(),
-    ...overrides,
-  } as UseNotificationUnreadCountReturn;
-}
-
 function createUseMarkNotificationReadMock(
   overrides: Partial<UseMarkNotificationReadReturn> = {},
 ): UseMarkNotificationReadReturn {
@@ -199,9 +156,6 @@ describe('NotificationBell', () => {
     vi.clearAllMocks();
 
     vi.mocked(useNotifications).mockReturnValue(createUseNotificationsMock());
-    vi.mocked(useNotificationUnreadCount).mockReturnValue(
-      createUseNotificationUnreadCountMock(),
-    );
     vi.mocked(useMarkNotificationRead).mockReturnValue(
       createUseMarkNotificationReadMock(),
     );
@@ -211,9 +165,15 @@ describe('NotificationBell', () => {
   });
 
   it('displays unread badge count', () => {
-    vi.mocked(useNotificationUnreadCount).mockReturnValue(
-      createUseNotificationUnreadCountMock({
-        data: { unread_count: 3 },
+    vi.mocked(useNotifications).mockReturnValue(
+      createUseNotificationsMock({
+        data: {
+          notifications: [
+            buildNotification({ id: 1 }),
+            buildNotification({ id: 2 }),
+            buildNotification({ id: 3 }),
+          ],
+        },
       }),
     );
 
@@ -258,11 +218,6 @@ describe('NotificationBell', () => {
     vi.mocked(useNotifications).mockReturnValue(
       createUseNotificationsMock({
         data: { notifications: [notification] },
-      }),
-    );
-    vi.mocked(useNotificationUnreadCount).mockReturnValue(
-      createUseNotificationUnreadCountMock({
-        data: { unread_count: 1 },
       }),
     );
 
@@ -439,17 +394,57 @@ describe('NotificationBell', () => {
     });
   });
 
+  it('excludes chat notifications from the regular bell', async () => {
+    const user = userEvent.setup();
+    const chatNotification = buildNotification({
+      id: 1,
+      kind: 'message',
+      metadata: {
+        conversation_id: 12,
+        message_id: 33,
+        actor_username: 'alice',
+        target_type: 'conversation',
+      },
+      notifiable_type: 'Message',
+      notifiable_id: 33,
+      actor: { id: 4, username: 'bob' },
+    });
+    const regularNotification = buildNotification({
+      id: 2,
+      kind: 'mention',
+      metadata: {
+        topic_id: 7,
+        post_id: 9,
+        excerpt: 'Still regular',
+        actor_username: 'alice',
+      },
+    });
+
+    vi.mocked(useNotifications).mockReturnValue(
+      createUseNotificationsMock({
+        data: { notifications: [chatNotification, regularNotification] },
+      }),
+    );
+
+    render(<NotificationBell />);
+
+    await user.click(screen.getByRole('button', { name: 'Notifications' }));
+
+    expect(screen.getByText('mentioned you')).toBeInTheDocument();
+    expect(screen.getByText('Still regular')).toBeInTheDocument();
+    expect(screen.queryByText('sent you a message')).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'bob' })).not.toBeInTheDocument();
+    expect(screen.getByText('1')).toBeInTheDocument();
+  });
+
   it('calls mark all as read mutation', async () => {
     const user = userEvent.setup();
 
     vi.mocked(useNotifications).mockReturnValue(
       createUseNotificationsMock({
-        data: { notifications: [buildNotification()] },
-      }),
-    );
-    vi.mocked(useNotificationUnreadCount).mockReturnValue(
-      createUseNotificationUnreadCountMock({
-        data: { unread_count: 2 },
+        data: {
+          notifications: [buildNotification(), buildNotification({ id: 2 })],
+        },
       }),
     );
 

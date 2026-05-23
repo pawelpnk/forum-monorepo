@@ -1,6 +1,8 @@
 import { Link } from '@tanstack/react-router';
 import { useAuth } from '../auth/useAuth';
 import { useSignOut } from '../../hooks/queries/auth/useSignOut';
+import { useConversations } from '../../hooks/queries/messages/useConversations';
+import { useConversationsSocket } from '../../hooks/ui/messages/useConversationsSocket';
 import { useTheme } from '../theme/useTheme';
 import { Button } from '../primitives/button/Button';
 import { NotificationBell } from './NotificationBell';
@@ -20,6 +22,9 @@ const navClass =
   'flex items-center gap-4 text-sm text-zinc-500 dark:text-zinc-400';
 
 const navLinkClass = 'transition hover:text-zinc-900 dark:hover:text-zinc-100';
+
+const navBadgeClass =
+  'ml-1 inline-flex min-w-5 justify-center rounded-full bg-rose-600 px-1.5 py-0.5 text-[11px] font-semibold text-white';
 
 const rightClass = 'flex items-center gap-3 text-sm';
 
@@ -45,6 +50,14 @@ export function Header() {
 
   const isAuthenticated = status === 'authenticated' && user;
   const isBootstrapping = status === 'bootstrapping';
+  const conversations = useConversations(Boolean(isAuthenticated));
+  const chatUnreadTotal =
+    conversations.data?.conversations.reduce(
+      (total, conversation) => total + conversation.unread_count,
+      0,
+    ) ?? 0;
+
+  useConversationsSocket();
 
   const loadingSessionSpan = (
     <span className={statusTextClass}>Loading session...</span>
@@ -103,6 +116,22 @@ export function Header() {
             <Link to="/search" className={navLinkClass}>
               Search
             </Link>
+            {isAuthenticated && (
+              <Link
+                to="/messages"
+                className={navLinkClass}
+                aria-label={
+                  chatUnreadTotal > 0
+                    ? `Messages, ${chatUnreadTotal} unread`
+                    : undefined
+                }
+              >
+                Messages
+                {chatUnreadTotal > 0 && (
+                  <span className={navBadgeClass}>{chatUnreadTotal}</span>
+                )}
+              </Link>
+            )}
           </nav>
         </div>
 

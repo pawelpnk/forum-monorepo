@@ -6,6 +6,9 @@ import { useSignOut } from '../../hooks/queries/auth/useSignOut';
 import { useAuth } from '../auth/useAuth';
 import { useTheme } from '../theme/useTheme';
 import { NotificationBell } from './NotificationBell';
+import { useConversations } from '../../hooks/queries/messages/useConversations';
+import { useConversationsSocket } from '../../hooks/ui/messages/useConversationsSocket';
+import { conversation } from '../../hooks/queries/messages/messageHookTestFixtures';
 
 const signOutMutateMock = vi.fn();
 const toggleThemeMock = vi.fn();
@@ -15,12 +18,14 @@ vi.mock('@tanstack/react-router', () => ({
     children,
     to,
     className,
+    ...props
   }: {
     children: React.ReactNode;
     to: string;
     className?: string;
+    'aria-label'?: string;
   }) => (
-    <a href={to} className={className}>
+    <a href={to} className={className} {...props}>
       {children}
     </a>
   ),
@@ -42,9 +47,18 @@ vi.mock('./NotificationBell', () => ({
   NotificationBell: vi.fn(() => <div>Notification bell</div>),
 }));
 
+vi.mock('../../hooks/queries/messages/useConversations', () => ({
+  useConversations: vi.fn(),
+}));
+
+vi.mock('../../hooks/ui/messages/useConversationsSocket', () => ({
+  useConversationsSocket: vi.fn(),
+}));
+
 type UseAuthReturn = ReturnType<typeof useAuth>;
 type UseThemeReturn = ReturnType<typeof useTheme>;
 type UseSignOutReturn = ReturnType<typeof useSignOut>;
+type UseConversationsReturn = ReturnType<typeof useConversations>;
 
 function createUseAuthMock(
   overrides: Partial<UseAuthReturn> = {},
@@ -102,6 +116,11 @@ describe('Header', () => {
     vi.mocked(useAuth).mockReturnValue(createUseAuthMock());
     vi.mocked(useTheme).mockReturnValue(createUseThemeMock());
     vi.mocked(useSignOut).mockReturnValue(createUseSignOutMock());
+    vi.mocked(useConversations).mockReturnValue({
+      data: { conversations: [] },
+      error: null,
+      isLoading: false,
+    } as UseConversationsReturn);
   });
 
   it('renders guest navigation', () => {
@@ -141,6 +160,7 @@ describe('Header', () => {
           id: 1,
           email: 'test@example.com',
           username: 'tester',
+          role: 'member',
         },
       }),
     );
@@ -152,6 +172,11 @@ describe('Header', () => {
       'href',
       '/profile',
     );
+    expect(screen.getByRole('link', { name: 'Messages' })).toHaveAttribute(
+      'href',
+      '/messages',
+    );
+    expect(useConversationsSocket).toHaveBeenCalled();
     expect(
       screen.getByRole('button', { name: 'Sign out' }),
     ).toBeInTheDocument();
@@ -177,6 +202,36 @@ describe('Header', () => {
     expect(NotificationBell).not.toHaveBeenCalled();
   });
 
+  it('shows chat unread count on the messages link', () => {
+    vi.mocked(useAuth).mockReturnValue(
+      createUseAuthMock({
+        status: 'authenticated',
+        user: {
+          id: 1,
+          email: 'test@example.com',
+          username: 'tester',
+          role: 'member',
+        },
+      }),
+    );
+    vi.mocked(useConversations).mockReturnValue({
+      data: {
+        conversations: [
+          { ...conversation, unread_count: 2 },
+          { ...conversation, id: 4, unread_count: 1 },
+        ],
+      },
+      error: null,
+      isLoading: false,
+    } as UseConversationsReturn);
+
+    render(<Header />);
+
+    expect(
+      screen.getByRole('link', { name: 'Messages, 3 unread' }),
+    ).toHaveAttribute('href', '/messages');
+  });
+
   it('toggles theme', async () => {
     const user = userEvent.setup();
 
@@ -197,6 +252,7 @@ describe('Header', () => {
           id: 1,
           email: 'test@example.com',
           username: 'tester',
+          role: 'member',
         },
       }),
     );
@@ -216,6 +272,7 @@ describe('Header', () => {
           id: 1,
           email: 'test@example.com',
           username: 'tester',
+          role: 'member',
         },
       }),
     );

@@ -2,7 +2,6 @@ import { useState } from 'react';
 import type { Notification } from '@forum/shared';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { useNotifications } from '../../hooks/queries/notifications/useNotifications';
-import { useNotificationUnreadCount } from '../../hooks/queries/notifications/useNotificationUnreadCount';
 import { useMarkNotificationRead } from '../../hooks/queries/notifications/useMarkNotificationRead';
 import { useMarkAllNotificationsRead } from '../../hooks/queries/notifications/useMarkAllNotificationsRead';
 import { Button } from '../primitives/button/Button';
@@ -84,19 +83,18 @@ function excerptFor(notification: Notification) {
 export function NotificationBell() {
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
-  const unreadCount = useNotificationUnreadCount(true);
-  const notifications = useNotifications(open);
+  const notifications = useNotifications(true);
   const markRead = useMarkNotificationRead();
   const markAllRead = useMarkAllNotificationsRead();
 
-  const unreadTotal = unreadCount.data?.unread_count ?? 0;
-  const items = notifications.data?.notifications ?? [];
+  const items = (notifications.data?.notifications ?? []).filter(
+    (notification) => !isChatNotification(notification),
+  );
+  const unreadTotal = items.filter(
+    (notification) => notification.read_at === null,
+  ).length;
   const hasUnread = unreadTotal > 0;
-  const error =
-    unreadCount.error ??
-    notifications.error ??
-    markRead.error ??
-    markAllRead.error;
+  const error = notifications.error ?? markRead.error ?? markAllRead.error;
 
   async function handleNotificationClick(notification: Notification) {
     if (notification.read_at === null) {
@@ -243,5 +241,12 @@ export function NotificationBell() {
         </div>
       )}
     </div>
+  );
+}
+
+function isChatNotification(notification: Notification) {
+  return (
+    notification.kind === 'message' ||
+    notification.metadata.target_type === 'conversation'
   );
 }

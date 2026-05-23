@@ -7,13 +7,20 @@ import { UserProfilePage } from './UserProfilePage';
 import { useUserProfile } from '../../hooks/queries/users/useUserProfile';
 import { useCreateUserFollow } from '../../hooks/queries/userFollows/useCreateUserFollow';
 import { useDeleteUserFollow } from '../../hooks/queries/userFollows/useDeleteUserFollow';
+import { useCreateDirectConversation } from '../../hooks/queries/messages/useCreateDirectConversation';
+import { useAuth } from '../../ui/auth/useAuth';
 
 type UseUserProfileReturn = ReturnType<typeof useUserProfile>;
 type UseCreateUserFollowReturn = ReturnType<typeof useCreateUserFollow>;
 type UseDeleteUserFollowReturn = ReturnType<typeof useDeleteUserFollow>;
+type UseCreateDirectConversationReturn = ReturnType<
+  typeof useCreateDirectConversation
+>;
 
 const createUserFollowMutateMock = vi.fn();
 const deleteUserFollowMutateMock = vi.fn();
+const createDirectConversationMutateAsyncMock = vi.fn();
+const navigateMock = vi.fn();
 
 function createUseUserProfileMock(
   overrides: Partial<UseUserProfileReturn> = {},
@@ -34,6 +41,7 @@ function createUseUserProfileMock(
 
 vi.mock('@tanstack/react-router', () => ({
   useParams: () => ({ username: 'alice' }),
+  useNavigate: () => navigateMock,
   Link: ({
     children,
     to,
@@ -59,6 +67,14 @@ vi.mock('../../hooks/queries/userFollows/useCreateUserFollow', () => ({
 
 vi.mock('../../hooks/queries/userFollows/useDeleteUserFollow', () => ({
   useDeleteUserFollow: vi.fn(),
+}));
+
+vi.mock('../../hooks/queries/messages/useCreateDirectConversation', () => ({
+  useCreateDirectConversation: vi.fn(),
+}));
+
+vi.mock('../../ui/auth/useAuth', () => ({
+  useAuth: vi.fn(),
 }));
 
 vi.mock('./UserReactionControls', () => ({
@@ -167,12 +183,31 @@ function buildProfile(
 describe('UserProfilePage', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    createDirectConversationMutateAsyncMock.mockReset();
     vi.mocked(useCreateUserFollow).mockReturnValue(
       createMutationMock<UseCreateUserFollowReturn>(createUserFollowMutateMock),
     );
     vi.mocked(useDeleteUserFollow).mockReturnValue(
       createMutationMock<UseDeleteUserFollowReturn>(deleteUserFollowMutateMock),
     );
+    vi.mocked(useCreateDirectConversation).mockReturnValue(
+      createMutationMock<UseCreateDirectConversationReturn>(vi.fn(), {
+        mutateAsync: createDirectConversationMutateAsyncMock,
+      }),
+    );
+    vi.mocked(useAuth).mockReturnValue({
+      status: 'authenticated',
+      user: {
+        id: 99,
+        email: 'viewer@example.com',
+        username: 'viewer',
+        role: 'member',
+      },
+      setSession: vi.fn(),
+      setUser: vi.fn(),
+      setStatus: vi.fn(),
+      clearSession: vi.fn(),
+    });
     vi.mocked(useUserProfile).mockReturnValue(
       createUseUserProfileMock({
         data: buildProfile(),
@@ -371,6 +406,48 @@ describe('UserProfilePage', () => {
     await user.click(screen.getByRole('button', { name: 'Following' }));
 
     expect(deleteUserFollowMutateMock).toHaveBeenCalledWith({ followedId: 1 });
+  });
+
+  it('shows Message button for authenticated users viewing someone else', () => {
+    render(<UserProfilePage />);
+
+    expect(screen.getByRole('button', { name: 'Message' })).toBeInTheDocument();
+  });
+
+  it('does not show Message button for guests', () => {
+    vi.mocked(useAuth).mockReturnValue({
+      status: 'guest',
+      user: null,
+      setSession: vi.fn(),
+      setUser: vi.fn(),
+      setStatus: vi.fn(),
+      clearSession: vi.fn(),
+    });
+
+    render(<UserProfilePage />);
+
+    expect(
+      screen.queryByRole('button', { name: 'Message' }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('clicking Message creates or opens direct conversation', async () => {
+    const user = userEvent.setup();
+    createDirectConversationMutateAsyncMock.mockResolvedValue({
+      conversation: { id: 42 },
+    });
+
+    render(<UserProfilePage />);
+
+    await user.click(screen.getByRole('button', { name: 'Message' }));
+
+    expect(createDirectConversationMutateAsyncMock).toHaveBeenCalledWith({
+      userId: 1,
+    });
+    expect(navigateMock).toHaveBeenCalledWith({
+      to: '/messages/$conversationId',
+      params: { conversationId: '42' },
+    });
   });
 
   it('renders follow mutation errors', () => {

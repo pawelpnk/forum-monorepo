@@ -8,7 +8,8 @@ class Notification < ApplicationRecord
     reply: 'reply',
     topic_subscription: 'topic_subscription',
     lounge_post_subscription: 'lounge_post_subscription',
-    followed_user_post: 'followed_user_post'
+    followed_user_post: 'followed_user_post',
+    message: 'message'
   }, validate: true
 
   scope :unread, -> { where(read_at: nil) }

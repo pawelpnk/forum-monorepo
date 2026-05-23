@@ -10,13 +10,15 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_05_11_104000) do
+ActiveRecord::Schema[8.1].define(version: 2026_05_17_120000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
   # Custom types defined in this database.
   # Note that some types may not work with other database engines. Be careful if changing database.
-  create_enum "notification_kind", ["mention", "reply", "topic_subscription", "lounge_post_subscription", "followed_user_post"]
+  create_enum "conversation_kind", ["direct", "room"]
+  create_enum "message_reaction_kind", ["heart"]
+  create_enum "notification_kind", ["mention", "reply", "topic_subscription", "lounge_post_subscription", "followed_user_post", "message"]
   create_enum "reaction_kind", ["like", "dislike"]
   create_enum "user_role", ["member", "admin"]
 
@@ -37,6 +39,31 @@ ActiveRecord::Schema[8.1].define(version: 2026_05_11_104000) do
     t.datetime "updated_at", null: false
   end
 
+  create_table "conversation_memberships", force: :cascade do |t|
+    t.bigint "conversation_id", null: false
+    t.datetime "created_at", null: false
+    t.datetime "last_read_at"
+    t.bigint "last_read_message_id"
+    t.datetime "updated_at", null: false
+    t.bigint "user_id", null: false
+    t.index ["conversation_id", "user_id"], name: "index_conversation_memberships_on_conversation_id_and_user_id", unique: true
+    t.index ["conversation_id"], name: "index_conversation_memberships_on_conversation_id"
+    t.index ["last_read_message_id"], name: "index_conversation_memberships_on_last_read_message_id"
+    t.index ["user_id"], name: "index_conversation_memberships_on_user_id"
+  end
+
+  create_table "conversations", force: :cascade do |t|
+    t.datetime "created_at", null: false
+    t.bigint "created_by_id", null: false
+    t.enum "kind", null: false, enum_type: "conversation_kind"
+    t.bigint "last_message_id"
+    t.string "title"
+    t.datetime "updated_at", null: false
+    t.index ["created_by_id"], name: "index_conversations_on_created_by_id"
+    t.index ["last_message_id"], name: "index_conversations_on_last_message_id"
+    t.index ["updated_at"], name: "index_conversations_on_updated_at"
+  end
+
   create_table "lounge_posts", force: :cascade do |t|
     t.text "body", null: false
     t.datetime "created_at", null: false
@@ -54,6 +81,28 @@ ActiveRecord::Schema[8.1].define(version: 2026_05_11_104000) do
     t.bigint "user_id", null: false
     t.index ["lounge_post_id"], name: "index_lounge_replies_on_lounge_post_id"
     t.index ["user_id"], name: "index_lounge_replies_on_user_id"
+  end
+
+  create_table "message_reactions", force: :cascade do |t|
+    t.datetime "created_at", null: false
+    t.enum "kind", null: false, enum_type: "message_reaction_kind"
+    t.bigint "message_id", null: false
+    t.datetime "updated_at", null: false
+    t.bigint "user_id", null: false
+    t.index ["message_id", "user_id", "kind"], name: "index_message_reactions_on_message_id_and_user_id_and_kind", unique: true
+    t.index ["message_id"], name: "index_message_reactions_on_message_id"
+    t.index ["user_id"], name: "index_message_reactions_on_user_id"
+  end
+
+  create_table "messages", force: :cascade do |t|
+    t.text "body", null: false
+    t.bigint "conversation_id", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.bigint "user_id", null: false
+    t.index ["conversation_id", "id"], name: "index_messages_on_conversation_id_and_id"
+    t.index ["conversation_id"], name: "index_messages_on_conversation_id"
+    t.index ["user_id"], name: "index_messages_on_user_id"
   end
 
   create_table "notifications", force: :cascade do |t|
@@ -153,9 +202,18 @@ ActiveRecord::Schema[8.1].define(version: 2026_05_11_104000) do
   end
 
   add_foreign_key "bookmarks", "users"
+  add_foreign_key "conversation_memberships", "conversations"
+  add_foreign_key "conversation_memberships", "messages", column: "last_read_message_id"
+  add_foreign_key "conversation_memberships", "users"
+  add_foreign_key "conversations", "messages", column: "last_message_id"
+  add_foreign_key "conversations", "users", column: "created_by_id"
   add_foreign_key "lounge_posts", "users"
   add_foreign_key "lounge_replies", "lounge_posts"
   add_foreign_key "lounge_replies", "users"
+  add_foreign_key "message_reactions", "messages"
+  add_foreign_key "message_reactions", "users"
+  add_foreign_key "messages", "conversations"
+  add_foreign_key "messages", "users"
   add_foreign_key "notifications", "users", column: "actor_id"
   add_foreign_key "notifications", "users", column: "recipient_id"
   add_foreign_key "posts", "topics"

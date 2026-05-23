@@ -43,6 +43,7 @@ describe('AuthenticatedOnly', () => {
           id: 1,
           email: 'test@example.com',
           username: 'tester',
+          role: 'member',
         },
       }),
     );
