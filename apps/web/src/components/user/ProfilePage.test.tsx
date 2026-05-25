@@ -9,6 +9,8 @@ import { useSubscriptions } from '../../hooks/queries/subscriptions/useSubscript
 import { useDeleteSubscription } from '../../hooks/queries/subscriptions/useDeleteSubscription';
 import { useUserFollows } from '../../hooks/queries/userFollows/useUserFollows';
 import { useDeleteUserFollow } from '../../hooks/queries/userFollows/useDeleteUserFollow';
+import { useUploadAvatar } from '../../hooks/queries/account/useUploadAvatar';
+import { useDeleteAvatar } from '../../hooks/queries/account/useDeleteAvatar';
 
 type UseAuthReturn = ReturnType<typeof useAuth>;
 type UseBookmarksReturn = ReturnType<typeof useBookmarks>;
@@ -17,6 +19,8 @@ type UseUserFollowsReturn = ReturnType<typeof useUserFollows>;
 type UseDeleteBookmarkReturn = ReturnType<typeof useDeleteBookmark>;
 type UseDeleteSubscriptionReturn = ReturnType<typeof useDeleteSubscription>;
 type UseDeleteUserFollowReturn = ReturnType<typeof useDeleteUserFollow>;
+type UseUploadAvatarReturn = ReturnType<typeof useUploadAvatar>;
+type UseDeleteAvatarReturn = ReturnType<typeof useDeleteAvatar>;
 
 const navigateMock = vi.fn();
 const deleteBookmarkMutateMock = vi.fn();
@@ -59,6 +63,14 @@ vi.mock('../../hooks/queries/userFollows/useUserFollows', () => ({
 
 vi.mock('../../hooks/queries/userFollows/useDeleteUserFollow', () => ({
   useDeleteUserFollow: vi.fn(),
+}));
+
+vi.mock('../../hooks/queries/account/useUploadAvatar', () => ({
+  useUploadAvatar: vi.fn(),
+}));
+
+vi.mock('../../hooks/queries/account/useDeleteAvatar', () => ({
+  useDeleteAvatar: vi.fn(),
 }));
 
 function createUseAuthMock(
@@ -183,6 +195,12 @@ describe('ProfilePage', () => {
     );
     vi.mocked(useDeleteUserFollow).mockReturnValue(
       createMutationMock<UseDeleteUserFollowReturn>(deleteUserFollowMutateMock),
+    );
+    vi.mocked(useUploadAvatar).mockReturnValue(
+      createMutationMock<UseUploadAvatarReturn>(vi.fn()),
+    );
+    vi.mocked(useDeleteAvatar).mockReturnValue(
+      createMutationMock<UseDeleteAvatarReturn>(vi.fn()),
     );
   });
 

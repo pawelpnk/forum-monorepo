@@ -6,11 +6,31 @@ import {
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { api } from '../../../app/api';
 
+type Variables = {
+  body: string;
+  images?: File[];
+};
+
+type MutationVariables = string | Variables;
+
 export function useCreatePost(topicId: number) {
   const queryClient = useQueryClient();
 
-  return useMutation<CreatePostResponse, ApiError, string>({
-    mutationFn: (body: string) => createPost(api, topicId, body),
+  return useMutation<CreatePostResponse, ApiError, MutationVariables>({
+    mutationFn: (variables) => {
+      const normalizedVariables = normalizeVariables(variables);
+
+      if ((normalizedVariables.images ?? []).length > 0) {
+        return createPost(
+          api,
+          topicId,
+          normalizedVariables.body,
+          normalizedVariables.images,
+        );
+      }
+
+      return createPost(api, topicId, normalizedVariables.body);
+    },
 
     onSuccess: () => {
       queryClient.invalidateQueries({
@@ -18,4 +38,12 @@ export function useCreatePost(topicId: number) {
       });
     },
   });
+}
+
+function normalizeVariables(variables: MutationVariables): Variables {
+  if (typeof variables === 'string') {
+    return { body: variables };
+  }
+
+  return variables;
 }

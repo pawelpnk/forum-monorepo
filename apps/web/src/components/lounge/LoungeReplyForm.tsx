@@ -2,14 +2,17 @@ import type { ApiError } from '@forum/shared';
 import { Button } from '../../ui/primitives/button/Button';
 import { Textarea } from '../../ui/primitives/textarea/Textarea';
 import { ErrorState } from '../../ui/feedback/ErrorState';
+import { ImageUploadInput } from '../../ui/media/ImageUploadInput';
 
 type Props = {
   body: string;
   error: ApiError | null;
+  images?: File[];
   isPending: boolean;
   loungePostId: number;
   onBodyChange: (body: string) => void;
   onCancel: () => void;
+  onImagesChange?: (images: File[]) => void;
   onSubmit: () => void;
 };
 
@@ -20,16 +23,21 @@ const footerClass = 'flex items-center justify-between gap-3';
 const counterClass = 'text-xs text-zinc-500 dark:text-zinc-500';
 
 const editFooterClass = 'flex items-center justify-end gap-2';
+const maxLoungeReplyImages = 5;
 
 export function LoungeReplyForm({
   body,
   error,
+  images = [],
   isPending,
   loungePostId,
   onBodyChange,
   onCancel,
+  onImagesChange = () => {},
   onSubmit,
 }: Props) {
+  const inputId = `lounge-reply-${loungePostId}-images`;
+
   return (
     <div className={replyFormClass}>
       {error && <ErrorState error={error} />}
@@ -40,6 +48,14 @@ export function LoungeReplyForm({
         onChange={(event) => onBodyChange(event.target.value)}
         disabled={isPending}
         placeholder="Write a reply..."
+      />
+
+      <ImageUploadInput
+        files={images}
+        inputId={inputId}
+        maxCount={maxLoungeReplyImages}
+        disabled={isPending}
+        onFilesChange={onImagesChange}
       />
 
       <div className={footerClass}>

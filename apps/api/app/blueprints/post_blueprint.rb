@@ -7,8 +7,13 @@ class PostBlueprint < Blueprinter::Base
     {
       id: post.user.id,
       username: post.user.username,
-      role: post.user.role
+      role: post.user.role,
+      avatar_url: Media::AvatarUrlBuilder.new(user: post.user).call
     }
+  end
+
+  field :images do |post, _options|
+    Media::ImagePayloadBuilder.new(attachments: post.images).call
   end
 
   field :can_edit do |post, options|

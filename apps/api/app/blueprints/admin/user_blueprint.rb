@@ -4,6 +4,10 @@ module Admin
 
     fields :email, :username, :role, :created_at
 
+    field :avatar_url do |user, _options|
+      Media::AvatarUrlBuilder.new(user: user).call
+    end
+
     field :active_restrictions do |user, _options|
       restrictions = user.user_restrictions.select(&:active?)
       UserRestrictionBlueprint.render_as_hash(restrictions)

@@ -40,6 +40,7 @@ const addMembersWrapperClass = 'shrink-0 p-4 pt-0';
 export function ConversationView({ conversationId, currentUserId }: Props) {
   const queryClient = useQueryClient();
   const [body, setBody] = useState('');
+  const [images, setImages] = useState<File[]>([]);
   const [addMembersConversationId, setAddMembersConversationId] = useState<
     number | null
   >(null);
@@ -110,13 +111,18 @@ export function ConversationView({ conversationId, currentUserId }: Props) {
 
   async function sendMessage() {
     if (createMessage.isPending) return;
-    if (!conversationId || body.trim().length === 0) return;
+    if (!conversationId || (body.trim().length === 0 && images.length === 0))
+      return;
 
-    await createMessage.mutateAsync({
+    const variables = {
       conversationId,
       body: body.trim(),
-    });
+      ...(images.length > 0 ? { images } : {}),
+    };
+
+    await createMessage.mutateAsync(variables);
     setBody('');
+    setImages([]);
   }
 
   async function loadOlderMessages() {
@@ -233,8 +239,10 @@ export function ConversationView({ conversationId, currentUserId }: Props) {
 
           <MessageComposer
             body={body}
+            images={images}
             isPending={createMessage.isPending}
             onBodyChange={setBody}
+            onImagesChange={setImages}
             onSubmit={() => void sendMessage()}
           />
         </>

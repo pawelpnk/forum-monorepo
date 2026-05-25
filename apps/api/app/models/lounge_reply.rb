@@ -3,6 +3,7 @@ class LoungeReply < ApplicationRecord
 
   belongs_to :user
   belongs_to :lounge_post, counter_cache: true
+  has_many_attached :images
   has_many :reactions, as: :reactable, dependent: :destroy
   has_many :notifications, as: :notifiable, dependent: :destroy
   has_many :bookmarks, as: :bookmarkable, dependent: :destroy

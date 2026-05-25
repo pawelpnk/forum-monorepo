@@ -13,10 +13,19 @@ export type Topic = {
 
 export type UserRole = 'member' | 'admin';
 
+export type ImageAttachment = {
+  id: number;
+  url: string;
+  thumbnail_url: string;
+  width: number | null;
+  height: number | null;
+};
+
 export type PostAuthor = {
   id: number;
   username: string;
   role: UserRole;
+  avatar_url?: string | null;
 };
 
 export type ContentAuthor = PostAuthor;
@@ -35,6 +44,7 @@ export type Post = {
   bookmarked: boolean;
   can_bookmark: boolean;
   mentioned_users: MentionedUser[];
+  images?: ImageAttachment[];
 };
 
 export type ReactionKind = 'like' | 'dislike';
@@ -91,6 +101,7 @@ export type User = {
   email: string;
   username: string;
   role: UserRole;
+  avatar_url?: string | null;
   restriction_status?: UserRestrictionStatus;
 };
 
@@ -129,6 +140,7 @@ export type ConversationParticipant = {
   id: number;
   username: string;
   role: UserRole;
+  avatar_url?: string | null;
 };
 
 export type MessageReadParticipant = {
@@ -147,6 +159,7 @@ export type Message = {
   hearted_by_current_user: boolean;
   read_by: MessageReadParticipant[];
   unread_by: MessageReadParticipant[];
+  images?: ImageAttachment[];
 };
 
 export type ConversationLastMessage = {
@@ -220,6 +233,13 @@ export type CreateMessageRequest = {
   };
 };
 
+export type UploadAvatarCrop = {
+  crop_x: number;
+  crop_y: number;
+  crop_width: number;
+  crop_height: number;
+};
+
 export type MarkConversationReadRequest = {
   message_id: number;
 };
@@ -248,6 +268,7 @@ export type PublicUser = {
   id: number;
   username: string;
   role: UserRole;
+  avatar_url?: string | null;
   reaction_score: number;
   my_reaction: ReactionKind | null;
   can_react: boolean;
@@ -407,6 +428,7 @@ export type LoungeReply = {
   can_delete: boolean;
   bookmarked: boolean;
   can_bookmark: boolean;
+  images?: ImageAttachment[];
 };
 
 export type LoungePost = {
@@ -425,6 +447,7 @@ export type LoungePost = {
   subscribed: boolean;
   can_subscribe: boolean;
   replies_count: number;
+  images?: ImageAttachment[];
 };
 
 export type LoungePostResponse = {

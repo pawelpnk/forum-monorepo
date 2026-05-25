@@ -9,14 +9,20 @@ import { api } from '../../../app/api';
 type Variables = {
   conversationId: number;
   body: string;
+  images?: File[];
 };
 
 export function useCreateMessage() {
   const queryClient = useQueryClient();
 
   return useMutation<MessageResponse, ApiError, Variables>({
-    mutationFn: ({ conversationId, body }) =>
-      createMessage(api, conversationId, body),
+    mutationFn: ({ conversationId, body, images = [] }) => {
+      if (images.length > 0) {
+        return createMessage(api, conversationId, body, images);
+      }
+
+      return createMessage(api, conversationId, body);
+    },
     onSuccess: (_data, variables) => {
       queryClient.invalidateQueries({ queryKey: ['conversations'] });
       queryClient.invalidateQueries({

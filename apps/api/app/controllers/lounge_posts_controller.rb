@@ -26,7 +26,8 @@ class LoungePostsController < ApplicationController
     lounge_post = nil
 
     LoungePost.transaction do
-      lounge_post = current_user.lounge_posts.create!(lounge_post_params)
+      lounge_post = current_user.lounge_posts.create!(lounge_post_body_params)
+      Media::AttachImagesService.new(record: lounge_post, files: image_files).call
       current_user.subscriptions.create!(
         subscribable: lounge_post,
         last_seen_at: Time.current
@@ -48,7 +49,7 @@ class LoungePostsController < ApplicationController
   def update
     return render_forbidden(message: 'You cannot edit this lounge post') unless lounge_post.editable_by?(current_user)
 
-    lounge_post.update!(lounge_post_params)
+    lounge_post.update!(lounge_post_body_params)
 
     render_payload(
       {
@@ -75,8 +76,12 @@ class LoungePostsController < ApplicationController
     @lounge_post ||= LoungePost.find(params[:id])
   end
 
-  def lounge_post_params
+  def lounge_post_body_params
     params.require(:lounge_post).permit(:body)
+  end
+
+  def image_files
+    params.require(:lounge_post).permit(images: [])[:images]
   end
 
   def serialization_options

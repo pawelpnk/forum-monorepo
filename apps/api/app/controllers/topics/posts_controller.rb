@@ -4,9 +4,12 @@ module Topics
     before_action -> { enforce_posting_allowed!(UserRestriction::FORUM_AREA) }, only: [ :create, :update ]
 
     def create
-      post = topic.posts.new(post_params.merge(user: current_user))
+      post = nil
 
-      post.save!
+      Post.transaction do
+        post = topic.posts.create!(post_body_params.merge(user: current_user))
+        Media::AttachImagesService.new(record: post, files: image_files).call
+      end
 
       render_payload(
         { post: serialize_as_hash(blueprint: PostBlueprint, value: post, options: serialization_options) },
@@ -18,7 +21,7 @@ module Topics
       post = topic.posts.find(params[:id])
       return render_forbidden(message: 'You cannot edit this post') unless post.editable_by?(current_user)
 
-      post.update!(post_params)
+      post.update!(post_body_params)
 
       render_payload({ post: serialize_as_hash(blueprint: PostBlueprint, value: post, options: serialization_options) })
     end
@@ -33,7 +36,7 @@ module Topics
     end
 
     def index
-      posts = topic.posts.order(:id)
+      posts = topic.posts.includes(:user, images_attachments: :blob).order(:id)
 
       response_hash = {
         topic: serialize_as_hash(blueprint: TopicBlueprint, value: topic, options: serialization_options),
@@ -49,8 +52,12 @@ module Topics
       @topic ||= Topic.find(params[:topic_id])
     end
 
-    def post_params
+    def post_body_params
       params.require(:post).permit(:body)
+    end
+
+    def image_files
+      params.require(:post).permit(images: [])[:images]
     end
 
     def serialization_options

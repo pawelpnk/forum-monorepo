@@ -3,6 +3,8 @@ import type { ConversationKind, Message } from '@forum/shared';
 import { joinClasses } from '../../helpers/joinClasses';
 import { useMessageReactionDetails } from '../../hooks/queries/messages/useMessageReactionDetails';
 import { formatMessageTimestamp } from '../../utils/messages/formatMessageTimestamp';
+import { Avatar } from '../../ui/media/Avatar';
+import { ImageGrid } from '../../ui/media/ImageGrid';
 
 type Props = {
   conversationKind: ConversationKind;
@@ -11,9 +13,10 @@ type Props = {
   reactionPending?: boolean;
 };
 
-const rowBaseClass = 'flex w-full';
+const rowBaseClass = 'flex w-full gap-2';
 const mineRowClass = 'justify-end';
 const otherRowClass = 'justify-start';
+const avatarWrapperClass = 'self-end';
 
 const bubbleBaseClass = 'max-w-[78%] rounded-2xl px-4 py-3';
 const mineBubbleClass =
@@ -92,6 +95,11 @@ export function MessageItem({
         message.mine ? mineRowClass : otherRowClass,
       )}
     >
+      {!message.mine && (
+        <div className={avatarWrapperClass}>
+          <Avatar user={message.author} size="xs" />
+        </div>
+      )}
       <div
         className={joinClasses(
           bubbleBaseClass,
@@ -101,7 +109,8 @@ export function MessageItem({
         {!message.mine && (
           <div className={authorClass}>{message.author.username}</div>
         )}
-        <div className={bodyClass}>{message.body}</div>
+        {message.body && <div className={bodyClass}>{message.body}</div>}
+        <ImageGrid images={message.images ?? []} variant="message" />
         <div className={metaClass}>
           {formatMessageTimestamp(message.created_at)}
           {directMessageStatus}

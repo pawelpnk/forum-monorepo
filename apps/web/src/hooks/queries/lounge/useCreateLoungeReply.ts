@@ -9,14 +9,20 @@ import { api } from '../../../app/api';
 type Variables = {
   loungePostId: number;
   body: string;
+  images?: File[];
 };
 
 export function useCreateLoungeReply() {
   const queryClient = useQueryClient();
 
   return useMutation<LoungeReplyResponse, ApiError, Variables>({
-    mutationFn: ({ loungePostId, body }) =>
-      createLoungeReply(api, loungePostId, body),
+    mutationFn: ({ loungePostId, body, images = [] }) => {
+      if (images.length > 0) {
+        return createLoungeReply(api, loungePostId, body, images);
+      }
+
+      return createLoungeReply(api, loungePostId, body);
+    },
 
     onSuccess: (_data, variables) => {
       queryClient.invalidateQueries({

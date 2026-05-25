@@ -26,6 +26,7 @@ export function LoungePage() {
   const { status } = useAuth();
   const isAuthenticated = status === 'authenticated';
   const [newPostBody, setNewPostBody] = useState('');
+  const [newPostImages, setNewPostImages] = useState<File[]>([]);
 
   const { data, isLoading, error } = useLoungePosts();
   const createPost = useCreateLoungePost();
@@ -39,9 +40,17 @@ export function LoungePage() {
     });
 
   function submitPost() {
-    createPost.mutate(newPostBody, {
-      onSuccess: () => setNewPostBody(''),
-    });
+    createPost.mutate(
+      newPostImages.length > 0
+        ? { body: newPostBody, images: newPostImages }
+        : newPostBody,
+      {
+        onSuccess: () => {
+          setNewPostBody('');
+          setNewPostImages([]);
+        },
+      },
+    );
   }
 
   return (
@@ -58,7 +67,9 @@ export function LoungePage() {
         error={createPost.error}
         isAuthenticated={isAuthenticated}
         isPending={createPost.isPending}
+        images={newPostImages}
         onBodyChange={setNewPostBody}
+        onImagesChange={setNewPostImages}
         onSubmit={submitPost}
       />
 
