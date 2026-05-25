@@ -1,6 +1,7 @@
 module Categories
   class TopicsController < ApplicationController
     before_action :authenticate_user!, only: [ :create, :destroy ]
+    before_action -> { enforce_posting_allowed!(UserRestriction::FORUM_AREA) }, only: :create
 
     def create
       return render_forbidden(message: 'Daily topic limit reached') unless current_user.can_create_topic_today?

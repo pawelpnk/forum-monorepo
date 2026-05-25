@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_05_17_120000) do
+ActiveRecord::Schema[8.1].define(version: 2026_05_23_120000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -178,6 +178,26 @@ ActiveRecord::Schema[8.1].define(version: 2026_05_17_120000) do
     t.index ["follower_id"], name: "index_user_follows_on_follower_id"
   end
 
+  create_table "user_restrictions", force: :cascade do |t|
+    t.datetime "created_at", null: false
+    t.datetime "expires_at"
+    t.string "kind", null: false
+    t.jsonb "metadata", default: {}, null: false
+    t.bigint "moderator_id", null: false
+    t.text "reason"
+    t.datetime "revoked_at"
+    t.bigint "revoked_by_id"
+    t.datetime "starts_at", null: false
+    t.datetime "updated_at", null: false
+    t.bigint "user_id", null: false
+    t.index ["kind"], name: "index_user_restrictions_on_kind"
+    t.index ["moderator_id"], name: "index_user_restrictions_on_moderator_id"
+    t.index ["revoked_by_id"], name: "index_user_restrictions_on_revoked_by_id"
+    t.index ["starts_at", "expires_at"], name: "index_user_restrictions_on_starts_at_and_expires_at"
+    t.index ["user_id", "kind", "revoked_at"], name: "index_user_restrictions_on_user_id_and_kind_and_revoked_at"
+    t.index ["user_id"], name: "index_user_restrictions_on_user_id"
+  end
+
   create_table "user_sessions", force: :cascade do |t|
     t.datetime "created_at", null: false
     t.datetime "expires_at", null: false
@@ -224,5 +244,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_05_17_120000) do
   add_foreign_key "topics", "users"
   add_foreign_key "user_follows", "users", column: "followed_id"
   add_foreign_key "user_follows", "users", column: "follower_id"
+  add_foreign_key "user_restrictions", "users"
+  add_foreign_key "user_restrictions", "users", column: "moderator_id"
+  add_foreign_key "user_restrictions", "users", column: "revoked_by_id"
   add_foreign_key "user_sessions", "users"
 end

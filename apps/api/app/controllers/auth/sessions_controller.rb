@@ -7,6 +7,8 @@ module Auth
         return render_unauthorized(code: 'invalid_credentials', message: 'Invalid email or password')
       end
 
+      UserRestrictions::LoginGuardService.new(user: user).call
+
       session_data = Auth::SessionManagerCreatorService.new(user: user).call
       access_token = Auth::AccessTokenCreatorService.new(user: user).call
 

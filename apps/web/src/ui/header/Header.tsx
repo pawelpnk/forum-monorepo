@@ -49,6 +49,7 @@ export function Header() {
   const { theme, toggleTheme } = useTheme();
 
   const isAuthenticated = status === 'authenticated' && user;
+  const isAdmin = isAuthenticated && user.role === 'admin';
   const isBootstrapping = status === 'bootstrapping';
   const conversations = useConversations(Boolean(isAuthenticated));
   const chatUnreadTotal =
@@ -130,6 +131,11 @@ export function Header() {
                 {chatUnreadTotal > 0 && (
                   <span className={navBadgeClass}>{chatUnreadTotal}</span>
                 )}
+              </Link>
+            )}
+            {isAdmin && (
+              <Link to="/admin/users" className={navLinkClass}>
+                Admin
               </Link>
             )}
           </nav>

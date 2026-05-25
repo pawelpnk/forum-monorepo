@@ -183,6 +183,27 @@ describe('Header', () => {
     expect(screen.getByText('Notification bell')).toBeInTheDocument();
   });
 
+  it('renders admin navigation for admins only', () => {
+    vi.mocked(useAuth).mockReturnValue(
+      createUseAuthMock({
+        status: 'authenticated',
+        user: {
+          id: 1,
+          email: 'admin@example.com',
+          username: 'admin',
+          role: 'admin',
+        },
+      }),
+    );
+
+    render(<Header />);
+
+    expect(screen.getByRole('link', { name: 'Admin' })).toHaveAttribute(
+      'href',
+      '/admin/users',
+    );
+  });
+
   it('renders bootstrapping state', () => {
     vi.mocked(useAuth).mockReturnValue(
       createUseAuthMock({

@@ -9,7 +9,12 @@ module ApplicationCable
     private
 
     def find_verified_user
-      current_user_from_token || current_user_from_refresh_session || reject_unauthorized_connection
+      user = current_user_from_token || current_user_from_refresh_session || reject_unauthorized_connection
+      UserRestrictions::LoginGuardService.new(user: user).call
+
+      user
+    rescue ForbiddenError
+      reject_unauthorized_connection
     end
 
     def current_user_from_token

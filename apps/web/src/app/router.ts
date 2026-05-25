@@ -15,6 +15,8 @@ import { SignInPage } from '../components/auth/SignInPage';
 import { SignUpPage } from '../components/auth/SignUpPage';
 import { ProfilePage } from '../components/user/ProfilePage';
 import { UserProfilePage } from '../components/user/UserProfilePage';
+import { AdminUsersPage } from '../components/admin/AdminUsersPage';
+import { AdminUserDetailPage } from '../components/admin/AdminUserDetailPage';
 
 const rootRoute = createRootRoute({
   component: RootLayout,
@@ -94,6 +96,18 @@ const publicUserProfileRoute = createRoute({
   component: UserProfilePage,
 });
 
+const adminUsersRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/admin/users',
+  component: AdminUsersPage,
+});
+
+const adminUserDetailRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/admin/users/$userId',
+  component: AdminUserDetailPage,
+});
+
 const routeTree = rootRoute.addChildren([
   indexRoute,
   categoriesRoute,
@@ -107,6 +121,8 @@ const routeTree = rootRoute.addChildren([
   signUpRoute,
   userProfileRoute,
   publicUserProfileRoute,
+  adminUsersRoute,
+  adminUserDetailRoute,
 ]);
 
 export const router = createRouter({

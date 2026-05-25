@@ -7,6 +7,7 @@ import {
 import { useMutation } from '@tanstack/react-query';
 import { api } from '../../../app/api';
 import { useAuth } from '../../../ui/auth/useAuth';
+import { setRestrictionNoticeFromError } from '../../../ui/restrictions/restrictionNoticeStore';
 
 export function useSignIn() {
   const { setSession } = useAuth();
@@ -18,6 +19,9 @@ export function useSignIn() {
         accessToken: data.access_token,
         user: data.user,
       });
+    },
+    onError: (error) => {
+      setRestrictionNoticeFromError(error);
     },
   });
 }

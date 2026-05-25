@@ -20,6 +20,15 @@ Rails.application.routes.draw do
   get '/me', to: 'auth/me#show'
   delete '/sign_out', to: 'auth/sessions#destroy'
   post '/refresh', to: 'auth/tokens#create'
+
+  namespace :admin do
+    resources :users, only: [ :index, :show ] do
+      resources :restrictions, only: [ :create ], controller: 'user_restrictions'
+    end
+
+    patch '/user_restrictions/:id/revoke', to: 'user_restrictions#revoke'
+  end
+
   get '/users/:username', to: 'users#show'
   put '/users/:username/reaction', to: 'users/reactions#update'
   get '/notifications', to: 'notifications#index'

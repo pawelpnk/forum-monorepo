@@ -1,5 +1,6 @@
 class MessagesController < ApplicationController
   before_action :authenticate_user!
+  before_action -> { enforce_posting_allowed!(UserRestriction::MESSAGING_AREA) }, only: :create
 
   def index
     messages = Messages::PaginatedQuery.new(

@@ -31,6 +31,17 @@ class User < ApplicationRecord
   has_many :created_conversations, class_name: 'Conversation', foreign_key: :created_by_id, dependent: :restrict_with_exception, inverse_of: :created_by
   has_many :messages, dependent: :destroy
   has_many :message_reactions, dependent: :destroy
+  has_many :user_restrictions, dependent: :destroy
+  has_many :moderated_user_restrictions,
+           class_name: 'UserRestriction',
+           foreign_key: :moderator_id,
+           dependent: :restrict_with_exception,
+           inverse_of: :moderator
+  has_many :revoked_user_restrictions,
+           class_name: 'UserRestriction',
+           foreign_key: :revoked_by_id,
+           dependent: :nullify,
+           inverse_of: :revoked_by
 
   enum :role, {
     member: 'member',
