@@ -1,10 +1,8 @@
-require 'mini_magick'
-
 RSpec.describe Media::AvatarUrlBuilder do
   subject(:result) { described_class.new(user: user).call }
 
   let(:user) { create(:user) }
-  let(:file) { uploaded_image(filename: 'avatar.jpg', content_type: 'image/jpeg') }
+  let(:file) { fixture_file_upload(Rails.root.join('spec/fixtures/files/avatar.jpg'), 'image/jpeg') }
 
   around do |example|
     original_public_api_url = Rails.application.config.x.public_api_url
@@ -28,21 +26,6 @@ RSpec.describe Media::AvatarUrlBuilder do
 
       expect(result).to start_with('http://public.example.test/rails/active_storage/')
       expect(result).not_to include('api:3000')
-    end
-  end
-
-  def uploaded_image(filename:, content_type:)
-    tempfile = Tempfile.new([ File.basename(filename, '.*'), File.extname(filename) ])
-    create_image(tempfile.path, width: 40, height: 40)
-
-    Rack::Test::UploadedFile.new(tempfile.path, content_type, original_filename: filename)
-  end
-
-  def create_image(path, width:, height:)
-    MiniMagick::Tool.new('magick') do |magick|
-      magick.size "#{width}x#{height}"
-      magick.xc 'white'
-      magick << path
     end
   end
 end

@@ -1,5 +1,3 @@
-require 'mini_magick'
-
 RSpec.describe Media::ImageFileValidator do
   subject(:result) do
     described_class.new(
@@ -9,7 +7,7 @@ RSpec.describe Media::ImageFileValidator do
     ).call
   end
 
-  let(:file) { uploaded_image(filename: 'image.jpg', content_type: 'image/jpeg') }
+  let(:file) { fixture_file_upload(Rails.root.join('spec/fixtures/files/post-image.jpg'), 'image/jpeg') }
   let(:max_size) { 1.megabyte }
   let(:attribute) { :avatar }
 
@@ -20,7 +18,7 @@ RSpec.describe Media::ImageFileValidator do
   end
 
   context 'with a valid PNG' do
-    let(:file) { uploaded_image(filename: 'image.png', content_type: 'image/png') }
+    let(:file) { fixture_file_upload(Rails.root.join('spec/fixtures/files/post-image.png'), 'image/png') }
 
     it 'returns the file' do
       expect(result).to eq(file)
@@ -68,26 +66,11 @@ RSpec.describe Media::ImageFileValidator do
     end
   end
 
-  def uploaded_image(filename:, content_type:)
-    tempfile = Tempfile.new([ File.basename(filename, '.*'), File.extname(filename) ])
-    create_image(tempfile.path, width: 40, height: 40)
-
-    Rack::Test::UploadedFile.new(tempfile.path, content_type, original_filename: filename)
-  end
-
   def uploaded_text_file(filename:, content_type:)
     tempfile = Tempfile.new([ File.basename(filename, '.*'), File.extname(filename) ])
     tempfile.write('not an image')
     tempfile.rewind
 
     Rack::Test::UploadedFile.new(tempfile.path, content_type, original_filename: filename)
-  end
-
-  def create_image(path, width:, height:)
-    MiniMagick::Tool.new('magick') do |magick|
-      magick.size "#{width}x#{height}"
-      magick.xc 'white'
-      magick << path
-    end
   end
 end

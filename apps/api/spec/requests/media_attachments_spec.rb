@@ -1,10 +1,8 @@
-require 'mini_magick'
-
 RSpec.describe 'Image attachments', type: :request do
   let(:user) { create(:user) }
   let(:other_user) { create(:user) }
   let(:headers) { { 'Authorization' => "Bearer #{Auth::AccessTokenCreatorService.new(user: user).call}" } }
-  let(:image) { uploaded_image(filename: 'image.jpg', content_type: 'image/jpeg') }
+  let(:image) { fixture_file_upload(Rails.root.join('spec/fixtures/files/post-image.jpg'), 'image/jpeg') }
   let(:topic) { create(:topic) }
   let(:lounge_post) { create(:lounge_post, user: other_user) }
   let(:conversation) { create(:conversation, created_by: user, participant_users: [ user, other_user ]) }
@@ -65,26 +63,11 @@ RSpec.describe 'Image attachments', type: :request do
     expect(response_json['error']['details']).to have_key('images')
   end
 
-  def uploaded_image(filename:, content_type:)
-    tempfile = Tempfile.new([ File.basename(filename, '.*'), File.extname(filename) ])
-    create_image(tempfile.path, width: 40, height: 40)
-
-    Rack::Test::UploadedFile.new(tempfile.path, content_type, original_filename: filename)
-  end
-
   def uploaded_text_file(filename:, content_type:)
     tempfile = Tempfile.new([ File.basename(filename, '.*'), File.extname(filename) ])
     tempfile.write('not an image')
     tempfile.rewind
 
     Rack::Test::UploadedFile.new(tempfile.path, content_type, original_filename: filename)
-  end
-
-  def create_image(path, width:, height:)
-    MiniMagick::Tool.new('magick') do |magick|
-      magick.size "#{width}x#{height}"
-      magick.xc 'white'
-      magick << path
-    end
   end
 end

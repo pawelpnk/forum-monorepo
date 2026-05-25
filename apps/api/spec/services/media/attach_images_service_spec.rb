@@ -1,10 +1,8 @@
-require 'mini_magick'
-
 RSpec.describe Media::AttachImagesService do
   subject(:call_service) { service.call }
 
   let(:record) { create(:post) }
-  let(:files) { [ uploaded_image(filename: 'image.jpg', content_type: 'image/jpeg') ] }
+  let(:files) { [ uploaded_fixture('post-image.jpg', 'image/jpeg') ] }
   let(:service) { described_class.new(record: record, files: files) }
 
   it 'attaches processed images to the record' do
@@ -18,7 +16,7 @@ RSpec.describe Media::AttachImagesService do
 
   context 'with too many images' do
     let(:files) do
-      Array.new(6) { |index| uploaded_image(filename: "image-#{index}.jpg", content_type: 'image/jpeg') }
+      Array.new(6) { uploaded_fixture('post-image.jpg', 'image/jpeg') }
     end
 
     it 'raises a validation error and does not attach images' do
@@ -45,11 +43,8 @@ RSpec.describe Media::AttachImagesService do
     end
   end
 
-  def uploaded_image(filename:, content_type:)
-    tempfile = Tempfile.new([ File.basename(filename, '.*'), File.extname(filename) ])
-    create_image(tempfile.path, width: 1600, height: 1200)
-
-    Rack::Test::UploadedFile.new(tempfile.path, content_type, original_filename: filename)
+  def uploaded_fixture(filename, content_type)
+    fixture_file_upload(Rails.root.join('spec/fixtures/files', filename), content_type)
   end
 
   def uploaded_text_file(filename:, content_type:)
@@ -58,13 +53,5 @@ RSpec.describe Media::AttachImagesService do
     tempfile.rewind
 
     Rack::Test::UploadedFile.new(tempfile.path, content_type, original_filename: filename)
-  end
-
-  def create_image(path, width:, height:)
-    MiniMagick::Tool.new('magick') do |magick|
-      magick.size "#{width}x#{height}"
-      magick.xc 'white'
-      magick << path
-    end
   end
 end

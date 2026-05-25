@@ -1,5 +1,3 @@
-require 'mini_magick'
-
 RSpec.describe 'Account avatar', type: :request do
   subject(:perform_request) do
     post '/account/avatar', params: params, headers: headers
@@ -7,7 +5,7 @@ RSpec.describe 'Account avatar', type: :request do
 
   let(:user) { create(:user) }
   let(:headers) { { 'Authorization' => "Bearer #{Auth::AccessTokenCreatorService.new(user: user).call}" } }
-  let(:file) { uploaded_image(filename: 'avatar.jpg', content_type: 'image/jpeg') }
+  let(:file) { fixture_file_upload(Rails.root.join('spec/fixtures/files/avatar.jpg'), 'image/jpeg') }
   let(:params) { { avatar: { file: file } } }
   let(:public_api_url) { Rails.application.config.x.public_api_url }
 
@@ -38,8 +36,8 @@ RSpec.describe 'Account avatar', type: :request do
             file: file,
             crop_x: 0,
             crop_y: 0,
-            crop_width: 200,
-            crop_height: 200
+            crop_width: 2_000,
+            crop_height: 2_000
           }
         }
       end
@@ -71,26 +69,11 @@ RSpec.describe 'Account avatar', type: :request do
     end
   end
 
-  def uploaded_image(filename:, content_type:)
-    tempfile = Tempfile.new([ File.basename(filename, '.*'), File.extname(filename) ])
-    create_image(tempfile.path, width: 40, height: 40)
-
-    Rack::Test::UploadedFile.new(tempfile.path, content_type, original_filename: filename)
-  end
-
   def uploaded_text_file(filename:, content_type:)
     tempfile = Tempfile.new([ File.basename(filename, '.*'), File.extname(filename) ])
     tempfile.write('not an image')
     tempfile.rewind
 
     Rack::Test::UploadedFile.new(tempfile.path, content_type, original_filename: filename)
-  end
-
-  def create_image(path, width:, height:)
-    MiniMagick::Tool.new('magick') do |magick|
-      magick.size "#{width}x#{height}"
-      magick.xc 'white'
-      magick << path
-    end
   end
 end
