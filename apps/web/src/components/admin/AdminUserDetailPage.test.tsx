@@ -1,15 +1,11 @@
 import { render, screen } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { useParams } from '@tanstack/react-router';
 import { AdminUserDetailPage } from './AdminUserDetailPage';
 import { useAdminUser } from '../../hooks/queries/admin/useAdminUser';
-import { useCreateUserRestriction } from '../../hooks/queries/admin/useCreateUserRestriction';
-import { useRevokeUserRestriction } from '../../hooks/queries/admin/useRevokeUserRestriction';
 import { useAuth } from '../../ui/auth/useAuth';
 import { adminUser } from '../../hooks/queries/admin/adminHookTestFixtures';
-
-const createRestrictionMutateMock = vi.fn();
-const revokeRestrictionMutateMock = vi.fn();
+import type { ApiError } from '@forum/shared';
 
 vi.mock('@tanstack/react-router', () => ({
   Link: ({
@@ -32,14 +28,6 @@ vi.mock('../../hooks/queries/admin/useAdminUser', () => ({
   useAdminUser: vi.fn(),
 }));
 
-vi.mock('../../hooks/queries/admin/useCreateUserRestriction', () => ({
-  useCreateUserRestriction: vi.fn(),
-}));
-
-vi.mock('../../hooks/queries/admin/useRevokeUserRestriction', () => ({
-  useRevokeUserRestriction: vi.fn(),
-}));
-
 vi.mock('../../ui/auth/useAuth', () => ({
   useAuth: vi.fn(),
 }));
@@ -48,12 +36,20 @@ vi.mock('../../ui/auth/AuthenticatedOnly', () => ({
   AuthenticatedOnly: ({ children }: { children: React.ReactNode }) => children,
 }));
 
+vi.mock('./AdminUserRestrictionsList', () => ({
+  AdminUserRestrictionsList: () => <div>Admin restrictions list</div>,
+}));
+
+vi.mock('./AdminUserRestrictionForm', () => ({
+  AdminUserRestrictionForm: () => <div>Admin restriction form</div>,
+}));
+
 type UseAuthReturn = ReturnType<typeof useAuth>;
 type UseAdminUserReturn = ReturnType<typeof useAdminUser>;
-type UseCreateRestrictionReturn = ReturnType<typeof useCreateUserRestriction>;
-type UseRevokeRestrictionReturn = ReturnType<typeof useRevokeUserRestriction>;
 
-function createUseAuthMock(): UseAuthReturn {
+function createUseAuthMock(
+  overrides: Partial<UseAuthReturn> = {},
+): UseAuthReturn {
   return {
     user: {
       id: 1,
@@ -66,74 +62,91 @@ function createUseAuthMock(): UseAuthReturn {
     setUser: vi.fn(),
     setStatus: vi.fn(),
     clearSession: vi.fn(),
+    ...overrides,
   };
 }
 
 describe('AdminUserDetailPage', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.mocked(useParams).mockReturnValue({ userId: '7' });
     vi.mocked(useAuth).mockReturnValue(createUseAuthMock());
     vi.mocked(useAdminUser).mockReturnValue({
       data: { user: adminUser },
       error: null,
       isLoading: false,
     } as UseAdminUserReturn);
-    vi.mocked(useCreateUserRestriction).mockReturnValue({
-      mutate: createRestrictionMutateMock,
-      isPending: false,
-      error: null,
-    } as UseCreateRestrictionReturn);
-    vi.mocked(useRevokeUserRestriction).mockReturnValue({
-      mutate: revokeRestrictionMutateMock,
-      isPending: false,
-      error: null,
-    } as UseRevokeRestrictionReturn);
   });
 
-  it('renders restriction form duration options and posting scopes only', () => {
-    render(<AdminUserDetailPage />);
-
-    expect(screen.getByLabelText('Duration')).toHaveTextContent('1 hour');
-    expect(screen.getByLabelText('Duration')).toHaveTextContent('Permanent');
-    expect(screen.getByLabelText('Forum')).toBeInTheDocument();
-    expect(screen.getByLabelText('Lounge')).toBeInTheDocument();
-    expect(screen.getByLabelText('Messaging')).toBeInTheDocument();
-    expect(screen.queryByLabelText('Reactions')).not.toBeInTheDocument();
-  });
-
-  it('creates a posting restriction with selected scopes', async () => {
-    const user = userEvent.setup();
-
-    render(<AdminUserDetailPage />);
-
-    await user.click(screen.getByLabelText('Messaging'));
-    await user.type(screen.getByLabelText('Reason'), 'Too much spam');
-    await user.click(
-      screen.getByRole('button', { name: 'Create restriction' }),
+  it('shows admin access required for non-admins', () => {
+    vi.mocked(useAuth).mockReturnValue(
+      createUseAuthMock({
+        user: {
+          id: 2,
+          email: 'member@example.com',
+          username: 'member',
+          role: 'member',
+        },
+      }),
     );
 
-    expect(createRestrictionMutateMock).toHaveBeenCalledWith(
-      {
-        userId: adminUser.id,
-        kind: 'posting_ban',
-        reason: 'Too much spam',
-        duration: '1_day',
-        blockedAreas: ['forum', 'messaging'],
+    render(<AdminUserDetailPage />);
+
+    expect(screen.getByText('Admin access required')).toBeInTheDocument();
+    expect(useAdminUser).toHaveBeenCalledWith(7, false);
+  });
+
+  it('shows invalid state for invalid user id', () => {
+    vi.mocked(useParams).mockReturnValue({ userId: 'abc' });
+
+    render(<AdminUserDetailPage />);
+
+    expect(screen.getByText('Invalid user id')).toBeInTheDocument();
+    expect(useAdminUser).toHaveBeenCalledWith(null, true);
+  });
+
+  it('shows loading state', () => {
+    vi.mocked(useAdminUser).mockReturnValue({
+      data: undefined,
+      error: null,
+      isLoading: true,
+    } as UseAdminUserReturn);
+
+    render(<AdminUserDetailPage />);
+
+    expect(screen.getByText('Loading user...')).toBeInTheDocument();
+  });
+
+  it('shows error state', () => {
+    const error: ApiError = {
+      error: {
+        code: 'not_found',
+        message: 'User not found',
+        details: {},
       },
-      expect.objectContaining({ onSuccess: expect.any(Function) }),
-    );
-  });
+    };
 
-  it('revokes a restriction', async () => {
-    const user = userEvent.setup();
+    vi.mocked(useAdminUser).mockReturnValue({
+      data: undefined,
+      error,
+      isLoading: false,
+    } as UseAdminUserReturn);
 
     render(<AdminUserDetailPage />);
 
-    await user.click(screen.getByRole('button', { name: 'Revoke' }));
+    expect(screen.getByText('User not found')).toBeInTheDocument();
+  });
 
-    expect(revokeRestrictionMutateMock).toHaveBeenCalledWith({
-      userId: adminUser.id,
-      restrictionId: adminUser.restrictions?.[0]?.id,
-    });
+  it('renders header, restrictions list, and form on success', () => {
+    render(<AdminUserDetailPage />);
+
+    expect(
+      screen.getByRole('heading', { name: adminUser.username }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(`${adminUser.email} · ${adminUser.role}`),
+    ).toBeInTheDocument();
+    expect(screen.getByText('Admin restrictions list')).toBeInTheDocument();
+    expect(screen.getByText('Admin restriction form')).toBeInTheDocument();
   });
 });

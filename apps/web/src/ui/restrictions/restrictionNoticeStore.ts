@@ -4,14 +4,7 @@ import type {
   PostingRestrictionArea,
   RestrictionKind,
 } from '@forum/shared';
-
-export type RestrictionNotice = {
-  kind: RestrictionKind;
-  reason: string | null;
-  expires_at: string | null;
-  permanent: boolean;
-  blocked_areas: PostingRestrictionArea[];
-};
+import type { RestrictionNotice } from '../../utils/moderation/restrictions';
 
 type Listener = () => void;
 
