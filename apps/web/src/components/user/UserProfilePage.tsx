@@ -4,6 +4,7 @@ import { ErrorState } from '../../ui/feedback/ErrorState';
 import { EmptyState } from '../../ui/feedback/EmptyState';
 import { Card } from '../../ui/primitives/card/Card';
 import { Button } from '../../ui/primitives/button/Button';
+import { Avatar } from '../../ui/media/Avatar';
 import { useCreateUserFollow } from '../../hooks/queries/userFollows/useCreateUserFollow';
 import { useDeleteUserFollow } from '../../hooks/queries/userFollows/useDeleteUserFollow';
 import { useCreateDirectConversation } from '../../hooks/queries/messages/useCreateDirectConversation';
@@ -25,6 +26,8 @@ const roleClass =
   'mt-3 inline-flex rounded-full border border-zinc-300 bg-white px-3 py-1 text-xs font-medium uppercase tracking-wide text-zinc-700 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-200';
 
 const headerActionsClass = 'mt-5 flex flex-wrap items-center gap-3';
+const profileHeadingClass = 'flex flex-wrap items-center gap-4';
+const profileTitleGroupClass = 'min-w-0';
 
 const statsGridClass = 'mt-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-4';
 
@@ -108,11 +111,16 @@ export function UserProfilePage() {
   return (
     <div className={pageClass}>
       <Card className={headerCardClass}>
-        <h1 className={titleClass}>{data.user.username}</h1>
-        <p className={subtitleClass}>
-          Public profile and community reputation.
-        </p>
-        <div className={roleClass}>{data.user.role}</div>
+        <div className={profileHeadingClass}>
+          <Avatar user={data.user} size="lg" />
+          <div className={profileTitleGroupClass}>
+            <h1 className={titleClass}>{data.user.username}</h1>
+            <p className={subtitleClass}>
+              Public profile and community reputation.
+            </p>
+            <div className={roleClass}>{data.user.role}</div>
+          </div>
+        </div>
 
         {(data.user.can_follow || data.user.followed_by_current_user) && (
           <div className={headerActionsClass}>

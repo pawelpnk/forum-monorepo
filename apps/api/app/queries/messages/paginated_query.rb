@@ -30,7 +30,12 @@ module Messages
 
     def messages_scope
       scope = conversation.messages
-                          .includes(:user, :message_reactions, conversation: { conversation_memberships: :user })
+                          .includes(
+                            :user,
+                            :message_reactions,
+                            images_attachments: :blob,
+                            conversation: { conversation_memberships: :user }
+                          )
                           .order(id: :desc)
       scope = scope.where('messages.id < ?', before_id) if before_id.present?
 

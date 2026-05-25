@@ -12,7 +12,8 @@ class ConversationBlueprint < Blueprinter::Base
       {
         id: user.id,
         username: user.username,
-        role: user.role
+        role: user.role,
+        avatar_url: Media::AvatarUrlBuilder.new(user: user).call
       }
     end
   end

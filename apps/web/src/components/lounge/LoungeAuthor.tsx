@@ -1,5 +1,6 @@
 import type { LoungePost } from '@forum/shared';
 import { Link } from '@tanstack/react-router';
+import { Avatar } from '../../ui/media/Avatar';
 
 type LoungeAuthorUser = LoungePost['author'];
 
@@ -19,6 +20,7 @@ const adminBadgeClass =
 export function LoungeAuthor({ author }: Props) {
   return (
     <div className={authorMetaClass}>
+      <Avatar user={author} size="sm" />
       <Link
         to="/users/$username"
         params={{ username: author.username }}

@@ -7,8 +7,13 @@ class LoungePostBlueprint < Blueprinter::Base
     {
       id: lounge_post.user.id,
       username: lounge_post.user.username,
-      role: lounge_post.user.role
+      role: lounge_post.user.role,
+      avatar_url: Media::AvatarUrlBuilder.new(user: lounge_post.user).call
     }
+  end
+
+  field :images do |lounge_post, _options|
+    Media::ImagePayloadBuilder.new(attachments: lounge_post.images).call
   end
 
   field :can_edit do |lounge_post, options|

@@ -52,7 +52,8 @@ RSpec.describe 'Topics::PostsController', type: :request do
         expect(response_json['post']['author']).to eq(
           'id' => user.id,
           'username' => user.username,
-          'role' => user.role
+          'role' => user.role,
+          'avatar_url' => nil
         )
       end
 
@@ -216,10 +217,11 @@ RSpec.describe 'Topics::PostsController', type: :request do
         update_post(headers: auth_headers)
 
         expect(response_json['post']['author']).to eq(
-          'id' => user.id,
-          'username' => user.username,
-          'role' => user.role
-        )
+        'id' => user.id,
+        'username' => user.username,
+        'role' => user.role,
+        'avatar_url' => nil
+      )
       end
 
       it 'does not create notifications from mentions added during edit' do
@@ -422,10 +424,11 @@ RSpec.describe 'Topics::PostsController', type: :request do
         update_reaction(headers: auth_headers)
 
         expect(response_json['post']['author']).to eq(
-          'id' => owner.id,
-          'username' => owner.username,
-          'role' => owner.role
-        )
+        'id' => owner.id,
+        'username' => owner.username,
+        'role' => owner.role,
+        'avatar_url' => nil
+      )
       end
     end
 

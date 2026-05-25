@@ -61,6 +61,7 @@ import type {
   UserFollowResponse,
   UserFollowsResponse,
   UserRestrictionResponse,
+  UploadAvatarCrop,
 } from './types';
 
 export function getCategories(api: ApiClient) {
@@ -97,6 +98,40 @@ function userFollowRequest(followedId: number): UserFollowRequest {
       followed_id: followedId,
     },
   };
+}
+
+function payloadWithImages(
+  rootKey: string,
+  body: string,
+  images: File[] = [],
+) {
+  if (images.length === 0) {
+    return {
+      [rootKey]: {
+        body,
+      },
+    };
+  }
+
+  const formData = new FormData();
+  formData.append(`${rootKey}[body]`, body);
+  images.forEach((image) => formData.append(`${rootKey}[images][]`, image));
+
+  return formData;
+}
+
+function avatarFormData(file: File, crop?: UploadAvatarCrop) {
+  const formData = new FormData();
+  formData.append('avatar[file]', file);
+
+  if (crop) {
+    formData.append('avatar[crop_x]', String(crop.crop_x));
+    formData.append('avatar[crop_y]', String(crop.crop_y));
+    formData.append('avatar[crop_width]', String(crop.crop_width));
+    formData.append('avatar[crop_height]', String(crop.crop_height));
+  }
+
+  return formData;
 }
 
 export function getConversations(api: ApiClient) {
@@ -177,12 +212,16 @@ export function createMessage(
   api: ApiClient,
   conversationId: number,
   body: string,
+  images: File[] = [],
 ) {
-  const requestBody: CreateMessageRequest = {
-    message: {
-      body,
-    },
-  };
+  const requestBody =
+    images.length > 0
+      ? payloadWithImages('message', body, images)
+      : ({
+          message: {
+            body,
+          },
+        } satisfies CreateMessageRequest);
 
   return api.post<MessageResponse>(
     `/conversations/${conversationId}/messages`,
@@ -256,6 +295,14 @@ export function revokeUserRestriction(api: ApiClient, restrictionId: number) {
   return api.patch<UserRestrictionResponse>(
     `/admin/user_restrictions/${restrictionId}/revoke`,
   );
+}
+
+export function uploadAvatar(api: ApiClient, file: File, crop?: UploadAvatarCrop) {
+  return api.post<MeResponse>('/account/avatar', avatarFormData(file, crop));
+}
+
+export function deleteAvatar(api: ApiClient) {
+  return api.delete<MeResponse>('/account/avatar');
 }
 
 export function getBookmarks(api: ApiClient) {
@@ -392,10 +439,16 @@ export function getTopicPosts(api: ApiClient, topicId: number) {
   return api.get<TopicPosts>(`/topics/${topicId}/posts`);
 }
 
-export function createPost(api: ApiClient, topicId: number, body: string) {
-  return api.post<CreatePostResponse>(`/topics/${topicId}/posts`, {
-    post: { body },
-  });
+export function createPost(
+  api: ApiClient,
+  topicId: number,
+  body: string,
+  images: File[] = [],
+) {
+  return api.post<CreatePostResponse>(
+    `/topics/${topicId}/posts`,
+    payloadWithImages('post', body, images),
+  );
 }
 
 export function updatePost(
@@ -441,12 +494,15 @@ export function getLoungePosts(api: ApiClient) {
   return api.get<LoungePostsResponse>('/lounge_posts');
 }
 
-export function createLoungePost(api: ApiClient, body: string) {
-  const requestBody: CreateLoungePostRequest = {
-    lounge_post: { body },
-  };
-
-  return api.post<LoungePostResponse>('/lounge_posts', requestBody);
+export function createLoungePost(
+  api: ApiClient,
+  body: string,
+  images: File[] = [],
+) {
+  return api.post<LoungePostResponse>(
+    '/lounge_posts',
+    payloadWithImages('lounge_post', body, images),
+  );
 }
 
 export function updateLoungePost(
@@ -498,14 +554,11 @@ export function createLoungeReply(
   api: ApiClient,
   loungePostId: number,
   body: string,
+  images: File[] = [],
 ) {
-  const requestBody: CreateLoungeReplyRequest = {
-    lounge_reply: { body },
-  };
-
   return api.post<LoungeReplyResponse>(
     `/lounge_posts/${loungePostId}/replies`,
-    requestBody,
+    payloadWithImages('lounge_reply', body, images),
   );
 }
 

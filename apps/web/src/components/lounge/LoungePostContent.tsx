@@ -1,5 +1,6 @@
 import type { ApiError, LoungePost, ReactionKind } from '@forum/shared';
 import { BodyWithMentions } from '../posts/BodyWithMentions';
+import { ImageGrid } from '../../ui/media/ImageGrid';
 import { LoungeReactionControls } from './LoungeReactionControls';
 import { LoungePostReactionDetailsModal } from './LoungePostReactionDetailsModal';
 import { LoungeAuthor } from './LoungeAuthor';
@@ -31,6 +32,7 @@ export function LoungePostContent({
         body={post.body}
         mentionedUsers={post.mentioned_users}
       />
+      <ImageGrid images={post.images ?? []} />
 
       <div className={metaClass}>Lounge post #{post.id}</div>
 

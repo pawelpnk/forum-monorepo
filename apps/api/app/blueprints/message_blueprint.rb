@@ -7,8 +7,13 @@ class MessageBlueprint < Blueprinter::Base
     {
       id: message.user.id,
       username: message.user.username,
-      role: message.user.role
+      role: message.user.role,
+      avatar_url: Media::AvatarUrlBuilder.new(user: message.user).call
     }
+  end
+
+  field :images do |message, _options|
+    Media::ImagePayloadBuilder.new(attachments: message.images).call
   end
 
   field :mine do |message, options|

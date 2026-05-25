@@ -55,6 +55,7 @@ export function LoungePostRepliesSection({
   const [repliesExpanded, setRepliesExpanded] = useState(false);
   const [isReplying, setIsReplying] = useState(false);
   const [replyDraft, setReplyDraft] = useState('');
+  const [replyImages, setReplyImages] = useState<File[]>([]);
   const [editingReplyId, setEditingReplyId] = useState<number | null>(null);
   const [draftBody, setDraftBody] = useState('');
 
@@ -91,20 +92,24 @@ export function LoungePostRepliesSection({
   function cancelReply() {
     setIsReplying(false);
     setReplyDraft('');
+    setReplyImages([]);
     createReply.reset();
   }
 
   function submitReply() {
-    createReply.mutate(
-      { loungePostId, body: replyDraft },
-      {
-        onSuccess: () => {
-          setReplyDraft('');
-          setIsReplying(false);
-          setRepliesExpanded(true);
-        },
+    const variables =
+      replyImages.length > 0
+        ? { loungePostId, body: replyDraft, images: replyImages }
+        : { loungePostId, body: replyDraft };
+
+    createReply.mutate(variables, {
+      onSuccess: () => {
+        setReplyDraft('');
+        setReplyImages([]);
+        setIsReplying(false);
+        setRepliesExpanded(true);
       },
-    );
+    });
   }
 
   function startEditingReply(reply: LoungeReply) {
@@ -213,10 +218,12 @@ export function LoungePostRepliesSection({
         <LoungeReplyForm
           body={replyDraft}
           error={createReply.error}
+          images={replyImages}
           isPending={createReply.isPending}
           loungePostId={loungePostId}
           onBodyChange={setReplyDraft}
           onCancel={cancelReply}
+          onImagesChange={setReplyImages}
           onSubmit={submitReply}
         />
       )}

@@ -5,6 +5,7 @@ module ErrorHandling
     rescue_from ActionController::ParameterMissing, with: :render_bad_request
     rescue_from ActiveRecord::RecordNotFound, with: :render_not_found
     rescue_from ActiveRecord::RecordInvalid, with: :render_unprocessable_entity
+    rescue_from ValidationError, with: :render_validation_error
     rescue_from ForbiddenError, with: :render_forbidden_error
     rescue_from UnavailableError, with: :render_unavailable
   end
@@ -77,6 +78,16 @@ module ErrorHandling
         code: 'validation_error',
         message: 'Validation failed',
         details: record.errors.to_hash(true)
+      )
+    }, status: :unprocessable_entity
+  end
+
+  def render_validation_error(exception)
+    render json: {
+      error: error_schema(
+        code: 'validation_error',
+        message: exception.message,
+        details: exception.details
       )
     }, status: :unprocessable_entity
   end

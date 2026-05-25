@@ -2,6 +2,7 @@ class LoungePost < ApplicationRecord
   include SearchableRecord
 
   belongs_to :user
+  has_many_attached :images
   has_many :lounge_replies, -> { order(:created_at, :id) }, dependent: :destroy, inverse_of: :lounge_post
   has_many :reactions, as: :reactable, dependent: :destroy
   has_many :notifications, as: :notifiable, dependent: :destroy

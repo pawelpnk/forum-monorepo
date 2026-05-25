@@ -7,7 +7,7 @@ module LoungePosts
     def call
       lounge_post
         .lounge_replies
-        .includes(:user, :reactions)
+        .includes(:user, :reactions, images_attachments: :blob)
         .reorder(created_at: :asc, id: :asc)
     end
 

@@ -18,9 +18,12 @@ module LoungePosts
     end
 
     def create
-      lounge_reply = lounge_post.lounge_replies.new(lounge_reply_params.merge(user: current_user))
+      lounge_reply = nil
 
-      lounge_reply.save!
+      LoungeReply.transaction do
+        lounge_reply = lounge_post.lounge_replies.create!(lounge_reply_body_params.merge(user: current_user))
+        Media::AttachImagesService.new(record: lounge_reply, files: image_files).call
+      end
 
       render_payload(
         {
@@ -37,7 +40,7 @@ module LoungePosts
     def update
       return render_forbidden(message: 'You cannot edit this lounge reply') unless lounge_reply.editable_by?(current_user)
 
-      lounge_reply.update!(lounge_reply_params)
+      lounge_reply.update!(lounge_reply_body_params)
 
       render_payload(
         {
@@ -68,8 +71,12 @@ module LoungePosts
       @lounge_reply ||= lounge_post.lounge_replies.find(params[:id])
     end
 
-    def lounge_reply_params
+    def lounge_reply_body_params
       params.require(:lounge_reply).permit(:body)
+    end
+
+    def image_files
+      params.require(:lounge_reply).permit(images: [])[:images]
     end
 
     def serialization_options

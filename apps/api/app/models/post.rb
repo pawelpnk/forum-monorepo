@@ -3,6 +3,7 @@ class Post < ApplicationRecord
 
   belongs_to :topic
   belongs_to :user
+  has_many_attached :images
   has_many :reactions, as: :reactable, dependent: :destroy
   has_many :notifications, as: :notifiable, dependent: :destroy
   has_many :bookmarks, as: :bookmarkable, dependent: :destroy

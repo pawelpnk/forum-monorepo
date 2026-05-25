@@ -38,12 +38,8 @@ export function createApiClient({
     return fetchFn(url, {
       method,
       credentials: 'include',
-      headers: {
-        Accept: 'application/json',
-        ...(method !== 'GET' ? { 'Content-Type': 'application/json' } : {}),
-        ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
-      },
-      body: body === undefined ? undefined : JSON.stringify(body),
+      headers: requestHeaders(method, body, accessToken),
+      body: requestBody(body),
     });
   }
 
@@ -147,6 +143,31 @@ export function createApiClient({
       return request<T>('DELETE', path, body);
     },
   };
+}
+
+function isFormDataBody(body: unknown): body is FormData {
+  return typeof FormData !== 'undefined' && body instanceof FormData;
+}
+
+function requestHeaders(
+  method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE',
+  body: unknown,
+  accessToken?: string | null,
+): HeadersInit {
+  return {
+    Accept: 'application/json',
+    ...(method !== 'GET' && !isFormDataBody(body)
+      ? { 'Content-Type': 'application/json' }
+      : {}),
+    ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
+  };
+}
+
+function requestBody(body: unknown): BodyInit | undefined {
+  if (body === undefined) return undefined;
+  if (isFormDataBody(body)) return body;
+
+  return JSON.stringify(body);
 }
 
 function safeJsonParse(text: string): unknown {

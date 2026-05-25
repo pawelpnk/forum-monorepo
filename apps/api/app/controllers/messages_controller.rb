@@ -31,7 +31,8 @@ class MessagesController < ApplicationController
     message = Messaging::CreateMessageService.new(
       current_user: current_user,
       conversation: conversation,
-      body: message_params[:body]
+      body: message_body_params[:body],
+      images: image_files
     ).call
 
     render_payload(
@@ -70,8 +71,12 @@ class MessagesController < ApplicationController
     ).call
   end
 
-  def message_params
+  def message_body_params
     params.require(:message).permit(:body)
+  end
+
+  def image_files
+    params.require(:message).permit(images: [])[:images]
   end
 
   def serialization_options

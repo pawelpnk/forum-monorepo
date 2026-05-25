@@ -1,5 +1,6 @@
 import type { ApiError, LoungeReply, ReactionKind } from '@forum/shared';
 import { Button } from '../../ui/primitives/button/Button';
+import { ImageGrid } from '../../ui/media/ImageGrid';
 import { BodyWithMentions } from '../posts/BodyWithMentions';
 import { joinClasses } from '../../helpers/joinClasses';
 import { LoungeReactionControls } from './LoungeReactionControls';
@@ -94,6 +95,7 @@ export function LoungeReplyItem({
               body={reply.body}
               mentionedUsers={reply.mentioned_users}
             />
+            <ImageGrid images={reply.images ?? []} />
 
             <div className={metaClass}>Reply #{reply.id}</div>
 

@@ -20,6 +20,8 @@ Rails.application.routes.draw do
   get '/me', to: 'auth/me#show'
   delete '/sign_out', to: 'auth/sessions#destroy'
   post '/refresh', to: 'auth/tokens#create'
+  post '/account/avatar', to: 'account/avatars#create'
+  delete '/account/avatar', to: 'account/avatars#destroy'
 
   namespace :admin do
     resources :users, only: [ :index, :show ] do

@@ -61,7 +61,7 @@ RSpec.describe 'Lounge posts', type: :request do
       expected_keys = %w[
         id body created_at author mentioned_users reaction_score my_reaction
         can_react can_edit can_delete bookmarked can_bookmark subscribed
-        can_subscribe replies_count
+        can_subscribe replies_count images
       ]
       newer_post
 
@@ -70,7 +70,7 @@ RSpec.describe 'Lounge posts', type: :request do
       payload = lounge_post_payload(newer_post.id)
 
       expect(payload.keys).to match_array(expected_keys)
-      expect(payload['author'].keys).to match_array(%w[id username role])
+      expect(payload['author'].keys).to match_array(%w[id username role avatar_url])
       expect(payload).not_to have_key('replies')
     end
 
@@ -81,7 +81,8 @@ RSpec.describe 'Lounge posts', type: :request do
 
       payload = lounge_post_payload(newer_post.id)
 
-      expect(payload['author']).to eq('id' => viewer.id, 'username' => viewer.username, 'role' => viewer.role)
+      expect(payload['author']).to include('id' => viewer.id, 'username' => viewer.username, 'role' => viewer.role)
+      expect(payload['author']).to include('avatar_url' => nil)
       expect(payload).not_to have_key('replies')
     end
 
@@ -352,7 +353,12 @@ RSpec.describe 'Lounge posts', type: :request do
 
       payload = response_json['replies'].first
 
-      expect(payload['author']).to eq('id' => reply_author.id, 'username' => reply_author.username, 'role' => reply_author.role)
+      expect(payload['author']).to eq(
+        'id' => reply_author.id,
+        'username' => reply_author.username,
+        'role' => reply_author.role,
+        'avatar_url' => nil
+      )
       expect(payload['mentioned_users']).to eq([ { 'id' => mentioned_user.id, 'username' => mentioned_user.username } ])
       expect(payload).to include('reaction_score' => 1, 'my_reaction' => 'like', 'can_react' => true, 'can_edit' => false, 'can_delete' => false)
       expect(payload).to include('bookmarked' => false, 'can_bookmark' => true)

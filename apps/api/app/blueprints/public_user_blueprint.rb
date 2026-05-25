@@ -3,6 +3,10 @@ class PublicUserBlueprint < Blueprinter::Base
 
   fields :username, :role
 
+  field :avatar_url do |user, _options|
+    Media::AvatarUrlBuilder.new(user: user).call
+  end
+
   field :reaction_score do |user, _options|
     user.reaction_score
   end
