@@ -9,13 +9,14 @@ RSpec.describe 'Account avatar', type: :request do
   let(:headers) { { 'Authorization' => "Bearer #{Auth::AccessTokenCreatorService.new(user: user).call}" } }
   let(:file) { uploaded_image(filename: 'avatar.jpg', content_type: 'image/jpeg') }
   let(:params) { { avatar: { file: file } } }
+  let(:public_api_url) { Rails.application.config.x.public_api_url }
 
   describe 'POST /account/avatar' do
     it 'uploads an avatar and returns avatar_url' do
       expect { perform_request }.to change(ActiveStorage::Attachment, :count).by(1)
 
       expect(response).to have_http_status(:ok)
-      expect(response_json['user']['avatar_url']).to start_with('/api/rails/active_storage/')
+      expect(response_json['user']['avatar_url']).to start_with("#{public_api_url}/rails/active_storage/")
       expect(user.reload.avatar).to be_attached
     end
 

@@ -11,6 +11,14 @@ RSpec.describe Media::ImagePayloadBuilder do
   end
   let(:builder) { described_class.new(attachments: attachments) }
 
+  around do |example|
+    original_public_api_url = Rails.application.config.x.public_api_url
+    Rails.application.config.x.public_api_url = 'http://public.example.test'
+    example.run
+  ensure
+    Rails.application.config.x.public_api_url = original_public_api_url
+  end
+
   it 'returns public image payloads' do
     payload = result.first
 
@@ -20,7 +28,8 @@ RSpec.describe Media::ImagePayloadBuilder do
   it 'returns image URLs without exposing storage internals' do
     payload = result.first
 
-    expect(payload[:url]).to start_with('/api/rails/active_storage/')
+    expect(payload[:url]).to start_with('http://public.example.test/rails/active_storage/')
+    expect(payload[:url]).not_to include('api:3000')
     expect(payload[:thumbnail_url]).to eq(payload[:url])
   end
 

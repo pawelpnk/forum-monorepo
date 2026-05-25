@@ -2,8 +2,6 @@ module Media
   class ImagePayloadBuilder
     include Rails.application.routes.url_helpers
 
-    PATH_PREFIX = '/api'
-
     def initialize(attachments:)
       @attachments = normalize_attachments(attachments)
     end
@@ -35,7 +33,11 @@ module Media
     end
 
     def image_url(attachment)
-      "#{PATH_PREFIX}#{rails_blob_path(attachment, only_path: true)}"
+      Media::PublicUrlBuilder.new(path: image_path(attachment)).call
+    end
+
+    def image_path(attachment)
+      rails_blob_path(attachment, only_path: true)
     end
   end
 end

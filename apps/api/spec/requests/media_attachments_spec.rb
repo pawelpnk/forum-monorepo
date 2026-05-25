@@ -9,6 +9,7 @@ RSpec.describe 'Image attachments', type: :request do
   let(:lounge_post) { create(:lounge_post, user: other_user) }
   let(:conversation) { create(:conversation, created_by: user, participant_users: [ user, other_user ]) }
   let(:unsupported_image) { uploaded_text_file(filename: 'image.gif', content_type: 'image/gif') }
+  let(:public_api_url) { Rails.application.config.x.public_api_url }
 
   before do
     allow(Notifications::Publisher).to receive(:publish_created)
@@ -20,7 +21,7 @@ RSpec.describe 'Image attachments', type: :request do
          headers: headers
 
     expect(response).to have_http_status(:created)
-    expect(response_json['post']['images'].first['url']).to start_with('/api/rails/active_storage/')
+    expect(response_json['post']['images'].first['url']).to start_with("#{public_api_url}/rails/active_storage/")
     expect(Post.last.images).to be_attached
   end
 
@@ -30,7 +31,7 @@ RSpec.describe 'Image attachments', type: :request do
          headers: headers
 
     expect(response).to have_http_status(:created)
-    expect(response_json['lounge_post']['images'].first['url']).to start_with('/api/rails/active_storage/')
+    expect(response_json['lounge_post']['images'].first['url']).to start_with("#{public_api_url}/rails/active_storage/")
     expect(LoungePost.last.images).to be_attached
   end
 
@@ -40,7 +41,7 @@ RSpec.describe 'Image attachments', type: :request do
          headers: headers
 
     expect(response).to have_http_status(:created)
-    expect(response_json['lounge_reply']['images'].first['url']).to start_with('/api/rails/active_storage/')
+    expect(response_json['lounge_reply']['images'].first['url']).to start_with("#{public_api_url}/rails/active_storage/")
     expect(LoungeReply.last.images).to be_attached
   end
 
@@ -51,7 +52,7 @@ RSpec.describe 'Image attachments', type: :request do
 
     expect(response).to have_http_status(:created)
     expect(response_json['message']['body']).to eq('')
-    expect(response_json['message']['images'].first['url']).to start_with('/api/rails/active_storage/')
+    expect(response_json['message']['images'].first['url']).to start_with("#{public_api_url}/rails/active_storage/")
     expect(Message.last.images).to be_attached
   end
 
