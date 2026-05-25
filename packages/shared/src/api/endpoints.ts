@@ -6,8 +6,11 @@ import type {
   BookmarkResponse,
   BookmarksResponse,
   Category,
+  AdminUserResponse,
+  AdminUsersResponse,
   CreateCategoryRequest,
   CreateCategoryResponse,
+  CreateUserRestrictionRequest,
   AddConversationMembersRequest,
   ConversationResponse,
   ConversationsResponse,
@@ -57,6 +60,7 @@ import type {
   UserFollowRequest,
   UserFollowResponse,
   UserFollowsResponse,
+  UserRestrictionResponse,
 } from './types';
 
 export function getCategories(api: ApiClient) {
@@ -226,6 +230,31 @@ export function getMessageReactionDetails(
 ) {
   return api.get<MessageReactionDetails>(
     `/conversations/${conversationId}/messages/${messageId}/reactions`,
+  );
+}
+
+export function getAdminUsers(api: ApiClient) {
+  return api.get<AdminUsersResponse>('/admin/users');
+}
+
+export function getAdminUser(api: ApiClient, userId: number) {
+  return api.get<AdminUserResponse>(`/admin/users/${userId}`);
+}
+
+export function createUserRestriction(
+  api: ApiClient,
+  userId: number,
+  body: CreateUserRestrictionRequest,
+) {
+  return api.post<UserRestrictionResponse>(
+    `/admin/users/${userId}/restrictions`,
+    body,
+  );
+}
+
+export function revokeUserRestriction(api: ApiClient, restrictionId: number) {
+  return api.patch<UserRestrictionResponse>(
+    `/admin/user_restrictions/${restrictionId}/revoke`,
   );
 }
 

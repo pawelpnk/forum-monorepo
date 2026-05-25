@@ -1,5 +1,6 @@
 class LoungePostsController < ApplicationController
   before_action :authenticate_user!, only: [ :create, :update, :destroy ]
+  before_action -> { enforce_posting_allowed!(UserRestriction::LOUNGE_AREA) }, only: [ :create, :update ]
 
   def index
     lounge_posts = LoungePosts::ListQuery.new.call

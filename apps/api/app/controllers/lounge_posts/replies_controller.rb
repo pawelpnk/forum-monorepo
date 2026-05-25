@@ -1,6 +1,7 @@
 module LoungePosts
   class RepliesController < ApplicationController
     before_action :authenticate_user!, except: :index
+    before_action -> { enforce_posting_allowed!(UserRestriction::LOUNGE_AREA) }, only: [ :create, :update ]
 
     def index
       replies = LoungePosts::RepliesQuery.new(lounge_post: lounge_post).call

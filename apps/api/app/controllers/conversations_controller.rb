@@ -1,5 +1,6 @@
 class ConversationsController < ApplicationController
   before_action :authenticate_user!
+  before_action -> { enforce_posting_allowed!(UserRestriction::MESSAGING_AREA) }, only: [ :direct, :rooms, :members ]
 
   def index
     conversations = Conversations::ListQuery.new(user: current_user).call

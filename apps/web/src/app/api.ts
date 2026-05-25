@@ -1,9 +1,10 @@
-import { createApiClient, refreshSession } from '@forum/shared';
+import { createApiClient, isApiError, refreshSession } from '@forum/shared';
 import {
   clearAuthSession,
   getAccessToken,
   setAuthSession,
 } from './auth/authSession';
+import { setRestrictionNoticeFromError } from '../ui/restrictions/restrictionNoticeStore';
 
 export const rawApi = createApiClient({
   baseUrl: '/api',
@@ -22,7 +23,11 @@ export const api = createApiClient({
       });
 
       return data.access_token;
-    } catch {
+    } catch (error) {
+      if (isApiError(error)) {
+        setRestrictionNoticeFromError(error);
+      }
+
       clearAuthSession();
       return null;
     }

@@ -39,11 +39,88 @@ export type Post = {
 
 export type ReactionKind = 'like' | 'dislike';
 
+export type RestrictionKind = 'login_ban' | 'posting_ban';
+
+export type PostingRestrictionArea = 'forum' | 'lounge' | 'messaging';
+
+export type RestrictionDurationOption =
+  | '1_hour'
+  | '12_hours'
+  | '1_day'
+  | '2_days'
+  | '3_days'
+  | '5_days'
+  | '10_days'
+  | '30_days'
+  | '90_days'
+  | '180_days'
+  | '1_year'
+  | '5_years'
+  | 'permanent';
+
+export type UserRestrictionModerator = {
+  id: number;
+  username: string;
+  role: UserRole;
+};
+
+export type UserRestriction = {
+  id: number;
+  kind: RestrictionKind;
+  reason: string | null;
+  starts_at: string;
+  expires_at: string | null;
+  revoked_at: string | null;
+  metadata: Partial<Record<PostingRestrictionArea, boolean>>;
+  created_at: string;
+  permanent: boolean;
+  active: boolean;
+  blocked_areas: PostingRestrictionArea[];
+  moderator: UserRestrictionModerator;
+  revoked_by: UserRestrictionModerator | null;
+};
+
+export type UserRestrictionStatus = {
+  login_ban: UserRestriction | null;
+  posting_bans: UserRestriction[];
+  blocked_areas: PostingRestrictionArea[];
+};
+
 export type User = {
   id: number;
   email: string;
   username: string;
   role: UserRole;
+  restriction_status?: UserRestrictionStatus;
+};
+
+export type AdminUser = User & {
+  created_at: string;
+  active_restrictions: UserRestriction[];
+  restrictions?: UserRestriction[];
+};
+
+export type AdminUsersResponse = {
+  users: AdminUser[];
+};
+
+export type AdminUserResponse = {
+  user: AdminUser;
+};
+
+export type CreateUserRestrictionRequest = {
+  restriction: {
+    kind: RestrictionKind;
+    reason?: string;
+    duration?: RestrictionDurationOption;
+    expires_at?: string;
+    blocked_areas?: PostingRestrictionArea[];
+    metadata?: Partial<Record<PostingRestrictionArea, boolean>>;
+  };
+};
+
+export type UserRestrictionResponse = {
+  restriction: UserRestriction;
 };
 
 export type ConversationKind = 'direct' | 'room';

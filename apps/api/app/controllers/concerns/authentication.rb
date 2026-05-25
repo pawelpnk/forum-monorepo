@@ -10,9 +10,22 @@ module Authentication
   end
 
   def authenticate_user!
-    return if current_user.present?
+    return render_unauthorized(message: 'You need to sign in first') if current_user.blank?
+    return if account_access_allowed?
 
-    render_unauthorized(message: 'You need to sign in first')
+    render_account_banned_error
+  end
+
+  def authenticate_admin!
+    authenticate_user!
+    return if performed?
+    return if current_user.admin?
+
+    render_forbidden(message: 'You need to be an admin to do that')
+  end
+
+  def enforce_posting_allowed!(area)
+    UserRestrictions::PostingGuardService.new(user: current_user, area: area).call
   end
 
   def bearer_token
@@ -36,5 +49,17 @@ module Authentication
     user_session = refresh_token.present? ? Auth::SessionManagerFinderService.new(refresh_token).call : nil
 
     user_session&.user
+  end
+
+  def account_access_allowed?
+    UserRestrictions::LoginGuardService.new(user: current_user).call
+    true
+  rescue ForbiddenError => exception
+    @account_banned_error = exception
+    false
+  end
+
+  def render_account_banned_error
+    render_forbidden_error(@account_banned_error)
   end
 end

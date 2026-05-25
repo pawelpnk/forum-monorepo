@@ -1,6 +1,7 @@
 module Topics
   class PostsController < ApplicationController
     before_action :authenticate_user!, only: [ :create, :update, :destroy ]
+    before_action -> { enforce_posting_allowed!(UserRestriction::FORUM_AREA) }, only: [ :create, :update ]
 
     def create
       post = topic.posts.new(post_params.merge(user: current_user))

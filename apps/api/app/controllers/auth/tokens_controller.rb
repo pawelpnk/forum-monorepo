@@ -10,6 +10,8 @@ module Auth
         return render_unauthorized(message: 'Invalid or expired session')
       end
 
+      UserRestrictions::LoginGuardService.new(user: current_session.user).call
+
       rotated_session_data = Auth::SessionManagerRotaterService.new(current_session).call
       access_token = Auth::AccessTokenCreatorService.new(user: current_session.user).call
 

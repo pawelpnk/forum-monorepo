@@ -2,9 +2,11 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const createApiClientMock = vi.fn();
 const refreshSessionMock = vi.fn();
+const isApiErrorMock = vi.fn();
 
 vi.mock('@forum/shared', () => ({
   createApiClient: createApiClientMock,
+  isApiError: isApiErrorMock,
   refreshSession: refreshSessionMock,
 }));
 
@@ -12,6 +14,7 @@ describe('app api integration', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.resetModules();
+    isApiErrorMock.mockReturnValue(false);
   });
 
   it('refresh-on-401 updates auth state', async () => {
