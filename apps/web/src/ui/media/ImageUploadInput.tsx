@@ -1,4 +1,5 @@
 import { type ChangeEvent, useEffect, useMemo, useState } from 'react';
+import { createPreviewUrl, revokePreviewUrl } from '../../helpers/filePreviews';
 import { Button } from '../primitives/button/Button';
 
 type Props = {
@@ -124,18 +125,4 @@ export function ImageUploadInput({
       )}
     </div>
   );
-}
-
-function createPreviewUrl(file: File) {
-  if (typeof URL.createObjectURL === 'function') {
-    return URL.createObjectURL(file);
-  }
-
-  return file.name;
-}
-
-function revokePreviewUrl(url: string) {
-  if (typeof URL.revokeObjectURL === 'function') {
-    URL.revokeObjectURL(url);
-  }
 }

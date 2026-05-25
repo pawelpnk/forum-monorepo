@@ -6,6 +6,7 @@ import {
   useState,
 } from 'react';
 import type { UploadAvatarCrop } from '@forum/shared';
+import { createPreviewUrl, revokePreviewUrl } from '../../helpers/filePreviews';
 import { Button } from '../primitives/button/Button';
 
 type Props = {
@@ -163,18 +164,4 @@ export function AvatarCropModal({
       </div>
     </div>
   );
-}
-
-function createPreviewUrl(file: File) {
-  if (typeof URL.createObjectURL === 'function') {
-    return URL.createObjectURL(file);
-  }
-
-  return file.name;
-}
-
-function revokePreviewUrl(url: string) {
-  if (typeof URL.revokeObjectURL === 'function') {
-    URL.revokeObjectURL(url);
-  }
 }
