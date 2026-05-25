@@ -17,6 +17,10 @@ import { getLoungePosts } from '@forum/shared';
 
 const loungePostsResponse: LoungePostsResponse = {
   lounge_posts: [loungePost],
+  pagination: {
+    next_cursor: loungePost.id,
+    has_more: false,
+  },
 };
 
 describe('useLoungePosts', () => {
@@ -37,7 +41,7 @@ describe('useLoungePosts', () => {
       expect(result.current.isSuccess).toBe(true);
     });
 
-    expect(getLoungePosts).toHaveBeenCalledWith({});
+    expect(getLoungePosts).toHaveBeenCalledWith({}, null);
     expect(result.current.data).toEqual(loungePostsResponse);
   });
 

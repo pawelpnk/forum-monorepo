@@ -1,4 +1,9 @@
-import { Link, useParams } from '@tanstack/react-router';
+import {
+  Link,
+  useLocation,
+  useNavigate,
+  useParams,
+} from '@tanstack/react-router';
 import { useTopics } from '../../hooks/queries/topics/useTopics';
 import { ErrorState } from '../../ui/feedback/ErrorState';
 import { EmptyState } from '../../ui/feedback/EmptyState';
@@ -11,6 +16,8 @@ import { useTopicCreationLimit } from '../../hooks/queries/topics/useTopicCreati
 import { TopicCreationLimitNotice } from './TopicCreationLimitNotice';
 import { Button } from '../../ui/primitives/button/Button';
 import { useDeleteTopic } from '../../hooks/queries/topics/useDeleteTopic';
+import { PaginationControls } from '../../ui/navigation/PaginationControls';
+import { pageFromSearch } from '../../utils/navigation/pageFromSearch';
 
 const pageClass = 'mx-auto w-full max-w-4xl';
 
@@ -41,15 +48,19 @@ const emptyWrapperClass = 'mt-8';
 const limitNoticeWrapperClass = 'mt-6';
 
 const topicActionsClass = 'mt-4 flex justify-end';
+const topicLinkClass = 'block';
 
 export function TopicsPage() {
+  const location = useLocation();
+  const navigate = useNavigate();
   const { categoryId } = useParams({ from: '/categories/$categoryId/topics' });
   const categoryIdNum = Number(categoryId);
   const categoryIdOrNull = Number.isFinite(categoryIdNum)
     ? categoryIdNum
     : null;
+  const page = pageFromSearch(location.search);
 
-  const { data, isLoading, error } = useTopics(categoryIdOrNull);
+  const { data, isLoading, error } = useTopics(categoryIdOrNull, page);
 
   const { data: categories } = useCategories();
   const categoryName =
@@ -92,6 +103,14 @@ export function TopicsPage() {
     deleteTopic.mutate(topicId);
   }
 
+  function changePage(nextPage: number) {
+    void navigate({
+      to: '/categories/$categoryId/topics',
+      params: { categoryId },
+      search: nextPage === 1 ? {} : { page: nextPage },
+    });
+  }
+
   return (
     <div className={pageClass}>
       <div className={breadcrumbsWrapperClass}>
@@ -127,15 +146,15 @@ export function TopicsPage() {
         <div className={guestNoticeClass}>Sign in to start a new topic.</div>
       ) : null}
 
-      {data?.length ? (
+      {data?.topics.length ? (
         <ul className={listClass}>
-          {data.map((topic) => (
+          {data.topics.map((topic) => (
             <li key={topic.id}>
               <Card className={cardClass}>
                 <Link
                   to="/topics/$topicId/posts"
                   params={{ topicId: String(topic.id) }}
-                  className="block"
+                  className={topicLinkClass}
                 >
                   <span className={linkClass}>{topic.title}</span>
                   <p className={metaClass}>Open posts in this topic</p>
@@ -168,6 +187,13 @@ export function TopicsPage() {
             description="Start the first discussion in this category."
           />
         </div>
+      )}
+
+      {data && data.pagination.total_pages > 1 && (
+        <PaginationControls
+          pagination={data.pagination}
+          onPageChange={changePage}
+        />
       )}
     </div>
   );

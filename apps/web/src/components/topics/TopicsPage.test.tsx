@@ -8,9 +8,10 @@ import { useAuth } from '../../ui/auth/useAuth';
 import { useCreateTopic } from '../../hooks/queries/topics/useCreateTopic';
 import { useTopicCreationLimit } from '../../hooks/queries/topics/useTopicCreationLimit';
 import { useDeleteTopic } from '../../hooks/queries/topics/useDeleteTopic';
-import { useParams } from '@tanstack/react-router';
+import { useLocation, useParams } from '@tanstack/react-router';
 
 const deleteTopicMutateMock = vi.fn();
+const navigateMock = vi.fn();
 
 vi.mock('@tanstack/react-router', () => ({
   Link: ({
@@ -28,6 +29,8 @@ vi.mock('@tanstack/react-router', () => ({
       {children}
     </a>
   ),
+  useLocation: vi.fn(),
+  useNavigate: () => navigateMock,
   useParams: vi.fn(),
 }));
 
@@ -81,6 +84,40 @@ type UseAuthReturn = ReturnType<typeof useAuth>;
 type UseCreateTopicReturn = ReturnType<typeof useCreateTopic>;
 type UseTopicCreationLimitReturn = ReturnType<typeof useTopicCreationLimit>;
 type UseDeleteTopicReturn = ReturnType<typeof useDeleteTopic>;
+type UseLocationReturn = ReturnType<typeof useLocation>;
+type TopicsData = NonNullable<UseTopicsReturn['data']>;
+
+function createTopicsData(
+  topics: TopicsData['topics'] = [],
+  pagination: Partial<TopicsData['pagination']> = {},
+): TopicsData {
+  return {
+    topics,
+    pagination: {
+      page: 1,
+      per_page: 20,
+      total_pages: 1,
+      total_count: topics.length,
+      has_next_page: false,
+      has_prev_page: false,
+      ...pagination,
+    },
+  };
+}
+
+function createUseLocationMock(
+  overrides: Partial<UseLocationReturn> = {},
+): UseLocationReturn {
+  return {
+    hash: '',
+    href: '/categories/3/topics',
+    pathname: '/categories/3/topics',
+    search: '',
+    searchStr: '',
+    state: undefined,
+    ...overrides,
+  } as UseLocationReturn;
+}
 
 function createUseTopicsMock(
   overrides: Partial<UseTopicsReturn> = {},
@@ -199,6 +236,7 @@ describe('TopicsPage', () => {
   beforeEach(() => {
     vi.clearAllMocks();
 
+    vi.mocked(useLocation).mockReturnValue(createUseLocationMock());
     vi.mocked(useCreateTopic).mockReturnValue(createUseCreateTopicMock());
     vi.mocked(useAuth).mockReturnValue(createUseAuthMock());
     vi.mocked(useTopicCreationLimit).mockReturnValue(
@@ -237,7 +275,7 @@ describe('TopicsPage', () => {
     );
     vi.mocked(useTopics).mockReturnValue(
       createUseTopicsMock({
-        data: [],
+        data: createTopicsData(),
         isSuccess: true,
         status: 'success',
       }),
@@ -280,7 +318,7 @@ describe('TopicsPage', () => {
     vi.mocked(useParams).mockReturnValue({ categoryId: '3' } as never);
     vi.mocked(useTopics).mockReturnValue(
       createUseTopicsMock({
-        data: [],
+        data: createTopicsData(),
         isSuccess: true,
         status: 'success',
       }),
@@ -318,7 +356,7 @@ describe('TopicsPage', () => {
     );
     vi.mocked(useTopics).mockReturnValue(
       createUseTopicsMock({
-        data: [],
+        data: createTopicsData(),
         isSuccess: true,
         status: 'success',
       }),
@@ -365,10 +403,10 @@ describe('TopicsPage', () => {
     );
     vi.mocked(useTopics).mockReturnValue(
       createUseTopicsMock({
-        data: [
+        data: createTopicsData([
           { id: 1, category_id: 3, title: 'Welcome', can_delete: false },
           { id: 2, category_id: 3, title: 'Announcements', can_delete: false },
-        ],
+        ]),
         isLoading: false,
         isSuccess: true,
         status: 'success',
@@ -421,7 +459,7 @@ describe('TopicsPage', () => {
     );
     vi.mocked(useTopics).mockReturnValue(
       createUseTopicsMock({
-        data: [],
+        data: createTopicsData(),
         isSuccess: true,
         status: 'success',
       }),
@@ -473,7 +511,7 @@ describe('TopicsPage', () => {
     );
     vi.mocked(useTopics).mockReturnValue(
       createUseTopicsMock({
-        data: [],
+        data: createTopicsData(),
         isSuccess: true,
         status: 'success',
       }),
@@ -523,10 +561,10 @@ describe('TopicsPage', () => {
     );
     vi.mocked(useTopics).mockReturnValue(
       createUseTopicsMock({
-        data: [
+        data: createTopicsData([
           { id: 1, category_id: 3, title: 'Welcome', can_delete: true },
           { id: 2, category_id: 3, title: 'Announcements', can_delete: false },
-        ],
+        ]),
         isLoading: false,
         isSuccess: true,
         status: 'success',
@@ -569,7 +607,9 @@ describe('TopicsPage', () => {
     );
     vi.mocked(useTopics).mockReturnValue(
       createUseTopicsMock({
-        data: [{ id: 1, category_id: 3, title: 'Welcome', can_delete: true }],
+        data: createTopicsData([
+          { id: 1, category_id: 3, title: 'Welcome', can_delete: true },
+        ]),
         isLoading: false,
         isSuccess: true,
         status: 'success',
@@ -615,7 +655,9 @@ describe('TopicsPage', () => {
     );
     vi.mocked(useTopics).mockReturnValue(
       createUseTopicsMock({
-        data: [{ id: 1, category_id: 3, title: 'Welcome', can_delete: true }],
+        data: createTopicsData([
+          { id: 1, category_id: 3, title: 'Welcome', can_delete: true },
+        ]),
         isLoading: false,
         isSuccess: true,
         status: 'success',

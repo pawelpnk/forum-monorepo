@@ -16,11 +16,15 @@ vi.mock('@tanstack/react-router', () => ({
   useNavigate: () => navigateMock,
   Link: ({
     children,
+    to,
     params,
   }: {
     children: ReactNode;
-    params: { username: string };
-  }) => <a href={`/users/${params.username}`}>{children}</a>,
+    to: string;
+    params?: { username: string };
+  }) => (
+    <a href={params?.username ? `/users/${params.username}` : to}>{children}</a>
+  ),
 }));
 
 vi.mock('../../hooks/queries/notifications/useNotifications', () => ({
@@ -43,6 +47,26 @@ type UseMarkNotificationReadReturn = ReturnType<typeof useMarkNotificationRead>;
 type UseMarkAllNotificationsReadReturn = ReturnType<
   typeof useMarkAllNotificationsRead
 >;
+type NotificationsData = NonNullable<UseNotificationsReturn['data']>;
+type NotificationsMockData = Omit<NotificationsData, 'pagination'> & {
+  pagination?: NotificationsData['pagination'];
+};
+type UseNotificationsMockOverrides = Partial<
+  Omit<UseNotificationsReturn, 'data' | 'promise'>
+> & {
+  data?: NotificationsMockData;
+};
+
+function createPagination(
+  notifications: NotificationsData['notifications'],
+  overrides: Partial<NotificationsData['pagination']> = {},
+): NotificationsData['pagination'] {
+  return {
+    next_cursor: notifications.at(-1)?.id ?? null,
+    has_more: false,
+    ...overrides,
+  };
+}
 
 function buildNotification(
   overrides: Partial<Notification> = {},
@@ -69,10 +93,21 @@ function buildNotification(
 }
 
 function createUseNotificationsMock(
-  overrides: Partial<UseNotificationsReturn> = {},
+  overrides: UseNotificationsMockOverrides = {},
 ): UseNotificationsReturn {
+  const notifications = overrides.data?.notifications ?? [];
+  const data = overrides.data
+    ? {
+        ...overrides.data,
+        pagination:
+          overrides.data.pagination ?? createPagination(notifications),
+      }
+    : {
+        notifications: [],
+        pagination: createPagination([]),
+      };
+
   return {
-    data: { notifications: [] },
     error: null,
     isLoading: false,
     isSuccess: true,
@@ -97,9 +132,10 @@ function createUseNotificationsMock(
     isRefetching: false,
     isStale: false,
     isEnabled: true,
-    promise: Promise.resolve({ notifications: [] }),
     remove: vi.fn(),
     ...overrides,
+    data,
+    promise: Promise.resolve(data),
   } as UseNotificationsReturn;
 }
 
@@ -204,6 +240,38 @@ describe('NotificationBell', () => {
     );
     expect(screen.getByText('mentioned you')).toBeInTheDocument();
     expect(screen.getByText('Hello there')).toBeInTheDocument();
+    expect(
+      screen.getByRole('link', { name: 'View all notifications' }),
+    ).toHaveAttribute('href', '/notifications');
+  });
+
+  it('shows at most 10 notifications in the dropdown', async () => {
+    const user = userEvent.setup();
+    const notifications = Array.from({ length: 12 }, (_value, index) =>
+      buildNotification({
+        id: index + 1,
+        metadata: {
+          topic_id: 7,
+          post_id: index + 1,
+          excerpt: `Notification ${index + 1}`,
+          actor_username: 'alice',
+        },
+      }),
+    );
+
+    vi.mocked(useNotifications).mockReturnValue(
+      createUseNotificationsMock({
+        data: { notifications },
+      }),
+    );
+
+    render(<NotificationBell />);
+
+    await user.click(screen.getByRole('button', { name: 'Notifications' }));
+
+    expect(screen.getAllByRole('button', { name: 'Open' })).toHaveLength(10);
+    expect(screen.getByText('Notification 10')).toBeInTheDocument();
+    expect(screen.queryByText('Notification 11')).not.toBeInTheDocument();
   });
 
   it('marks a notification as read and navigates on click', async () => {

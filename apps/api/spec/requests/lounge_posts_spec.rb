@@ -21,6 +21,16 @@ RSpec.describe 'Lounge posts', type: :request do
       expect(matching_ids).to eq([ newer_post.id, older_post.id ])
     end
 
+    it 'returns cursor pagination metadata' do
+      older_post
+      newer_post
+
+      get '/lounge_posts'
+
+      expect(response_json['pagination']).to include('has_more' => be_in([ true, false ]))
+      expect(response_json['pagination']['next_cursor']).to be_present
+    end
+
     it 'returns lounge posts without reply payloads' do
       create(:lounge_reply, lounge_post: newer_post, user: owner, body: 'A reply hidden from list')
       older_post
@@ -92,6 +102,42 @@ RSpec.describe 'Lounge posts', type: :request do
       get '/lounge_posts', headers: admin_headers
 
       expect(lounge_post_payload(newer_post.id)).to include('can_edit' => true, 'can_delete' => true, 'can_react' => true)
+    end
+
+    context 'with cursor pagination' do
+      let(:oldest_post) { create(:lounge_post, user: owner, body: 'Oldest lounge post', created_at: 2.hours.ago) }
+
+      before do
+        oldest_post
+        older_post
+        newer_post
+      end
+
+      it 'respects limit and returns newest first' do
+        get '/lounge_posts', params: { limit: 2 }
+
+        expect(response_json['lounge_posts'].map { |post| post['id'] }).to eq([ newer_post.id, older_post.id ])
+        expect(response_json['pagination']).to include(
+          'next_cursor' => older_post.id,
+          'has_more' => true
+        )
+      end
+
+      it 'returns older posts before the cursor' do
+        get '/lounge_posts', params: { before_id: older_post.id, limit: 1 }
+
+        expect(response_json['lounge_posts'].map { |post| post['id'] }).to eq([ oldest_post.id ])
+        expect(response_json['pagination']).to include('next_cursor' => oldest_post.id)
+        expect(response_json['pagination']).to have_key('has_more')
+      end
+
+      it 'caps limit at 50' do
+        create_list(:lounge_post, 55, user: owner)
+
+        get '/lounge_posts', params: { limit: 100 }
+
+        expect(response_json['lounge_posts'].length).to eq(50)
+      end
     end
   end
 

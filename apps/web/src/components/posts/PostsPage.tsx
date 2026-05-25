@@ -1,4 +1,4 @@
-import { useLocation, useParams } from '@tanstack/react-router';
+import { useLocation, useNavigate, useParams } from '@tanstack/react-router';
 import { useCategories } from '../../hooks/queries/categories/useCategories';
 import { usePosts } from '../../hooks/queries/posts/usePosts';
 import { usePostTargetHighlight } from '../../hooks/ui/posts/usePostTargetHighlight';
@@ -9,6 +9,8 @@ import { ErrorState } from '../../ui/feedback/ErrorState';
 import { NewPostSection } from './NewPostSection';
 import { PostCard } from './PostCard';
 import { TopicHeader } from './TopicHeader';
+import { PaginationControls } from '../../ui/navigation/PaginationControls';
+import { pageFromSearch } from '../../utils/navigation/pageFromSearch';
 
 const pageClass = 'mx-auto w-full max-w-4xl';
 
@@ -21,13 +23,19 @@ const listClass = 'mt-8 space-y-4';
 
 export function PostsPage() {
   const location = useLocation();
+  const navigate = useNavigate();
   const { topicId } = useParams({ from: '/topics/$topicId/posts' });
   const topicIdNum = Number(topicId);
   const topicIdOrNull = Number.isFinite(topicIdNum) ? topicIdNum : null;
+  const page = pageFromSearch(location.search);
   const { status } = useAuth();
   const isAuthenticated = status === 'authenticated';
 
-  const { data: topicAndPosts, isLoading, error } = usePosts(topicIdOrNull);
+  const {
+    data: topicAndPosts,
+    isLoading,
+    error,
+  } = usePosts(topicIdOrNull, page);
   const { data: categories } = useCategories();
   const { targetPostId } = usePostTargetHighlight({
     locationHash: location.hash,
@@ -72,6 +80,14 @@ export function PostsPage() {
     return <EmptyState title="Topic not found." />;
   }
 
+  function changePage(nextPage: number) {
+    void navigate({
+      to: '/topics/$topicId/posts',
+      params: { topicId },
+      search: nextPage === 1 ? {} : { page: nextPage },
+    });
+  }
+
   return (
     <div className={pageClass}>
       <TopicHeader
@@ -95,6 +111,13 @@ export function PostsPage() {
         <div className={listClass}>
           <EmptyState title="No posts yet." />
         </div>
+      )}
+
+      {topicAndPosts.pagination.total_pages > 1 && (
+        <PaginationControls
+          pagination={topicAndPosts.pagination}
+          onPageChange={changePage}
+        />
       )}
 
       <NewPostSection

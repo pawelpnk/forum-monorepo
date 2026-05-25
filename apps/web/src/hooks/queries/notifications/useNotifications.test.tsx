@@ -39,6 +39,10 @@ const notification: Notification = {
 
 const notificationsResponse: NotificationsResponse = {
   notifications: [notification],
+  pagination: {
+    next_cursor: notification.id,
+    has_more: false,
+  },
 };
 
 describe('useNotifications', () => {
@@ -59,11 +63,11 @@ describe('useNotifications', () => {
       expect(result.current.isSuccess).toBe(true);
     });
 
-    expect(getNotifications).toHaveBeenCalledWith({});
+    expect(getNotifications).toHaveBeenCalledWith({}, null, 10);
     expect(result.current.data).toEqual(notificationsResponse);
     expect(
       queryClient.getQueryCache().find({
-        queryKey: ['notifications'],
+        queryKey: ['notifications', 10],
         exact: true,
       })?.state.data,
     ).toEqual(notificationsResponse);

@@ -3,7 +3,15 @@ class LoungePostsController < ApplicationController
   before_action -> { enforce_posting_allowed!(UserRestriction::LOUNGE_AREA) }, only: [ :create, :update ]
 
   def index
-    lounge_posts = LoungePosts::ListQuery.new.call
+    pagination_params = Pagination::CursorParams.new(
+      params: params,
+      default_limit: 20
+    ).call
+    query = LoungePosts::ListQuery.new(
+      before_id: pagination_params[:before_id],
+      limit: pagination_params[:limit]
+    )
+    lounge_posts = query.call
 
     render_payload(
       {
@@ -11,7 +19,11 @@ class LoungePostsController < ApplicationController
           blueprint: LoungePostBlueprint,
           value: lounge_posts,
           options: serialization_options
-        )
+        ),
+        pagination: Pagination::InfiniteMetadataBuilder.new(
+          scope: query.scope,
+          records: lounge_posts
+        ).call
       }
     )
   end

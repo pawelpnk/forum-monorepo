@@ -38,6 +38,30 @@ const createSubscriptionMutateMock = vi.fn();
 const deleteSubscriptionMutateMock = vi.fn();
 const markSubscriptionSeenMutateMock = vi.fn();
 const scrollIntoViewMock = vi.fn();
+const navigateMock = vi.fn();
+
+type PostsData = NonNullable<UsePostsReturn['data']>;
+type PostsMockData = Omit<PostsData, 'pagination'> & {
+  pagination?: PostsData['pagination'];
+};
+type UsePostsMockOverrides = Partial<Omit<UsePostsReturn, 'data'>> & {
+  data?: PostsMockData;
+};
+
+function createPagination(
+  posts: PostsData['posts'],
+  overrides: Partial<PostsData['pagination']> = {},
+): PostsData['pagination'] {
+  return {
+    page: 1,
+    per_page: 20,
+    total_pages: 1,
+    total_count: posts.length,
+    has_next_page: false,
+    has_prev_page: false,
+    ...overrides,
+  };
+}
 
 function createPost(overrides: Partial<Post> = {}): Post {
   return {
@@ -63,10 +87,17 @@ function createPost(overrides: Partial<Post> = {}): Post {
 }
 
 function createUsePostsMock(
-  overrides: Partial<UsePostsReturn> = {},
+  overrides: UsePostsMockOverrides = {},
 ): UsePostsReturn {
+  const data = overrides.data
+    ? {
+        ...overrides.data,
+        pagination:
+          overrides.data.pagination ?? createPagination(overrides.data.posts),
+      }
+    : undefined;
+
   return {
-    data: undefined,
     error: null,
     isLoading: false,
     isError: false,
@@ -76,6 +107,7 @@ function createUsePostsMock(
     fetchStatus: 'idle',
     refetch: vi.fn(),
     ...overrides,
+    data,
   } as UsePostsReturn;
 }
 
@@ -230,6 +262,7 @@ function createMutationMock<T>(
 vi.mock('@tanstack/react-router', () => ({
   useParams: vi.fn(),
   useLocation: vi.fn(),
+  useNavigate: () => navigateMock,
   Link: ({
     children,
     params,

@@ -46,9 +46,31 @@ module Categories
     end
 
     def index
-      topics = category.topics.order(:id)
+      pagination_params = Pagination::Params.new(
+        params: params,
+        default_per_page: 20
+      ).call
+      query = ::Topics::PaginatedListQuery.new(
+        category: category,
+        page: pagination_params[:page],
+        per_page: pagination_params[:per_page]
+      )
+      topics = query.call
 
-      render_json(blueprint: TopicBlueprint, resource: topics, options: serialization_options)
+      render_payload(
+        {
+          topics: serialize_as_hash(
+            blueprint: TopicBlueprint,
+            value: topics,
+            options: serialization_options
+          ),
+          pagination: Pagination::MetadataBuilder.new(
+            scope: query.scope,
+            page: pagination_params[:page],
+            per_page: pagination_params[:per_page]
+          ).call
+        }
+      )
     end
 
     private

@@ -111,6 +111,10 @@ describe('NotificationsStreamProvider', () => {
     queryClient.setQueryData(['notificationUnreadCount'], { unread_count: 1 });
     queryClient.setQueryData(['notifications'], {
       notifications: [existingNotification],
+      pagination: {
+        next_cursor: existingNotification.id,
+        has_more: false,
+      },
     });
 
     render(
@@ -142,6 +146,10 @@ describe('NotificationsStreamProvider', () => {
     });
     expect(queryClient.getQueryData(['notifications'])).toEqual({
       notifications: [incomingNotification, existingNotification],
+      pagination: {
+        next_cursor: existingNotification.id,
+        has_more: false,
+      },
     });
   });
 
@@ -160,6 +168,10 @@ describe('NotificationsStreamProvider', () => {
 
     queryClient.setQueryData(['notifications'], {
       notifications: [notification],
+      pagination: {
+        next_cursor: notification.id,
+        has_more: false,
+      },
     });
 
     render(
@@ -184,6 +196,10 @@ describe('NotificationsStreamProvider', () => {
     await waitFor(() => {
       expect(queryClient.getQueryData(['notifications'])).toEqual({
         notifications: [notification],
+        pagination: {
+          next_cursor: notification.id,
+          has_more: false,
+        },
       });
     });
   });

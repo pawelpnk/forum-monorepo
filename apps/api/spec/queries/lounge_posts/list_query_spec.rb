@@ -1,6 +1,9 @@
 RSpec.describe LoungePosts::ListQuery do
   describe '#call' do
-    subject(:results) { described_class.new.call }
+    subject(:results) { described_class.new(before_id: before_id, limit: limit).call }
+
+    let(:before_id) { nil }
+    let(:limit) { 20 }
 
     context 'when posts have different timestamps' do
       let(:older_post) { create(:lounge_post, created_at: 1.day.from_now) }
@@ -38,6 +41,35 @@ RSpec.describe LoungePosts::ListQuery do
         expect(results).to include(lounge_post)
         expect(results).not_to include(forum_post)
         expect(results).to all(be_a(LoungePost))
+      end
+    end
+
+    context 'with limit' do
+      let(:limit) { 1 }
+      let(:older_post) { create(:lounge_post, created_at: 1.day.from_now) }
+      let(:newer_post) { create(:lounge_post, created_at: 2.days.from_now) }
+
+      it 'limits returned records' do
+        older_post
+        newer_post
+
+        expect(results).to eq([ newer_post ])
+      end
+    end
+
+    context 'with before_id' do
+      let(:oldest_post) { create(:lounge_post) }
+      let(:older_post) { create(:lounge_post) }
+      let(:newer_post) { create(:lounge_post) }
+      let(:before_id) { older_post.id }
+      let(:limit) { 1 }
+
+      it 'returns records older than the cursor' do
+        oldest_post
+        older_post
+        newer_post
+
+        expect(results).to eq([ oldest_post ])
       end
     end
   end

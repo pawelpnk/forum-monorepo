@@ -5,10 +5,10 @@ import { api } from '../../../app/api';
 
 type TopicPostsResponse = Awaited<ReturnType<typeof getTopicPosts>>;
 
-export function usePosts(topicId: number | null) {
+export function usePosts(topicId: number | null, page = 1, perPage = 20) {
   return useQuery<TopicPostsResponse, ApiError>({
-    queryKey: ['posts', topicId],
-    queryFn: () => getTopicPosts(api, topicId as number),
+    queryKey: ['posts', topicId, page, perPage],
+    queryFn: () => getTopicPosts(api, topicId as number, page, perPage),
     enabled: topicId !== null,
   });
 }

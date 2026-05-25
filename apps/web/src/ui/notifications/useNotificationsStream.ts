@@ -1,6 +1,9 @@
 import { useEffect } from 'react';
-import type { NotificationStreamEvent } from '@forum/shared';
-import { useQueryClient } from '@tanstack/react-query';
+import type {
+  NotificationStreamEvent,
+  NotificationsResponse,
+} from '@forum/shared';
+import { type InfiniteData, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '../auth/useAuth';
 
 export function useNotificationsStream() {
@@ -30,15 +33,17 @@ export function useNotificationsStream() {
         queryClient.setQueryData(['notificationUnreadCount'], {
           unread_count: parsed.unread_count,
         });
-        queryClient.setQueryData(
-          ['notifications'],
-          (
-            current:
-              | { notifications: NotificationStreamEvent['notification'][] }
-              | undefined,
-          ) => {
+        queryClient.setQueriesData(
+          { queryKey: ['notifications'] },
+          (current: NotificationsResponse | undefined) => {
             if (!current) {
-              return { notifications: [parsed.notification] };
+              return {
+                notifications: [parsed.notification],
+                pagination: {
+                  next_cursor: parsed.notification.id,
+                  has_more: false,
+                },
+              };
             }
 
             const exists = current.notifications.some(
@@ -50,7 +55,38 @@ export function useNotificationsStream() {
             }
 
             return {
+              ...current,
               notifications: [parsed.notification, ...current.notifications],
+            };
+          },
+        );
+        queryClient.setQueryData<InfiniteData<NotificationsResponse>>(
+          ['notificationsInfinite'],
+          (current) => {
+            if (!current?.pages.length) return current;
+
+            const exists = current.pages.some((page) =>
+              page.notifications.some(
+                (notification) => notification.id === parsed.notification.id,
+              ),
+            );
+
+            if (exists) return current;
+
+            const [firstPage, ...restPages] = current.pages;
+
+            return {
+              ...current,
+              pages: [
+                {
+                  ...firstPage,
+                  notifications: [
+                    parsed.notification,
+                    ...firstPage.notifications,
+                  ],
+                },
+                ...restPages,
+              ],
             };
           },
         );

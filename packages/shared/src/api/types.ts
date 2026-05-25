@@ -1,5 +1,19 @@
 export type Category = { id: number; name: string };
 
+export type PaginationMeta = {
+  page: number;
+  per_page: number;
+  total_pages: number;
+  total_count: number;
+  has_next_page: boolean;
+  has_prev_page: boolean;
+};
+
+export type InfinitePaginationMeta = {
+  next_cursor: number | null;
+  has_more: boolean;
+};
+
 export type Topic = {
   id: number;
   title: string;
@@ -340,6 +354,7 @@ export type Notification = {
 
 export type NotificationsResponse = {
   notifications: Notification[];
+  pagination: InfinitePaginationMeta;
 };
 
 export type UnreadCountResponse = {
@@ -357,7 +372,16 @@ export type NotificationStreamEvent = {
   unread_count: number;
 };
 
-export type TopicPosts = { topic: Topic; posts: Post[] };
+export type TopicsResponse = {
+  topics: Topic[];
+  pagination: PaginationMeta;
+};
+
+export type TopicPosts = {
+  topic: Topic;
+  posts: Post[];
+  pagination: PaginationMeta;
+};
 
 export type CreateTopicRequest = {
   topic: {
@@ -460,6 +484,7 @@ export type LoungeReplyResponse = {
 
 export type LoungePostsResponse = {
   lounge_posts: LoungePost[];
+  pagination: InfinitePaginationMeta;
 };
 
 export type LoungeRepliesResponse = {

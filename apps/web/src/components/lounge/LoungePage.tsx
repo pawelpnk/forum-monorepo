@@ -18,6 +18,7 @@ const titleClass =
 const subtitleClass = 'mt-2 text-sm text-zinc-600 dark:text-zinc-400';
 
 const listClass = 'mt-8 space-y-4';
+const loadMoreWrapperClass = 'mt-6 flex justify-center';
 
 const emptyLoungePosts: LoungePost[] = [];
 
@@ -28,7 +29,14 @@ export function LoungePage() {
   const [newPostBody, setNewPostBody] = useState('');
   const [newPostImages, setNewPostImages] = useState<File[]>([]);
 
-  const { data, isLoading, error } = useLoungePosts();
+  const {
+    data,
+    isLoading,
+    error,
+    fetchNextPage,
+    hasNextPage,
+    isFetchingNextPage,
+  } = useLoungePosts();
   const createPost = useCreateLoungePost();
 
   const loungePosts = data?.lounge_posts ?? emptyLoungePosts;
@@ -84,19 +92,34 @@ export function LoungePage() {
       )}
 
       {!isLoading && !error && loungePosts.length > 0 && (
-        <ul className={listClass}>
-          {loungePosts.map((post) => (
-            <LoungePostCard
-              key={post.id}
-              isAuthenticated={isAuthenticated}
-              isHighlighted={targetElementId === `lounge-post-${post.id}`}
-              post={post}
-              targetElementId={targetElementId}
-              targetLoungePostId={targetLoungePostId}
-              onTargetHandled={clearTargetElement}
-            />
-          ))}
-        </ul>
+        <>
+          <ul className={listClass}>
+            {loungePosts.map((post) => (
+              <LoungePostCard
+                key={post.id}
+                isAuthenticated={isAuthenticated}
+                isHighlighted={targetElementId === `lounge-post-${post.id}`}
+                post={post}
+                targetElementId={targetElementId}
+                targetLoungePostId={targetLoungePostId}
+                onTargetHandled={clearTargetElement}
+              />
+            ))}
+          </ul>
+
+          {hasNextPage && (
+            <div className={loadMoreWrapperClass}>
+              <button
+                type="button"
+                className={subtitleClass}
+                onClick={() => void fetchNextPage()}
+                disabled={isFetchingNextPage}
+              >
+                {isFetchingNextPage ? 'Loading more...' : 'Load more'}
+              </button>
+            </div>
+          )}
+        </>
       )}
     </div>
   );

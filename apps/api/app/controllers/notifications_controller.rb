@@ -2,16 +2,27 @@ class NotificationsController < ApplicationController
   before_action :authenticate_user!
 
   def index
-    notifications = current_user.received_notifications
-                                .includes(:actor)
-                                .order(created_at: :desc)
+    pagination_params = Pagination::CursorParams.new(
+      params: params,
+      default_limit: 20
+    ).call
+    query = Notifications::ListQuery.new(
+      user: current_user,
+      before_id: pagination_params[:before_id],
+      limit: pagination_params[:limit]
+    )
+    notifications = query.call
 
     render_payload(
       {
         notifications: serialize_as_hash(
           blueprint: NotificationBlueprint,
           value: notifications
-        )
+        ),
+        pagination: Pagination::InfiniteMetadataBuilder.new(
+          scope: query.filtered_scope,
+          records: notifications
+        ).call
       }
     )
   end

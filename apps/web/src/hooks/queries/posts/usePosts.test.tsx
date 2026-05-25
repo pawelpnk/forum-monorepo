@@ -65,6 +65,14 @@ describe('usePosts', () => {
           mentioned_users: [],
         },
       ],
+      pagination: {
+        page: 2,
+        per_page: 10,
+        total_pages: 3,
+        total_count: 21,
+        has_next_page: true,
+        has_prev_page: true,
+      },
     };
 
     vi.mocked(getTopicPosts).mockResolvedValue(mockData);
@@ -81,14 +89,14 @@ describe('usePosts', () => {
       <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
     );
 
-    const { result } = renderHook(() => usePosts(7), { wrapper });
+    const { result } = renderHook(() => usePosts(7, 2, 10), { wrapper });
 
     await waitFor(() => {
       expect(result.current.isSuccess).toBe(true);
     });
 
     expect(getTopicPosts).toHaveBeenCalledTimes(1);
-    expect(getTopicPosts).toHaveBeenCalledWith({}, 7);
+    expect(getTopicPosts).toHaveBeenCalledWith({}, 7, 2, 10);
     expect(result.current.data).toEqual(mockData);
   });
 
