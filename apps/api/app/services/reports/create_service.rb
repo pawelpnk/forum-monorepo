@@ -8,8 +8,7 @@ module Reports
     def call
       find_reportable
       raise_if_reporting_own_content!
-      find_or_initialize_report
-      raise_if_duplicate_pending_report!
+      build_report
       save_report!
       notify_admins
 
@@ -41,25 +40,25 @@ module Reports
       raise ForbiddenError, 'You cannot report your own content'
     end
 
-    def find_or_initialize_report
-      @report = ContentReport.find_or_initialize_by(
+    def build_report
+      @report = ContentReport.new(
         reporter: reporter,
         reportable_type: reportable.class.name,
         reportable_id: reportable.id,
+        reportable: reportable,
+        reason: attributes[:reason],
         status: 'pending'
       )
-      report.reason = attributes[:reason]
-      report.reportable = reportable
-    end
-
-    def raise_if_duplicate_pending_report!
-      return unless report.persisted?
-
-      raise ForbiddenError, 'You already reported this content'
     end
 
     def save_report!
       report.save!
+    rescue ActiveRecord::RecordInvalid => e
+      raise duplicate_report_error(e.record) if duplicate_report_error?(e.record)
+
+      raise
+    rescue ActiveRecord::RecordNotUnique
+      raise duplicate_report_error(report)
     end
 
     def notify_admins
@@ -85,6 +84,25 @@ module Reports
 
     def raise_not_found!
       raise ActiveRecord::RecordNotFound.new('Reportable not found', 'Reportable')
+    end
+
+    def duplicate_report_error?(record)
+      record.errors.added?(:reporter_id, :taken, value: reporter.id) ||
+        record.errors[:reporter_id].include?('has already reported this content')
+    end
+
+    def duplicate_report_error(record)
+      ValidationError.new(
+        'You have already reported this content',
+        details: duplicate_report_details(record)
+      )
+    end
+
+    def duplicate_report_details(record)
+      details = record.errors.to_hash(true)
+      return details if details.present?
+
+      { reporter_id: [ 'Reporter has already reported this content' ] }
     end
   end
 end

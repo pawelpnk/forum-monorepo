@@ -73,13 +73,14 @@ RSpec.describe Reports::CreateService do
     end
   end
 
-  context 'with duplicate pending report' do
+  context 'with duplicate report' do
     let(:existing_report) { create(:content_report, reporter: reporter, reportable: reportable) }
 
-    it 'raises forbidden' do
+    it 'raises validation error without creating another report' do
       existing_report
 
-      expect { call_service }.to raise_error(ForbiddenError, 'You already reported this content')
+      expect { call_service }.to raise_error(ValidationError, 'You have already reported this content')
+      expect(ContentReport.where(reporter: reporter, reportable: reportable).count).to eq(1)
     end
   end
 end

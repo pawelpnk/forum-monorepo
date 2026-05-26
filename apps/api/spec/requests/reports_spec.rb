@@ -73,16 +73,19 @@ RSpec.describe 'Reports', type: :request do
       end
     end
 
-    context 'with duplicate pending report' do
+    context 'with duplicate report' do
       let(:existing_report) { create(:content_report, reporter: reporter, reportable: post_record) }
 
-      it 'returns forbidden' do
+      it 'returns validation error without creating another report' do
         existing_report
 
-        perform_request
+        expect { perform_request }.not_to change(ContentReport, :count)
 
-        expect(response).to have_http_status(:forbidden)
-        expect(response_json['error']).to include('message' => 'You already reported this content')
+        expect(response).to have_http_status(:unprocessable_entity)
+        expect(response_json['error']).to include(
+          'code' => 'validation_error',
+          'message' => 'You have already reported this content'
+        )
       end
     end
   end

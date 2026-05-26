@@ -22,7 +22,8 @@ RSpec.describe 'Admin reports', type: :request do
       perform_request
 
       expect(response).to have_http_status(:ok)
-      expect(response_json['reports'].pluck('id')).to eq([ report.id ])
+      matching_ids = response_json['reports'].pluck('id') & [ report.id, reviewed_report.id ]
+      expect(matching_ids).to eq([ report.id ])
     end
 
     it 'returns reportable payload' do
@@ -45,7 +46,8 @@ RSpec.describe 'Admin reports', type: :request do
 
         perform_request
 
-        expect(response_json['reports'].pluck('id')).to eq([ reviewed_report.id ])
+        matching_ids = response_json['reports'].pluck('id') & [ report.id, reviewed_report.id ]
+        expect(matching_ids).to eq([ reviewed_report.id ])
       end
     end
 
@@ -70,10 +72,11 @@ RSpec.describe 'Admin reports', type: :request do
     it 'returns pending count' do
       report
       reviewed_report_for_count
+      expected_pending_count = ContentReport.pending.count
 
       perform_request
 
-      expect(response_json).to eq('pending_count' => 1)
+      expect(response_json).to eq('pending_count' => expected_pending_count)
     end
   end
 

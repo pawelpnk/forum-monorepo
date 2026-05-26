@@ -14,6 +14,11 @@ class ContentReport < ApplicationRecord
 
   validates :reportable_type, inclusion: { in: ALLOWED_REPORTABLE_TYPES }
   validates :reportable_id, presence: true
+  validates :reporter_id,
+            uniqueness: {
+              scope: [ :reportable_type, :reportable_id ],
+              message: 'has already reported this content'
+            }
   validates :reason, length: { maximum: MAX_REASON_LENGTH }, allow_blank: true
   validate :reporter_cannot_report_own_content
 

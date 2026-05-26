@@ -132,8 +132,8 @@ describe('ReportContentModal', () => {
   it('renders mutation errors', () => {
     const error: ApiError = {
       error: {
-        code: 'forbidden',
-        message: 'You already reported this content',
+        code: 'validation_error',
+        message: 'You have already reported this content',
         details: {},
       },
     };
@@ -151,7 +151,7 @@ describe('ReportContentModal', () => {
     );
 
     expect(
-      screen.getByText('You already reported this content'),
+      screen.getByText('You have already reported this content'),
     ).toBeInTheDocument();
   });
 });

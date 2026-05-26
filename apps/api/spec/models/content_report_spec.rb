@@ -54,6 +54,38 @@ RSpec.describe ContentReport, type: :model do
         expect(report.errors[:reason]).to be_present
       end
     end
+
+    context 'when reporter already reported the same content' do
+      let(:existing_report) { create(:content_report, reporter: reporter, reportable: reportable) }
+
+      it 'is invalid' do
+        existing_report
+
+        expect(report).not_to be_valid
+        expect(report.errors[:reporter_id]).to include('has already reported this content')
+      end
+    end
+
+    context 'when another user reported the same content' do
+      let(:existing_report) { create(:content_report, reportable: reportable) }
+
+      it 'is valid' do
+        existing_report
+
+        expect(report).to be_valid
+      end
+    end
+
+    context 'when reporter reports different content' do
+      let(:other_post) { create(:post) }
+      let(:existing_report) { create(:content_report, reporter: reporter, reportable: other_post) }
+
+      it 'is valid' do
+        existing_report
+
+        expect(report).to be_valid
+      end
+    end
   end
 
   describe 'statuses' do

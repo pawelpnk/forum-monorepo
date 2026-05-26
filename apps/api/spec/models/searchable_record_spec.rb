@@ -1,6 +1,7 @@
 RSpec.describe SearchableRecord, type: :model do
   before do
     Notification.delete_all
+    ContentReport.delete_all
     Reaction.delete_all
     Bookmark.delete_all
     Subscription.delete_all
@@ -24,6 +25,7 @@ RSpec.describe SearchableRecord, type: :model do
 
   after do
     Notification.delete_all
+    ContentReport.delete_all
     Reaction.delete_all
     Bookmark.delete_all
     Subscription.delete_all
