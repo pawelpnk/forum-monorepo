@@ -43,6 +43,18 @@ vi.mock('../../ui/feedback/ErrorState', () => ({
   ),
 }));
 
+vi.mock('emoji-picker-react', () => ({
+  default: ({
+    onEmojiClick,
+  }: {
+    onEmojiClick: (emojiData: { emoji: string }) => void;
+  }) => (
+    <button type="button" onClick={() => onEmojiClick({ emoji: '😂' })}>
+      Pick laugh
+    </button>
+  ),
+}));
+
 function createUseCreateTopicMock(
   overrides: Partial<UseCreateTopicReturn> = {},
 ): UseCreateTopicReturn {
@@ -140,6 +152,21 @@ describe('NewTopicForm', () => {
         onSuccess: expect.any(Function),
       }),
     );
+  });
+
+  it('inserts emoji into the first post body', async () => {
+    const user = userEvent.setup();
+
+    render(<NewTopicForm categoryId={7} />);
+
+    const textarea = screen.getByPlaceholderText('Write the first post...');
+    await user.type(textarea, 'Hello world');
+    textarea.setSelectionRange(6, 6);
+
+    await user.click(screen.getByRole('button', { name: 'Add emoji' }));
+    await user.click(await screen.findByRole('button', { name: 'Pick laugh' }));
+
+    expect(textarea).toHaveValue('Hello 😂world');
   });
 
   it('clears input on success', async () => {

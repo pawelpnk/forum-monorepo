@@ -5,7 +5,9 @@ import { useCreateBookmark } from '../../hooks/queries/bookmarks/useCreateBookma
 import { useDeleteBookmark } from '../../hooks/queries/bookmarks/useDeleteBookmark';
 import { useDeletePost } from '../../hooks/queries/posts/useDeletePost';
 import { useUpdatePost } from '../../hooks/queries/posts/useUpdatePost';
+import { useEmojiTextarea } from '../../hooks/ui/emoji/useEmojiTextarea';
 import { joinClasses } from '../../helpers/joinClasses';
+import { EmojiPickerButton } from '../../ui/emoji/EmojiPickerButton';
 import { ErrorState } from '../../ui/feedback/ErrorState';
 import { Button } from '../../ui/primitives/button/Button';
 import { Card } from '../../ui/primitives/card/Card';
@@ -44,6 +46,7 @@ const actionsClass = 'mt-4 flex items-center gap-2';
 const editFormClass = 'mt-4 space-y-3';
 
 const editFooterClass = 'flex items-center justify-end gap-2';
+const editToolsClass = 'flex items-center justify-end';
 
 export function PostCard({ isHighlighted, post, topicId }: Props) {
   const [isEditing, setIsEditing] = useState(false);
@@ -52,6 +55,10 @@ export function PostCard({ isHighlighted, post, topicId }: Props) {
   const deletePost = useDeletePost(topicId);
   const createBookmark = useCreateBookmark();
   const deleteBookmark = useDeleteBookmark();
+  const { textareaRef, insertEmoji } = useEmojiTextarea({
+    value: draftBody,
+    onChange: setDraftBody,
+  });
 
   const actionError =
     updatePost.error ??
@@ -113,11 +120,19 @@ export function PostCard({ isHighlighted, post, topicId }: Props) {
         {isEditing ? (
           <div className={editFormClass}>
             <Textarea
+              ref={textareaRef}
               aria-label={`Edit post ${post.id}`}
               value={draftBody}
               onChange={(event) => setDraftBody(event.target.value)}
               disabled={updatePost.isPending}
             />
+
+            <div className={editToolsClass}>
+              <EmojiPickerButton
+                disabled={updatePost.isPending}
+                onEmojiSelect={insertEmoji}
+              />
+            </div>
 
             <div className={editFooterClass}>
               <Button

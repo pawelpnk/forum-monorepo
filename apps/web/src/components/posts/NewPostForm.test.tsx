@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi, beforeEach } from 'vitest';
 import { NewPostForm } from './NewPostForm';
 import { useCreatePost } from '../../hooks/queries/posts/useCreatePost';
@@ -44,6 +45,18 @@ vi.mock('../../ui/feedback/ErrorState', () => ({
   }) => <div>{error.message ?? error.error?.message ?? 'Error'}</div>,
 }));
 
+vi.mock('emoji-picker-react', () => ({
+  default: ({
+    onEmojiClick,
+  }: {
+    onEmojiClick: (emojiData: { emoji: string }) => void;
+  }) => (
+    <button type="button" onClick={() => onEmojiClick({ emoji: '🔥' })}>
+      Pick fire
+    </button>
+  ),
+}));
+
 describe('NewPostForm', () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -87,6 +100,21 @@ describe('NewPostForm', () => {
         onSuccess: expect.any(Function),
       }),
     );
+  });
+
+  it('inserts emoji at the textarea cursor', async () => {
+    const user = userEvent.setup();
+
+    render(<NewPostForm topicId={7} />);
+
+    const textarea = screen.getByPlaceholderText('Write your response…');
+    await user.type(textarea, 'Hello world');
+    textarea.setSelectionRange(6, 6);
+
+    await user.click(screen.getByRole('button', { name: 'Add emoji' }));
+    await user.click(await screen.findByRole('button', { name: 'Pick fire' }));
+
+    expect(textarea).toHaveValue('Hello 🔥world');
   });
 
   it('shows loading state when mutation is pending', () => {

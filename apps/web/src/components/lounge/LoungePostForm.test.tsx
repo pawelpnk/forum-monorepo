@@ -1,8 +1,21 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import type { ApiError } from '@forum/shared';
 import { LoungePostForm } from './LoungePostForm';
+
+vi.mock('emoji-picker-react', () => ({
+  default: ({
+    onEmojiClick,
+  }: {
+    onEmojiClick: (emojiData: { emoji: string }) => void;
+  }) => (
+    <button type="button" onClick={() => onEmojiClick({ emoji: '😂' })}>
+      Pick laugh
+    </button>
+  ),
+}));
 
 describe('LoungePostForm', () => {
   it('renders sign-in state for guests', () => {
@@ -51,6 +64,23 @@ describe('LoungePostForm', () => {
     expect(onSubmit).toHaveBeenCalledTimes(1);
   });
 
+  it('inserts emoji at the textarea cursor', async () => {
+    const user = userEvent.setup();
+
+    render(<LoungePostHarness />);
+
+    const textarea = screen.getByRole('textbox', {
+      name: 'Create lounge post',
+    });
+    await user.type(textarea, 'Hello world');
+    textarea.setSelectionRange(6, 6);
+
+    await user.click(screen.getByRole('button', { name: 'Add emoji' }));
+    await user.click(await screen.findByRole('button', { name: 'Pick laugh' }));
+
+    expect(textarea).toHaveValue('Hello 😂world');
+  });
+
   it('disables submit when body is empty and renders errors', () => {
     const error: ApiError = {
       error: {
@@ -75,3 +105,18 @@ describe('LoungePostForm', () => {
     expect(screen.getByText('Body cannot be blank')).toBeInTheDocument();
   });
 });
+
+function LoungePostHarness() {
+  const [body, setBody] = useState('');
+
+  return (
+    <LoungePostForm
+      body={body}
+      error={null}
+      isAuthenticated
+      isPending={false}
+      onBodyChange={setBody}
+      onSubmit={vi.fn()}
+    />
+  );
+}

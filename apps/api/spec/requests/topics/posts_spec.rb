@@ -66,6 +66,15 @@ RSpec.describe 'Topics::PostsController', type: :request do
         expect(post_payload).to have_key('created_at')
       end
 
+      it 'persists unicode emoji in post body' do
+        emoji_body = 'Hello 😂 ❤️ test'
+
+        create_post(params: { post: { body: emoji_body } }, headers: auth_headers)
+
+        expect(Post.last.body).to eq(emoji_body)
+        expect(response_json['post']).to include('body' => emoji_body)
+      end
+
       it 'returns post capability and reaction fields' do
         create_post(headers: auth_headers)
 

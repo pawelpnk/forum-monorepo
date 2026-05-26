@@ -1,8 +1,21 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import type { ApiError } from '@forum/shared';
 import { LoungeReplyForm } from './LoungeReplyForm';
+
+vi.mock('emoji-picker-react', () => ({
+  default: ({
+    onEmojiClick,
+  }: {
+    onEmojiClick: (emojiData: { emoji: string }) => void;
+  }) => (
+    <button type="button" onClick={() => onEmojiClick({ emoji: '❤️' })}>
+      Pick heart
+    </button>
+  ),
+}));
 
 describe('LoungeReplyForm', () => {
   it('updates textarea and calls submit and cancel callbacks', async () => {
@@ -51,6 +64,23 @@ describe('LoungeReplyForm', () => {
     expect(screen.getByRole('button', { name: 'Post reply' })).toBeDisabled();
   });
 
+  it('inserts emoji at the textarea cursor', async () => {
+    const user = userEvent.setup();
+
+    render(<LoungeReplyHarness />);
+
+    const textarea = screen.getByRole('textbox', {
+      name: 'Reply to lounge post 7',
+    });
+    await user.type(textarea, 'Hello world');
+    textarea.setSelectionRange(6, 6);
+
+    await user.click(screen.getByRole('button', { name: 'Add emoji' }));
+    await user.click(await screen.findByRole('button', { name: 'Pick heart' }));
+
+    expect(textarea).toHaveValue('Hello ❤️world');
+  });
+
   it('renders ErrorState', () => {
     const error: ApiError = {
       error: {
@@ -75,3 +105,19 @@ describe('LoungeReplyForm', () => {
     expect(screen.getByText('Reply cannot be blank')).toBeInTheDocument();
   });
 });
+
+function LoungeReplyHarness() {
+  const [body, setBody] = useState('');
+
+  return (
+    <LoungeReplyForm
+      body={body}
+      error={null}
+      isPending={false}
+      loungePostId={7}
+      onBodyChange={setBody}
+      onCancel={vi.fn()}
+      onSubmit={vi.fn()}
+    />
+  );
+}

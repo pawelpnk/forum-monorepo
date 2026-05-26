@@ -1,3 +1,4 @@
+import { forwardRef } from 'react';
 import type { TextareaHTMLAttributes } from 'react';
 import { joinClasses } from '../../../helpers/joinClasses';
 
@@ -8,6 +9,14 @@ const baseClass = `block w-full min-h-[120px] resize-y rounded-xl border border-
   dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-100 dark:focus:border-zinc-600 
   disabled:cursor-not-allowed disabled:opacity-60`;
 
-export function Textarea({ className, ...props }: Props) {
-  return <textarea className={joinClasses(baseClass, className)} {...props} />;
-}
+export const Textarea = forwardRef<HTMLTextAreaElement, Props>(
+  ({ className, ...props }, ref) => (
+    <textarea
+      ref={ref}
+      className={joinClasses(baseClass, className)}
+      {...props}
+    />
+  ),
+);
+
+Textarea.displayName = 'Textarea';
