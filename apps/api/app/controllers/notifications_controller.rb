@@ -44,16 +44,8 @@ class NotificationsController < ApplicationController
   end
 
   def read_all
-    regular_unread_notifications.update_all(read_at: Time.current)
+    Notifications::RegularUnreadQuery.new(user: current_user).call.update_all(read_at: Time.current)
 
     render_payload({ unread_count: Notifications::UnreadCountQuery.new(user: current_user).call })
-  end
-
-  private
-
-  def regular_unread_notifications
-    current_user.received_notifications.unread
-                .where.not(kind: %w[message content_report])
-                .where("metadata ->> 'target_type' IS NULL OR metadata ->> 'target_type' NOT IN (?)", %w[conversation admin_report])
   end
 end

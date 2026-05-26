@@ -1,4 +1,5 @@
 class LoungePost < ApplicationRecord
+  include Reportable
   include SearchableRecord
 
   belongs_to :user
@@ -73,10 +74,6 @@ class LoungePost < ApplicationRecord
 
   def subscribable_by?(user)
     user.present?
-  end
-
-  def reportable_by?(user)
-    user.present? && user != self.user
   end
 
   private

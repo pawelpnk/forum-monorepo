@@ -1,13 +1,13 @@
 import {
   getAdminReports,
   type ApiError,
-  type ContentReportStatus,
   type ReportsResponse,
 } from '@forum/shared';
 import { useQuery } from '@tanstack/react-query';
 import { api } from '../../../app/api';
+import type { AdminReportStatusFilter } from '../../../utils/admin/reportFilters';
 
-export type AdminReportsStatusFilter = ContentReportStatus | 'all';
+export type AdminReportsStatusFilter = AdminReportStatusFilter;
 
 export function useAdminReports(
   status: AdminReportsStatusFilter = 'pending',

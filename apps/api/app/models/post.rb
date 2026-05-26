@@ -1,4 +1,5 @@
 class Post < ApplicationRecord
+  include Reportable
   include SearchableRecord
 
   belongs_to :topic
@@ -51,10 +52,6 @@ class Post < ApplicationRecord
 
   def bookmarkable_by?(user)
     user.present?
-  end
-
-  def reportable_by?(user)
-    user.present? && user != self.user
   end
 
   private

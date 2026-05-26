@@ -1,4 +1,5 @@
 class LoungeReply < ApplicationRecord
+  include Reportable
   include SearchableRecord
 
   belongs_to :user
@@ -63,10 +64,6 @@ class LoungeReply < ApplicationRecord
 
   def bookmarkable_by?(user)
     user.present?
-  end
-
-  def reportable_by?(user)
-    user.present? && user != self.user
   end
 
   private

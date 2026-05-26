@@ -163,10 +163,24 @@ RSpec.describe 'Notifications', type: :request do
   end
 
   describe 'PATCH /notifications/read_all' do
+    subject(:perform_request) { patch '/notifications/read_all', headers: auth_headers }
+
     let(:user) { create(:user) }
     let(:other_user) { create(:user) }
     let(:actor) { create(:user) }
+    let(:first_notification) { create(:notification, recipient: user, actor: actor, read_at: nil) }
+    let(:second_notification) { create(:notification, recipient: user, actor: actor, read_at: nil) }
+    let(:other_notification) { create(:notification, recipient: other_user, actor: actor, read_at: nil) }
+    let(:message_notification) { create(:notification, :message, recipient: user, actor: actor, read_at: nil) }
+    let(:content_report_notification) do
+      create(:notification, recipient: user, actor: actor, kind: 'content_report', read_at: nil)
+    end
+    let(:admin_report_notification) do
+      create(:notification, recipient: user, actor: actor, metadata: { target_type: 'admin_report' }, read_at: nil)
+    end
     let(:auth_headers) { { 'Authorization' => "Bearer #{Auth::AccessTokenCreatorService.new(user: user).call}" } }
+    let(:own_unread_notifications) { [ first_notification, second_notification ] }
+    let(:excluded_notifications) { [ message_notification, content_report_notification, admin_report_notification ] }
 
     context 'when guest' do
       it 'returns unauthorized' do
@@ -178,21 +192,31 @@ RSpec.describe 'Notifications', type: :request do
 
     context 'when authenticated' do
       it 'marks all own unread notifications as read' do
-        first_notification = create(:notification, recipient: user, actor: actor, read_at: nil)
-        second_notification = create(:notification, recipient: user, actor: actor, read_at: nil)
-        create(:notification, recipient: other_user, actor: actor, read_at: nil)
+        own_unread_notifications
+        other_notification
 
-        patch '/notifications/read_all', headers: auth_headers
+        perform_request
 
         expect(response).to have_http_status(:ok)
+        expect(own_unread_notifications.map { |notification| notification.reload.read_at }).to all(be_present)
+        expect(other_notification.reload.read_at).to be_nil
+      end
+
+      it 'does not mark message or admin report notifications as read' do
+        first_notification
+        excluded_notifications
+
+        perform_request
+
         expect(first_notification.reload.read_at).to be_present
-        expect(second_notification.reload.read_at).to be_present
+        expect(excluded_notifications.map { |notification| notification.reload.read_at }).to all(be_nil)
       end
 
       it 'returns unread_count 0' do
-        create(:notification, recipient: user, actor: actor, read_at: nil)
+        first_notification
+        excluded_notifications
 
-        patch '/notifications/read_all', headers: auth_headers
+        perform_request
 
         expect(response_json).to eq('unread_count' => 0)
       end
