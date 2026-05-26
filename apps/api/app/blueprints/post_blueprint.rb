@@ -44,6 +44,10 @@ class PostBlueprint < Blueprinter::Base
     post.bookmarkable_by?(options[:current_user])
   end
 
+  field :can_report do |post, options|
+    post.reportable_by?(options[:current_user])
+  end
+
   field :mentioned_users do |post, _options|
     post.mentioned_users.map do |user|
       {

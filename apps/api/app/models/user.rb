@@ -44,6 +44,12 @@ class User < ApplicationRecord
            foreign_key: :revoked_by_id,
            dependent: :nullify,
            inverse_of: :revoked_by
+  has_many :content_reports, foreign_key: :reporter_id, dependent: :destroy, inverse_of: :reporter
+  has_many :reviewed_content_reports,
+           class_name: 'ContentReport',
+           foreign_key: :reviewed_by_id,
+           dependent: :nullify,
+           inverse_of: :reviewed_by
 
   enum :role, {
     member: 'member',

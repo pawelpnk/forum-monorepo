@@ -16,7 +16,7 @@ module Notifications
       payload = {
         type: 'notification.created',
         notification: NotificationBlueprint.render_as_hash(notification),
-        unread_count: notification.recipient.received_notifications.unread.count
+        unread_count: Notifications::UnreadCountQuery.new(user: notification.recipient).call
       }
 
       publish(self.class.channel_for(notification.recipient_id), payload.to_json)

@@ -28,7 +28,7 @@ class NotificationsController < ApplicationController
   end
 
   def unread_count
-    render_payload({ unread_count: current_user.received_notifications.unread.count })
+    render_payload({ unread_count: Notifications::UnreadCountQuery.new(user: current_user).call })
   end
 
   def read
@@ -38,14 +38,14 @@ class NotificationsController < ApplicationController
     render_payload(
       {
         notification: serialize_as_hash(blueprint: NotificationBlueprint, value: notification),
-        unread_count: current_user.received_notifications.unread.count
+        unread_count: Notifications::UnreadCountQuery.new(user: current_user).call
       }
     )
   end
 
   def read_all
-    current_user.received_notifications.unread.update_all(read_at: Time.current)
+    Notifications::RegularUnreadQuery.new(user: current_user).call.update_all(read_at: Time.current)
 
-    render_payload({ unread_count: current_user.received_notifications.unread.count })
+    render_payload({ unread_count: Notifications::UnreadCountQuery.new(user: current_user).call })
   end
 end

@@ -1,6 +1,9 @@
 import type { ApiClient } from './client';
 import type {
   AuthResponse,
+  AdminReportsPendingCountResponse,
+  ReportResponse,
+  ReportsResponse,
   BookmarkableType,
   BookmarkRequest,
   BookmarkResponse,
@@ -10,6 +13,8 @@ import type {
   AdminUsersResponse,
   CreateCategoryRequest,
   CreateCategoryResponse,
+  CreateReportRequest,
+  CreateReportResponse,
   CreateUserRestrictionRequest,
   AddConversationMembersRequest,
   ConversationResponse,
@@ -41,6 +46,8 @@ import type {
   MeResponse,
   ReactionKind,
   RefreshResponse,
+  ReportableType,
+  ReviewReportRequest,
   SearchResponse,
   SignInRequest,
   SignUpRequest,
@@ -295,6 +302,71 @@ export function createUserRestriction(
 export function revokeUserRestriction(api: ApiClient, restrictionId: number) {
   return api.patch<UserRestrictionResponse>(
     `/admin/user_restrictions/${restrictionId}/revoke`,
+  );
+}
+
+export function createReport(
+  api: ApiClient,
+  reportableType: ReportableType,
+  reportableId: number,
+  reason: string,
+) {
+  const requestBody: CreateReportRequest = {
+    report: {
+      reportable_type: reportableType,
+      reportable_id: reportableId,
+      reason,
+    },
+  };
+
+  return api.post<CreateReportResponse>('/reports', requestBody);
+}
+
+export function getAdminReports(api: ApiClient, status = 'pending') {
+  return api.get<ReportsResponse>(`/admin/reports?status=${status}`);
+}
+
+export function getAdminReport(api: ApiClient, reportId: number) {
+  return api.get<ReportResponse>(`/admin/reports/${reportId}`);
+}
+
+export function getAdminReportsPendingCount(api: ApiClient) {
+  return api.get<AdminReportsPendingCountResponse>(
+    '/admin/reports/pending_count',
+  );
+}
+
+export function reviewAdminReport(
+  api: ApiClient,
+  reportId: number,
+  resolutionNote = '',
+) {
+  const requestBody: ReviewReportRequest = {
+    report: {
+      resolution_note: resolutionNote,
+    },
+  };
+
+  return api.patch<ReportResponse>(
+    `/admin/reports/${reportId}/review`,
+    requestBody,
+  );
+}
+
+export function deleteAdminReportable(
+  api: ApiClient,
+  reportId: number,
+  resolutionNote = '',
+) {
+  const requestBody: ReviewReportRequest = {
+    report: {
+      resolution_note: resolutionNote,
+    },
+  };
+
+  return api.patch<ReportResponse>(
+    `/admin/reports/${reportId}/delete_reportable`,
+    requestBody,
   );
 }
 

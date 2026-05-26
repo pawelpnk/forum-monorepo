@@ -45,4 +45,35 @@ RSpec.describe Post, type: :model do
       expect(post_record.reactable_by?(other_user)).to be(true)
     end
   end
+
+  describe '#reportable_by?' do
+    subject(:result) { post_record.reportable_by?(candidate_user) }
+
+    let(:owner) { create(:user) }
+    let(:other_user) { create(:user) }
+    let(:post_record) { create(:post, user: owner) }
+    let(:candidate_user) { other_user }
+
+    context 'when user is nil' do
+      let(:candidate_user) { nil }
+
+      it 'returns false' do
+        expect(result).to be(false)
+      end
+    end
+
+    context 'when user is the author' do
+      let(:candidate_user) { owner }
+
+      it 'returns false' do
+        expect(result).to be(false)
+      end
+    end
+
+    context 'when user is an authenticated non-author' do
+      it 'returns true' do
+        expect(result).to be(true)
+      end
+    end
+  end
 end

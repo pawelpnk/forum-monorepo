@@ -1,4 +1,5 @@
 class Post < ApplicationRecord
+  include Reportable
   include SearchableRecord
 
   belongs_to :topic
@@ -7,6 +8,7 @@ class Post < ApplicationRecord
   has_many :reactions, as: :reactable, dependent: :destroy
   has_many :notifications, as: :notifiable, dependent: :destroy
   has_many :bookmarks, as: :bookmarkable, dependent: :destroy
+  has_many :content_reports, as: :reportable
 
   validates :body, presence: true, length: { minimum: 1, maximum: 10_000 }
 

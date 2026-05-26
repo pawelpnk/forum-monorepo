@@ -7,6 +7,7 @@ import { useAuth } from '../auth/useAuth';
 import { useTheme } from '../theme/useTheme';
 import { NotificationBell } from './NotificationBell';
 import { useConversations } from '../../hooks/queries/messages/useConversations';
+import { useAdminReportsPendingCount } from '../../hooks/queries/reports/useAdminReportsPendingCount';
 import { useConversationsSocket } from '../../hooks/ui/messages/useConversationsSocket';
 import { conversation } from '../../hooks/queries/messages/messageHookTestFixtures';
 
@@ -51,6 +52,10 @@ vi.mock('../../hooks/queries/messages/useConversations', () => ({
   useConversations: vi.fn(),
 }));
 
+vi.mock('../../hooks/queries/reports/useAdminReportsPendingCount', () => ({
+  useAdminReportsPendingCount: vi.fn(),
+}));
+
 vi.mock('../../hooks/ui/messages/useConversationsSocket', () => ({
   useConversationsSocket: vi.fn(),
 }));
@@ -59,6 +64,9 @@ type UseAuthReturn = ReturnType<typeof useAuth>;
 type UseThemeReturn = ReturnType<typeof useTheme>;
 type UseSignOutReturn = ReturnType<typeof useSignOut>;
 type UseConversationsReturn = ReturnType<typeof useConversations>;
+type UseAdminReportsPendingCountReturn = ReturnType<
+  typeof useAdminReportsPendingCount
+>;
 
 function createUseAuthMock(
   overrides: Partial<UseAuthReturn> = {},
@@ -121,6 +129,11 @@ describe('Header', () => {
       error: null,
       isLoading: false,
     } as UseConversationsReturn);
+    vi.mocked(useAdminReportsPendingCount).mockReturnValue({
+      data: { pending_count: 0 },
+      error: null,
+      isLoading: false,
+    } as UseAdminReportsPendingCountReturn);
   });
 
   it('renders guest navigation', () => {
@@ -202,6 +215,35 @@ describe('Header', () => {
       'href',
       '/admin/users',
     );
+    expect(screen.getByRole('link', { name: 'Reports' })).toHaveAttribute(
+      'href',
+      '/admin/reports',
+    );
+  });
+
+  it('renders admin report count for admins', () => {
+    vi.mocked(useAuth).mockReturnValue(
+      createUseAuthMock({
+        status: 'authenticated',
+        user: {
+          id: 1,
+          email: 'admin@example.com',
+          username: 'admin',
+          role: 'admin',
+        },
+      }),
+    );
+    vi.mocked(useAdminReportsPendingCount).mockReturnValue({
+      data: { pending_count: 4 },
+      error: null,
+      isLoading: false,
+    } as UseAdminReportsPendingCountReturn);
+
+    render(<Header />);
+
+    expect(
+      screen.getByRole('link', { name: 'Reports, 4 pending' }),
+    ).toHaveAttribute('href', '/admin/reports');
   });
 
   it('renders bootstrapping state', () => {

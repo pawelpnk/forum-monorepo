@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_05_25_120000) do
+ActiveRecord::Schema[8.1].define(version: 2026_05_26_141000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -18,7 +18,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_05_25_120000) do
   # Note that some types may not work with other database engines. Be careful if changing database.
   create_enum "conversation_kind", ["direct", "room"]
   create_enum "message_reaction_kind", ["heart"]
-  create_enum "notification_kind", ["mention", "reply", "topic_subscription", "lounge_post_subscription", "followed_user_post", "message"]
+  create_enum "notification_kind", ["mention", "reply", "topic_subscription", "lounge_post_subscription", "followed_user_post", "message", "content_report"]
   create_enum "reaction_kind", ["like", "dislike"]
   create_enum "user_role", ["member", "admin"]
 
@@ -65,6 +65,24 @@ ActiveRecord::Schema[8.1].define(version: 2026_05_25_120000) do
     t.datetime "created_at", null: false
     t.string "name"
     t.datetime "updated_at", null: false
+  end
+
+  create_table "content_reports", force: :cascade do |t|
+    t.datetime "created_at", null: false
+    t.text "reason"
+    t.bigint "reportable_id", null: false
+    t.string "reportable_type", null: false
+    t.bigint "reporter_id", null: false
+    t.text "resolution_note"
+    t.datetime "reviewed_at"
+    t.bigint "reviewed_by_id"
+    t.string "status", default: "pending", null: false
+    t.datetime "updated_at", null: false
+    t.index ["reportable_type", "reportable_id"], name: "index_content_reports_on_reportable_type_and_reportable_id"
+    t.index ["reporter_id", "reportable_type", "reportable_id"], name: "index_content_reports_on_unique_reporter_reportable", unique: true
+    t.index ["reporter_id"], name: "index_content_reports_on_reporter_id"
+    t.index ["reviewed_by_id"], name: "index_content_reports_on_reviewed_by_id"
+    t.index ["status"], name: "index_content_reports_on_status"
   end
 
   create_table "conversation_memberships", force: :cascade do |t|
@@ -252,6 +270,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_05_25_120000) do
   add_foreign_key "active_storage_attachments", "active_storage_blobs", column: "blob_id"
   add_foreign_key "active_storage_variant_records", "active_storage_blobs", column: "blob_id"
   add_foreign_key "bookmarks", "users"
+  add_foreign_key "content_reports", "users", column: "reporter_id"
+  add_foreign_key "content_reports", "users", column: "reviewed_by_id"
   add_foreign_key "conversation_memberships", "conversations"
   add_foreign_key "conversation_memberships", "messages", column: "last_read_message_id"
   add_foreign_key "conversation_memberships", "users"

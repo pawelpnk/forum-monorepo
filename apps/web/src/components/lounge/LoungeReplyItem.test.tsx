@@ -33,6 +33,12 @@ vi.mock('../../hooks/queries/lounge/useLoungeReplyReactionDetails', () => ({
   useLoungeReplyReactionDetails: vi.fn(),
 }));
 
+vi.mock('../reports/ReportContentModal', () => ({
+  ReportContentModal: ({ reportableId }: { reportableId: number }) => (
+    <div role="dialog">Report reply {reportableId}</div>
+  ),
+}));
+
 function createLoungeReply(overrides: Partial<LoungeReply> = {}): LoungeReply {
   return {
     id: 10,
@@ -207,5 +213,15 @@ describe('LoungeReplyItem', () => {
     expect(onDraftBodyChange).toHaveBeenCalledWith('Edited reply!');
     expect(onSave).toHaveBeenCalledWith(7, 10);
     expect(onCancelEditing).toHaveBeenCalledTimes(1);
+  });
+
+  it('opens report modal when reporting is allowed', async () => {
+    const user = userEvent.setup();
+
+    renderItem({ reply: createLoungeReply({ can_report: true }) });
+
+    await user.click(screen.getByRole('button', { name: 'Report' }));
+
+    expect(screen.getByRole('dialog')).toHaveTextContent('Report reply 10');
   });
 });

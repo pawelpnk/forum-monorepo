@@ -17,6 +17,7 @@ import { ProfilePage } from '../components/user/ProfilePage';
 import { UserProfilePage } from '../components/user/UserProfilePage';
 import { AdminUsersPage } from '../components/admin/AdminUsersPage';
 import { AdminUserDetailPage } from '../components/admin/AdminUserDetailPage';
+import { AdminReportsPage } from '../components/admin/AdminReportsPage';
 import { NotificationsPage } from '../components/notifications/NotificationsPage';
 
 const rootRoute = createRootRoute({
@@ -109,6 +110,12 @@ const adminUsersRoute = createRoute({
   component: AdminUsersPage,
 });
 
+const adminReportsRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/admin/reports',
+  component: AdminReportsPage,
+});
+
 const adminUserDetailRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/admin/users/$userId',
@@ -130,6 +137,7 @@ const routeTree = rootRoute.addChildren([
   userProfileRoute,
   publicUserProfileRoute,
   adminUsersRoute,
+  adminReportsRoute,
   adminUserDetailRoute,
 ]);
 

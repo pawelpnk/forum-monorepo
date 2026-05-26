@@ -57,6 +57,7 @@ export type Post = {
   can_react: boolean;
   bookmarked: boolean;
   can_bookmark: boolean;
+  can_report?: boolean;
   mentioned_users: MentionedUser[];
   images?: ImageAttachment[];
 };
@@ -333,6 +334,9 @@ export type NotificationMetadata = {
   topic_id?: number;
   post_id?: number;
   post_page?: number;
+  report_id?: number;
+  reportable_type?: ReportableType;
+  reportable_id?: number;
   lounge_post_id?: number;
   lounge_reply_id?: number;
   target_type?: string;
@@ -372,6 +376,80 @@ export type NotificationStreamEvent = {
   type: 'notification.created';
   notification: Notification;
   unread_count: number;
+};
+
+export type ContentReportStatus = 'pending' | 'reviewed';
+
+export type ReportableType = 'Post' | 'LoungePost' | 'LoungeReply';
+
+export type ContentReport = {
+  id: number;
+  status: ContentReportStatus;
+  reportable_type: ReportableType;
+  reportable_id: number;
+  reason: string | null;
+  created_at: string;
+};
+
+export type ContentReportUser = {
+  id: number;
+  username: string;
+  role: UserRole;
+  avatar_url?: string | null;
+};
+
+export type ReviewedByUser = {
+  id: number;
+  username: string;
+  role: UserRole;
+};
+
+export type AdminReportableContent = {
+  type: ReportableType;
+  id: number;
+  body: string | null;
+  excerpt: string;
+  url: string | null;
+  deleted: boolean;
+  author: ContentReportUser | null;
+};
+
+export type AdminContentReport = ContentReport & {
+  reviewed_at: string | null;
+  resolution_note: string | null;
+  reporter: ContentReportUser;
+  reviewed_by: ReviewedByUser | null;
+  reportable: AdminReportableContent;
+};
+
+export type ReportsResponse = {
+  reports: AdminContentReport[];
+};
+
+export type ReportResponse = {
+  report: AdminContentReport;
+};
+
+export type CreateReportResponse = {
+  report: ContentReport;
+};
+
+export type CreateReportRequest = {
+  report: {
+    reportable_type: ReportableType;
+    reportable_id: number;
+    reason?: string;
+  };
+};
+
+export type ReviewReportRequest = {
+  report: {
+    resolution_note?: string;
+  };
+};
+
+export type AdminReportsPendingCountResponse = {
+  pending_count: number;
 };
 
 export type TopicsResponse = {
@@ -454,6 +532,7 @@ export type LoungeReply = {
   can_delete: boolean;
   bookmarked: boolean;
   can_bookmark: boolean;
+  can_report?: boolean;
   images?: ImageAttachment[];
 };
 
@@ -472,6 +551,7 @@ export type LoungePost = {
   can_bookmark: boolean;
   subscribed: boolean;
   can_subscribe: boolean;
+  can_report?: boolean;
   replies_count: number;
   images?: ImageAttachment[];
 };

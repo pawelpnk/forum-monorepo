@@ -258,6 +258,8 @@ export function NotificationBell() {
 function isChatNotification(notification: Notification) {
   return (
     notification.kind === 'message' ||
-    notification.metadata.target_type === 'conversation'
+    notification.kind === 'content_report' ||
+    notification.metadata.target_type === 'conversation' ||
+    notification.metadata.target_type === 'admin_report'
   );
 }

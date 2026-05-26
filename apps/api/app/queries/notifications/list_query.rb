@@ -23,8 +23,8 @@ module Notifications
       return scope if include_chat
 
       scope
-        .where.not(kind: 'message')
-        .where("metadata ->> 'target_type' IS NULL OR metadata ->> 'target_type' != ?", 'conversation')
+        .where.not(kind: %w[message content_report])
+        .where("metadata ->> 'target_type' IS NULL OR metadata ->> 'target_type' NOT IN (?)", %w[conversation admin_report])
     end
 
     private

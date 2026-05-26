@@ -1,0 +1,86 @@
+RSpec.describe Reports::CreateService do
+  subject(:call_service) { service.call }
+
+  let(:reporter) { create(:user) }
+  let(:admin) { create(:user, :admin) }
+  let(:member) { create(:user) }
+  let(:reportable) { create(:post) }
+  let(:attributes) do
+    {
+      reportable_type: reportable.class.name,
+      reportable_id: reportable.id,
+      reason: 'Spam'
+    }
+  end
+  let(:service) { described_class.new(reporter: reporter, attributes: attributes) }
+
+  before do
+    allow(Notifications::Publisher).to receive(:publish_created)
+  end
+
+  it 'creates a pending report' do
+    admin
+
+    expect { call_service }.to change(ContentReport, :count).by(1)
+  end
+
+  it 'stores report attributes' do
+    admin
+
+    expect(call_service).to have_attributes(reporter: reporter, reportable: reportable, status: 'pending', reason: 'Spam')
+  end
+
+  it 'creates admin notifications only' do
+    admin
+    member
+
+    expected_admin_count = User.admin.count
+
+    expect { call_service }.to change(Notification.content_report, :count).by(expected_admin_count)
+    expect(Notification.content_report.where(recipient: admin)).to exist
+    expect(Notification.content_report.where(recipient: member)).not_to exist
+  end
+
+  it 'publishes report notification metadata' do
+    admin
+    call_service
+
+    notification = Notification.content_report.where(recipient: admin).last
+    expect(notification.actor).to eq(reporter)
+    expect(notification.metadata).to include('target_type' => 'admin_report', 'reportable_type' => 'Post')
+    expect(Notifications::Publisher).to have_received(:publish_created).with(notification)
+  end
+
+  context 'when reporting own content' do
+    let(:reportable) { create(:post, user: reporter) }
+
+    it 'raises forbidden' do
+      expect { call_service }.to raise_error(ForbiddenError, 'You cannot report your own content')
+    end
+  end
+
+  context 'with unsupported content' do
+    let(:attributes) do
+      {
+        reportable_type: 'Topic',
+        reportable_id: create(:topic).id,
+        reason: 'Spam'
+      }
+    end
+
+    it 'raises not found' do
+      expect { call_service }.to raise_error(ActiveRecord::RecordNotFound)
+    end
+  end
+
+  context 'with duplicate report' do
+    let(:existing_report) { create(:content_report, reporter: reporter, reportable: reportable) }
+
+    it 'raises validation error without creating another report' do
+      existing_report
+
+      expect { call_service }.to raise_error(ValidationError, 'You have already reported this content')
+      expect(ContentReport.where(reporter: reporter, reportable: reportable).count).to eq(1)
+    end
+  end
+end

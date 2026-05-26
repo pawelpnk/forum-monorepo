@@ -14,6 +14,7 @@ import { Card } from '../../ui/primitives/card/Card';
 import { Textarea } from '../../ui/primitives/textarea/Textarea';
 import { Avatar } from '../../ui/media/Avatar';
 import { ImageGrid } from '../../ui/media/ImageGrid';
+import { ReportContentModal } from '../reports/ReportContentModal';
 import { PostBodyWithMentions } from './PostBodyWithMentions';
 import { PostReactionControls } from './PostReactionControls';
 
@@ -50,6 +51,7 @@ const editToolsClass = 'flex items-center justify-end';
 
 export function PostCard({ isHighlighted, post, topicId }: Props) {
   const [isEditing, setIsEditing] = useState(false);
+  const [reportOpen, setReportOpen] = useState(false);
   const [draftBody, setDraftBody] = useState(post.body);
   const updatePost = useUpdatePost(topicId);
   const deletePost = useDeletePost(topicId);
@@ -182,7 +184,10 @@ export function PostCard({ isHighlighted, post, topicId }: Props) {
           </>
         )}
 
-        {(post.can_bookmark || post.can_edit || post.can_delete) &&
+        {(post.can_bookmark ||
+          post.can_report ||
+          post.can_edit ||
+          post.can_delete) &&
           !isEditing && (
             <div className={actionsClass}>
               {post.can_bookmark && (
@@ -204,6 +209,16 @@ export function PostCard({ isHighlighted, post, topicId }: Props) {
                 </Button>
               )}
 
+              {post.can_report && (
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => setReportOpen(true)}
+                >
+                  Report
+                </Button>
+              )}
+
               {post.can_delete && (
                 <Button
                   variant="secondary"
@@ -218,6 +233,14 @@ export function PostCard({ isHighlighted, post, topicId }: Props) {
           )}
 
         {actionError && <ErrorState error={actionError} />}
+
+        {reportOpen && (
+          <ReportContentModal
+            reportableType="Post"
+            reportableId={post.id}
+            onClose={() => setReportOpen(false)}
+          />
+        )}
       </Card>
     </li>
   );

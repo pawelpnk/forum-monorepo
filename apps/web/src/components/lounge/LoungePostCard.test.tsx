@@ -59,6 +59,12 @@ vi.mock('./LoungePostRepliesSection', () => ({
   ),
 }));
 
+vi.mock('../reports/ReportContentModal', () => ({
+  ReportContentModal: ({ reportableId }: { reportableId: number }) => (
+    <div role="dialog">Report lounge post {reportableId}</div>
+  ),
+}));
+
 vi.mock('../../hooks/queries/lounge/useUpdateLoungePost', () => ({
   useUpdateLoungePost: vi.fn(),
 }));
@@ -278,5 +284,17 @@ describe('LoungePostCard', () => {
       kind: 'like',
     });
     expect(deletePostMutateMock).toHaveBeenCalledWith(7);
+  });
+
+  it('opens report modal when reporting is allowed', async () => {
+    const user = userEvent.setup();
+
+    renderCard({ post: createLoungePost({ can_report: true }) });
+
+    await user.click(screen.getByRole('button', { name: 'Report' }));
+
+    expect(screen.getByRole('dialog')).toHaveTextContent(
+      'Report lounge post 7',
+    );
   });
 });

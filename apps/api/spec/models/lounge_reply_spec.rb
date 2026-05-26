@@ -92,4 +92,35 @@ RSpec.describe LoungeReply, type: :model do
       expect(lounge_reply.reactable_by?(nil)).to be(false)
     end
   end
+
+  describe '#reportable_by?' do
+    subject(:result) { lounge_reply.reportable_by?(candidate_user) }
+
+    let(:owner) { create(:user) }
+    let(:other_user) { create(:user) }
+    let(:lounge_reply) { create(:lounge_reply, user: owner) }
+    let(:candidate_user) { other_user }
+
+    context 'when user is nil' do
+      let(:candidate_user) { nil }
+
+      it 'returns false' do
+        expect(result).to be(false)
+      end
+    end
+
+    context 'when user is the author' do
+      let(:candidate_user) { owner }
+
+      it 'returns false' do
+        expect(result).to be(false)
+      end
+    end
+
+    context 'when user is an authenticated non-author' do
+      it 'returns true' do
+        expect(result).to be(true)
+      end
+    end
+  end
 end
