@@ -155,6 +155,18 @@ RSpec.describe 'Lounge posts', type: :request do
       expect(response_json['lounge_post']['author']).to include('id' => user.id, 'username' => user.username)
     end
 
+    it 'persists unicode emoji in lounge post body' do
+      emoji_body = 'Lounge 🔥 😂'
+
+      create_lounge_post(
+        params: { lounge_post: { body: emoji_body } },
+        headers: auth_headers
+      )
+
+      expect(LoungePost.last.body).to eq(emoji_body)
+      expect(response_json['lounge_post']).to include('body' => emoji_body)
+    end
+
     it 'auto-subscribes the author after creating lounge post' do
       expect { create_lounge_post(headers: auth_headers) }.to change(Subscription, :count).by(1)
 
@@ -424,6 +436,18 @@ RSpec.describe 'Lounge posts', type: :request do
       expect(response).to have_http_status(:created)
       expect(response_json['lounge_reply']).to include('body' => 'Reply from request spec', 'lounge_post_id' => lounge_post.id)
       expect(response_json['lounge_reply']['author']).to include('id' => reply_author.id, 'username' => reply_author.username)
+    end
+
+    it 'persists unicode emoji in lounge reply body' do
+      emoji_body = 'Reply ❤️ test'
+
+      create_lounge_reply(
+        params: { lounge_reply: { body: emoji_body } },
+        headers: reply_headers
+      )
+
+      expect(LoungeReply.last.body).to eq(emoji_body)
+      expect(response_json['lounge_reply']).to include('body' => emoji_body)
     end
 
     it 'does not allow guests to create replies' do

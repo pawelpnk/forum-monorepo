@@ -211,6 +211,17 @@ RSpec.describe 'Messages', type: :request do
       end
     end
 
+    context 'with unicode emoji body' do
+      let(:message_params) { { message: { body: 'Hello 😂 ❤️ test' } } }
+
+      it 'persists and serializes the emoji body' do
+        perform_request
+
+        expect(Message.last.body).to eq('Hello 😂 ❤️ test')
+        expect(response_json['message']).to include('body' => 'Hello 😂 ❤️ test')
+      end
+    end
+
     context 'when requester is not a member' do
       let(:headers) { non_member_headers }
 

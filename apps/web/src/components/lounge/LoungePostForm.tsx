@@ -1,9 +1,11 @@
 import type { ApiError } from '@forum/shared';
+import { useEmojiTextarea } from '../../hooks/ui/emoji/useEmojiTextarea';
 import { Card } from '../../ui/primitives/card/Card';
 import { Button } from '../../ui/primitives/button/Button';
 import { Textarea } from '../../ui/primitives/textarea/Textarea';
 import { ErrorState } from '../../ui/feedback/ErrorState';
 import { ImageUploadInput } from '../../ui/media/ImageUploadInput';
+import { EmojiPickerButton } from '../../ui/emoji/EmojiPickerButton';
 
 type Props = {
   body: string;
@@ -25,6 +27,7 @@ const footerClass = 'flex items-center justify-between gap-3';
 const counterClass = 'text-xs text-zinc-500 dark:text-zinc-500';
 
 const subtitleClass = 'mt-2 text-sm text-zinc-600 dark:text-zinc-400';
+const textareaActionsClass = 'flex items-center justify-end';
 const imageInputId = 'lounge-post-images';
 const maxLoungePostImages = 5;
 
@@ -38,6 +41,11 @@ export function LoungePostForm({
   onImagesChange = () => {},
   onSubmit,
 }: Props) {
+  const { textareaRef, insertEmoji } = useEmojiTextarea({
+    value: body,
+    onChange: onBodyChange,
+  });
+
   if (!isAuthenticated) {
     return (
       <Card className={formCardClass}>
@@ -52,12 +60,17 @@ export function LoungePostForm({
         {error && <ErrorState error={error} />}
 
         <Textarea
+          ref={textareaRef}
           aria-label="Create lounge post"
           value={body}
           onChange={(event) => onBodyChange(event.target.value)}
           disabled={isPending}
           placeholder="Start a lounge post..."
         />
+
+        <div className={textareaActionsClass}>
+          <EmojiPickerButton disabled={isPending} onEmojiSelect={insertEmoji} />
+        </div>
 
         <ImageUploadInput
           files={images}

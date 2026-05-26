@@ -1,3 +1,5 @@
+import { useEmojiTextarea } from '../../hooks/ui/emoji/useEmojiTextarea';
+import { EmojiPickerButton } from '../../ui/emoji/EmojiPickerButton';
 import { Button } from '../../ui/primitives/button/Button';
 import { Textarea } from '../../ui/primitives/textarea/Textarea';
 
@@ -12,6 +14,8 @@ type Props = {
 
 const editFormClass = 'mt-4 space-y-3';
 
+const editToolsClass = 'flex items-center justify-end';
+
 const editFooterClass = 'flex items-center justify-end gap-2';
 
 export function LoungeEditForm({
@@ -22,14 +26,24 @@ export function LoungeEditForm({
   onCancel,
   onSave,
 }: Props) {
+  const { textareaRef, insertEmoji } = useEmojiTextarea({
+    value: body,
+    onChange: onBodyChange,
+  });
+
   return (
     <div className={editFormClass}>
       <Textarea
+        ref={textareaRef}
         aria-label={ariaLabel}
         value={body}
         onChange={(event) => onBodyChange(event.target.value)}
         disabled={isPending}
       />
+
+      <div className={editToolsClass}>
+        <EmojiPickerButton disabled={isPending} onEmojiSelect={insertEmoji} />
+      </div>
 
       <div className={editFooterClass}>
         <Button

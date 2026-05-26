@@ -1,4 +1,6 @@
 import type { FormEvent, KeyboardEvent } from 'react';
+import { useEmojiTextarea } from '../../hooks/ui/emoji/useEmojiTextarea';
+import { EmojiPickerButton } from '../../ui/emoji/EmojiPickerButton';
 import { Button } from '../../ui/primitives/button/Button';
 import { Textarea } from '../../ui/primitives/textarea/Textarea';
 import { ImageUploadInput } from '../../ui/media/ImageUploadInput';
@@ -29,6 +31,10 @@ export function MessageComposer({
   onSubmit,
 }: Props) {
   const canSubmit = !isPending && (body.trim().length > 0 || images.length > 0);
+  const { textareaRef, insertEmoji } = useEmojiTextarea({
+    value: body,
+    onChange: onBodyChange,
+  });
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -59,7 +65,9 @@ export function MessageComposer({
           onFilesChange={onImagesChange}
         />
         <div className={inputRowClass}>
+          <EmojiPickerButton disabled={isPending} onEmojiSelect={insertEmoji} />
           <Textarea
+            ref={textareaRef}
             value={body}
             onChange={(event) => onBodyChange(event.target.value)}
             onKeyDown={handleKeyDown}

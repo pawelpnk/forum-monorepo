@@ -4,6 +4,18 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { MessageComposer } from './MessageComposer';
 
+vi.mock('emoji-picker-react', () => ({
+  default: ({
+    onEmojiClick,
+  }: {
+    onEmojiClick: (emojiData: { emoji: string }) => void;
+  }) => (
+    <button type="button" onClick={() => onEmojiClick({ emoji: '🔥' })}>
+      Pick fire
+    </button>
+  ),
+}));
+
 describe('MessageComposer', () => {
   it('sends with the submit button', async () => {
     const user = userEvent.setup();
@@ -54,6 +66,23 @@ describe('MessageComposer', () => {
     await user.type(screen.getByPlaceholderText('Write a message'), '   ');
     await user.keyboard('{Enter}');
 
+    expect(onSubmit).not.toHaveBeenCalled();
+  });
+
+  it('inserts emoji without submitting', async () => {
+    const user = userEvent.setup();
+    const onSubmit = vi.fn();
+
+    renderComposer({ onSubmit });
+
+    const textarea = screen.getByPlaceholderText('Write a message');
+    await user.type(textarea, 'Hello world');
+    textarea.setSelectionRange(6, 6);
+
+    await user.click(screen.getByRole('button', { name: 'Add emoji' }));
+    await user.click(await screen.findByRole('button', { name: 'Pick fire' }));
+
+    expect(textarea).toHaveValue('Hello 🔥world');
     expect(onSubmit).not.toHaveBeenCalled();
   });
 });

@@ -1,9 +1,11 @@
 import { useState } from 'react';
 import { useCreatePost } from '../../hooks/queries/posts/useCreatePost';
+import { useEmojiTextarea } from '../../hooks/ui/emoji/useEmojiTextarea';
+import { EmojiPickerButton } from '../../ui/emoji/EmojiPickerButton';
 import { ErrorState } from '../../ui/feedback/ErrorState';
+import { ImageUploadInput } from '../../ui/media/ImageUploadInput';
 import { Button } from '../../ui/primitives/button/Button';
 import { Textarea } from '../../ui/primitives/textarea/Textarea';
-import { ImageUploadInput } from '../../ui/media/ImageUploadInput';
 
 type Props = {
   topicId: number;
@@ -14,6 +16,7 @@ const containerClass = 'space-y-4';
 const footerClass = 'flex items-center justify-between';
 
 const counterClass = 'text-xs text-zinc-500 dark:text-zinc-500';
+const textareaActionsClass = 'flex items-center justify-end';
 const imageInputId = 'new-post-images';
 const maxPostImages = 5;
 
@@ -21,6 +24,10 @@ export function NewPostForm({ topicId }: Props) {
   const [body, setBody] = useState('');
   const [images, setImages] = useState<File[]>([]);
   const create = useCreatePost(topicId);
+  const { textareaRef, insertEmoji } = useEmojiTextarea({
+    value: body,
+    onChange: setBody,
+  });
 
   function submitPost() {
     create.mutate(images.length > 0 ? { body, images } : body, {
@@ -37,10 +44,18 @@ export function NewPostForm({ topicId }: Props) {
 
       <div>
         <Textarea
+          ref={textareaRef}
           value={body}
           onChange={(e) => setBody(e.target.value)}
           disabled={create.isPending}
           placeholder="Write your response…"
+        />
+      </div>
+
+      <div className={textareaActionsClass}>
+        <EmojiPickerButton
+          disabled={create.isPending}
+          onEmojiSelect={insertEmoji}
         />
       </div>
 
