@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_05_26_141000) do
+ActiveRecord::Schema[8.1].define(version: 2026_05_27_120000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -108,6 +108,21 @@ ActiveRecord::Schema[8.1].define(version: 2026_05_26_141000) do
     t.index ["created_by_id"], name: "index_conversations_on_created_by_id"
     t.index ["last_message_id"], name: "index_conversations_on_last_message_id"
     t.index ["updated_at"], name: "index_conversations_on_updated_at"
+  end
+
+  create_table "game_scores", force: :cascade do |t|
+    t.datetime "created_at", null: false
+    t.integer "duration_ms"
+    t.string "game_key", null: false
+    t.jsonb "metadata", default: {}, null: false
+    t.integer "score", null: false
+    t.datetime "updated_at", null: false
+    t.bigint "user_id", null: false
+    t.index ["created_at"], name: "index_game_scores_on_created_at"
+    t.index ["game_key", "score", "created_at"], name: "index_game_scores_on_game_key_and_score_and_created_at", order: { score: :desc }
+    t.index ["game_key"], name: "index_game_scores_on_game_key"
+    t.index ["score"], name: "index_game_scores_on_score"
+    t.index ["user_id"], name: "index_game_scores_on_user_id"
   end
 
   create_table "lounge_posts", force: :cascade do |t|
@@ -277,6 +292,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_05_26_141000) do
   add_foreign_key "conversation_memberships", "users"
   add_foreign_key "conversations", "messages", column: "last_message_id"
   add_foreign_key "conversations", "users", column: "created_by_id"
+  add_foreign_key "game_scores", "users"
   add_foreign_key "lounge_posts", "users"
   add_foreign_key "lounge_replies", "lounge_posts"
   add_foreign_key "lounge_replies", "users"

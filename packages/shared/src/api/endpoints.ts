@@ -2,6 +2,11 @@ import type { ApiClient } from './client';
 import type {
   AuthResponse,
   AdminReportsPendingCountResponse,
+  GameKey,
+  GameLeaderboardResponse,
+  GamesSummaryResponse,
+  SubmitGameScoreRequest,
+  SubmitGameScoreResponse,
   ReportResponse,
   ReportsResponse,
   BookmarkableType,
@@ -324,6 +329,30 @@ export function createReport(
 
 export function getAdminReports(api: ApiClient, status = 'pending') {
   return api.get<ReportsResponse>(`/admin/reports?status=${status}`);
+}
+
+export function getGamesSummary(api: ApiClient) {
+  return api.get<GamesSummaryResponse>('/games');
+}
+
+export function getGameLeaderboard(
+  api: ApiClient,
+  gameKey: GameKey,
+  options: { limit?: number } = {},
+) {
+  const query = options.limit === undefined ? '' : `?limit=${options.limit}`;
+
+  return api.get<GameLeaderboardResponse>(
+    `/games/${gameKey}/leaderboard${query}`,
+  );
+}
+
+export function submitGameScore(
+  api: ApiClient,
+  gameKey: GameKey,
+  payload: SubmitGameScoreRequest,
+) {
+  return api.post<SubmitGameScoreResponse>(`/games/${gameKey}/scores`, payload);
 }
 
 export function getAdminReport(api: ApiClient, reportId: number) {
