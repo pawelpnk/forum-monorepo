@@ -71,7 +71,7 @@ RSpec.describe 'Lounge posts', type: :request do
       expected_keys = %w[
         id body created_at author mentioned_users reaction_score my_reaction
         can_react can_edit can_delete bookmarked can_bookmark subscribed
-        can_subscribe replies_count images
+        can_subscribe can_report replies_count images
       ]
       newer_post
 
@@ -105,7 +105,10 @@ RSpec.describe 'Lounge posts', type: :request do
     end
 
     context 'with cursor pagination' do
-      let(:oldest_post) { create(:lounge_post, user: owner, body: 'Oldest lounge post', created_at: 2.hours.ago) }
+      let(:pagination_time) { Time.zone.local(2035, 1, 1, 12, 0, 0) }
+      let(:oldest_post) { create(:lounge_post, user: owner, body: 'Oldest lounge post', created_at: pagination_time - 2.hours) }
+      let(:older_post) { create(:lounge_post, user: owner, body: 'Older lounge post', created_at: pagination_time - 1.hour) }
+      let(:newer_post) { create(:lounge_post, user: viewer, body: 'Newer lounge post', created_at: pagination_time) }
 
       before do
         oldest_post

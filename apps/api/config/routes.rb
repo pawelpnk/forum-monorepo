@@ -24,6 +24,12 @@ Rails.application.routes.draw do
   delete '/account/avatar', to: 'account/avatars#destroy'
 
   namespace :admin do
+    get '/reports/pending_count', to: 'reports#pending_count'
+    resources :reports, only: [ :index, :show ] do
+      patch :review, on: :member
+      patch :delete_reportable, on: :member
+    end
+
     resources :users, only: [ :index, :show ] do
       resources :restrictions, only: [ :create ], controller: 'user_restrictions'
     end
@@ -38,6 +44,7 @@ Rails.application.routes.draw do
   patch '/notifications/:id/read', to: 'notifications#read'
   patch '/notifications/read_all', to: 'notifications#read_all'
   get '/notifications/stream', to: 'notifications/streams#show'
+  post '/reports', to: 'reports#create'
   get '/conversations', to: 'conversations#index'
   get '/conversations/:id', to: 'conversations#show'
   post '/conversations/direct', to: 'conversations#direct'

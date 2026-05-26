@@ -28,7 +28,7 @@ class NotificationsController < ApplicationController
   end
 
   def unread_count
-    render_payload({ unread_count: current_user.received_notifications.unread.count })
+    render_payload({ unread_count: Notifications::UnreadCountQuery.new(user: current_user).call })
   end
 
   def read
@@ -38,14 +38,22 @@ class NotificationsController < ApplicationController
     render_payload(
       {
         notification: serialize_as_hash(blueprint: NotificationBlueprint, value: notification),
-        unread_count: current_user.received_notifications.unread.count
+        unread_count: Notifications::UnreadCountQuery.new(user: current_user).call
       }
     )
   end
 
   def read_all
-    current_user.received_notifications.unread.update_all(read_at: Time.current)
+    regular_unread_notifications.update_all(read_at: Time.current)
 
-    render_payload({ unread_count: current_user.received_notifications.unread.count })
+    render_payload({ unread_count: Notifications::UnreadCountQuery.new(user: current_user).call })
+  end
+
+  private
+
+  def regular_unread_notifications
+    current_user.received_notifications.unread
+                .where.not(kind: %w[message content_report])
+                .where("metadata ->> 'target_type' IS NULL OR metadata ->> 'target_type' NOT IN (?)", %w[conversation admin_report])
   end
 end

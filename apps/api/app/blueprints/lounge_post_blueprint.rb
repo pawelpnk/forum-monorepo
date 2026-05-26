@@ -52,6 +52,10 @@ class LoungePostBlueprint < Blueprinter::Base
     lounge_post.subscribable_by?(options[:current_user])
   end
 
+  field :can_report do |lounge_post, options|
+    lounge_post.reportable_by?(options[:current_user])
+  end
+
   field :mentioned_users do |lounge_post, _options|
     lounge_post.mentioned_users.map do |user|
       {

@@ -38,6 +38,7 @@ describe('LoungePostActions', () => {
         post={createLoungePost()}
         subscriptionPending={false}
         onDelete={vi.fn()}
+        onReport={vi.fn()}
         onStartEditing={vi.fn()}
         onToggleBookmark={vi.fn()}
         onToggleSubscription={vi.fn()}
@@ -56,6 +57,7 @@ describe('LoungePostActions', () => {
         post={createLoungePost({ bookmarked: true, subscribed: true })}
         subscriptionPending={false}
         onDelete={vi.fn()}
+        onReport={vi.fn()}
         onStartEditing={vi.fn()}
         onToggleBookmark={vi.fn()}
         onToggleSubscription={vi.fn()}
@@ -81,6 +83,7 @@ describe('LoungePostActions', () => {
         post={post}
         subscriptionPending={false}
         onDelete={onDelete}
+        onReport={vi.fn()}
         onStartEditing={onStartEditing}
         onToggleBookmark={vi.fn()}
         onToggleSubscription={vi.fn()}
@@ -92,5 +95,29 @@ describe('LoungePostActions', () => {
 
     expect(onStartEditing).toHaveBeenCalledWith(post);
     expect(onDelete).toHaveBeenCalledWith(1);
+  });
+
+  it('calls report callback when reporting is allowed', async () => {
+    const user = userEvent.setup();
+    const onReport = vi.fn();
+    const post = createLoungePost({ can_report: true });
+
+    render(
+      <LoungePostActions
+        bookmarkPending={false}
+        deletePending={false}
+        post={post}
+        subscriptionPending={false}
+        onDelete={vi.fn()}
+        onReport={onReport}
+        onStartEditing={vi.fn()}
+        onToggleBookmark={vi.fn()}
+        onToggleSubscription={vi.fn()}
+      />,
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Report' }));
+
+    expect(onReport).toHaveBeenCalledWith(post);
   });
 });

@@ -62,6 +62,12 @@ vi.mock('../../hooks/queries/posts/useUpdatePost', () => ({
   useUpdatePost: vi.fn(),
 }));
 
+vi.mock('../reports/ReportContentModal', () => ({
+  ReportContentModal: ({ reportableId }: { reportableId: number }) => (
+    <div role="dialog">Report post {reportableId}</div>
+  ),
+}));
+
 function createPost(overrides: Partial<Post> = {}): Post {
   return {
     id: 1,
@@ -221,6 +227,24 @@ describe('PostCard', () => {
       bookmarkableType: 'Post',
       bookmarkableId: 1,
     });
+  });
+
+  it('opens report modal when reporting is allowed', async () => {
+    const user = userEvent.setup();
+
+    renderPostCard({ post: createPost({ can_report: true }) });
+
+    await user.click(screen.getByRole('button', { name: 'Report' }));
+
+    expect(screen.getByRole('dialog')).toHaveTextContent('Report post 1');
+  });
+
+  it('hides report action when reporting is not allowed', () => {
+    renderPostCard({ post: createPost({ can_report: false }) });
+
+    expect(
+      screen.queryByRole('button', { name: 'Report' }),
+    ).not.toBeInTheDocument();
   });
 
   it('edits posts inline', async () => {

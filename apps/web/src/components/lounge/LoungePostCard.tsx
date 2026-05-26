@@ -14,6 +14,7 @@ import { LoungeEditForm } from './LoungeEditForm';
 import { LoungePostActions } from './LoungePostActions';
 import { LoungePostContent } from './LoungePostContent';
 import { LoungePostRepliesSection } from './LoungePostRepliesSection';
+import { ReportContentModal } from '../reports/ReportContentModal';
 
 type Props = {
   post: LoungePost;
@@ -40,6 +41,7 @@ export function LoungePostCard({
   onTargetHandled,
 }: Props) {
   const [isEditingPost, setIsEditingPost] = useState(false);
+  const [reportOpen, setReportOpen] = useState(false);
   const [draftBody, setDraftBody] = useState('');
 
   const updatePost = useUpdateLoungePost();
@@ -89,6 +91,10 @@ export function LoungePostCard({
     if (!window.confirm('Delete this lounge post?')) return;
 
     deletePost.mutate(post.id);
+  }
+
+  function reportPost() {
+    setReportOpen(true);
   }
 
   function toggleBookmark(
@@ -159,6 +165,7 @@ export function LoungePostCard({
             post={post}
             subscriptionPending={subscriptionPending}
             onDelete={confirmDeletePost}
+            onReport={reportPost}
             onStartEditing={startEditingPost}
             onToggleBookmark={toggleBookmark}
             onToggleSubscription={toggleSubscription}
@@ -166,6 +173,14 @@ export function LoungePostCard({
         )}
 
         {postActionError && <ErrorState error={postActionError} />}
+
+        {reportOpen && (
+          <ReportContentModal
+            reportableType="LoungePost"
+            reportableId={post.id}
+            onClose={() => setReportOpen(false)}
+          />
+        )}
 
         <LoungePostRepliesSection
           isAuthenticated={isAuthenticated}

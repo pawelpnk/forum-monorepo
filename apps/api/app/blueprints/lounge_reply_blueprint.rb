@@ -44,6 +44,10 @@ class LoungeReplyBlueprint < Blueprinter::Base
     lounge_reply.bookmarkable_by?(options[:current_user])
   end
 
+  field :can_report do |lounge_reply, options|
+    lounge_reply.reportable_by?(options[:current_user])
+  end
+
   field :mentioned_users do |lounge_reply, _options|
     lounge_reply.mentioned_users.map do |user|
       {

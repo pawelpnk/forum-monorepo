@@ -204,6 +204,62 @@ describe('NotificationsStreamProvider', () => {
     });
   });
 
+  it('invalidates admin reports for report notifications', async () => {
+    vi.mocked(useAuth).mockReturnValue(
+      createUseAuthMock({
+        status: 'authenticated',
+        user: {
+          id: 1,
+          email: 'admin@example.com',
+          username: 'admin',
+          role: 'admin',
+        },
+      }),
+    );
+
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    const invalidateQueriesSpy = vi.spyOn(queryClient, 'invalidateQueries');
+    const notification = buildNotification({
+      kind: 'content_report',
+      metadata: {
+        report_id: 11,
+        reportable_type: 'Post',
+        reportable_id: 8,
+        target_type: 'admin_report',
+      },
+      notifiable_type: 'ContentReport',
+      notifiable_id: 11,
+    });
+
+    render(
+      <QueryClientProvider client={queryClient}>
+        <NotificationsStreamProvider>
+          <div>child</div>
+        </NotificationsStreamProvider>
+      </QueryClientProvider>,
+    );
+
+    MockEventSource.instances[0]?.emit(
+      'notification.created',
+      JSON.stringify({
+        type: 'notification.created',
+        notification,
+        unread_count: 1,
+      } satisfies NotificationStreamEvent),
+    );
+
+    await waitFor(() => {
+      expect(invalidateQueriesSpy).toHaveBeenCalledWith({
+        queryKey: ['admin', 'reports'],
+      });
+    });
+    expect(
+      queryClient.getQueryData(['notificationUnreadCount']),
+    ).toBeUndefined();
+  });
+
   it('closes EventSource on unmount and logout', () => {
     const queryClient = new QueryClient({
       defaultOptions: { queries: { retry: false } },

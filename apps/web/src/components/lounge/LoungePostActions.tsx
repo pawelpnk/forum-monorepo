@@ -7,6 +7,7 @@ type Props = {
   post: LoungePost;
   subscriptionPending: boolean;
   onDelete: (loungePostId: number) => void;
+  onReport: (post: LoungePost) => void;
   onStartEditing: (post: LoungePost) => void;
   onToggleBookmark: (
     bookmarkableType: 'LoungePost',
@@ -24,6 +25,7 @@ export function LoungePostActions({
   post,
   subscriptionPending,
   onDelete,
+  onReport,
   onStartEditing,
   onToggleBookmark,
   onToggleSubscription,
@@ -31,6 +33,7 @@ export function LoungePostActions({
   if (
     !post.can_bookmark &&
     !post.can_subscribe &&
+    !post.can_report &&
     !post.can_edit &&
     !post.can_delete
   ) {
@@ -70,6 +73,12 @@ export function LoungePostActions({
           onClick={() => onStartEditing(post)}
         >
           Edit
+        </Button>
+      )}
+
+      {post.can_report && (
+        <Button variant="secondary" size="sm" onClick={() => onReport(post)}>
+          Report
         </Button>
       )}
 

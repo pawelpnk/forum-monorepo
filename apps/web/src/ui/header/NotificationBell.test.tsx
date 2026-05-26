@@ -551,6 +551,46 @@ describe('NotificationBell', () => {
     expect(screen.getByText('1')).toBeInTheDocument();
   });
 
+  it('excludes admin report notifications from the regular bell', async () => {
+    const user = userEvent.setup();
+    const reportNotification = buildNotification({
+      id: 1,
+      kind: 'content_report',
+      metadata: {
+        report_id: 11,
+        reportable_type: 'Post',
+        reportable_id: 9,
+        actor_username: 'alice',
+        target_type: 'admin_report',
+      },
+      notifiable_type: 'ContentReport',
+      notifiable_id: 11,
+    });
+    const regularNotification = buildNotification({
+      id: 2,
+      metadata: {
+        topic_id: 7,
+        post_id: 9,
+        excerpt: 'Still regular',
+        actor_username: 'alice',
+      },
+    });
+
+    vi.mocked(useNotifications).mockReturnValue(
+      createUseNotificationsMock({
+        data: { notifications: [reportNotification, regularNotification] },
+      }),
+    );
+
+    render(<NotificationBell />);
+
+    await user.click(screen.getByRole('button', { name: 'Notifications' }));
+
+    expect(screen.getByText('Still regular')).toBeInTheDocument();
+    expect(screen.queryByText('content_report')).not.toBeInTheDocument();
+    expect(screen.getByText('1')).toBeInTheDocument();
+  });
+
   it('calls mark all as read mutation', async () => {
     const user = userEvent.setup();
 

@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import type { ApiError, LoungeReply, ReactionKind } from '@forum/shared';
 import { Button } from '../../ui/primitives/button/Button';
 import { ImageGrid } from '../../ui/media/ImageGrid';
@@ -7,6 +8,7 @@ import { LoungeReactionControls } from './LoungeReactionControls';
 import { LoungeReplyReactionDetailsModal } from './LoungeReplyReactionDetailsModal';
 import { LoungeAuthor } from './LoungeAuthor';
 import { LoungeEditForm } from './LoungeEditForm';
+import { ReportContentModal } from '../reports/ReportContentModal';
 
 type Props = {
   bookmarkPending: boolean;
@@ -67,6 +69,8 @@ export function LoungeReplyItem({
   onToggleBookmark,
   onToggleReaction,
 }: Props) {
+  const [reportOpen, setReportOpen] = useState(false);
+
   return (
     <li>
       <div
@@ -118,7 +122,10 @@ export function LoungeReplyItem({
           </>
         )}
 
-        {(reply.can_bookmark || reply.can_edit || reply.can_delete) &&
+        {(reply.can_bookmark ||
+          reply.can_report ||
+          reply.can_edit ||
+          reply.can_delete) &&
           !isEditing && (
             <div className={actionsClass}>
               {reply.can_bookmark && (
@@ -144,6 +151,16 @@ export function LoungeReplyItem({
                 </Button>
               )}
 
+              {reply.can_report && (
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => setReportOpen(true)}
+                >
+                  Report
+                </Button>
+              )}
+
               {reply.can_delete && (
                 <Button
                   variant="secondary"
@@ -156,6 +173,14 @@ export function LoungeReplyItem({
               )}
             </div>
           )}
+
+        {reportOpen && (
+          <ReportContentModal
+            reportableType="LoungeReply"
+            reportableId={reply.id}
+            onClose={() => setReportOpen(false)}
+          />
+        )}
       </div>
     </li>
   );

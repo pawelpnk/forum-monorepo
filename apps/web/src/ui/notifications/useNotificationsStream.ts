@@ -30,6 +30,15 @@ export function useNotificationsStream() {
           return;
         }
 
+        if (isAdminReportNotification(parsed.notification)) {
+          queryClient.invalidateQueries({ queryKey: ['admin', 'reports'] });
+          return;
+        }
+
+        if (isChatNotification(parsed.notification)) {
+          return;
+        }
+
         queryClient.setQueryData(['notificationUnreadCount'], {
           unread_count: parsed.unread_count,
         });
@@ -102,4 +111,22 @@ export function useNotificationsStream() {
       source.close();
     };
   }, [isAuthenticated, queryClient]);
+}
+
+function isChatNotification(
+  notification: NotificationStreamEvent['notification'],
+) {
+  return (
+    notification.kind === 'message' ||
+    notification.metadata.target_type === 'conversation'
+  );
+}
+
+function isAdminReportNotification(
+  notification: NotificationStreamEvent['notification'],
+) {
+  return (
+    notification.kind === 'content_report' ||
+    notification.metadata.target_type === 'admin_report'
+  );
 }

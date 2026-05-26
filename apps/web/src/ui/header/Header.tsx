@@ -2,6 +2,7 @@ import { Link } from '@tanstack/react-router';
 import { useAuth } from '../auth/useAuth';
 import { useSignOut } from '../../hooks/queries/auth/useSignOut';
 import { useConversations } from '../../hooks/queries/messages/useConversations';
+import { useAdminReportsPendingCount } from '../../hooks/queries/reports/useAdminReportsPendingCount';
 import { useConversationsSocket } from '../../hooks/ui/messages/useConversationsSocket';
 import { useTheme } from '../theme/useTheme';
 import { Button } from '../primitives/button/Button';
@@ -52,6 +53,8 @@ export function Header() {
   const isAdmin = isAuthenticated && user.role === 'admin';
   const isBootstrapping = status === 'bootstrapping';
   const conversations = useConversations(Boolean(isAuthenticated));
+  const reportCount = useAdminReportsPendingCount(Boolean(isAdmin));
+  const pendingReportsCount = reportCount.data?.pending_count ?? 0;
   const chatUnreadTotal =
     conversations.data?.conversations.reduce(
       (total, conversation) => total + conversation.unread_count,
@@ -134,9 +137,25 @@ export function Header() {
               </Link>
             )}
             {isAdmin && (
-              <Link to="/admin/users" className={navLinkClass}>
-                Admin
-              </Link>
+              <>
+                <Link to="/admin/users" className={navLinkClass}>
+                  Admin
+                </Link>
+                <Link
+                  to="/admin/reports"
+                  className={navLinkClass}
+                  aria-label={
+                    pendingReportsCount > 0
+                      ? `Reports, ${pendingReportsCount} pending`
+                      : undefined
+                  }
+                >
+                  Reports
+                  {pendingReportsCount > 0 && (
+                    <span className={navBadgeClass}>{pendingReportsCount}</span>
+                  )}
+                </Link>
+              </>
             )}
           </nav>
         </div>
