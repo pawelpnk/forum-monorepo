@@ -51,6 +51,15 @@ type UseCreateSubscriptionReturn = ReturnType<typeof useCreateSubscription>;
 type UseDeleteSubscriptionReturn = ReturnType<typeof useDeleteSubscription>;
 type UseMarkSubscriptionSeenReturn = ReturnType<typeof useMarkSubscriptionSeen>;
 type UseLocationReturn = ReturnType<typeof useLocation>;
+type LoungePostsData = NonNullable<UseLoungePostsReturn['data']>;
+type LoungePostsMockData = Omit<LoungePostsData, 'pagination'> & {
+  pagination?: LoungePostsData['pagination'];
+};
+type UseLoungePostsMockOverrides = Partial<
+  Omit<UseLoungePostsReturn, 'data'>
+> & {
+  data?: LoungePostsMockData;
+};
 
 const createPostMutateMock = vi.fn();
 const updatePostMutateMock = vi.fn();
@@ -222,10 +231,26 @@ function createUseAuthMock(
 }
 
 function createUseLoungePostsMock(
-  overrides: Partial<UseLoungePostsReturn> = {},
+  overrides: UseLoungePostsMockOverrides = {},
 ): UseLoungePostsReturn {
+  const loungePosts = overrides.data?.lounge_posts ?? [];
+  const data = overrides.data
+    ? {
+        ...overrides.data,
+        pagination: overrides.data.pagination ?? {
+          next_cursor: loungePosts.at(-1)?.id ?? null,
+          has_more: false,
+        },
+      }
+    : {
+        lounge_posts: [],
+        pagination: {
+          next_cursor: null,
+          has_more: false,
+        },
+      };
+
   return {
-    data: { lounge_posts: [] },
     error: null,
     isLoading: false,
     isError: false,
@@ -233,8 +258,12 @@ function createUseLoungePostsMock(
     isSuccess: true,
     status: 'success',
     fetchStatus: 'idle',
+    fetchNextPage: vi.fn(),
+    hasNextPage: false,
+    isFetchingNextPage: false,
     refetch: vi.fn(),
     ...overrides,
+    data,
   } as UseLoungePostsReturn;
 }
 

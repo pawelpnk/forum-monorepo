@@ -17,6 +17,8 @@ RSpec.describe Notifications::SubscriptionNotifierService do
       {
         'topic_id' => topic.id,
         'post_id' => post_record.id,
+        'post_page' => 1,
+        'target_url' => "/topics/#{topic.id}/posts?page=1#post-#{post_record.id}",
         'unread_count' => 1,
         'actor_username' => 'actor',
         'target_type' => 'forum_post'

@@ -4,10 +4,10 @@ import { api } from '../../../app/api';
 
 type NotificationsResponse = Awaited<ReturnType<typeof getNotifications>>;
 
-export function useNotifications(enabled: boolean) {
+export function useNotifications(enabled: boolean, limit = 10) {
   return useQuery<NotificationsResponse, ApiError>({
-    queryKey: ['notifications'],
-    queryFn: () => getNotifications(api),
+    queryKey: ['notifications', limit],
+    queryFn: () => getNotifications(api, null, limit),
     enabled,
   });
 }

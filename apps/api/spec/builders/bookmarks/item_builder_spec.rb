@@ -34,7 +34,7 @@ RSpec.describe Bookmarks::ItemBuilder do
           id: post_record.id,
           title: 'Post in Saved topic',
           excerpt: 'Saved forum post body',
-          url: "/topics/#{topic.id}/posts#post-#{post_record.id}",
+          url: "/topics/#{topic.id}/posts?page=1#post-#{post_record.id}",
           bookmarked_at: bookmark.created_at
         }
       end

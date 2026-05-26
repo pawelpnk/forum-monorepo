@@ -23,7 +23,7 @@ module Subscriptions
     def topic_url
       return "/topics/#{subscribable.id}/posts" unless latest_post
 
-      "/topics/#{subscribable.id}/posts#post-#{latest_post.id}"
+      Posts::TargetUrlBuilder.new(post: latest_post).call
     end
 
     def latest_post

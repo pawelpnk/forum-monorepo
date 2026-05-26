@@ -48,7 +48,9 @@ const actorLinkClass =
 
 const openButtonClass = 'text-left';
 
-const footerClass = 'mt-3 flex justify-end';
+const footerActionsClass = 'mt-3 flex items-center justify-between gap-3';
+const viewAllLinkClass =
+  'text-sm font-medium text-sky-700 transition hover:text-sky-800 dark:text-sky-300 dark:hover:text-sky-200';
 
 function describeNotification(notification: Notification) {
   if (notification.kind === 'reply') {
@@ -83,13 +85,13 @@ function excerptFor(notification: Notification) {
 export function NotificationBell() {
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
-  const notifications = useNotifications(true);
+  const notifications = useNotifications(true, 10);
   const markRead = useMarkNotificationRead();
   const markAllRead = useMarkAllNotificationsRead();
 
-  const items = (notifications.data?.notifications ?? []).filter(
-    (notification) => !isChatNotification(notification),
-  );
+  const items = (notifications.data?.notifications ?? [])
+    .filter((notification) => !isChatNotification(notification))
+    .slice(0, 10);
   const unreadTotal = items.filter(
     (notification) => notification.read_at === null,
   ).length;
@@ -103,6 +105,7 @@ export function NotificationBell() {
 
     const topicId = notification.metadata.topic_id;
     const postId = notification.metadata.post_id;
+    const postPage = notification.metadata.post_page;
     const loungePostId = notification.metadata.lounge_post_id;
     const loungeReplyId = notification.metadata.lounge_reply_id;
     const targetType = notification.metadata.target_type;
@@ -132,6 +135,7 @@ export function NotificationBell() {
       await navigate({
         to: '/topics/$topicId/posts',
         params: { topicId: String(topicId) },
+        search: typeof postPage === 'number' ? { page: postPage } : undefined,
         hash: typeof postId === 'number' ? `post-${postId}` : undefined,
       });
     }
@@ -229,7 +233,14 @@ export function NotificationBell() {
             </ul>
           )}
 
-          <div className={footerClass}>
+          <div className={footerActionsClass}>
+            <Link
+              to="/notifications"
+              className={viewAllLinkClass}
+              onClick={() => setOpen(false)}
+            >
+              View all notifications
+            </Link>
             <Button
               variant="secondary"
               size="sm"

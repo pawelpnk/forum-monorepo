@@ -17,6 +17,7 @@ import { ProfilePage } from '../components/user/ProfilePage';
 import { UserProfilePage } from '../components/user/UserProfilePage';
 import { AdminUsersPage } from '../components/admin/AdminUsersPage';
 import { AdminUserDetailPage } from '../components/admin/AdminUserDetailPage';
+import { NotificationsPage } from '../components/notifications/NotificationsPage';
 
 const rootRoute = createRootRoute({
   component: RootLayout,
@@ -58,6 +59,12 @@ const searchRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/search',
   component: SearchPage,
+});
+
+const notificationsRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/notifications',
+  component: NotificationsPage,
 });
 
 const messagesRoute = createRoute({
@@ -115,6 +122,7 @@ const routeTree = rootRoute.addChildren([
   topicPostsRoute,
   loungeRoute,
   searchRoute,
+  notificationsRoute,
   messagesRoute,
   conversationMessagesRoute,
   signInRoute,

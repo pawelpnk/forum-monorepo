@@ -6,6 +6,7 @@ RSpec.describe 'Notifications', type: :request do
     let(:user_notification) { create(:notification, recipient: user, actor: actor, created_at: 1.hour.ago) }
     let(:newer_user_notification) { create(:notification, recipient: user, actor: actor, created_at: 5.minutes.ago) }
     let(:other_user_notification) { create(:notification, recipient: other_user, actor: actor) }
+    let(:chat_notification) { create(:notification, :message, recipient: user, actor: actor, created_at: 1.minute.ago) }
     let(:auth_headers) { { 'Authorization' => "Bearer #{Auth::AccessTokenCreatorService.new(user: user).call}" } }
 
     context 'when guest' do
@@ -22,9 +23,10 @@ RSpec.describe 'Notifications', type: :request do
         user_notification
         newer_user_notification
         other_user_notification
+        chat_notification
       end
 
-      it 'returns only own notifications' do
+      it 'returns only own regular notifications' do
         get '/notifications', headers: auth_headers
 
         expect(response).to have_http_status(:ok)
@@ -41,6 +43,43 @@ RSpec.describe 'Notifications', type: :request do
           newer_user_notification.id,
           user_notification.id
         ])
+      end
+
+      it 'returns infinite pagination metadata' do
+        get '/notifications', headers: auth_headers
+
+        expect(response_json['pagination']).to include(
+          'next_cursor' => user_notification.id,
+          'has_more' => false
+        )
+      end
+
+      it 'respects limit' do
+        get '/notifications', params: { limit: 1 }, headers: auth_headers
+
+        expect(response_json['notifications'].map { |notification| notification['id'] }).to eq([ newer_user_notification.id ])
+        expect(response_json['pagination']).to include(
+          'next_cursor' => newer_user_notification.id,
+          'has_more' => true
+        )
+      end
+
+      it 'returns notifications before the cursor' do
+        get '/notifications', params: { before_id: newer_user_notification.id }, headers: auth_headers
+
+        expect(response_json['notifications'].map { |notification| notification['id'] }).to eq([ user_notification.id ])
+        expect(response_json['pagination']).to include(
+          'next_cursor' => user_notification.id,
+          'has_more' => false
+        )
+      end
+
+      it 'caps limit at 50' do
+        create_list(:notification, 60, recipient: user, actor: actor)
+
+        get '/notifications', params: { limit: 100 }, headers: auth_headers
+
+        expect(response_json['notifications'].length).to eq(50)
       end
     end
   end

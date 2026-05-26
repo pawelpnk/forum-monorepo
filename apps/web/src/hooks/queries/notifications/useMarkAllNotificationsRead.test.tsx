@@ -1,8 +1,16 @@
 import React from 'react';
 import { act, renderHook, waitFor } from '@testing-library/react';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import {
+  type InfiniteData,
+  QueryClient,
+  QueryClientProvider,
+} from '@tanstack/react-query';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { ApiError, Notification } from '@forum/shared';
+import type {
+  ApiError,
+  Notification,
+  NotificationsResponse,
+} from '@forum/shared';
 import { useMarkAllNotificationsRead } from './useMarkAllNotificationsRead';
 
 vi.mock('@forum/shared', async () => {
@@ -56,11 +64,26 @@ describe('useMarkAllNotificationsRead', () => {
         mutations: { retry: false },
       },
     });
+    const firstNotification = buildNotification();
+    const secondNotification = buildNotification({ id: 2 });
+    const notificationsResponse: NotificationsResponse = {
+      notifications: [firstNotification, secondNotification],
+      pagination: {
+        next_cursor: secondNotification.id,
+        has_more: false,
+      },
+    };
+    const infiniteNotificationsResponse: InfiniteData<NotificationsResponse> = {
+      pages: [notificationsResponse],
+      pageParams: [null],
+    };
 
     queryClient.setQueryData(['notificationUnreadCount'], { unread_count: 2 });
-    queryClient.setQueryData(['notifications'], {
-      notifications: [buildNotification(), buildNotification({ id: 2 })],
-    });
+    queryClient.setQueryData(['notifications', 10], notificationsResponse);
+    queryClient.setQueryData(
+      ['notificationsInfinite'],
+      infiniteNotificationsResponse,
+    );
 
     vi.mocked(markAllNotificationsRead).mockResolvedValue({
       unread_count: 0,
@@ -82,11 +105,28 @@ describe('useMarkAllNotificationsRead', () => {
     expect(queryClient.getQueryData(['notificationUnreadCount'])).toEqual({
       unread_count: 0,
     });
-    expect(queryClient.getQueryData(['notifications'])).toEqual({
+    expect(queryClient.getQueryData(['notifications', 10])).toEqual({
       notifications: expect.arrayContaining([
         expect.objectContaining({ id: 1, read_at: expect.any(String) }),
         expect.objectContaining({ id: 2, read_at: expect.any(String) }),
       ]),
+      pagination: notificationsResponse.pagination,
+    });
+    expect(
+      queryClient.getQueryData<InfiniteData<NotificationsResponse>>([
+        'notificationsInfinite',
+      ]),
+    ).toEqual({
+      pages: [
+        {
+          notifications: expect.arrayContaining([
+            expect.objectContaining({ id: 1, read_at: expect.any(String) }),
+            expect.objectContaining({ id: 2, read_at: expect.any(String) }),
+          ]),
+          pagination: notificationsResponse.pagination,
+        },
+      ],
+      pageParams: [null],
     });
   });
 

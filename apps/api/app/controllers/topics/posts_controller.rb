@@ -36,11 +36,25 @@ module Topics
     end
 
     def index
-      posts = topic.posts.includes(:user, images_attachments: :blob).order(:id)
+      pagination_params = Pagination::Params.new(
+        params: params,
+        default_per_page: ::Posts::PaginatedListQuery::DEFAULT_PER_PAGE
+      ).call
+      query = ::Posts::PaginatedListQuery.new(
+        topic: topic,
+        page: pagination_params[:page],
+        per_page: pagination_params[:per_page]
+      )
+      posts = query.call
 
       response_hash = {
         topic: serialize_as_hash(blueprint: TopicBlueprint, value: topic, options: serialization_options),
-        posts: serialize_as_hash(blueprint: PostBlueprint, value: posts, options: serialization_options)
+        posts: serialize_as_hash(blueprint: PostBlueprint, value: posts, options: serialization_options),
+        pagination: Pagination::MetadataBuilder.new(
+          scope: query.scope,
+          page: pagination_params[:page],
+          per_page: pagination_params[:per_page]
+        ).call
       }
 
       render_payload(response_hash)

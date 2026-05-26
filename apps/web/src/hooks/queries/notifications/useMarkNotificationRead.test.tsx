@@ -1,8 +1,16 @@
 import React from 'react';
 import { act, renderHook, waitFor } from '@testing-library/react';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import {
+  type InfiniteData,
+  QueryClient,
+  QueryClientProvider,
+} from '@tanstack/react-query';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { ApiError, Notification } from '@forum/shared';
+import type {
+  ApiError,
+  Notification,
+  NotificationsResponse,
+} from '@forum/shared';
 import { useMarkNotificationRead } from './useMarkNotificationRead';
 
 vi.mock('@forum/shared', async () => {
@@ -57,11 +65,27 @@ describe('useMarkNotificationRead', () => {
       },
     });
     const unreadNotification = buildNotification();
+    const unreadNotificationsResponse: NotificationsResponse = {
+      notifications: [unreadNotification],
+      pagination: {
+        next_cursor: unreadNotification.id,
+        has_more: false,
+      },
+    };
+    const infiniteNotificationsResponse: InfiniteData<NotificationsResponse> = {
+      pages: [unreadNotificationsResponse],
+      pageParams: [null],
+    };
 
     queryClient.setQueryData(['notificationUnreadCount'], { unread_count: 1 });
-    queryClient.setQueryData(['notifications'], {
-      notifications: [unreadNotification],
-    });
+    queryClient.setQueryData(
+      ['notifications', 10],
+      unreadNotificationsResponse,
+    );
+    queryClient.setQueryData(
+      ['notificationsInfinite'],
+      infiniteNotificationsResponse,
+    );
 
     vi.mocked(markNotificationRead).mockResolvedValue({
       notification: {
@@ -87,13 +111,32 @@ describe('useMarkNotificationRead', () => {
     expect(queryClient.getQueryData(['notificationUnreadCount'])).toEqual({
       unread_count: 0,
     });
-    expect(queryClient.getQueryData(['notifications'])).toEqual({
+    expect(queryClient.getQueryData(['notifications', 10])).toEqual({
       notifications: [
         {
           ...unreadNotification,
           read_at: '2026-05-03T10:02:00.000Z',
         },
       ],
+      pagination: unreadNotificationsResponse.pagination,
+    });
+    expect(
+      queryClient.getQueryData<InfiniteData<NotificationsResponse>>([
+        'notificationsInfinite',
+      ]),
+    ).toEqual({
+      pages: [
+        {
+          notifications: [
+            {
+              ...unreadNotification,
+              read_at: '2026-05-03T10:02:00.000Z',
+            },
+          ],
+          pagination: unreadNotificationsResponse.pagination,
+        },
+      ],
+      pageParams: [null],
     });
   });
 

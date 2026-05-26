@@ -102,7 +102,7 @@ RSpec.describe 'SubscriptionsController', type: :request do
         'id' => topic.id,
         'title' => 'Followed topic',
         'unread_count' => 1,
-        'last_target_url' => "/topics/#{topic.id}/posts#post-#{latest_post.id}"
+        'last_target_url' => "/topics/#{topic.id}/posts?page=1#post-#{latest_post.id}"
       )
       expect(response_json['lounge_posts'].first).to include(
         'type' => 'LoungePost',

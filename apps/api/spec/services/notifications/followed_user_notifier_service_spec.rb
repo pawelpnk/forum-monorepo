@@ -16,6 +16,8 @@ RSpec.describe Notifications::FollowedUserNotifierService do
       {
         'post_id' => post_record.id,
         'topic_id' => topic.id,
+        'post_page' => 1,
+        'target_url' => "/topics/#{topic.id}/posts?page=1#post-#{post_record.id}",
         'actor_username' => 'actor',
         'target_type' => 'forum_post'
       }
@@ -53,6 +55,27 @@ RSpec.describe Notifications::FollowedUserNotifierService do
 
       it 'publishes created notification' do
         expect(Notifications::Publisher).to have_received(:publish_created).with(notification)
+      end
+    end
+
+    context 'with a forum post on the second page' do
+      let(:notification) { Notification.find_by!(recipient: follower, kind: 'followed_user_post') }
+      let(:previous_posts) { create_list(:post, 20, topic: topic, user: actor) }
+      let(:post_record) do
+        previous_posts
+        create(:post, topic: topic, user: actor)
+      end
+
+      before do
+        user_follow
+        notify_followers
+      end
+
+      it 'creates metadata with the correct target URL' do
+        expect(notification.metadata).to include(
+          'post_page' => 2,
+          'target_url' => "/topics/#{topic.id}/posts?page=2#post-#{post_record.id}"
+        )
       end
     end
 

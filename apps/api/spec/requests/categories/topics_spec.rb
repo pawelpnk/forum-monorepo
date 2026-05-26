@@ -200,6 +200,16 @@ RSpec.describe 'Categories::TopicsController', type: :request do
     let(:category_frontend) { create(:category, name: 'Frontend') }
     let(:category_backend) { create(:category, name: 'Backend') }
     let(:category) { create(:category, name: 'DevOps') }
+    let(:default_pagination) do
+      {
+        'page' => 1,
+        'per_page' => 20,
+        'total_pages' => 1,
+        'total_count' => 2,
+        'has_next_page' => false,
+        'has_prev_page' => false
+      }
+    end
 
     before do
       create(:topic, category: category_frontend, title: 'React Query')
@@ -211,16 +221,23 @@ RSpec.describe 'Categories::TopicsController', type: :request do
       get "/categories/#{category_frontend.id}/topics"
 
       expect(response).to have_http_status(:ok)
-      expect(response_json).to be_an(Array)
-      expect(response_json.map { |topic| topic['category_id'] }.uniq).to eq([ category_frontend.id ])
-      expect(response_json.first).to include('id', 'title', 'category_id', 'can_delete')
+      expect(response_json['topics']).to be_an(Array)
+      expect(response_json['topics'].map { |topic| topic['category_id'] }.uniq).to eq([ category_frontend.id ])
+      expect(response_json['topics'].first).to include('id', 'title', 'category_id', 'can_delete')
+    end
+
+    it 'returns default pagination metadata' do
+      get "/categories/#{category_frontend.id}/topics"
+
+      expect(response_json['pagination']).to include(default_pagination)
     end
 
     it 'returns 200 and an empty list when category has no topics' do
       get "/categories/#{category.id}/topics"
 
       expect(response).to have_http_status(:ok)
-      expect(response_json).to eq([])
+      expect(response_json['topics']).to eq([])
+      expect(response_json['pagination']).to include('total_count' => 0)
     end
 
     it 'returns 404 when category does not exist' do
@@ -233,7 +250,7 @@ RSpec.describe 'Categories::TopicsController', type: :request do
       it 'returns can_delete false' do
         get "/categories/#{category_frontend.id}/topics"
 
-        expect(response_json.first['can_delete']).to be(false)
+        expect(response_json['topics'].first['can_delete']).to be(false)
       end
     end
 
@@ -244,7 +261,7 @@ RSpec.describe 'Categories::TopicsController', type: :request do
       it 'returns can_delete false' do
         get "/categories/#{category_frontend.id}/topics", headers: auth_headers
 
-        expect(response_json.first['can_delete']).to be(false)
+        expect(response_json['topics'].first['can_delete']).to be(false)
       end
     end
 
@@ -255,7 +272,42 @@ RSpec.describe 'Categories::TopicsController', type: :request do
       it 'returns can_delete true' do
         get "/categories/#{category_frontend.id}/topics", headers: admin_headers
 
-        expect(response_json.first['can_delete']).to be(true)
+        expect(response_json['topics'].first['can_delete']).to be(true)
+      end
+    end
+
+    context 'with pagination params' do
+      let(:requested_pagination) do
+        {
+          'page' => 2,
+          'per_page' => 2,
+          'total_pages' => 2,
+          'total_count' => 3,
+          'has_next_page' => false,
+          'has_prev_page' => true
+        }
+      end
+
+      before do
+        create(:topic, category: category_frontend, title: 'TypeScript')
+      end
+
+      it 'returns requested page' do
+        get "/categories/#{category_frontend.id}/topics", params: { page: 2, per_page: 2 }
+
+        expect(response_json['topics'].map { |topic| topic['title'] }).to eq([ 'TypeScript' ])
+      end
+
+      it 'returns requested pagination metadata' do
+        get "/categories/#{category_frontend.id}/topics", params: { page: 2, per_page: 2 }
+
+        expect(response_json['pagination']).to include(requested_pagination)
+      end
+
+      it 'caps per_page at 50' do
+        get "/categories/#{category_frontend.id}/topics", params: { per_page: 100 }
+
+        expect(response_json['pagination']['per_page']).to eq(50)
       end
     end
   end

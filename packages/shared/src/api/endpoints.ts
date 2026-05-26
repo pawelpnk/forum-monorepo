@@ -50,6 +50,7 @@ import type {
   SubscriptionsResponse,
   Topic,
   TopicPosts,
+  TopicsResponse,
   CreateTopicRequest,
   CreateTopicResponse,
   TopicCreationLimit,
@@ -416,8 +417,15 @@ export function deleteCategory(api: ApiClient, categoryId: number) {
   return api.delete<void>(`/categories/${categoryId}`);
 }
 
-export function getCategoryTopics(api: ApiClient, categoryId: number) {
-  return api.get<Topic[]>(`/categories/${categoryId}/topics`);
+export function getCategoryTopics(
+  api: ApiClient,
+  categoryId: number,
+  page = 1,
+  perPage = 20,
+) {
+  return api.get<TopicsResponse>(
+    `/categories/${categoryId}/topics?page=${page}&per_page=${perPage}`,
+  );
 }
 
 export function createTopic(
@@ -435,8 +443,15 @@ export function getTopicCreationLimit(api: ApiClient) {
   return api.get<TopicCreationLimit>('/topics/creation_limit');
 }
 
-export function getTopicPosts(api: ApiClient, topicId: number) {
-  return api.get<TopicPosts>(`/topics/${topicId}/posts`);
+export function getTopicPosts(
+  api: ApiClient,
+  topicId: number,
+  page = 1,
+  perPage = 20,
+) {
+  return api.get<TopicPosts>(
+    `/topics/${topicId}/posts?page=${page}&per_page=${perPage}`,
+  );
 }
 
 export function createPost(
@@ -490,8 +505,16 @@ export function getPostReactionDetails(
   );
 }
 
-export function getLoungePosts(api: ApiClient) {
-  return api.get<LoungePostsResponse>('/lounge_posts');
+export function getLoungePosts(
+  api: ApiClient,
+  beforeId: number | null = null,
+  limit = 20,
+) {
+  const cursorParam = beforeId === null ? '' : `&before_id=${beforeId}`;
+
+  return api.get<LoungePostsResponse>(
+    `/lounge_posts?limit=${limit}${cursorParam}`,
+  );
 }
 
 export function createLoungePost(
@@ -630,8 +653,16 @@ export function deleteTopic(
   return api.delete<void>(`/categories/${categoryId}/topics/${topicId}`);
 }
 
-export function getNotifications(api: ApiClient) {
-  return api.get<NotificationsResponse>('/notifications');
+export function getNotifications(
+  api: ApiClient,
+  beforeId: number | null = null,
+  limit = 20,
+) {
+  const cursorParam = beforeId === null ? '' : `&before_id=${beforeId}`;
+
+  return api.get<NotificationsResponse>(
+    `/notifications?limit=${limit}${cursorParam}`,
+  );
 }
 
 export function getUserProfile(api: ApiClient, username: string) {

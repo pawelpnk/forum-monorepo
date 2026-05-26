@@ -1,9 +1,27 @@
 module LoungePosts
   class ListQuery
-    def call
-      LoungePost
-        .includes(:user, :reactions, images_attachments: :blob)
-        .order(created_at: :desc, id: :desc)
+    def initialize(before_id: nil, limit: 20)
+      @before_id = before_id
+      @limit = limit
     end
+
+    def call
+      scope.limit(limit)
+    end
+
+    def scope
+      @scope ||= begin
+        relation = LoungePost
+                   .includes(:user, :reactions, images_attachments: :blob)
+                   .order(created_at: :desc, id: :desc)
+
+        relation = relation.where('id < ?', before_id) if before_id
+        relation
+      end
+    end
+
+    private
+
+    attr_reader :before_id, :limit
   end
 end

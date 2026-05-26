@@ -527,6 +527,16 @@ RSpec.describe 'Topics::PostsController', type: :request do
     let(:topic_blueprinter) { create(:topic, category: category_backend, title: 'Blueprinter') }
     let(:category_frontend) { create(:category, name: 'Frontend') }
     let(:topic_tanstack_query) { create(:topic, category: category_frontend, title: 'TanStack Query') }
+    let(:default_pagination) do
+      {
+        'page' => 1,
+        'per_page' => 20,
+        'total_pages' => 1,
+        'total_count' => 2,
+        'has_next_page' => false,
+        'has_prev_page' => false
+      }
+    end
 
     before do
       create(:post, topic: topic_active_record, user: topic_active_record.user, body: 'First')
@@ -538,10 +548,16 @@ RSpec.describe 'Topics::PostsController', type: :request do
       get "/topics/#{topic_active_record.id}/posts"
 
       expect(response).to have_http_status(:ok)
-      expect(response_json).to include('topic', 'posts')
+      expect(response_json).to include('topic', 'posts', 'pagination')
       expect(response_json['topic']['id']).to eq(topic_active_record.id)
       expect(response_json['topic']['category_id']).to eq(topic_active_record.category_id)
       expect(response_json['posts']).to be_an(Array)
+    end
+
+    it 'returns default pagination metadata' do
+      get "/topics/#{topic_active_record.id}/posts"
+
+      expect(response_json['pagination']).to include(default_pagination)
     end
 
     it 'returns 200 and an empty list when topic has no posts' do
@@ -555,6 +571,41 @@ RSpec.describe 'Topics::PostsController', type: :request do
       get '/topics/999999/posts'
 
       expect_api_error(code: 'not_found', status: :not_found)
+    end
+
+    context 'with pagination params' do
+      let(:requested_pagination) do
+        {
+          'page' => 2,
+          'per_page' => 2,
+          'total_pages' => 2,
+          'total_count' => 3,
+          'has_next_page' => false,
+          'has_prev_page' => true
+        }
+      end
+
+      before do
+        create(:post, topic: topic_active_record, user: topic_active_record.user, body: 'Third')
+      end
+
+      it 'returns requested page' do
+        get "/topics/#{topic_active_record.id}/posts", params: { page: 2, per_page: 2 }
+
+        expect(response_json['posts'].map { |post| post['body'] }).to eq([ 'Third' ])
+      end
+
+      it 'returns requested pagination metadata' do
+        get "/topics/#{topic_active_record.id}/posts", params: { page: 2, per_page: 2 }
+
+        expect(response_json['pagination']).to include(requested_pagination)
+      end
+
+      it 'caps per_page at 50' do
+        get "/topics/#{topic_active_record.id}/posts", params: { per_page: 100 }
+
+        expect(response_json['pagination']['per_page']).to eq(50)
+      end
     end
   end
 

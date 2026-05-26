@@ -12,6 +12,8 @@ RSpec.describe Notifications::MentionMetadataBuilder do
       {
         topic_id: topic.id,
         post_id: post_record.id,
+        post_page: 1,
+        target_url: "/topics/#{topic.id}/posts?page=1#post-#{post_record.id}",
         excerpt: 'Hello from a post',
         actor_username: 'author'
       }
@@ -39,6 +41,20 @@ RSpec.describe Notifications::MentionMetadataBuilder do
 
       it 'builds Post metadata' do
         expect(metadata).to eq(post_metadata)
+      end
+    end
+
+    context 'with a forum post on the second page' do
+      let(:previous_posts) { create_list(:post, 20, topic: topic, user: author) }
+      let(:notifiable) { post_record }
+
+      it 'includes the correct target page URL' do
+        previous_posts
+
+        expect(metadata).to include(
+          post_page: 2,
+          target_url: "/topics/#{topic.id}/posts?page=2#post-#{post_record.id}"
+        )
       end
     end
 

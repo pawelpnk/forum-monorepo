@@ -38,6 +38,30 @@ const createSubscriptionMutateMock = vi.fn();
 const deleteSubscriptionMutateMock = vi.fn();
 const markSubscriptionSeenMutateMock = vi.fn();
 const scrollIntoViewMock = vi.fn();
+const navigateMock = vi.fn();
+
+type PostsData = NonNullable<UsePostsReturn['data']>;
+type PostsMockData = Omit<PostsData, 'pagination'> & {
+  pagination?: PostsData['pagination'];
+};
+type UsePostsMockOverrides = Partial<Omit<UsePostsReturn, 'data'>> & {
+  data?: PostsMockData;
+};
+
+function createPagination(
+  posts: PostsData['posts'],
+  overrides: Partial<PostsData['pagination']> = {},
+): PostsData['pagination'] {
+  return {
+    page: 1,
+    per_page: 20,
+    total_pages: 1,
+    total_count: posts.length,
+    has_next_page: false,
+    has_prev_page: false,
+    ...overrides,
+  };
+}
 
 function createPost(overrides: Partial<Post> = {}): Post {
   return {
@@ -63,10 +87,17 @@ function createPost(overrides: Partial<Post> = {}): Post {
 }
 
 function createUsePostsMock(
-  overrides: Partial<UsePostsReturn> = {},
+  overrides: UsePostsMockOverrides = {},
 ): UsePostsReturn {
+  const data = overrides.data
+    ? {
+        ...overrides.data,
+        pagination:
+          overrides.data.pagination ?? createPagination(overrides.data.posts),
+      }
+    : undefined;
+
   return {
-    data: undefined,
     error: null,
     isLoading: false,
     isError: false,
@@ -76,6 +107,7 @@ function createUsePostsMock(
     fetchStatus: 'idle',
     refetch: vi.fn(),
     ...overrides,
+    data,
   } as UsePostsReturn;
 }
 
@@ -230,6 +262,7 @@ function createMutationMock<T>(
 vi.mock('@tanstack/react-router', () => ({
   useParams: vi.fn(),
   useLocation: vi.fn(),
+  useNavigate: () => navigateMock,
   Link: ({
     children,
     params,
@@ -938,6 +971,45 @@ describe('PostsPage', () => {
       behavior: 'smooth',
       block: 'start',
     });
+    expect(document.getElementById('post-2')).toHaveClass('ring-amber-400');
+  });
+
+  it('fetches the page from the URL query before highlighting a post', () => {
+    vi.mocked(useLocation).mockReturnValue(
+      createUseLocationMock({
+        hash: 'post-2',
+        href: '/topics/7/posts?page=2#post-2',
+        search: '?page=2',
+        searchStr: '?page=2',
+      }),
+    );
+    vi.mocked(usePosts).mockReturnValue(
+      createUsePostsMock({
+        data: {
+          topic: {
+            id: 7,
+            title: 'Welcome',
+            category_id: 3,
+            can_delete: false,
+          },
+          posts: [createPost({ id: 2, body: 'Second page post' })],
+          pagination: {
+            page: 2,
+            per_page: 20,
+            total_pages: 3,
+            total_count: 45,
+            has_next_page: true,
+            has_prev_page: true,
+          },
+        },
+        isSuccess: true,
+        status: 'success',
+      }),
+    );
+
+    render(<PostsPage />);
+
+    expect(usePosts).toHaveBeenCalledWith(7, 2);
     expect(document.getElementById('post-2')).toHaveClass('ring-amber-400');
   });
 
