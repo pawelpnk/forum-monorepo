@@ -332,9 +332,11 @@ export type NotificationActor = {
 export type NotificationMetadata = {
   topic_id?: number;
   post_id?: number;
+  post_page?: number;
   lounge_post_id?: number;
   lounge_reply_id?: number;
   target_type?: string;
+  target_url?: string;
   excerpt?: string;
   actor_username?: string;
   unread_count?: number;

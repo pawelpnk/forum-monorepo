@@ -64,7 +64,7 @@ module Search
         title: "Post in #{record.topic.title}",
         body: record.body,
         author_username: record.user.username,
-        url: "/topics/#{record.topic_id}/posts#post-#{record.id}"
+        url: Posts::TargetUrlBuilder.new(post: record).call
       )
     end
 

@@ -38,7 +38,7 @@ module Topics
     def index
       pagination_params = Pagination::Params.new(
         params: params,
-        default_per_page: 20
+        default_per_page: ::Posts::PaginatedListQuery::DEFAULT_PER_PAGE
       ).call
       query = ::Posts::PaginatedListQuery.new(
         topic: topic,

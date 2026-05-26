@@ -974,6 +974,45 @@ describe('PostsPage', () => {
     expect(document.getElementById('post-2')).toHaveClass('ring-amber-400');
   });
 
+  it('fetches the page from the URL query before highlighting a post', () => {
+    vi.mocked(useLocation).mockReturnValue(
+      createUseLocationMock({
+        hash: 'post-2',
+        href: '/topics/7/posts?page=2#post-2',
+        search: '?page=2',
+        searchStr: '?page=2',
+      }),
+    );
+    vi.mocked(usePosts).mockReturnValue(
+      createUsePostsMock({
+        data: {
+          topic: {
+            id: 7,
+            title: 'Welcome',
+            category_id: 3,
+            can_delete: false,
+          },
+          posts: [createPost({ id: 2, body: 'Second page post' })],
+          pagination: {
+            page: 2,
+            per_page: 20,
+            total_pages: 3,
+            total_count: 45,
+            has_next_page: true,
+            has_prev_page: true,
+          },
+        },
+        isSuccess: true,
+        status: 'success',
+      }),
+    );
+
+    render(<PostsPage />);
+
+    expect(usePosts).toHaveBeenCalledWith(7, 2);
+    expect(document.getElementById('post-2')).toHaveClass('ring-amber-400');
+  });
+
   it('matching post receives highlight class and removes it after timeout', () => {
     vi.useFakeTimers();
     vi.mocked(useLocation).mockReturnValue(

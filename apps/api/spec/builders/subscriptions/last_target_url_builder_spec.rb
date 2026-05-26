@@ -18,7 +18,7 @@ RSpec.describe Subscriptions::LastTargetUrlBuilder do
         first_same_time_post
         latest_post
 
-        expect(result).to eq("/topics/#{topic.id}/posts#post-#{latest_post.id}")
+        expect(result).to eq("/topics/#{topic.id}/posts?page=1#post-#{latest_post.id}")
       end
     end
 

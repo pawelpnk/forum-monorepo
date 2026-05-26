@@ -1,5 +1,7 @@
 module Posts
   class PaginatedListQuery
+    DEFAULT_PER_PAGE = 20
+
     def initialize(topic:, page:, per_page:)
       @topic = topic
       @page = page

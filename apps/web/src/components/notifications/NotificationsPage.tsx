@@ -51,6 +51,7 @@ function NotificationsPageContent() {
   async function navigateForNotification(notification: Notification) {
     const topicId = notification.metadata.topic_id;
     const postId = notification.metadata.post_id;
+    const postPage = notification.metadata.post_page;
     const loungePostId = notification.metadata.lounge_post_id;
     const loungeReplyId = notification.metadata.lounge_reply_id;
     const targetType = notification.metadata.target_type;
@@ -73,6 +74,7 @@ function NotificationsPageContent() {
       await navigate({
         to: '/topics/$topicId/posts',
         params: { topicId: String(topicId) },
+        search: typeof postPage === 'number' ? { page: postPage } : undefined,
         hash: typeof postId === 'number' ? `post-${postId}` : undefined,
       });
     }

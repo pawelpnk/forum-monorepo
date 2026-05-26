@@ -21,7 +21,7 @@ RSpec.describe Subscriptions::ItemBuilder do
           url: "/topics/#{topic.id}/posts",
           subscribed_at: subscription.created_at,
           unread_count: 1,
-          last_target_url: "/topics/#{topic.id}/posts#post-#{latest_post.id}"
+          last_target_url: "/topics/#{topic.id}/posts?page=1#post-#{latest_post.id}"
         }
       end
 

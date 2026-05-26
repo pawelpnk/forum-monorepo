@@ -25,9 +25,19 @@ module Notifications
       {
         topic_id: notifiable.topic_id,
         post_id: notifiable.id,
+        post_page: post_page,
+        target_url: post_target_url,
         excerpt: notifiable.body.truncate(120),
         actor_username: notifiable.user.username
       }
+    end
+
+    def post_page
+      @post_page ||= Posts::PageForPostQuery.new(post: notifiable).call
+    end
+
+    def post_target_url
+      @post_target_url ||= Posts::TargetUrlBuilder.new(post: notifiable).call
     end
 
     def lounge_post_metadata

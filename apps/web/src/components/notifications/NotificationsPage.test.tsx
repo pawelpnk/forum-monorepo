@@ -68,6 +68,7 @@ const notification: Notification = {
   metadata: {
     topic_id: 7,
     post_id: 9,
+    post_page: 2,
     excerpt: 'Hello there',
     actor_username: 'alice',
   },
@@ -200,6 +201,7 @@ describe('NotificationsPage', () => {
       expect(navigateMock).toHaveBeenCalledWith({
         to: '/topics/$topicId/posts',
         params: { topicId: '7' },
+        search: { page: 2 },
         hash: 'post-9',
       });
     });

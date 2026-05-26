@@ -276,7 +276,15 @@ describe('NotificationBell', () => {
 
   it('marks a notification as read and navigates on click', async () => {
     const user = userEvent.setup();
-    const notification = buildNotification();
+    const notification = buildNotification({
+      metadata: {
+        topic_id: 7,
+        post_id: 9,
+        post_page: 2,
+        excerpt: 'Hello there',
+        actor_username: 'alice',
+      },
+    });
 
     markReadMutateAsyncMock.mockResolvedValue({
       notification: { ...notification, read_at: '2026-05-03T10:05:00.000Z' },
@@ -299,6 +307,7 @@ describe('NotificationBell', () => {
       expect(navigateMock).toHaveBeenCalledWith({
         to: '/topics/$topicId/posts',
         params: { topicId: '7' },
+        search: { page: 2 },
         hash: 'post-9',
       });
     });

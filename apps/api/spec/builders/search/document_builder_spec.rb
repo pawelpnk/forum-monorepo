@@ -34,7 +34,7 @@ RSpec.describe Search::DocumentBuilder do
       it 'builds forum post document' do
         expect(document).to include(type: 'forum_post', document_id: "forum_post:#{post_record.id}")
         expect(document).to include(title: 'Post in Welcome', body: 'Forum body')
-        expect(document).to include(author_username: 'alice', url: "/topics/#{topic.id}/posts#post-#{post_record.id}")
+        expect(document).to include(author_username: 'alice', url: "/topics/#{topic.id}/posts?page=1#post-#{post_record.id}")
       end
     end
 
