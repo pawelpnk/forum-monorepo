@@ -207,6 +207,36 @@ describe('NotificationsPage', () => {
     });
   });
 
+  it('navigates without mark-read mutation when notification is already read', async () => {
+    const user = userEvent.setup();
+    const readNotification: Notification = {
+      ...notification,
+      read_at: '2026-05-03T10:05:00.000Z',
+    };
+
+    vi.mocked(useInfiniteNotifications).mockReturnValue(
+      createUseInfiniteNotificationsMock({
+        notifications: [readNotification],
+      }),
+    );
+
+    render(<NotificationsPage />);
+
+    expect(screen.getByText('Read')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Open' }));
+
+    expect(markReadMutateAsyncMock).not.toHaveBeenCalled();
+    await waitFor(() => {
+      expect(navigateMock).toHaveBeenCalledWith({
+        to: '/topics/$topicId/posts',
+        params: { topicId: '7' },
+        search: { page: 2 },
+        hash: 'post-9',
+      });
+    });
+  });
+
   it('renders error state', () => {
     vi.mocked(useInfiniteNotifications).mockReturnValue(
       createUseInfiniteNotificationsMock({

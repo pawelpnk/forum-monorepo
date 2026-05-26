@@ -5,7 +5,11 @@ import {
   type NotificationsResponse,
   type UnreadCountResponse,
 } from '@forum/shared';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import {
+  type InfiniteData,
+  useMutation,
+  useQueryClient,
+} from '@tanstack/react-query';
 import { api } from '../../../app/api';
 
 export function useMarkAllNotificationsRead() {
@@ -19,18 +23,38 @@ export function useMarkAllNotificationsRead() {
       queryClient.setQueryData(['notificationUnreadCount'], {
         unread_count: 0,
       });
-      queryClient.setQueryData(
-        ['notifications'],
+      queryClient.setQueriesData(
+        { queryKey: ['notifications'] },
         (current: NotificationsResponse | undefined) => {
           if (!current) return current;
 
           return {
+            ...current,
             notifications: current.notifications.map(
               (notification): Notification => ({
                 ...notification,
                 read_at: notification.read_at ?? now,
               }),
             ),
+          };
+        },
+      );
+      queryClient.setQueryData<InfiniteData<NotificationsResponse>>(
+        ['notificationsInfinite'],
+        (current) => {
+          if (!current) return current;
+
+          return {
+            ...current,
+            pages: current.pages.map((page) => ({
+              ...page,
+              notifications: page.notifications.map(
+                (notification): Notification => ({
+                  ...notification,
+                  read_at: notification.read_at ?? now,
+                }),
+              ),
+            })),
           };
         },
       );

@@ -313,6 +313,43 @@ describe('NotificationBell', () => {
     });
   });
 
+  it('navigates without mark-read mutation when notification is already read', async () => {
+    const user = userEvent.setup();
+    const notification = buildNotification({
+      read_at: '2026-05-03T10:05:00.000Z',
+      metadata: {
+        topic_id: 7,
+        post_id: 9,
+        post_page: 2,
+        excerpt: 'Hello there',
+        actor_username: 'alice',
+      },
+    });
+
+    vi.mocked(useNotifications).mockReturnValue(
+      createUseNotificationsMock({
+        data: { notifications: [notification] },
+      }),
+    );
+
+    render(<NotificationBell />);
+
+    expect(screen.queryByText('1')).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Notifications' }));
+    await user.click(screen.getByRole('button', { name: 'Open' }));
+
+    expect(markReadMutateAsyncMock).not.toHaveBeenCalled();
+    await waitFor(() => {
+      expect(navigateMock).toHaveBeenCalledWith({
+        to: '/topics/$topicId/posts',
+        params: { topicId: '7' },
+        search: { page: 2 },
+        hash: 'post-9',
+      });
+    });
+  });
+
   it('navigates to lounge post notifications', async () => {
     const user = userEvent.setup();
     const notification = buildNotification({
