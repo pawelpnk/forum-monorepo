@@ -8,64 +8,48 @@ module Users
     end
 
     def call
-      build_base_payload
-      add_email
-      add_avatar_url
-      add_online
-      add_last_seen_at
-      add_restriction_status
-
-      payload
+      {
+        **base_payload,
+        **add_email,
+        **add_last_seen_at,
+        **add_restriction_status
+      }
     end
 
     private
 
-    attr_reader :user, :payload
+    attr_reader :user, :include_email, :include_last_seen_at, :include_restriction_status
 
-    def build_base_payload
-      @payload = {
+    def base_payload
+      {
         id: user.id,
         username: user.username,
-        role: user.role
+        role: user.role,
+        avatar_url: avatar_url,
+        online: user.online?
       }
     end
 
+    def avatar_url
+      Media::AvatarUrlBuilder.new(user: user).call
+    end
+
     def add_email
-      return unless include_email?
+      return {} unless include_email
 
-      payload[:email] = user.email
-    end
-
-    def add_avatar_url
-      payload[:avatar_url] = Media::AvatarUrlBuilder.new(user: user).call
-    end
-
-    def add_online
-      payload[:online] = user.online?
+      { email: user.email }
     end
 
     def add_last_seen_at
-      return unless include_last_seen_at?
+      return {} unless include_last_seen_at
 
-      payload[:last_seen_at] = user.last_seen_at
+      { last_seen_at: user.last_seen_at }
     end
 
     def add_restriction_status
-      return unless include_restriction_status?
+      return {} unless include_restriction_status
 
-      payload[:restriction_status] = UserRestrictions::StatusBuilder.new(user: user).call
-    end
-
-    def include_email?
-      @include_email
-    end
-
-    def include_last_seen_at?
-      @include_last_seen_at
-    end
-
-    def include_restriction_status?
-      @include_restriction_status
+      { restriction_status: UserRestrictions::StatusBuilder.new(user: user).call }
     end
   end
 end
