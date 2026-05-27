@@ -8,6 +8,10 @@ module Admin
       Media::AvatarUrlBuilder.new(user: user).call
     end
 
+    field :online do |user, _options|
+      user.online?
+    end
+
     field :active_restrictions do |user, _options|
       restrictions = user.user_restrictions.select(&:active?)
       UserRestrictionBlueprint.render_as_hash(restrictions)

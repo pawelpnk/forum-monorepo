@@ -14,6 +14,7 @@ import { Card } from '../../ui/primitives/card/Card';
 import { Textarea } from '../../ui/primitives/textarea/Textarea';
 import { Avatar } from '../../ui/media/Avatar';
 import { ImageGrid } from '../../ui/media/ImageGrid';
+import { UserPresenceDot } from '../../ui/users/UserPresenceDot';
 import { ReportContentModal } from '../reports/ReportContentModal';
 import { PostBodyWithMentions } from './PostBodyWithMentions';
 import { PostReactionControls } from './PostReactionControls';
@@ -159,6 +160,7 @@ export function PostCard({ isHighlighted, post, topicId }: Props) {
             <div className={postHeaderClass}>
               <div className={authorMetaClass}>
                 <Avatar user={post.author} size="sm" />
+                <UserPresenceDot online={post.author.online ?? false} />
                 <Link
                   to="/users/$username"
                   params={{ username: post.author.username }}

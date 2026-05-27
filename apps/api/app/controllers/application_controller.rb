@@ -3,6 +3,7 @@ class ApplicationController < ActionController::API
   include ErrorHandling
   include ApiResponses
   include Authentication
+  include UserActivityTracking
 
   private
 

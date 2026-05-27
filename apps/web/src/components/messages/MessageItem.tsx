@@ -5,6 +5,7 @@ import { useMessageReactionDetails } from '../../hooks/queries/messages/useMessa
 import { formatMessageTimestamp } from '../../utils/messages/formatMessageTimestamp';
 import { Avatar } from '../../ui/media/Avatar';
 import { ImageGrid } from '../../ui/media/ImageGrid';
+import { UserPresenceDot } from '../../ui/users/UserPresenceDot';
 
 type Props = {
   conversationKind: ConversationKind;
@@ -24,7 +25,8 @@ const mineBubbleClass =
 const otherBubbleClass =
   'border border-zinc-200 bg-white text-zinc-900 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-100';
 
-const authorClass = 'mb-1 text-xs font-semibold opacity-80';
+const authorClass =
+  'mb-1 flex items-center gap-1.5 text-xs font-semibold opacity-80';
 const bodyClass = 'whitespace-pre-wrap break-words text-sm leading-6';
 const metaClass = 'mt-2 text-xs opacity-70';
 const actionsClass = 'mt-2 flex items-center gap-1.5';
@@ -107,7 +109,10 @@ export function MessageItem({
         )}
       >
         {!message.mine && (
-          <div className={authorClass}>{message.author.username}</div>
+          <div className={authorClass}>
+            <span>{message.author.username}</span>
+            <UserPresenceDot online={message.author.online ?? false} />
+          </div>
         )}
         {message.body && <div className={bodyClass}>{message.body}</div>}
         <ImageGrid images={message.images ?? []} variant="message" />

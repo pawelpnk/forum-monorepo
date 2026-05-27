@@ -1,4 +1,34 @@
 RSpec.describe User, type: :model do
+  describe '#online?' do
+    subject(:result) { user.online? }
+
+    let(:user) { build(:user, last_seen_at: last_seen_at) }
+
+    context 'when last_seen_at is nil' do
+      let(:last_seen_at) { nil }
+
+      it 'returns false' do
+        expect(result).to be(false)
+      end
+    end
+
+    context 'when last_seen_at is within online window' do
+      let(:last_seen_at) { 4.minutes.ago }
+
+      it 'returns true' do
+        expect(result).to be(true)
+      end
+    end
+
+    context 'when last_seen_at is older than online window' do
+      let(:last_seen_at) { 6.minutes.ago }
+
+      it 'returns false' do
+        expect(result).to be(false)
+      end
+    end
+  end
+
   describe 'follow associations' do
     it 'has following and follower relationships' do
       following_association = described_class.reflect_on_association(:following_relationships)

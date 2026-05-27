@@ -1,6 +1,7 @@
 import { Link } from '@tanstack/react-router';
 import type { Conversation } from '@forum/shared';
 import { conversationDisplayTitle } from '../../utils/messages/conversationDisplayTitle';
+import { UserPresenceDot } from '../../ui/users/UserPresenceDot';
 
 type Props = {
   conversations: Conversation[];
@@ -25,6 +26,7 @@ const unreadItemClass =
 const rowClass = 'flex items-start justify-between gap-3';
 
 const titleClass = 'text-sm font-semibold text-zinc-950 dark:text-zinc-50';
+const titleRowClass = 'flex items-center gap-1.5';
 
 const unreadTitleClass = 'font-bold';
 
@@ -43,52 +45,64 @@ export function ConversationList({
 }: Props) {
   return (
     <ul className={listClass}>
-      {conversations.map((conversation) => (
-        <li key={conversation.id}>
-          <Link
-            to="/messages/$conversationId"
-            params={{ conversationId: String(conversation.id) }}
-            aria-current={
-              conversation.id === activeConversationId ? 'page' : undefined
-            }
-            data-unread={conversation.unread_count > 0 ? 'true' : undefined}
-            className={`${itemClass} ${
-              conversation.id === activeConversationId
-                ? activeItemClass
-                : conversation.unread_count > 0
-                  ? unreadItemClass
-                  : inactiveItemClass
-            }`}
-          >
-            <div className={rowClass}>
-              <div>
-                <div
-                  className={`${titleClass} ${
-                    conversation.unread_count > 0 ? unreadTitleClass : ''
-                  }`}
-                >
-                  {conversationDisplayTitle(conversation, currentUserId)}
+      {conversations.map((conversation) => {
+        const hasOnlineParticipant = conversation.participants.some(
+          (participant) =>
+            participant.id !== currentUserId && participant.online,
+        );
+
+        return (
+          <li key={conversation.id}>
+            <Link
+              to="/messages/$conversationId"
+              params={{ conversationId: String(conversation.id) }}
+              aria-current={
+                conversation.id === activeConversationId ? 'page' : undefined
+              }
+              data-unread={conversation.unread_count > 0 ? 'true' : undefined}
+              className={`${itemClass} ${
+                conversation.id === activeConversationId
+                  ? activeItemClass
+                  : conversation.unread_count > 0
+                    ? unreadItemClass
+                    : inactiveItemClass
+              }`}
+            >
+              <div className={rowClass}>
+                <div>
+                  <div className={titleRowClass}>
+                    <div
+                      className={`${titleClass} ${
+                        conversation.unread_count > 0 ? unreadTitleClass : ''
+                      }`}
+                    >
+                      {conversationDisplayTitle(conversation, currentUserId)}
+                    </div>
+                    <UserPresenceDot online={hasOnlineParticipant} />
+                  </div>
+                  <div className={previewClass}>
+                    {conversation.last_message
+                      ? conversation.last_message.body
+                      : 'No messages yet.'}
+                  </div>
                 </div>
-                <div className={previewClass}>
-                  {conversation.last_message
-                    ? conversation.last_message.body
-                    : 'No messages yet.'}
-                </div>
+
+                {conversation.unread_count > 0 && (
+                  <span className={badgeClass}>
+                    {conversation.unread_count}
+                  </span>
+                )}
               </div>
 
-              {conversation.unread_count > 0 && (
-                <span className={badgeClass}>{conversation.unread_count}</span>
-              )}
-            </div>
-
-            <div className={metaClass}>
-              {conversation.kind === 'room'
-                ? `${conversation.participants.length} people`
-                : 'Direct'}
-            </div>
-          </Link>
-        </li>
-      ))}
+              <div className={metaClass}>
+                {conversation.kind === 'room'
+                  ? `${conversation.participants.length} people`
+                  : 'Direct'}
+              </div>
+            </Link>
+          </li>
+        );
+      })}
     </ul>
   );
 }

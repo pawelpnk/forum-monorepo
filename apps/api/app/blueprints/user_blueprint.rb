@@ -7,6 +7,10 @@ class UserBlueprint < Blueprinter::Base
     Media::AvatarUrlBuilder.new(user: user).call
   end
 
+  field :online do |user, _options|
+    user.online?
+  end
+
   field :restriction_status do |user, _options|
     UserRestrictions::StatusBuilder.new(user: user).call
   end

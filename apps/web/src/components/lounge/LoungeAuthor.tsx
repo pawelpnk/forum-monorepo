@@ -1,6 +1,7 @@
 import type { LoungePost } from '@forum/shared';
 import { Link } from '@tanstack/react-router';
 import { Avatar } from '../../ui/media/Avatar';
+import { UserPresenceDot } from '../../ui/users/UserPresenceDot';
 
 type LoungeAuthorUser = LoungePost['author'];
 
@@ -21,6 +22,7 @@ export function LoungeAuthor({ author }: Props) {
   return (
     <div className={authorMetaClass}>
       <Avatar user={author} size="sm" />
+      <UserPresenceDot online={author.online ?? false} />
       <Link
         to="/users/$username"
         params={{ username: author.username }}

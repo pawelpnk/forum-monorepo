@@ -77,7 +77,7 @@ describe('MessageItem', () => {
         conversationKind="direct"
         message={{
           ...message,
-          author: { id: 2, username: 'bob', role: 'member' },
+          author: { id: 2, username: 'bob', role: 'member', online: true },
           mine: false,
         }}
         onToggleHeart={onToggleHeart}
@@ -87,6 +87,8 @@ describe('MessageItem', () => {
     await user.click(screen.getByRole('button', { name: 'Heart message' }));
 
     expect(onToggleHeart).toHaveBeenCalledWith(10);
+    expect(screen.getByLabelText('Online')).toBeInTheDocument();
+    expect(screen.queryByText(/Last seen/)).not.toBeInTheDocument();
   });
 
   it('renders room read details and reaction users', async () => {

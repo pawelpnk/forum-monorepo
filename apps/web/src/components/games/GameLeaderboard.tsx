@@ -4,6 +4,7 @@ import { EmptyState } from '../../ui/feedback/EmptyState';
 import { ErrorState } from '../../ui/feedback/ErrorState';
 import { Avatar } from '../../ui/media/Avatar';
 import { Card } from '../../ui/primitives/card/Card';
+import { UserPresenceDot } from '../../ui/users/UserPresenceDot';
 
 type Props = {
   items: GameLeaderboardItem[];
@@ -61,6 +62,7 @@ export function GameLeaderboard({
                 <div className={leftClass}>
                   <span className={rankClass}>{item.rank}</span>
                   <Avatar user={item.user} size="sm" />
+                  <UserPresenceDot online={item.user.online} />
                   <span className={usernameClass}>{item.user.username}</span>
                 </div>
                 <span className={scoreClass}>{item.score}</span>

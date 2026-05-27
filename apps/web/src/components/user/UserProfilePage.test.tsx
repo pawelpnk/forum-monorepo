@@ -125,6 +125,8 @@ function buildProfile(
       id: 1,
       username: 'alice',
       role: 'member',
+      online: false,
+      last_seen_at: null,
       reaction_score: 7,
       my_reaction: 'like',
       can_react: true,
@@ -226,6 +228,27 @@ describe('UserProfilePage', () => {
     expect(screen.getByText('12')).toBeInTheDocument();
     expect(screen.getByText('18')).toBeInTheDocument();
     expect(screen.getByText('7')).toBeInTheDocument();
+    expect(screen.getByText('Last seen unknown')).toBeInTheDocument();
+  });
+
+  it('renders full profile presence text', () => {
+    vi.mocked(useUserProfile).mockReturnValue(
+      createUseUserProfileMock({
+        data: buildProfile({
+          user: {
+            ...buildProfile().user,
+            online: true,
+            last_seen_at: '2026-05-27T10:00:00Z',
+          },
+        }),
+        isSuccess: true,
+        status: 'success',
+      }),
+    );
+
+    render(<UserProfilePage />);
+
+    expect(screen.getByText('Online')).toBeInTheDocument();
   });
 
   it('renders followers and following counts', () => {
@@ -273,6 +296,8 @@ describe('UserProfilePage', () => {
             id: 1,
             username: 'alice',
             role: 'member',
+            online: false,
+            last_seen_at: null,
             reaction_score: 7,
             my_reaction: null,
             can_react: false,

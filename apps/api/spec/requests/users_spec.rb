@@ -13,6 +13,8 @@ RSpec.describe 'Users', type: :request do
         'id' => profile_user.id,
         'username' => profile_user.username,
         'role' => 'admin',
+        'online' => false,
+        'last_seen_at' => nil,
         'reaction_score' => 1,
         'my_reaction' => 'like',
         'can_react' => true
@@ -91,6 +93,15 @@ RSpec.describe 'Users', type: :request do
       get "/users/#{profile_user.username}"
 
       expect(response_json['user']).not_to have_key('email')
+    end
+
+    it 'returns profile presence fields' do
+      profile_user.update!(last_seen_at: 2.minutes.ago)
+
+      get "/users/#{profile_user.username}"
+
+      expect(response_json['user']).to include('online' => true)
+      expect(response_json['user']['last_seen_at']).to be_present
     end
 
     it 'returns topics_count, posts_count, and posts_reaction_score' do

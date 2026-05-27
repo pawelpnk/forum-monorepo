@@ -4,12 +4,7 @@ class LoungePostBlueprint < Blueprinter::Base
   fields :body, :created_at
 
   field :author do |lounge_post, _options|
-    {
-      id: lounge_post.user.id,
-      username: lounge_post.user.username,
-      role: lounge_post.user.role,
-      avatar_url: Media::AvatarUrlBuilder.new(user: lounge_post.user).call
-    }
+    Users::IdentityPayloadBuilder.new(user: lounge_post.user).call
   end
 
   field :images do |lounge_post, _options|

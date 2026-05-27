@@ -7,9 +7,18 @@ import { conversation } from '../../hooks/queries/messages/messageHookTestFixtur
 
 describe('ConversationHeader', () => {
   it('renders the conversation title', () => {
-    renderHeader({ conversation });
+    renderHeader({
+      conversation: {
+        ...conversation,
+        participants: [
+          { id: 1, username: 'alice', role: 'member', online: false },
+          { id: 2, username: 'bob', role: 'member', online: true },
+        ],
+      },
+    });
 
     expect(screen.getByRole('heading', { name: 'bob' })).toBeInTheDocument();
+    expect(screen.getByLabelText('Online')).toBeInTheDocument();
   });
 
   it('renders direct subtitle', () => {

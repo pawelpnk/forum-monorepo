@@ -38,6 +38,8 @@ function createUser(overrides: Partial<PublicUser> = {}): PublicUser {
     id: 2,
     username: 'alice',
     role: 'member',
+    online: false,
+    last_seen_at: null,
     reaction_score: 4,
     my_reaction: null,
     can_react: true,
