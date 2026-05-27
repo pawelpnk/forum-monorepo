@@ -7,12 +7,7 @@ class ContentReportBlueprint < Blueprinter::Base
     fields :reviewed_at, :resolution_note
 
     field :reporter do |report, _options|
-      {
-        id: report.reporter.id,
-        username: report.reporter.username,
-        role: report.reporter.role,
-        avatar_url: Media::AvatarUrlBuilder.new(user: report.reporter).call
-      }
+      Users::IdentityPayloadBuilder.new(user: report.reporter).call
     end
 
     field :reviewed_by do |report, _options|
@@ -21,7 +16,8 @@ class ContentReportBlueprint < Blueprinter::Base
       {
         id: report.reviewed_by.id,
         username: report.reviewed_by.username,
-        role: report.reviewed_by.role
+        role: report.reviewed_by.role,
+        online: report.reviewed_by.online?
       }
     end
 

@@ -4,12 +4,7 @@ class MessageBlueprint < Blueprinter::Base
   fields :conversation_id, :body, :created_at
 
   field :author do |message, _options|
-    {
-      id: message.user.id,
-      username: message.user.username,
-      role: message.user.role,
-      avatar_url: Media::AvatarUrlBuilder.new(user: message.user).call
-    }
+    Users::IdentityPayloadBuilder.new(user: message.user).call
   end
 
   field :images do |message, _options|

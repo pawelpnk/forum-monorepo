@@ -55,12 +55,7 @@ module Reports
     end
 
     def author_payload
-      {
-        id: reportable.user.id,
-        username: reportable.user.username,
-        role: reportable.user.role,
-        avatar_url: Media::AvatarUrlBuilder.new(user: reportable.user).call
-      }
+      Users::IdentityPayloadBuilder.new(user: reportable.user).call
     end
   end
 end

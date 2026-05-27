@@ -172,7 +172,7 @@ describe('PostCard', () => {
   it('renders author, admin badge, body, metadata, and reactions', () => {
     renderPostCard({
       post: createPost({
-        author: { id: 2, username: 'moderator', role: 'admin' },
+        author: { id: 2, username: 'moderator', role: 'admin', online: true },
         can_react: true,
         reaction_score: 3,
       }),
@@ -183,6 +183,8 @@ describe('PostCard', () => {
       '/users/moderator',
     );
     expect(screen.getByText('Admin')).toBeInTheDocument();
+    expect(screen.getByLabelText('Online')).toBeInTheDocument();
+    expect(screen.queryByText(/Last seen/)).not.toBeInTheDocument();
     expect(screen.getByText('First post')).toBeInTheDocument();
     expect(screen.getByText('Post #1')).toBeInTheDocument();
     expect(screen.getByLabelText('Post reaction score')).toHaveTextContent(

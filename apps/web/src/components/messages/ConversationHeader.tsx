@@ -1,6 +1,7 @@
 import type { Conversation } from '@forum/shared';
 import { Button } from '../../ui/primitives/button/Button';
 import { conversationDisplayTitle } from '../../utils/messages/conversationDisplayTitle';
+import { UserPresenceDot } from '../../ui/users/UserPresenceDot';
 
 type Props = {
   conversation: Conversation | null;
@@ -14,6 +15,7 @@ const headerClass =
 const headerRowClass = 'flex items-start justify-between gap-3';
 const headerActionClass = 'shrink-0';
 const titleClass = 'text-lg font-semibold text-zinc-950 dark:text-zinc-50';
+const titleRowClass = 'flex items-center gap-2';
 const subtitleClass = 'mt-1 text-sm text-zinc-500 dark:text-zinc-400';
 
 export function ConversationHeader({
@@ -24,16 +26,23 @@ export function ConversationHeader({
 }: Props) {
   const canAddMembers =
     conversation?.kind === 'room' && conversation.can_add_members;
+  const hasOnlineParticipant =
+    conversation?.participants.some(
+      (participant) => participant.id !== currentUserId && participant.online,
+    ) ?? false;
 
   return (
     <div className={headerClass}>
       <div className={headerRowClass}>
         <div>
-          <h1 className={titleClass}>
-            {conversation
-              ? conversationDisplayTitle(conversation, currentUserId)
-              : 'Messages'}
-          </h1>
+          <div className={titleRowClass}>
+            <h1 className={titleClass}>
+              {conversation
+                ? conversationDisplayTitle(conversation, currentUserId)
+                : 'Messages'}
+            </h1>
+            {conversation && <UserPresenceDot online={hasOnlineParticipant} />}
+          </div>
           {conversation && (
             <p className={subtitleClass}>
               {conversation.kind === 'room'

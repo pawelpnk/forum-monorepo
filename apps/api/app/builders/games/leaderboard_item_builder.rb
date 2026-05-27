@@ -30,7 +30,7 @@ module Games
         username: user.username,
         role: user.role,
         avatar_url: Media::AvatarUrlBuilder.new(user: user).call,
-        online: false
+        online: user.online?
       }
     end
   end

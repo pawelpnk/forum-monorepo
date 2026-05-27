@@ -31,9 +31,17 @@ vi.mock('@tanstack/react-router', () => ({
 
 describe('ConversationList', () => {
   it('renders direct title, last message preview, and unread count', () => {
+    const onlineConversation: Conversation = {
+      ...conversation,
+      participants: [
+        { id: 1, username: 'alice', role: 'member', online: false },
+        { id: 2, username: 'bob', role: 'member', online: true },
+      ],
+    };
+
     render(
       <ConversationList
-        conversations={[conversation]}
+        conversations={[onlineConversation]}
         activeConversationId={3}
         currentUserId={1}
       />,
@@ -45,6 +53,7 @@ describe('ConversationList', () => {
     expect(screen.getByRole('link')).toHaveAttribute('href', '/messages/3');
     expect(screen.getByRole('link')).toHaveAttribute('aria-current', 'page');
     expect(screen.getByRole('link')).toHaveAttribute('data-unread', 'true');
+    expect(screen.getByLabelText('Online')).toBeInTheDocument();
   });
 
   it('marks unread conversations without losing active selection', () => {

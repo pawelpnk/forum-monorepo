@@ -129,13 +129,19 @@ RSpec.describe 'Messages', type: :request do
 
         expect(response).to have_http_status(:created)
         expect(response_json['message']).to include('body' => 'Hello in private', 'mine' => true)
-        expect(response_json['message']['author']).to include('id' => user.id, 'username' => user.username)
+        expect(response_json['message']['author']).to include('id' => user.id, 'username' => user.username, 'online' => true)
       end
 
       it 'does not expose author email' do
         perform_request
 
         expect(response_json['message']['author']).not_to have_key('email')
+      end
+
+      it 'does not expose author last_seen_at' do
+        perform_request
+
+        expect(response_json['message']['author']).not_to have_key('last_seen_at')
       end
 
       it 'updates conversation last_message' do

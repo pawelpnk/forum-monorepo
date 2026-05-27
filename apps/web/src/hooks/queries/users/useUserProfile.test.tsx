@@ -27,6 +27,8 @@ describe('useUserProfile', () => {
         id: 1,
         username: 'alice',
         role: 'member',
+        online: false,
+        last_seen_at: null,
         reaction_score: 5,
         my_reaction: null,
         can_react: false,

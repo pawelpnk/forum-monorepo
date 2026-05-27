@@ -49,12 +49,11 @@ RSpec.describe 'Topics::PostsController', type: :request do
       it 'returns author username and role without email' do
         create_post(headers: auth_headers)
 
-        expect(response_json['post']['author']).to eq(
-          'id' => user.id,
-          'username' => user.username,
-          'role' => user.role,
-          'avatar_url' => nil
-        )
+        author_payload = response_json['post']['author']
+
+        expect(author_payload).to include('id' => user.id, 'username' => user.username, 'role' => user.role)
+        expect(author_payload).to include('avatar_url' => nil, 'online' => true)
+        expect(author_payload).not_to have_key('email')
       end
 
       it 'returns post body and created_at' do
@@ -225,12 +224,11 @@ RSpec.describe 'Topics::PostsController', type: :request do
       it 'returns updated post author data' do
         update_post(headers: auth_headers)
 
-        expect(response_json['post']['author']).to eq(
-        'id' => user.id,
-        'username' => user.username,
-        'role' => user.role,
-        'avatar_url' => nil
-      )
+        author_payload = response_json['post']['author']
+
+        expect(author_payload).to include('id' => user.id, 'username' => user.username, 'role' => user.role)
+        expect(author_payload).to include('avatar_url' => nil, 'online' => true)
+        expect(author_payload).not_to have_key('email')
       end
 
       it 'does not create notifications from mentions added during edit' do
@@ -432,12 +430,11 @@ RSpec.describe 'Topics::PostsController', type: :request do
       it 'includes author username and role in post payload' do
         update_reaction(headers: auth_headers)
 
-        expect(response_json['post']['author']).to eq(
-        'id' => owner.id,
-        'username' => owner.username,
-        'role' => owner.role,
-        'avatar_url' => nil
-      )
+        author_payload = response_json['post']['author']
+
+        expect(author_payload).to include('id' => owner.id, 'username' => owner.username, 'role' => owner.role)
+        expect(author_payload).to include('avatar_url' => nil, 'online' => false)
+        expect(author_payload).not_to have_key('email')
       end
     end
 

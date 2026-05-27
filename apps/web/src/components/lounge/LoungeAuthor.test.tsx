@@ -25,13 +25,16 @@ vi.mock('@tanstack/react-router', () => ({
 describe('LoungeAuthor', () => {
   it('renders username link', () => {
     render(
-      <LoungeAuthor author={{ id: 1, username: 'alice', role: 'member' }} />,
+      <LoungeAuthor
+        author={{ id: 1, username: 'alice', role: 'member', online: true }}
+      />,
     );
 
     expect(screen.getByRole('link', { name: 'alice' })).toHaveAttribute(
       'href',
       '/users/alice',
     );
+    expect(screen.getByLabelText('Online')).toBeInTheDocument();
   });
 
   it('renders admin badge only for admins', () => {

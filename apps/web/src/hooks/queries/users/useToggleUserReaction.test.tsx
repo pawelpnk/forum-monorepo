@@ -25,6 +25,8 @@ describe('useToggleUserReaction', () => {
         id: 2,
         username: 'alice',
         role: 'member',
+        online: false,
+        last_seen_at: null,
         reaction_score: 3,
         my_reaction: 'like',
         can_react: true,

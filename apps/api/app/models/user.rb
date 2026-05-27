@@ -64,11 +64,16 @@ class User < ApplicationRecord
   validates :password, length: { minimum: 8 }, if: -> { password.present? }
 
   DAILY_TOPIC_LIMIT = 3
+  ONLINE_WINDOW = 5.minutes
 
   def can_create_topic_today?
     return true if self.admin?
 
     topics_created_today_count < DAILY_TOPIC_LIMIT
+  end
+
+  def online?
+    last_seen_at.present? && last_seen_at > ONLINE_WINDOW.ago
   end
 
   def topics_created_today_count

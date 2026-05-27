@@ -9,12 +9,7 @@ class ConversationBlueprint < Blueprinter::Base
 
   field :participants do |conversation, _options|
     conversation.users.sort_by(&:id).map do |user|
-      {
-        id: user.id,
-        username: user.username,
-        role: user.role,
-        avatar_url: Media::AvatarUrlBuilder.new(user: user).call
-      }
+      Users::IdentityPayloadBuilder.new(user: user).call
     end
   end
 

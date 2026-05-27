@@ -2,6 +2,7 @@ module Auth
   class RegistrationsController < ApplicationController
     def create
       user = User.create!(sign_up_params)
+      UserActivity::TouchLastSeenService.new(user: user).call
 
       session_data = Auth::SessionManagerCreatorService.new(user: user).call
       access_token = Auth::AccessTokenCreatorService.new(user: user).call

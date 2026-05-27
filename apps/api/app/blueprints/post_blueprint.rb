@@ -4,12 +4,7 @@ class PostBlueprint < Blueprinter::Base
   fields :body, :topic_id, :user_id, :created_at
 
   field :author do |post, _options|
-    {
-      id: post.user.id,
-      username: post.user.username,
-      role: post.user.role,
-      avatar_url: Media::AvatarUrlBuilder.new(user: post.user).call
-    }
+    Users::IdentityPayloadBuilder.new(user: post.user).call
   end
 
   field :images do |post, _options|

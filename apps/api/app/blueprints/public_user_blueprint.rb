@@ -4,7 +4,15 @@ class PublicUserBlueprint < Blueprinter::Base
   fields :username, :role
 
   field :avatar_url do |user, _options|
-    Media::AvatarUrlBuilder.new(user: user).call
+    Users::IdentityPayloadBuilder.new(user: user).call[:avatar_url]
+  end
+
+  field :online do |user, _options|
+    user.online?
+  end
+
+  field :last_seen_at do |user, _options|
+    user.last_seen_at
   end
 
   field :reaction_score do |user, _options|

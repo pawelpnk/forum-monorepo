@@ -9,6 +9,8 @@ import { useCreateUserFollow } from '../../hooks/queries/userFollows/useCreateUs
 import { useDeleteUserFollow } from '../../hooks/queries/userFollows/useDeleteUserFollow';
 import { useCreateDirectConversation } from '../../hooks/queries/messages/useCreateDirectConversation';
 import { useAuth } from '../../ui/auth/useAuth';
+import { UserPresenceDot } from '../../ui/users/UserPresenceDot';
+import { UserPresenceText } from '../../ui/users/UserPresenceText';
 import { UserReactionControls } from './UserReactionControls';
 
 const pageClass = 'mx-auto w-full max-w-5xl';
@@ -28,6 +30,7 @@ const roleClass =
 const headerActionsClass = 'mt-5 flex flex-wrap items-center gap-3';
 const profileHeadingClass = 'flex flex-wrap items-center gap-4';
 const profileTitleGroupClass = 'min-w-0';
+const profileNameRowClass = 'flex items-center gap-2';
 
 const statsGridClass = 'mt-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-4';
 
@@ -114,7 +117,14 @@ export function UserProfilePage() {
         <div className={profileHeadingClass}>
           <Avatar user={data.user} size="lg" />
           <div className={profileTitleGroupClass}>
-            <h1 className={titleClass}>{data.user.username}</h1>
+            <div className={profileNameRowClass}>
+              <h1 className={titleClass}>{data.user.username}</h1>
+              <UserPresenceDot online={data.user.online} size="md" />
+            </div>
+            <UserPresenceText
+              online={data.user.online}
+              lastSeenAt={data.user.last_seen_at}
+            />
             <p className={subtitleClass}>
               Public profile and community reputation.
             </p>

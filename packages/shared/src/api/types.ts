@@ -40,6 +40,7 @@ export type PostAuthor = {
   username: string;
   role: UserRole;
   avatar_url?: string | null;
+  online?: boolean;
 };
 
 export type ContentAuthor = PostAuthor;
@@ -117,6 +118,7 @@ export type User = {
   username: string;
   role: UserRole;
   avatar_url?: string | null;
+  online?: boolean;
   restriction_status?: UserRestrictionStatus;
 };
 
@@ -215,6 +217,7 @@ export type ConversationParticipant = {
   username: string;
   role: UserRole;
   avatar_url?: string | null;
+  online?: boolean;
 };
 
 export type MessageReadParticipant = {
@@ -343,6 +346,8 @@ export type PublicUser = {
   username: string;
   role: UserRole;
   avatar_url?: string | null;
+  online: boolean;
+  last_seen_at: string | null;
   reaction_score: number;
   my_reaction: ReactionKind | null;
   can_react: boolean;
@@ -455,12 +460,14 @@ export type ContentReportUser = {
   username: string;
   role: UserRole;
   avatar_url?: string | null;
+  online?: boolean;
 };
 
 export type ReviewedByUser = {
   id: number;
   username: string;
   role: UserRole;
+  online?: boolean;
 };
 
 export type AdminReportableContent = {

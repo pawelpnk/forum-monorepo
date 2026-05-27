@@ -80,7 +80,7 @@ RSpec.describe 'Lounge posts', type: :request do
       payload = lounge_post_payload(newer_post.id)
 
       expect(payload.keys).to match_array(expected_keys)
-      expect(payload['author'].keys).to match_array(%w[id username role avatar_url])
+      expect(payload['author'].keys).to match_array(%w[id username role avatar_url online])
       expect(payload).not_to have_key('replies')
     end
 
@@ -92,7 +92,7 @@ RSpec.describe 'Lounge posts', type: :request do
       payload = lounge_post_payload(newer_post.id)
 
       expect(payload['author']).to include('id' => viewer.id, 'username' => viewer.username, 'role' => viewer.role)
-      expect(payload['author']).to include('avatar_url' => nil)
+      expect(payload['author']).to include('avatar_url' => nil, 'online' => true)
       expect(payload).not_to have_key('replies')
     end
 
@@ -418,7 +418,8 @@ RSpec.describe 'Lounge posts', type: :request do
         'id' => reply_author.id,
         'username' => reply_author.username,
         'role' => reply_author.role,
-        'avatar_url' => nil
+        'avatar_url' => nil,
+        'online' => false
       )
       expect(payload['mentioned_users']).to eq([ { 'id' => mentioned_user.id, 'username' => mentioned_user.username } ])
       expect(payload).to include('reaction_score' => 1, 'my_reaction' => 'like', 'can_react' => true, 'can_edit' => false, 'can_delete' => false)

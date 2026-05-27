@@ -4,7 +4,11 @@ class UserBlueprint < Blueprinter::Base
   fields :email, :username, :role
 
   field :avatar_url do |user, _options|
-    Media::AvatarUrlBuilder.new(user: user).call
+    Users::IdentityPayloadBuilder.new(user: user).call[:avatar_url]
+  end
+
+  field :online do |user, _options|
+    user.online?
   end
 
   field :restriction_status do |user, _options|

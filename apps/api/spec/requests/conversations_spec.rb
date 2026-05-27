@@ -44,6 +44,16 @@ RSpec.describe 'Conversations', type: :request do
         expect(response_json['conversations'].first['participants'].first).not_to have_key('email')
       end
 
+      it 'includes participant online status without last_seen_at' do
+        conversation
+
+        perform_request
+
+        participant = response_json['conversations'].first['participants'].find { |item| item['id'] == user.id }
+        expect(participant).to include('online' => true)
+        expect(participant).not_to have_key('last_seen_at')
+      end
+
       it 'includes unread counts' do
         unread_message
 
