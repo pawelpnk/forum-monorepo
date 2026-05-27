@@ -6,7 +6,8 @@ import {
   createInitialSnakeState,
   nextSnakeState,
 } from './snakeEngine';
-import type { SnakeDirection, SnakePosition, SnakeState } from './snakeTypes';
+import { boardCells } from './snakeBoardView';
+import type { SnakeDirection } from './snakeTypes';
 
 type Props = {
   onGameOver: (score: number, metadata: Record<string, unknown>) => void;
@@ -24,6 +25,7 @@ const emptyCellClass = 'bg-zinc-950';
 const snakeCellClass = 'bg-emerald-400';
 const foodCellClass = 'bg-rose-500';
 const statusClass = 'text-sm text-zinc-600 dark:text-zinc-400';
+const snakeTickMs = 220;
 
 const keyDirections: Record<string, SnakeDirection> = {
   ArrowUp: 'up',
@@ -70,7 +72,7 @@ export function SnakeGame({
 
     const interval = window.setInterval(() => {
       setState((current) => nextSnakeState(current));
-    }, 140);
+    }, snakeTickMs);
 
     return () => window.clearInterval(interval);
   }, [state.status]);
@@ -151,31 +153,4 @@ export function SnakeGame({
       </div>
     </div>
   );
-}
-
-function boardCells(state: SnakeState) {
-  const cells: Array<{
-    position: SnakePosition;
-    kind: 'empty' | 'snake' | 'food';
-  }> = [];
-
-  for (let y = 0; y < state.boardHeight; y += 1) {
-    for (let x = 0; x < state.boardWidth; x += 1) {
-      const position = { x, y };
-      const kind = cellKind(state, position);
-      cells.push({ position, kind });
-    }
-  }
-
-  return cells;
-}
-
-function cellKind(state: SnakeState, position: SnakePosition) {
-  const isSnake = state.snake.some(
-    (segment) => segment.x === position.x && segment.y === position.y,
-  );
-  if (isSnake) return 'snake';
-  if (state.food.x === position.x && state.food.y === position.y) return 'food';
-
-  return 'empty';
 }

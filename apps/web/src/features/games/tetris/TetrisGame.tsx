@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { joinClasses } from '../../../helpers/joinClasses';
 import { Button } from '../../../ui/primitives/button/Button';
+import { boardWithActivePiece } from './tetrisBoardView';
 import {
   createInitialTetrisState,
   dropPiece,
@@ -8,7 +9,6 @@ import {
   rotatePiece,
   tickTetris,
 } from './tetrisEngine';
-import type { TetrisCell, TetrisState } from './tetrisTypes';
 
 type Props = {
   onGameOver: (score: number, metadata: Record<string, unknown>) => void;
@@ -145,24 +145,4 @@ export function TetrisGame({ onGameOver, onScoreChange }: Props) {
       </div>
     </div>
   );
-}
-
-function boardWithActivePiece(
-  state: TetrisState,
-): Array<Array<TetrisCell | 'active'>> {
-  const board: Array<Array<TetrisCell | 'active'>> = state.board.map((row) => [
-    ...row,
-  ]);
-
-  state.activePiece.shape.forEach((row, y) => {
-    row.forEach((cell, x) => {
-      if (!cell) return;
-
-      const boardY = state.activePiece.position.y + y;
-      const boardX = state.activePiece.position.x + x;
-      if (board[boardY]) board[boardY][boardX] = 'active';
-    });
-  });
-
-  return board;
 }

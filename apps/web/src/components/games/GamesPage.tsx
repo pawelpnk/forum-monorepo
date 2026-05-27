@@ -1,8 +1,8 @@
-import type { GamesSummaryResponse } from '@forum/shared';
 import { GameCard } from './GameCard';
 import { useGamesSummary } from '../../hooks/queries/games/useGamesSummary';
 import { Card } from '../../ui/primitives/card/Card';
 import { ErrorState } from '../../ui/feedback/ErrorState';
+import { topScoreFor } from '../../utils/games/topScoreFor';
 
 const pageClass = 'space-y-6';
 const headerClass = 'space-y-2';
@@ -50,13 +50,4 @@ export function GamesPage() {
       </div>
     </section>
   );
-}
-
-function topScoreFor(
-  data: GamesSummaryResponse | undefined,
-  gameKey: 'snake' | 'tetris',
-) {
-  const game = data?.games.find((item) => item.game_key === gameKey);
-
-  return game?.leaderboard[0]?.score ?? null;
 }
