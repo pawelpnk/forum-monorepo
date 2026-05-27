@@ -117,6 +117,9 @@ export function Header() {
             <Link to="/lounge" className={navLinkClass}>
               Lounge
             </Link>
+            <Link to="/games" className={navLinkClass}>
+              Games
+            </Link>
             <Link to="/search" className={navLinkClass}>
               Search
             </Link>

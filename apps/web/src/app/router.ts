@@ -19,6 +19,9 @@ import { AdminUsersPage } from '../components/admin/AdminUsersPage';
 import { AdminUserDetailPage } from '../components/admin/AdminUserDetailPage';
 import { AdminReportsPage } from '../components/admin/AdminReportsPage';
 import { NotificationsPage } from '../components/notifications/NotificationsPage';
+import { GamesPage } from '../components/games/GamesPage';
+import { SnakePage } from '../components/games/SnakePage';
+import { TetrisPage } from '../components/games/TetrisPage';
 
 const rootRoute = createRootRoute({
   component: RootLayout,
@@ -54,6 +57,24 @@ const loungeRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/lounge',
   component: LoungePage,
+});
+
+const gamesRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/games',
+  component: GamesPage,
+});
+
+const snakeRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/games/snake',
+  component: SnakePage,
+});
+
+const tetrisRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/games/tetris',
+  component: TetrisPage,
 });
 
 const searchRoute = createRoute({
@@ -128,6 +149,9 @@ const routeTree = rootRoute.addChildren([
   categoryTopicsRoute,
   topicPostsRoute,
   loungeRoute,
+  gamesRoute,
+  snakeRoute,
+  tetrisRoute,
   searchRoute,
   notificationsRoute,
   messagesRoute,

@@ -1,0 +1,34 @@
+import { Link } from '@tanstack/react-router';
+import type { GameKey } from '@forum/shared';
+import { Card } from '../../ui/primitives/card/Card';
+
+type Props = {
+  gameKey: GameKey;
+  title: string;
+  description: string;
+  topScore?: number | null;
+};
+
+const cardClass = 'flex h-full flex-col justify-between gap-4 p-5';
+const titleClass = 'text-lg font-semibold text-zinc-950 dark:text-zinc-50';
+const descriptionClass = 'text-sm text-zinc-600 dark:text-zinc-400';
+const scoreClass = 'text-sm font-medium text-zinc-700 dark:text-zinc-300';
+const linkClass =
+  'inline-flex w-fit rounded-md bg-zinc-950 px-3 py-2 text-sm font-medium text-zinc-100 transition hover:bg-black dark:bg-zinc-100 dark:text-zinc-950 dark:hover:bg-white';
+
+export function GameCard({ gameKey, title, description, topScore }: Props) {
+  const route = gameKey === 'snake' ? '/games/snake' : '/games/tetris';
+
+  return (
+    <Card className={cardClass}>
+      <div>
+        <h2 className={titleClass}>{title}</h2>
+        <p className={descriptionClass}>{description}</p>
+      </div>
+      <div className={scoreClass}>Top score: {topScore ?? 'No scores yet'}</div>
+      <Link to={route} className={linkClass}>
+        Play {title}
+      </Link>
+    </Card>
+  );
+}

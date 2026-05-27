@@ -120,6 +120,65 @@ export type User = {
   restriction_status?: UserRestrictionStatus;
 };
 
+export type GameKey = 'snake' | 'tetris';
+
+export type GameScore = {
+  id: number;
+  game_key: GameKey;
+  score: number;
+  duration_ms: number | null;
+  metadata: Record<string, unknown>;
+  created_at: string;
+};
+
+export type GameLeaderboardUser = {
+  id: number;
+  username: string;
+  role: UserRole;
+  avatar_url?: string | null;
+  online: boolean;
+};
+
+export type GameLeaderboardItem = {
+  rank: number;
+  score: number;
+  duration_ms: number | null;
+  achieved_at: string;
+  user: GameLeaderboardUser;
+};
+
+export type GamePersonalBest = {
+  score: number;
+  rank: number;
+  achieved_at: string;
+};
+
+export type GameLeaderboardResponse = {
+  game_key: GameKey;
+  leaderboard: GameLeaderboardItem[];
+  personal_best: GamePersonalBest | null;
+};
+
+export type SubmitGameScoreRequest = {
+  score: {
+    score: number;
+    duration_ms?: number;
+    metadata?: Record<string, unknown>;
+  };
+};
+
+export type SubmitGameScoreResponse = {
+  score: GameScore;
+  leaderboard: GameLeaderboardItem[];
+  personal_best: GamePersonalBest | null;
+};
+
+export type GameSummary = GameLeaderboardResponse;
+
+export type GamesSummaryResponse = {
+  games: GameSummary[];
+};
+
 export type AdminUser = User & {
   created_at: string;
   active_restrictions: UserRestriction[];

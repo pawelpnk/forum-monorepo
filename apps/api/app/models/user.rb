@@ -50,6 +50,7 @@ class User < ApplicationRecord
            foreign_key: :reviewed_by_id,
            dependent: :nullify,
            inverse_of: :reviewed_by
+  has_many :game_scores, dependent: :destroy
 
   enum :role, {
     member: 'member',

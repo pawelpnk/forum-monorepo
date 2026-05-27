@@ -1,0 +1,72 @@
+RSpec.describe Games::SubmitScoreService do
+  subject(:call_service) { service.call }
+
+  let(:user) { create(:user) }
+  let(:game_key) { 'snake' }
+  let(:attributes) do
+    {
+      score: 1200,
+      duration_ms: 90_000,
+      metadata: {
+        length: 8,
+        board_width: 20,
+        board_height: 20
+      }
+    }
+  end
+  let(:service) { described_class.new(user: user, game_key: game_key, attributes: attributes) }
+
+  it 'creates snake score' do
+    expect { call_service }.to change(GameScore, :count).by(1)
+  end
+
+  it 'stores metadata' do
+    expect(call_service.metadata).to include('length' => 8, 'board_width' => 20, 'board_height' => 20)
+  end
+
+  it 'returns score' do
+    expect(call_service).to have_attributes(user: user, game_key: 'snake', score: 1200)
+  end
+
+  context 'with tetris game key' do
+    let(:game_key) { 'tetris' }
+    let(:attributes) do
+      {
+        score: 2400,
+        duration_ms: 120_000,
+        metadata: {
+          lines: 12,
+          level: 4
+        }
+      }
+    end
+
+    it 'creates tetris score' do
+      expect(call_service).to have_attributes(game_key: 'tetris', score: 2400)
+    end
+  end
+
+  context 'with invalid game key' do
+    let(:game_key) { 'pong' }
+
+    it 'raises not found' do
+      expect { call_service }.to raise_error(ActiveRecord::RecordNotFound)
+    end
+  end
+
+  context 'with invalid score' do
+    let(:attributes) { { score: -1 } }
+
+    it 'raises validation error' do
+      expect { call_service }.to raise_error(ValidationError, 'Validation failed')
+    end
+  end
+
+  context 'with invalid metadata' do
+    let(:attributes) { { score: 10, metadata: { board_width: 0 } } }
+
+    it 'raises validation error' do
+      expect { call_service }.to raise_error(ValidationError, 'Validation failed')
+    end
+  end
+end
