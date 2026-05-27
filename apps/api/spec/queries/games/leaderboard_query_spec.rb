@@ -13,6 +13,10 @@ RSpec.describe Games::LeaderboardQuery do
     let(:second_user_score) { create(:game_score, user: second_user, game_key: game_key, score: 1200) }
     let(:third_user_score) { create(:game_score, user: third_user, game_key: game_key, score: 900, created_at: 1.hour.ago) }
 
+    before do
+      GameScore.delete_all
+    end
+
     it 'returns best score per user sorted by score descending' do
       first_user_lower_score
       first_user_best_score

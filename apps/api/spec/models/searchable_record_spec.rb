@@ -19,6 +19,7 @@ RSpec.describe SearchableRecord, type: :model do
     ConversationMembership.delete_all
     Conversation.delete_all
     UserRestriction.delete_all
+    GameScore.delete_all
     User.delete_all
     Sidekiq::Worker.clear_all
   end
@@ -43,6 +44,7 @@ RSpec.describe SearchableRecord, type: :model do
     ConversationMembership.delete_all
     Conversation.delete_all
     UserRestriction.delete_all
+    GameScore.delete_all
     User.delete_all
     Sidekiq::Worker.clear_all
   end

@@ -1,4 +1,30 @@
 RSpec.describe 'Games', type: :request do
+  before do
+    GameScore.delete_all
+  end
+
+  describe 'GET /games' do
+    subject(:perform_request) { get '/games', headers: headers }
+
+    let(:headers) { {} }
+    let(:user) { create(:user) }
+    let(:snake_score) { create(:game_score, user: user, game_key: 'snake', score: 1200) }
+    let(:tetris_score) { create(:game_score, :tetris, user: user, score: 900) }
+
+    context 'when guest' do
+      it 'returns game summaries' do
+        snake_score
+        tetris_score
+
+        perform_request
+
+        expect(response).to have_http_status(:ok)
+        expect(response_json['games'].pluck('game_key')).to eq(%w[snake tetris])
+        expect(response_json['games'].first).to include('leaderboard', 'personal_best')
+      end
+    end
+  end
+
   describe 'GET /games/:game_key/leaderboard' do
     subject(:perform_request) { get "/games/#{game_key}/leaderboard", params: params, headers: headers }
 
