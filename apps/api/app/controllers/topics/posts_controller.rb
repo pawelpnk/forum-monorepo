@@ -8,6 +8,10 @@ module Topics
 
       Post.transaction do
         post = topic.posts.create!(post_body_params.merge(user: current_user))
+        Polls::CreateForPollableService.new(
+          pollable: post,
+          poll_params: poll_params
+        ).call
         Media::AttachImagesService.new(record: post, files: image_files).call
       end
 
@@ -68,6 +72,10 @@ module Topics
 
     def post_body_params
       params.require(:post).permit(:body)
+    end
+
+    def poll_params
+      params.require(:post).permit(poll: [ :question, { options: [] } ])[:poll]
     end
 
     def image_files

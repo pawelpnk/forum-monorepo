@@ -6,6 +6,13 @@ import { ErrorState } from '../../ui/feedback/ErrorState';
 import { Button } from '../../ui/primitives/button/Button';
 import { Input } from '../../ui/primitives/input/Input';
 import { Textarea } from '../../ui/primitives/textarea/Textarea';
+import { PollFormFields } from '../polls/PollFormFields';
+import {
+  emptyPollFormValue,
+  pollFormIsValid,
+  pollParamsFromForm,
+  type PollFormValue,
+} from '../../utils/polls/pollForm';
 
 type Props = {
   categoryId: number;
@@ -27,6 +34,7 @@ const textareaActionsClass = 'flex items-center justify-end';
 export function NewTopicForm({ categoryId }: Props) {
   const [title, setTitle] = useState('');
   const [body, setBody] = useState('');
+  const [poll, setPoll] = useState<PollFormValue>(emptyPollFormValue);
   const createTopic = useCreateTopic(categoryId);
   const { textareaRef, insertEmoji } = useEmojiTextarea({
     value: body,
@@ -36,17 +44,21 @@ export function NewTopicForm({ categoryId }: Props) {
   function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
+    const pollParams = pollParamsFromForm(poll);
+
     createTopic.mutate(
       {
         topic: {
           title,
           body,
+          ...(pollParams ? { poll: pollParams } : {}),
         },
       },
       {
         onSuccess: () => {
           setTitle('');
           setBody('');
+          setPoll(emptyPollFormValue);
         },
       },
     );
@@ -87,6 +99,12 @@ export function NewTopicForm({ categoryId }: Props) {
           />
         </div>
 
+        <PollFormFields
+          value={poll}
+          disabled={createTopic.isPending}
+          onChange={setPoll}
+        />
+
         <div className={footerClass}>
           <span className={counterClass}>{body.length} characters</span>
 
@@ -95,7 +113,8 @@ export function NewTopicForm({ categoryId }: Props) {
             disabled={
               createTopic.isPending ||
               title.trim().length === 0 ||
-              body.trim().length === 0
+              body.trim().length === 0 ||
+              !pollFormIsValid(poll)
             }
           >
             {createTopic.isPending ? 'Creating...' : 'Create topic'}

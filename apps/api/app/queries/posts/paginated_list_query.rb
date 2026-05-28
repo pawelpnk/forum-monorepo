@@ -13,7 +13,9 @@ module Posts
     end
 
     def scope
-      topic.posts.includes(:user, images_attachments: :blob).order(:id)
+      topic.posts
+           .includes(:user, { poll: [ :poll_options, :poll_votes ] }, images_attachments: :blob)
+           .order(:id)
     end
 
     private

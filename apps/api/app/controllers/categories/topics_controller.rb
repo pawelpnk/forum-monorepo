@@ -19,10 +19,14 @@ module Categories
           user: current_user
         )
 
-        topic.posts.create!(
+        post = topic.posts.create!(
           body: topic_params[:body],
           user: current_user
         )
+        Polls::CreateForPollableService.new(
+          pollable: post,
+          poll_params: topic_params[:poll]
+        ).call
 
         current_user.subscriptions.create!(
           subscribable: topic,
@@ -80,7 +84,7 @@ module Categories
     end
 
     def topic_params
-      params.require(:topic).permit(:title, :body)
+      params.require(:topic).permit(:title, :body, poll: [ :question, { options: [] } ])
     end
 
     def serialization_options

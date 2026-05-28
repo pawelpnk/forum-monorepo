@@ -39,6 +39,10 @@ class LoungePostsController < ApplicationController
 
     LoungePost.transaction do
       lounge_post = current_user.lounge_posts.create!(lounge_post_body_params)
+      Polls::CreateForPollableService.new(
+        pollable: lounge_post,
+        poll_params: poll_params
+      ).call
       Media::AttachImagesService.new(record: lounge_post, files: image_files).call
       current_user.subscriptions.create!(
         subscribable: lounge_post,
@@ -90,6 +94,10 @@ class LoungePostsController < ApplicationController
 
   def lounge_post_body_params
     params.require(:lounge_post).permit(:body)
+  end
+
+  def poll_params
+    params.require(:lounge_post).permit(poll: [ :question, { options: [] } ])[:poll]
   end
 
   def image_files

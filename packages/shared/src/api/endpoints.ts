@@ -29,6 +29,7 @@ import type {
   CreateRoomConversationRequest,
   CreateLoungePostRequest,
   CreateLoungeReplyRequest,
+  CreatePollParams,
   CreatePostResponse,
   MarkNotificationReadResponse,
   MarkConversationReadRequest,
@@ -45,6 +46,7 @@ import type {
   LoungePostsResponse,
   LoungeRepliesResponse,
   LoungeReplyResponse,
+  PollVoteResponse,
   ReactionDetails,
   TogglePostReactionResponse,
   ToggleMessageReactionRequest,
@@ -117,11 +119,13 @@ function payloadWithImages(
   rootKey: string,
   body: string,
   images: File[] = [],
+  poll?: CreatePollParams,
 ) {
   if (images.length === 0) {
     return {
       [rootKey]: {
         body,
+        ...(poll ? { poll } : {}),
       },
     };
   }
@@ -129,6 +133,13 @@ function payloadWithImages(
   const formData = new FormData();
   formData.append(`${rootKey}[body]`, body);
   images.forEach((image) => formData.append(`${rootKey}[images][]`, image));
+
+  if (poll) {
+    formData.append(`${rootKey}[poll][question]`, poll.question);
+    poll.options.forEach((option) => {
+      formData.append(`${rootKey}[poll][options][]`, option);
+    });
+  }
 
   return formData;
 }
@@ -560,10 +571,11 @@ export function createPost(
   topicId: number,
   body: string,
   images: File[] = [],
+  poll?: CreatePollParams,
 ) {
   return api.post<CreatePostResponse>(
     `/topics/${topicId}/posts`,
-    payloadWithImages('post', body, images),
+    payloadWithImages('post', body, images, poll),
   );
 }
 
@@ -606,6 +618,14 @@ export function getPostReactionDetails(
   );
 }
 
+export function votePoll(api: ApiClient, pollId: number, pollOptionId: number) {
+  return api.post<PollVoteResponse>(`/polls/${pollId}/votes`, {
+    vote: {
+      poll_option_id: pollOptionId,
+    },
+  });
+}
+
 export function getLoungePosts(
   api: ApiClient,
   beforeId: number | null = null,
@@ -622,10 +642,11 @@ export function createLoungePost(
   api: ApiClient,
   body: string,
   images: File[] = [],
+  poll?: CreatePollParams,
 ) {
   return api.post<LoungePostResponse>(
     '/lounge_posts',
-    payloadWithImages('lounge_post', body, images),
+    payloadWithImages('lounge_post', body, images, poll),
   );
 }
 

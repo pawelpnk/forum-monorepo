@@ -1,6 +1,7 @@
 import {
   createPost,
   type ApiError,
+  type CreatePollParams,
   type CreatePostResponse,
 } from '@forum/shared';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
@@ -9,6 +10,7 @@ import { api } from '../../../app/api';
 type Variables = {
   body: string;
   images?: File[];
+  poll?: CreatePollParams;
 };
 
 type MutationVariables = string | Variables;
@@ -26,6 +28,17 @@ export function useCreatePost(topicId: number) {
           topicId,
           normalizedVariables.body,
           normalizedVariables.images,
+          normalizedVariables.poll,
+        );
+      }
+
+      if (normalizedVariables.poll) {
+        return createPost(
+          api,
+          topicId,
+          normalizedVariables.body,
+          [],
+          normalizedVariables.poll,
         );
       }
 

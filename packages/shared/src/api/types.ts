@@ -45,6 +45,32 @@ export type PostAuthor = {
 
 export type ContentAuthor = PostAuthor;
 
+export type PollOption = {
+  id: number;
+  body: string;
+  position: number;
+  votes_count: number;
+  percentage: number;
+};
+
+export type Poll = {
+  id: number;
+  question: string;
+  total_votes: number;
+  user_voted: boolean;
+  user_vote_option_id: number | null;
+  options: PollOption[];
+};
+
+export type CreatePollParams = {
+  question: string;
+  options: string[];
+};
+
+export type PollVoteResponse = {
+  poll: Poll;
+};
+
 export type Post = {
   id: number;
   body: string;
@@ -61,6 +87,7 @@ export type Post = {
   can_report?: boolean;
   mentioned_users: MentionedUser[];
   images?: ImageAttachment[];
+  poll?: Poll | null;
 };
 
 export type ReactionKind = 'like' | 'dislike';
@@ -533,6 +560,7 @@ export type CreateTopicRequest = {
   topic: {
     title: string;
     body: string;
+    poll?: CreatePollParams;
   };
 };
 
@@ -550,6 +578,7 @@ export type TopicCreationLimit = {
 export type CreatePostRequest = {
   post: {
     body: string;
+    poll?: CreatePollParams;
   };
 };
 
@@ -620,6 +649,7 @@ export type LoungePost = {
   can_report?: boolean;
   replies_count: number;
   images?: ImageAttachment[];
+  poll?: Poll | null;
 };
 
 export type LoungePostResponse = {
@@ -642,6 +672,7 @@ export type LoungeRepliesResponse = {
 export type CreateLoungePostRequest = {
   lounge_post: {
     body: string;
+    poll?: CreatePollParams;
   };
 };
 

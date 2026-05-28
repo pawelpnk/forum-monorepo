@@ -11,6 +11,12 @@ class PostBlueprint < Blueprinter::Base
     Media::ImagePayloadBuilder.new(attachments: post.images).call
   end
 
+  field :poll do |post, options|
+    next nil unless post.poll
+
+    Polls::PayloadBuilder.new(poll: post.poll, current_user: options[:current_user]).call
+  end
+
   field :can_edit do |post, options|
     post.editable_by?(options[:current_user])
   end

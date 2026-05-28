@@ -16,6 +16,7 @@ import { Avatar } from '../../ui/media/Avatar';
 import { ImageGrid } from '../../ui/media/ImageGrid';
 import { UserPresenceDot } from '../../ui/users/UserPresenceDot';
 import { ReportContentModal } from '../reports/ReportContentModal';
+import { PollView } from '../polls/PollView';
 import { PostBodyWithMentions } from './PostBodyWithMentions';
 import { PostReactionControls } from './PostReactionControls';
 
@@ -179,6 +180,7 @@ export function PostCard({ isHighlighted, post, topicId }: Props) {
               mentionedUsers={post.mentioned_users}
             />
             <ImageGrid images={post.images ?? []} />
+            {post.poll && <PollView poll={post.poll} topicId={topicId} />}
 
             <div className={metaClass}>Post #{post.id}</div>
 
