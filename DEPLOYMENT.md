@@ -356,6 +356,21 @@ Common causes:
 - Database migration failure
 - Frontend image build failure
 
+### db:migrate Tries app_production_cache, app_production_queue, or app_production_cable
+
+The Docker production setup is intended to use one PostgreSQL database:
+
+```env
+POSTGRES_HOST=postgres
+POSTGRES_PORT=5432
+POSTGRES_DB=forum_production
+POSTGRES_USER=forum
+POSTGRES_PASSWORD=...
+DATABASE_URL=postgres://forum:YOUR_POSTGRES_PASSWORD@postgres:5432/forum_production
+```
+
+If Rails logs mention `app_production_cache`, `app_production_queue`, `app_production_cable`, username `app`, or host `db`, verify that `apps/api/config/database.yml` has a single production database and that `.env.production` contains the PostgreSQL variables above. Production cache, jobs, and ActionCable use Redis/Sidekiq in this Docker scaffold.
+
 ### ActiveStorage URLs Use The Wrong Host
 
 For Mikrus HTTP, `.env.production` should contain:

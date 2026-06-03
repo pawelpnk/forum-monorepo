@@ -7,6 +7,8 @@ x-api-environment: &api-environment
   RAILS_MASTER_KEY: ${RAILS_MASTER_KEY:-}
   SECRET_KEY_BASE: ${SECRET_KEY_BASE:-}
   DATABASE_URL: ${DATABASE_URL:-postgres://forum:change_me@postgres:5432/forum_production}
+  POSTGRES_HOST: ${POSTGRES_HOST:-postgres}
+  POSTGRES_PORT: ${POSTGRES_PORT:-5432}
   POSTGRES_DB: ${POSTGRES_DB:-forum_production}
   POSTGRES_USER: ${POSTGRES_USER:-forum}
   POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change_me}
