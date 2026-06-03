@@ -1,0 +1,140 @@
+name: forum-production
+
+x-api-environment: &api-environment
+  RAILS_ENV: ${RAILS_ENV:-production}
+  RACK_ENV: ${RACK_ENV:-production}
+  NODE_ENV: ${NODE_ENV:-production}
+  RAILS_MASTER_KEY: ${RAILS_MASTER_KEY:-}
+  SECRET_KEY_BASE: ${SECRET_KEY_BASE:-}
+  DATABASE_URL: ${DATABASE_URL:-postgres://forum:change_me@postgres:5432/forum_production}
+  POSTGRES_DB: ${POSTGRES_DB:-forum_production}
+  POSTGRES_USER: ${POSTGRES_USER:-forum}
+  POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change_me}
+  REDIS_URL: ${REDIS_URL:-redis://redis:6379/0}
+  ELASTICSEARCH_URL: ${ELASTICSEARCH_URL:-http://elasticsearch:9200}
+  PUBLIC_API_URL: ${PUBLIC_API_URL:-http://henryk164.mikrus.xyz:20164}
+  FRONTEND_URL: ${FRONTEND_URL:-http://henryk164.mikrus.xyz:20164}
+  CORS_ORIGINS: ${CORS_ORIGINS:-http://henryk164.mikrus.xyz:20164}
+  RAILS_SERVE_STATIC_FILES: ${RAILS_SERVE_STATIC_FILES:-true}
+  RAILS_LOG_TO_STDOUT: ${RAILS_LOG_TO_STDOUT:-true}
+  RAILS_LOG_LEVEL: ${RAILS_LOG_LEVEL:-info}
+
+services:
+  nginx:
+    image: nginx:1.27-alpine
+    depends_on:
+      - web
+      - api
+    environment:
+      DOMAIN: ${DOMAIN:-henryk164.mikrus.xyz}
+    ports:
+      - "${HTTP_PORT:-20164}:80"
+      - "${HTTPS_PORT:-30164}:443"
+    volumes:
+      - ./nginx/default.conf.template:/etc/nginx/templates/default.conf.template:ro
+      - certbot_etc:/etc/letsencrypt:ro
+      - certbot_www:/var/www/certbot:ro
+    restart: unless-stopped
+
+  certbot:
+    image: certbot/certbot:latest
+    profiles:
+      - certbot
+    volumes:
+      - certbot_etc:/etc/letsencrypt
+      - certbot_www:/var/www/certbot
+    entrypoint: /bin/sh
+    command: -c "trap exit TERM; while :; do certbot renew --webroot -w /var/www/certbot --quiet; sleep 12h & wait $${!}; done"
+    restart: unless-stopped
+
+  web:
+    build:
+      context: ../..
+      dockerfile: infra/production/web/Dockerfile
+    restart: unless-stopped
+
+  api:
+    build:
+      context: ../../apps/api
+      dockerfile: Dockerfile
+    environment:
+      <<: *api-environment
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      elasticsearch:
+        condition: service_healthy
+    volumes:
+      - rails_storage:/rails/storage
+    restart: unless-stopped
+
+  sidekiq:
+    build:
+      context: ../../apps/api
+      dockerfile: Dockerfile
+    command: bundle exec sidekiq
+    environment:
+      <<: *api-environment
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      elasticsearch:
+        condition: service_healthy
+    volumes:
+      - rails_storage:/rails/storage
+    restart: unless-stopped
+
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-forum_production}
+      POSTGRES_USER: ${POSTGRES_USER:-forum}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change_me}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    command: redis-server --appendonly yes
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  elasticsearch:
+    image: docker.elastic.co/elasticsearch/elasticsearch:8.15.3
+    environment:
+      - discovery.type=single-node
+      - xpack.security.enabled=false
+      - ES_JAVA_OPTS=-Xms1g -Xmx1g
+    volumes:
+      - elasticsearch_data:/usr/share/elasticsearch/data
+    mem_limit: 2g
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:9200/_cluster/health >/dev/null || exit 1"]
+      interval: 20s
+      timeout: 10s
+      retries: 12
+    restart: unless-stopped
+
+volumes:
+  postgres_data:
+  redis_data:
+  elasticsearch_data:
+  rails_storage:
+  certbot_etc:
+  certbot_www:

@@ -1,0 +1,38 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+COMPOSE_FILE="${COMPOSE_FILE:-infra/production/compose.yml}"
+ENV_FILE="${ENV_FILE:-.env.production}"
+BACKUP_ROOT="${BACKUP_ROOT:-backups}"
+TIMESTAMP="$(date +%Y%m%d-%H%M%S)"
+BACKUP_DIR="$BACKUP_ROOT/$TIMESTAMP"
+
+if [ ! -f "$ENV_FILE" ]; then
+  echo "Missing $ENV_FILE. Backups need the production env file." >&2
+  exit 1
+fi
+
+set -a
+# shellcheck disable=SC1090
+. "$ENV_FILE"
+set +a
+
+POSTGRES_DB="${POSTGRES_DB:-forum_production}"
+POSTGRES_USER="${POSTGRES_USER:-forum}"
+
+mkdir -p "$BACKUP_DIR"
+export PRODUCTION_ENV_FILE="$(pwd)/$ENV_FILE"
+
+echo "Dumping PostgreSQL to $BACKUP_DIR/postgres.sql..."
+docker compose --env-file "$ENV_FILE" -f "$COMPOSE_FILE" exec -T postgres \
+  pg_dump -U "$POSTGRES_USER" "$POSTGRES_DB" > "$BACKUP_DIR/postgres.sql"
+
+echo "Archiving Rails ActiveStorage files to $BACKUP_DIR/rails_storage.tar.gz..."
+docker compose --env-file "$ENV_FILE" -f "$COMPOSE_FILE" run --rm --no-deps \
+  --entrypoint tar \
+  -v "$(pwd)/$BACKUP_DIR:/backup" \
+  api \
+  -czf /backup/rails_storage.tar.gz -C /rails/storage .
+
+echo "Backup complete: $BACKUP_DIR"
+echo "Retention is manual for now. Remove old directories under $BACKUP_ROOT when you no longer need them."

@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+COMPOSE_FILE="${COMPOSE_FILE:-infra/production/compose.yml}"
+ENV_FILE="${ENV_FILE:-.env.production}"
+
+if [ ! -f "$ENV_FILE" ]; then
+  echo "Missing $ENV_FILE. Copy .env.production.example and fill in production values first." >&2
+  exit 1
+fi
+
+export PRODUCTION_ENV_FILE="$(pwd)/$ENV_FILE"
+
+echo "Building production images..."
+docker compose --env-file "$ENV_FILE" -f "$COMPOSE_FILE" build
+
+echo "Starting data services..."
+docker compose --env-file "$ENV_FILE" -f "$COMPOSE_FILE" up -d postgres redis elasticsearch
+
+echo "Running database migrations..."
+docker compose --env-file "$ENV_FILE" -f "$COMPOSE_FILE" run --rm api bin/rails db:migrate
+
+echo "Starting production stack..."
+docker compose --env-file "$ENV_FILE" -f "$COMPOSE_FILE" up -d --remove-orphans
+
+echo "Service status:"
+docker compose --env-file "$ENV_FILE" -f "$COMPOSE_FILE" ps
