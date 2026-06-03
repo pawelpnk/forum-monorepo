@@ -420,12 +420,18 @@ describe('NotificationBell', () => {
     await user.click(screen.getByRole('button', { name: 'Open' }));
 
     await waitFor(() => {
-      expect(navigateMock).toHaveBeenCalledWith({
-        to: '/lounge',
-        hash: 'lounge-reply-8',
-        state: { loungePostId: 4 },
-      });
+      expect(navigateMock).toHaveBeenCalledWith(
+        expect.objectContaining({
+          to: '/lounge',
+          hash: 'lounge-reply-8',
+          state: expect.any(Function),
+        }),
+      );
     });
+
+    const navigation = navigateMock.mock.calls.at(-1)?.[0];
+
+    expect(navigation.state({})).toEqual({ loungePostId: 4 });
   });
 
   it('renders and navigates followed user forum post notifications', async () => {

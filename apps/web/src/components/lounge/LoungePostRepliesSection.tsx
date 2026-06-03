@@ -65,9 +65,10 @@ export function LoungePostRepliesSection({
   const toggleReplyReaction = useToggleLoungeReplyReaction();
   const createBookmark = useCreateBookmark();
   const deleteBookmark = useDeleteBookmark();
-  const shouldExpandReplies =
+  const shouldExpandReplies = Boolean(
     targetElementId?.startsWith('lounge-reply-') &&
-    targetLoungePostId === loungePostId;
+      targetLoungePostId === loungePostId,
+  );
   const areRepliesExpanded = repliesExpanded || shouldExpandReplies;
 
   const bookmarkPending = createBookmark.isPending || deleteBookmark.isPending;

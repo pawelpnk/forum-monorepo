@@ -65,7 +65,10 @@ function NotificationsPageContent() {
       await navigate({
         to: '/lounge',
         hash: `lounge-reply-${loungeReplyId}`,
-        state: typeof loungePostId === 'number' ? { loungePostId } : undefined,
+        state:
+          typeof loungePostId === 'number'
+            ? (current) => ({ ...current, loungePostId })
+            : undefined,
       });
       return;
     }
