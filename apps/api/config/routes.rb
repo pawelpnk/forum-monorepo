@@ -45,6 +45,7 @@ Rails.application.routes.draw do
   patch '/notifications/read_all', to: 'notifications#read_all'
   get '/notifications/stream', to: 'notifications/streams#show'
   post '/reports', to: 'reports#create'
+  post '/polls/:poll_id/votes', to: 'polls/votes#create'
   get '/games', to: 'games#index'
   get '/games/:game_key/leaderboard', to: 'games/leaderboards#show'
   post '/games/:game_key/scores', to: 'games/scores#create'

@@ -4,6 +4,7 @@ import { ImageGrid } from '../../ui/media/ImageGrid';
 import { LoungeReactionControls } from './LoungeReactionControls';
 import { LoungePostReactionDetailsModal } from './LoungePostReactionDetailsModal';
 import { LoungeAuthor } from './LoungeAuthor';
+import { PollView } from '../polls/PollView';
 
 type Props = {
   error: ApiError | null;
@@ -33,6 +34,7 @@ export function LoungePostContent({
         mentionedUsers={post.mentioned_users}
       />
       <ImageGrid images={post.images ?? []} />
+      {post.poll && <PollView poll={post.poll} />}
 
       <div className={metaClass}>Lounge post #{post.id}</div>
 

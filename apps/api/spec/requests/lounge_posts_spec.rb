@@ -71,7 +71,7 @@ RSpec.describe 'Lounge posts', type: :request do
       expected_keys = %w[
         id body created_at author mentioned_users reaction_score my_reaction
         can_react can_edit can_delete bookmarked can_bookmark subscribed
-        can_subscribe can_report replies_count images
+        can_subscribe can_report replies_count images poll
       ]
       newer_post
 

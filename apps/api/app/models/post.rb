@@ -9,6 +9,7 @@ class Post < ApplicationRecord
   has_many :notifications, as: :notifiable, dependent: :destroy
   has_many :bookmarks, as: :bookmarkable, dependent: :destroy
   has_many :content_reports, as: :reportable
+  has_one :poll, as: :pollable, dependent: :destroy
 
   validates :body, presence: true, length: { minimum: 1, maximum: 10_000 }
 

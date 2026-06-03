@@ -9,6 +9,11 @@ import { EmptyState } from '../../ui/feedback/EmptyState';
 import { LoungePostForm } from './LoungePostForm';
 import { LoungePostCard } from './LoungePostCard';
 import { useLoungeTargetHighlight } from '../../hooks/ui/lounge/useLoungeTargetHighlight';
+import {
+  emptyPollFormValue,
+  pollParamsFromForm,
+  type PollFormValue,
+} from '../../utils/polls/pollForm';
 
 const pageClass = 'mx-auto w-full max-w-4xl';
 
@@ -28,6 +33,8 @@ export function LoungePage() {
   const isAuthenticated = status === 'authenticated';
   const [newPostBody, setNewPostBody] = useState('');
   const [newPostImages, setNewPostImages] = useState<File[]>([]);
+  const [newPostPoll, setNewPostPoll] =
+    useState<PollFormValue>(emptyPollFormValue);
 
   const {
     data,
@@ -48,14 +55,17 @@ export function LoungePage() {
     });
 
   function submitPost() {
+    const poll = pollParamsFromForm(newPostPoll);
+
     createPost.mutate(
-      newPostImages.length > 0
-        ? { body: newPostBody, images: newPostImages }
+      newPostImages.length > 0 || poll
+        ? { body: newPostBody, images: newPostImages, poll }
         : newPostBody,
       {
         onSuccess: () => {
           setNewPostBody('');
           setNewPostImages([]);
+          setNewPostPoll(emptyPollFormValue);
         },
       },
     );
@@ -76,8 +86,10 @@ export function LoungePage() {
         isAuthenticated={isAuthenticated}
         isPending={createPost.isPending}
         images={newPostImages}
+        poll={newPostPoll}
         onBodyChange={setNewPostBody}
         onImagesChange={setNewPostImages}
+        onPollChange={setNewPostPoll}
         onSubmit={submitPost}
       />
 

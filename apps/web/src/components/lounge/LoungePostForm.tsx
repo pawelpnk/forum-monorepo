@@ -6,6 +6,12 @@ import { Textarea } from '../../ui/primitives/textarea/Textarea';
 import { ErrorState } from '../../ui/feedback/ErrorState';
 import { ImageUploadInput } from '../../ui/media/ImageUploadInput';
 import { EmojiPickerButton } from '../../ui/emoji/EmojiPickerButton';
+import { PollFormFields } from '../polls/PollFormFields';
+import {
+  emptyPollFormValue,
+  pollFormIsValid,
+  type PollFormValue,
+} from '../../utils/polls/pollForm';
 
 type Props = {
   body: string;
@@ -13,8 +19,10 @@ type Props = {
   isAuthenticated: boolean;
   isPending: boolean;
   images?: File[];
+  poll?: PollFormValue;
   onBodyChange: (body: string) => void;
   onImagesChange?: (images: File[]) => void;
+  onPollChange?: (poll: PollFormValue) => void;
   onSubmit: () => void;
 };
 
@@ -37,8 +45,10 @@ export function LoungePostForm({
   isAuthenticated,
   isPending,
   images = [],
+  poll = emptyPollFormValue,
   onBodyChange,
   onImagesChange = () => {},
+  onPollChange = () => {},
   onSubmit,
 }: Props) {
   const { textareaRef, insertEmoji } = useEmojiTextarea({
@@ -80,12 +90,20 @@ export function LoungePostForm({
           onFilesChange={onImagesChange}
         />
 
+        <PollFormFields
+          value={poll}
+          disabled={isPending}
+          onChange={onPollChange}
+        />
+
         <div className={footerClass}>
           <span className={counterClass}>{body.length} characters</span>
 
           <Button
             onClick={onSubmit}
-            disabled={isPending || body.trim().length === 0}
+            disabled={
+              isPending || body.trim().length === 0 || !pollFormIsValid(poll)
+            }
           >
             {isPending ? 'Posting...' : 'Post'}
           </Button>

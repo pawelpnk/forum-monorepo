@@ -10,6 +10,7 @@ class LoungePost < ApplicationRecord
   has_many :bookmarks, as: :bookmarkable, dependent: :destroy
   has_many :subscriptions, as: :subscribable, dependent: :destroy
   has_many :content_reports, as: :reportable
+  has_one :poll, as: :pollable, dependent: :destroy
 
   validates :body, presence: true, length: { minimum: 1, maximum: 10_000 }
 
