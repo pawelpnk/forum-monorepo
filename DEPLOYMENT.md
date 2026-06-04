@@ -169,7 +169,20 @@ COOKIE_SECURE=false
 COOKIE_SAME_SITE=lax
 ```
 
-For this HTTP-only first deploy, refresh/session cookies must not be marked
+The current auth flow is hybrid:
+
+- `/sign_in` returns an `access_token` in JSON and sets an encrypted,
+  http-only `refresh_token` cookie.
+- The frontend stores the access token in `localStorage` under
+  `forum.authSession`.
+- Normal API requests send `Authorization: Bearer ACCESS_TOKEN`.
+- `/refresh` uses the refresh token cookie to rotate the session and return a
+  new access token.
+- `/api/cable` uses the restored access token as a `token` query parameter.
+- `/api/notifications/stream` uses the restored access token in the
+  `Authorization` header.
+
+For this HTTP-only first deploy, the refresh token cookie must not be marked
 `Secure`; browsers reject Secure cookies over plain HTTP. When HTTPS is enabled
 later, switch to:
 
@@ -406,9 +419,12 @@ COOKIE_SAME_SITE=lax
 ```
 
 If `COOKIE_SECURE=true` is used over `http://henryk164.mikrus.xyz:20164`, the
-browser will reject the refresh/session cookie. Login can still return `200`,
-but refresh, notifications stream, and page reloads will behave like the user is
-logged out. After changing cookie settings, restart the API container.
+browser will reject the refresh token cookie. Login can still return `200`, and
+the frontend can store the returned access token, but `/refresh` will fail when
+the app needs to rotate that token after a `401`. After that failure the
+frontend clears auth state, so page reloads, websocket connections, and the
+notifications stream will behave like the user is logged out. After changing
+cookie settings, restart the API container.
 
 ### ActiveStorage URLs Use The Wrong Host
 
@@ -464,10 +480,12 @@ ActionCable separately and can work even when this SSE stream is misconfigured.
 
 ### Elasticsearch Is Heavy
 
-The compose file limits Elasticsearch to a 1 GB heap:
+The compose file limits Elasticsearch to a 512 MB heap and a 1 GB container
+memory limit:
 
 ```text
-ES_JAVA_OPTS=-Xms1g -Xmx1g
+ES_JAVA_OPTS=-Xms512m -Xmx512m
+mem_limit: 1g
 ```
 
 If it fails, inspect logs:
