@@ -165,7 +165,20 @@ HTTPS_PORT=30164
 PUBLIC_API_URL=http://henryk164.mikrus.xyz:20164
 FRONTEND_URL=http://henryk164.mikrus.xyz:20164
 CORS_ORIGINS=http://henryk164.mikrus.xyz:20164
+COOKIE_SECURE=false
+COOKIE_SAME_SITE=lax
 ```
+
+For this HTTP-only first deploy, refresh/session cookies must not be marked
+`Secure`; browsers reject Secure cookies over plain HTTP. When HTTPS is enabled
+later, switch to:
+
+```env
+COOKIE_SECURE=true
+COOKIE_SAME_SITE=lax
+```
+
+Use `COOKIE_SAME_SITE=none` only for a future cross-site HTTPS setup.
 
 Fill real secrets:
 
@@ -382,6 +395,20 @@ DATABASE_URL=postgres://forum:YOUR_POSTGRES_PASSWORD@postgres:5432/forum_product
 ```
 
 If Rails logs mention `app_production_cache`, `app_production_queue`, `app_production_cable`, username `app`, or host `db`, verify that `apps/api/config/database.yml` has a single production database and that `.env.production` contains the PostgreSQL variables above. Production cache, jobs, and ActionCable use Redis/Sidekiq in this Docker scaffold.
+
+### Login Works But Refresh Returns 401
+
+On the Mikrus HTTP first deploy, `.env.production` should contain:
+
+```env
+COOKIE_SECURE=false
+COOKIE_SAME_SITE=lax
+```
+
+If `COOKIE_SECURE=true` is used over `http://henryk164.mikrus.xyz:20164`, the
+browser will reject the refresh/session cookie. Login can still return `200`,
+but refresh, notifications stream, and page reloads will behave like the user is
+logged out. After changing cookie settings, restart the API container.
 
 ### ActiveStorage URLs Use The Wrong Host
 

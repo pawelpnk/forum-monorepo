@@ -21,6 +21,44 @@ RSpec.describe 'Auth sessions', type: :request do
       end
     end
 
+    context 'with HTTP-compatible cookie settings' do
+      around do |example|
+        with_cookie_env(secure: 'false', same_site: 'lax') { example.run }
+      end
+
+      it 'sets a non-secure Lax refresh token cookie' do
+        sign_in
+
+        cookie_attributes = response.headers['Set-Cookie'].split(';').map { |attribute| attribute.strip.downcase }
+
+        expect(cookie_attributes).not_to include('secure')
+        expect(cookie_attributes).to include('samesite=lax')
+      end
+
+      it 'refreshes the session with the cookie present' do
+        sign_in
+        post '/refresh'
+
+        expect(response).to have_http_status(:ok)
+        expect(response_json['access_token']).to be_present
+      end
+    end
+
+    context 'with secure cookie settings' do
+      around do |example|
+        with_cookie_env(secure: 'true', same_site: 'lax') { example.run }
+      end
+
+      it 'sets a secure refresh token cookie' do
+        sign_in
+
+        cookie_attributes = response.headers['Set-Cookie'].split(';').map { |attribute| attribute.strip.downcase }
+
+        expect(cookie_attributes).to include('secure')
+        expect(cookie_attributes).to include('samesite=lax')
+      end
+    end
+
     context 'with invalid credentials' do
       it 'returns unauthorized for invalid credentials' do
         user
@@ -84,5 +122,17 @@ RSpec.describe 'Auth sessions', type: :request do
 
   def sign_out
     delete '/sign_out'
+  end
+
+  def with_cookie_env(secure:, same_site:)
+    previous_secure = ENV['COOKIE_SECURE']
+    previous_same_site = ENV['COOKIE_SAME_SITE']
+    ENV['COOKIE_SECURE'] = secure
+    ENV['COOKIE_SAME_SITE'] = same_site
+
+    yield
+  ensure
+    ENV['COOKIE_SECURE'] = previous_secure
+    ENV['COOKIE_SAME_SITE'] = previous_same_site
   end
 end

@@ -17,6 +17,8 @@ x-api-environment: &api-environment
   PUBLIC_API_URL: ${PUBLIC_API_URL:-http://henryk164.mikrus.xyz:20164}
   FRONTEND_URL: ${FRONTEND_URL:-http://henryk164.mikrus.xyz:20164}
   CORS_ORIGINS: ${CORS_ORIGINS:-http://henryk164.mikrus.xyz:20164}
+  COOKIE_SECURE: ${COOKIE_SECURE:-false}
+  COOKIE_SAME_SITE: ${COOKIE_SAME_SITE:-lax}
   RAILS_SERVE_STATIC_FILES: ${RAILS_SERVE_STATIC_FILES:-true}
   RAILS_LOG_TO_STDOUT: ${RAILS_LOG_TO_STDOUT:-true}
   RAILS_LOG_LEVEL: ${RAILS_LOG_LEVEL:-info}
