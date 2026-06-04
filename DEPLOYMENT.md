@@ -426,7 +426,9 @@ PRODUCTION_ENV_FILE="$(pwd)/.env.production" docker compose -f infra/production/
 
 ### Websocket `/cable` Fails
 
-The nginx template proxies `/cable` with websocket headers.
+The nginx template proxies both `/cable` and `/api/cable` with websocket
+headers. The frontend currently connects through `/api/cable`, so that route
+must not fall through to the normal `/api/` proxy.
 
 Check:
 
