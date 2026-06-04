@@ -3,13 +3,15 @@ import {
   type InfiniteData,
   QueryClient,
   QueryClientProvider,
+  useQuery,
 } from '@tanstack/react-query';
-import { render, waitFor } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type {
   Notification,
   NotificationStreamEvent,
   NotificationsResponse,
+  UnreadCountResponse,
 } from '@forum/shared';
 import { NotificationsStreamProvider } from './NotificationsStreamProvider';
 import { useAuth } from '../auth/useAuth';
@@ -98,6 +100,31 @@ class MockEventSource {
 
     listeners.forEach((listener) => listener(event));
   }
+}
+
+function NotificationCacheProbe() {
+  const unreadCount = useQuery<UnreadCountResponse>({
+    queryKey: ['notificationUnreadCount'],
+    queryFn: async () => ({ unread_count: 0 }),
+    enabled: false,
+  });
+  const notifications = useQuery<NotificationsResponse>({
+    queryKey: ['notifications', 10],
+    queryFn: async () => ({
+      notifications: [],
+      pagination: { next_cursor: null, has_more: false },
+    }),
+    enabled: false,
+  });
+
+  return (
+    <div>
+      <span>Unread: {unreadCount.data?.unread_count ?? 0}</span>
+      <span>
+        Notifications: {notifications.data?.notifications.length ?? 0}
+      </span>
+    </div>
+  );
 }
 
 describe('NotificationsStreamProvider', () => {
@@ -193,6 +220,86 @@ describe('NotificationsStreamProvider', () => {
       ],
       pageParams: [null],
     });
+  });
+
+  it('updates mounted bell and dropdown cache subscribers on incoming SSE event', async () => {
+    vi.mocked(useAuth).mockReturnValue(
+      createUseAuthMock({
+        status: 'authenticated',
+        user: { id: 1, email: 'user@example.com', username: 'user' },
+      }),
+    );
+
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+
+    queryClient.setQueryData(['notificationUnreadCount'], { unread_count: 0 });
+    queryClient.setQueryData(['notifications', 10], {
+      notifications: [],
+      pagination: {
+        next_cursor: null,
+        has_more: false,
+      },
+    });
+
+    render(
+      <QueryClientProvider client={queryClient}>
+        <NotificationsStreamProvider>
+          <NotificationCacheProbe />
+        </NotificationsStreamProvider>
+      </QueryClientProvider>,
+    );
+
+    expect(screen.getByText('Unread: 0')).toBeInTheDocument();
+    expect(screen.getByText('Notifications: 0')).toBeInTheDocument();
+
+    MockEventSource.instances[0]?.emit(
+      'notification.created',
+      JSON.stringify({
+        type: 'notification.created',
+        notification: buildNotification({ id: 21 }),
+        unread_count: 1,
+      }),
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText('Unread: 1')).toBeInTheDocument();
+    });
+    expect(screen.getByText('Notifications: 1')).toBeInTheDocument();
+  });
+
+  it('ignores default message events because the backend sends notification.created', async () => {
+    vi.mocked(useAuth).mockReturnValue(
+      createUseAuthMock({
+        status: 'authenticated',
+        user: { id: 1, email: 'user@example.com', username: 'user' },
+      }),
+    );
+
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+
+    render(
+      <QueryClientProvider client={queryClient}>
+        <NotificationsStreamProvider>
+          <NotificationCacheProbe />
+        </NotificationsStreamProvider>
+      </QueryClientProvider>,
+    );
+
+    MockEventSource.instances[0]?.emit(
+      'message',
+      JSON.stringify({
+        type: 'notification.created',
+        notification: buildNotification({ id: 22 }),
+        unread_count: 2,
+      }),
+    );
+
+    expect(screen.getByText('Unread: 0')).toBeInTheDocument();
+    expect(screen.getByText('Notifications: 0')).toBeInTheDocument();
   });
 
   it('includes restored access token in stream URL', () => {
