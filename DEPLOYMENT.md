@@ -364,6 +364,9 @@ Common causes:
 - Missing `SECRET_KEY_BASE`
 - Database migration failure
 - Frontend image build failure
+- nginx proxying API traffic to the wrong internal port. Rails/Puma listens on
+  `3000` in the production API image, so `/api`, `/cable`, and
+  `/rails/active_storage/` should proxy to `api:3000`.
 
 ### db:migrate Tries app_production_cache, app_production_queue, or app_production_cable
 
