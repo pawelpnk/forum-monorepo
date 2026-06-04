@@ -198,6 +198,15 @@ Using the real production env on the server:
 PRODUCTION_ENV_FILE="$(pwd)/.env.production" docker compose -f infra/production/compose.yml --env-file .env.production config
 ```
 
+## API Image System Dependencies
+
+The production API image includes ImageMagick. Rails media processing uses MiniMagick for avatars and post/lounge/message image uploads, so the runtime container must provide:
+
+```sh
+identify -version
+convert -version
+```
+
 ## First Deploy
 
 Run:
