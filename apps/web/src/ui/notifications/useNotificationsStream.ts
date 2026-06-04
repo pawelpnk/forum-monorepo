@@ -23,9 +23,15 @@ export function useNotificationsStream() {
 
     function handleCreated(event: MessageEvent<string>) {
       try {
-        const parsed = notificationStreamEventFromMessage(event);
+        const parsed = JSON.parse(event.data) as NotificationStreamEvent;
 
-        if (!parsed) return;
+        if (
+          parsed.type !== 'notification.created' ||
+          !parsed.notification ||
+          typeof parsed.unread_count !== 'number'
+        ) {
+          return;
+        }
 
         if (isAdminReportNotification(parsed.notification)) {
           queryClient.invalidateQueries({ queryKey: ['admin', 'reports'] });
@@ -62,24 +68,6 @@ function notificationsStreamUrl(accessToken: string) {
   return `${url.pathname}${url.search}`;
 }
 
-function notificationStreamEventFromMessage(
-  event: MessageEvent<string>,
-): NotificationStreamEvent | null {
-  const parsed = JSON.parse(event.data) as unknown;
-
-  if (!isRecord(parsed)) return null;
-  if (event.type !== 'notification.created') return null;
-  if (parsed.type !== 'notification.created') return null;
-  if (!isRecord(parsed.notification)) return null;
-  if (typeof parsed.unread_count !== 'number') return null;
-
-  return {
-    type: 'notification.created',
-    notification: parsed.notification as Notification,
-    unread_count: parsed.unread_count,
-  };
-}
-
 function updateRegularNotificationCaches({
   queryClient,
   notification,
@@ -92,6 +80,10 @@ function updateRegularNotificationCaches({
   queryClient.setQueryData(['notificationUnreadCount'], {
     unread_count: unreadCount,
   });
+  queryClient.setQueriesData<NotificationsResponse>(
+    { queryKey: ['notifications'] },
+    (current) => prependNotification(current, notification),
+  );
   queryClient.setQueryData<NotificationsResponse>(
     ['notifications', 10],
     (current) => prependNotification(current, notification),
@@ -172,8 +164,4 @@ function isAdminReportNotification(
   return (
     notification.kind === 'content_report' || targetType === 'admin_report'
   );
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null;
 }
