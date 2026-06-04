@@ -10,9 +10,18 @@ type AuthSessionState = {
 
 type AuthSessionListener = () => void;
 
+type StoredAuthSession = {
+  accessToken: string;
+  user: User | null;
+};
+
+export const AUTH_SESSION_STORAGE_KEY = 'forum.authSession';
+
+const storedSession = readStoredAuthSession();
+
 let state: AuthSessionState = {
-  accessToken: null,
-  user: null,
+  accessToken: storedSession?.accessToken ?? null,
+  user: storedSession?.user ?? null,
   status: 'idle',
 };
 
@@ -50,6 +59,7 @@ export function setAuthSession({
   accessToken: string;
   user?: User | null;
 }) {
+  writeStoredAuthSession({ accessToken, user });
   updateState({
     accessToken,
     user,
@@ -58,6 +68,10 @@ export function setAuthSession({
 }
 
 export function setAuthUser(user: User | null) {
+  if (state.accessToken) {
+    writeStoredAuthSession({ accessToken: state.accessToken, user });
+  }
+
   updateState({
     ...state,
     user,
@@ -73,9 +87,84 @@ export function setAuthStatus(status: AuthSessionStatus) {
 }
 
 export function clearAuthSession() {
+  clearStoredAuthSession();
   updateState({
     accessToken: null,
     user: null,
     status: 'guest',
   });
+}
+
+function readStoredAuthSession(): StoredAuthSession | null {
+  const rawSession = readStoredValue(AUTH_SESSION_STORAGE_KEY);
+  if (!rawSession) return null;
+
+  try {
+    const parsed = JSON.parse(rawSession) as unknown;
+    if (!isRecord(parsed)) return null;
+    if (typeof parsed.accessToken !== 'string') return null;
+
+    const user = isStoredUser(parsed.user) ? parsed.user : null;
+
+    return {
+      accessToken: parsed.accessToken,
+      user,
+    };
+  } catch {
+    return null;
+  }
+}
+
+function writeStoredAuthSession(session: StoredAuthSession) {
+  writeStoredValue(AUTH_SESSION_STORAGE_KEY, JSON.stringify(session));
+}
+
+function clearStoredAuthSession() {
+  removeStoredValue(AUTH_SESSION_STORAGE_KEY);
+}
+
+function authStorage() {
+  try {
+    if (typeof window === 'undefined') return null;
+
+    return window.localStorage;
+  } catch {
+    return null;
+  }
+}
+
+function readStoredValue(key: string) {
+  const storage = authStorage();
+  if (!storage || typeof storage.getItem !== 'function') return null;
+
+  return storage.getItem(key);
+}
+
+function writeStoredValue(key: string, value: string) {
+  const storage = authStorage();
+  if (!storage || typeof storage.setItem !== 'function') return;
+
+  storage.setItem(key, value);
+}
+
+function removeStoredValue(key: string) {
+  const storage = authStorage();
+  if (!storage || typeof storage.removeItem !== 'function') return;
+
+  storage.removeItem(key);
+}
+
+function isStoredUser(value: unknown): value is User {
+  if (!isRecord(value)) return false;
+
+  return (
+    typeof value.id === 'number' &&
+    typeof value.email === 'string' &&
+    typeof value.username === 'string' &&
+    (value.role === 'member' || value.role === 'admin')
+  );
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null;
 }

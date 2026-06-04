@@ -418,6 +418,12 @@ For Mikrus HTTP, `.env.production` should contain:
 PUBLIC_API_URL=http://henryk164.mikrus.xyz:20164
 ```
 
+The `:20164` public port is required. Rails uses `PUBLIC_API_URL` when it
+builds public media URLs, and nginx preserves that browser-facing host/port
+when proxying `/rails/active_storage/` to Puma. If the port is omitted, avatar
+and uploaded image redirects can point at `http://henryk164.mikrus.xyz/...`
+instead of `http://henryk164.mikrus.xyz:20164/...`.
+
 Restart API after changing it:
 
 ```sh

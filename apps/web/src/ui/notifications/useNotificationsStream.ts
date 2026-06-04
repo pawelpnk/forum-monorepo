@@ -4,6 +4,7 @@ import type {
   NotificationsResponse,
 } from '@forum/shared';
 import { type InfiniteData, useQueryClient } from '@tanstack/react-query';
+import { getAccessToken } from '../../app/auth/authSession';
 import { useAuth } from '../auth/useAuth';
 
 export function useNotificationsStream() {
@@ -14,7 +15,7 @@ export function useNotificationsStream() {
   useEffect(() => {
     if (!isAuthenticated) return undefined;
 
-    const source = new EventSource('/api/notifications/stream', {
+    const source = new EventSource(notificationsStreamUrl(), {
       withCredentials: true,
     });
 
@@ -111,6 +112,17 @@ export function useNotificationsStream() {
       source.close();
     };
   }, [isAuthenticated, queryClient]);
+}
+
+function notificationsStreamUrl() {
+  const url = new URL('/api/notifications/stream', window.location.href);
+  const accessToken = getAccessToken();
+
+  if (accessToken) {
+    url.searchParams.set('token', accessToken);
+  }
+
+  return `${url.pathname}${url.search}`;
 }
 
 function isChatNotification(

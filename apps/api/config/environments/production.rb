@@ -1,4 +1,5 @@
 require 'active_support/core_ext/integer/time'
+require Rails.root.join('lib/media/public_url_options_builder')
 
 Rails.application.configure do
   # Settings specified here will take precedence over those in config/application.rb.
@@ -54,8 +55,17 @@ Rails.application.configure do
   # Set this to true and configure the email server for immediate delivery to raise delivery errors.
   # config.action_mailer.raise_delivery_errors = false
 
-  # Set host to be used by links generated in mailer templates.
-  config.action_mailer.default_url_options = { host: 'example.com' }
+  public_url_options = Media::PublicUrlOptionsBuilder.new(
+    public_api_url: config.x.public_api_url
+  ).call
+
+  # Use the browser-visible API origin for Rails-generated URLs, including
+  # ActiveStorage routes behind Dockerized nginx on custom public ports.
+  config.action_controller.default_url_options = public_url_options
+  config.action_mailer.default_url_options = public_url_options
+  config.after_initialize do
+    Rails.application.routes.default_url_options.merge!(public_url_options)
+  end
 
   # Specify outgoing SMTP server. Remember to add smtp/* credentials via bin/rails credentials:edit.
   # config.action_mailer.smtp_settings = {

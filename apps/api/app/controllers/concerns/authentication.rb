@@ -30,10 +30,10 @@ module Authentication
 
   def bearer_token
     authorization_header = request.headers['Authorization']
-    return nil if authorization_header.blank?
+    return params[:token] if authorization_header.blank?
 
     scheme, token = authorization_header.split(' ', 2)
-    return nil unless scheme == 'Bearer'
+    return params[:token] unless scheme == 'Bearer'
 
     token
   end

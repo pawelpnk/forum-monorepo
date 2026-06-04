@@ -249,5 +249,21 @@ RSpec.describe 'Notifications', type: :request do
         expect(Notifications::StreamService).to have_received(:new)
       end
     end
+
+    context 'when authenticated with token param' do
+      let(:stream_service) { instance_double(Notifications::StreamService, call: nil) }
+      let(:access_token) { Auth::AccessTokenCreatorService.new(user: user).call }
+
+      before do
+        allow(Notifications::StreamService).to receive(:new).and_return(stream_service)
+      end
+
+      it 'uses token-based authentication for EventSource-compatible access' do
+        get '/notifications/stream', params: { token: access_token }
+
+        expect(response).to have_http_status(:ok)
+        expect(Notifications::StreamService).to have_received(:new)
+      end
+    end
   end
 end

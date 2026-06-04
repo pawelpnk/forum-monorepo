@@ -6,8 +6,14 @@ import type { Notification, NotificationStreamEvent } from '@forum/shared';
 import { NotificationsStreamProvider } from './NotificationsStreamProvider';
 import { useAuth } from '../auth/useAuth';
 
+const getAccessTokenMock = vi.hoisted(() => vi.fn());
+
 vi.mock('../auth/useAuth', () => ({
   useAuth: vi.fn(),
+}));
+
+vi.mock('../../app/auth/authSession', () => ({
+  getAccessToken: getAccessTokenMock,
 }));
 
 type UseAuthReturn = ReturnType<typeof useAuth>;
@@ -91,6 +97,7 @@ describe('NotificationsStreamProvider', () => {
     vi.clearAllMocks();
     MockEventSource.instances = [];
     vi.stubGlobal('EventSource', MockEventSource);
+    getAccessTokenMock.mockReturnValue(null);
     vi.mocked(useAuth).mockReturnValue(createUseAuthMock());
   });
 
@@ -151,6 +158,32 @@ describe('NotificationsStreamProvider', () => {
         has_more: false,
       },
     });
+  });
+
+  it('includes restored access token in stream URL', () => {
+    getAccessTokenMock.mockReturnValue('restored-token');
+    vi.mocked(useAuth).mockReturnValue(
+      createUseAuthMock({
+        status: 'authenticated',
+        user: { id: 1, email: 'user@example.com', username: 'user' },
+      }),
+    );
+
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+
+    render(
+      <QueryClientProvider client={queryClient}>
+        <NotificationsStreamProvider>
+          <div>child</div>
+        </NotificationsStreamProvider>
+      </QueryClientProvider>,
+    );
+
+    expect(MockEventSource.instances[0]?.url).toBe(
+      '/api/notifications/stream?token=restored-token',
+    );
   });
 
   it('does not duplicate a notification already in cache', async () => {

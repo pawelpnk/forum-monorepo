@@ -14,6 +14,8 @@ describe('app api integration', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.resetModules();
+    installMemoryStorage();
+    localStorage.removeItem('forum.authSession');
     isApiErrorMock.mockReturnValue(false);
   });
 
@@ -98,4 +100,59 @@ describe('app api integration', () => {
     expect(refreshSessionMock).toHaveBeenCalledWith(rawClient);
     expect(refreshSessionMock).not.toHaveBeenCalledWith(appClient);
   });
+
+  it('app client reads restored access token from storage', async () => {
+    const rawClient = { client: 'raw' };
+    const appClient = { client: 'app' };
+    const authSession = await import('./auth/authSession');
+
+    vi.resetModules();
+    localStorage.setItem(
+      authSession.AUTH_SESSION_STORAGE_KEY,
+      JSON.stringify({
+        accessToken: 'stored-token',
+        user: null,
+      }),
+    );
+    createApiClientMock
+      .mockReturnValueOnce(rawClient)
+      .mockReturnValueOnce(appClient);
+
+    await import('./api');
+
+    const apiArgs = createApiClientMock.mock.calls[1]?.[0] as {
+      getAccessToken?: () => string | null;
+    };
+
+    expect(apiArgs.getAccessToken?.()).toBe('stored-token');
+  });
 });
+
+function installMemoryStorage() {
+  const items = new Map<string, string>();
+  const storage: Storage = {
+    get length() {
+      return items.size;
+    },
+    clear() {
+      items.clear();
+    },
+    getItem(key) {
+      return items.get(key) ?? null;
+    },
+    key(index) {
+      return Array.from(items.keys())[index] ?? null;
+    },
+    removeItem(key) {
+      items.delete(key);
+    },
+    setItem(key, value) {
+      items.set(key, value);
+    },
+  };
+
+  Object.defineProperty(window, 'localStorage', {
+    configurable: true,
+    value: storage,
+  });
+}
