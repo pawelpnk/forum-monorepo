@@ -1,8 +1,16 @@
 import React from 'react';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import {
+  type InfiniteData,
+  QueryClient,
+  QueryClientProvider,
+} from '@tanstack/react-query';
 import { render, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { Notification, NotificationStreamEvent } from '@forum/shared';
+import type {
+  Notification,
+  NotificationStreamEvent,
+  NotificationsResponse,
+} from '@forum/shared';
 import { NotificationsStreamProvider } from './NotificationsStreamProvider';
 import { useAuth } from '../auth/useAuth';
 
@@ -97,7 +105,7 @@ describe('NotificationsStreamProvider', () => {
     vi.clearAllMocks();
     MockEventSource.instances = [];
     vi.stubGlobal('EventSource', MockEventSource);
-    getAccessTokenMock.mockReturnValue(null);
+    getAccessTokenMock.mockReturnValue('access-token');
     vi.mocked(useAuth).mockReturnValue(createUseAuthMock());
   });
 
@@ -114,15 +122,24 @@ describe('NotificationsStreamProvider', () => {
     });
     const existingNotification = buildNotification({ id: 1 });
     const incomingNotification = buildNotification({ id: 9 });
-
-    queryClient.setQueryData(['notificationUnreadCount'], { unread_count: 1 });
-    queryClient.setQueryData(['notifications'], {
+    const notificationsResponse: NotificationsResponse = {
       notifications: [existingNotification],
       pagination: {
         next_cursor: existingNotification.id,
         has_more: false,
       },
-    });
+    };
+    const infiniteNotificationsResponse: InfiniteData<NotificationsResponse> = {
+      pages: [notificationsResponse],
+      pageParams: [null],
+    };
+
+    queryClient.setQueryData(['notificationUnreadCount'], { unread_count: 1 });
+    queryClient.setQueryData(['notifications', 10], notificationsResponse);
+    queryClient.setQueryData(
+      ['notificationsInfinite'],
+      infiniteNotificationsResponse,
+    );
 
     render(
       <QueryClientProvider client={queryClient}>
@@ -132,7 +149,9 @@ describe('NotificationsStreamProvider', () => {
       </QueryClientProvider>,
     );
 
-    expect(MockEventSource.instances[0]?.url).toBe('/api/notifications/stream');
+    expect(MockEventSource.instances[0]?.url).toBe(
+      '/api/notifications/stream?token=access-token',
+    );
     expect(MockEventSource.instances[0]?.withCredentials).toBe(true);
 
     const payload: NotificationStreamEvent = {
@@ -151,12 +170,28 @@ describe('NotificationsStreamProvider', () => {
         unread_count: 2,
       });
     });
-    expect(queryClient.getQueryData(['notifications'])).toEqual({
+    expect(queryClient.getQueryData(['notifications', 10])).toEqual({
       notifications: [incomingNotification, existingNotification],
       pagination: {
         next_cursor: existingNotification.id,
         has_more: false,
       },
+    });
+    expect(
+      queryClient.getQueryData<InfiniteData<NotificationsResponse>>([
+        'notificationsInfinite',
+      ]),
+    ).toEqual({
+      pages: [
+        {
+          notifications: [incomingNotification, existingNotification],
+          pagination: {
+            next_cursor: existingNotification.id,
+            has_more: false,
+          },
+        },
+      ],
+      pageParams: [null],
     });
   });
 
@@ -186,6 +221,105 @@ describe('NotificationsStreamProvider', () => {
     );
   });
 
+  it('does not start a stream without an access token', () => {
+    getAccessTokenMock.mockReturnValue(null);
+    vi.mocked(useAuth).mockReturnValue(
+      createUseAuthMock({
+        status: 'authenticated',
+        user: { id: 1, email: 'user@example.com', username: 'user' },
+      }),
+    );
+
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+
+    render(
+      <QueryClientProvider client={queryClient}>
+        <NotificationsStreamProvider>
+          <div>child</div>
+        </NotificationsStreamProvider>
+      </QueryClientProvider>,
+    );
+
+    expect(MockEventSource.instances).toHaveLength(0);
+  });
+
+  it('starts the stream after login', () => {
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+
+    const { rerender } = render(
+      <QueryClientProvider client={queryClient}>
+        <NotificationsStreamProvider>
+          <div>child</div>
+        </NotificationsStreamProvider>
+      </QueryClientProvider>,
+    );
+
+    expect(MockEventSource.instances).toHaveLength(0);
+
+    vi.mocked(useAuth).mockReturnValue(
+      createUseAuthMock({
+        status: 'authenticated',
+        user: { id: 1, email: 'user@example.com', username: 'user' },
+      }),
+    );
+
+    rerender(
+      <QueryClientProvider client={queryClient}>
+        <NotificationsStreamProvider>
+          <div>child</div>
+        </NotificationsStreamProvider>
+      </QueryClientProvider>,
+    );
+
+    expect(MockEventSource.instances).toHaveLength(1);
+    expect(MockEventSource.instances[0]?.url).toBe(
+      '/api/notifications/stream?token=access-token',
+    );
+  });
+
+  it('restarts the stream when the restored token changes', () => {
+    getAccessTokenMock.mockReturnValue('first-token');
+    vi.mocked(useAuth).mockReturnValue(
+      createUseAuthMock({
+        status: 'authenticated',
+        user: { id: 1, email: 'user@example.com', username: 'user' },
+      }),
+    );
+
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+
+    const { rerender } = render(
+      <QueryClientProvider client={queryClient}>
+        <NotificationsStreamProvider>
+          <div>child</div>
+        </NotificationsStreamProvider>
+      </QueryClientProvider>,
+    );
+
+    const firstSource = MockEventSource.instances[0];
+
+    getAccessTokenMock.mockReturnValue('second-token');
+
+    rerender(
+      <QueryClientProvider client={queryClient}>
+        <NotificationsStreamProvider>
+          <div>child</div>
+        </NotificationsStreamProvider>
+      </QueryClientProvider>,
+    );
+
+    expect(firstSource?.close).toHaveBeenCalledTimes(1);
+    expect(MockEventSource.instances[1]?.url).toBe(
+      '/api/notifications/stream?token=second-token',
+    );
+  });
+
   it('does not duplicate a notification already in cache', async () => {
     vi.mocked(useAuth).mockReturnValue(
       createUseAuthMock({
@@ -199,7 +333,7 @@ describe('NotificationsStreamProvider', () => {
     });
     const notification = buildNotification({ id: 6 });
 
-    queryClient.setQueryData(['notifications'], {
+    queryClient.setQueryData(['notifications', 10], {
       notifications: [notification],
       pagination: {
         next_cursor: notification.id,
@@ -227,7 +361,7 @@ describe('NotificationsStreamProvider', () => {
     );
 
     await waitFor(() => {
-      expect(queryClient.getQueryData(['notifications'])).toEqual({
+      expect(queryClient.getQueryData(['notifications', 10])).toEqual({
         notifications: [notification],
         pagination: {
           next_cursor: notification.id,
@@ -291,6 +425,52 @@ describe('NotificationsStreamProvider', () => {
     expect(
       queryClient.getQueryData(['notificationUnreadCount']),
     ).toBeUndefined();
+  });
+
+  it('keeps message notifications out of the regular notifications cache', async () => {
+    vi.mocked(useAuth).mockReturnValue(
+      createUseAuthMock({
+        status: 'authenticated',
+        user: { id: 1, email: 'user@example.com', username: 'user' },
+      }),
+    );
+
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    const notification = buildNotification({
+      kind: 'message',
+      metadata: {
+        conversation_id: 5,
+        target_type: 'conversation',
+      },
+      notifiable_type: 'Message',
+      notifiable_id: 12,
+    });
+
+    render(
+      <QueryClientProvider client={queryClient}>
+        <NotificationsStreamProvider>
+          <div>child</div>
+        </NotificationsStreamProvider>
+      </QueryClientProvider>,
+    );
+
+    MockEventSource.instances[0]?.emit(
+      'notification.created',
+      JSON.stringify({
+        type: 'notification.created',
+        notification,
+        unread_count: 1,
+      } satisfies NotificationStreamEvent),
+    );
+
+    await waitFor(() => {
+      expect(
+        queryClient.getQueryData(['notificationUnreadCount']),
+      ).toBeUndefined();
+    });
+    expect(queryClient.getQueryData(['notifications', 10])).toBeUndefined();
   });
 
   it('closes EventSource on unmount and logout', () => {

@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import type {
+  Notification,
   NotificationStreamEvent,
   NotificationsResponse,
 } from '@forum/shared';
@@ -11,11 +12,12 @@ export function useNotificationsStream() {
   const queryClient = useQueryClient();
   const { status } = useAuth();
   const isAuthenticated = status === 'authenticated';
+  const accessToken = getAccessToken();
 
   useEffect(() => {
-    if (!isAuthenticated) return undefined;
+    if (!isAuthenticated || !accessToken) return undefined;
 
-    const source = new EventSource(notificationsStreamUrl(), {
+    const source = new EventSource(notificationsStreamUrl(accessToken), {
       withCredentials: true,
     });
 
@@ -40,66 +42,11 @@ export function useNotificationsStream() {
           return;
         }
 
-        queryClient.setQueryData(['notificationUnreadCount'], {
-          unread_count: parsed.unread_count,
+        updateRegularNotificationCaches({
+          queryClient,
+          notification: parsed.notification,
+          unreadCount: parsed.unread_count,
         });
-        queryClient.setQueriesData(
-          { queryKey: ['notifications'] },
-          (current: NotificationsResponse | undefined) => {
-            if (!current) {
-              return {
-                notifications: [parsed.notification],
-                pagination: {
-                  next_cursor: parsed.notification.id,
-                  has_more: false,
-                },
-              };
-            }
-
-            const exists = current.notifications.some(
-              (notification) => notification.id === parsed.notification.id,
-            );
-
-            if (exists) {
-              return current;
-            }
-
-            return {
-              ...current,
-              notifications: [parsed.notification, ...current.notifications],
-            };
-          },
-        );
-        queryClient.setQueryData<InfiniteData<NotificationsResponse>>(
-          ['notificationsInfinite'],
-          (current) => {
-            if (!current?.pages.length) return current;
-
-            const exists = current.pages.some((page) =>
-              page.notifications.some(
-                (notification) => notification.id === parsed.notification.id,
-              ),
-            );
-
-            if (exists) return current;
-
-            const [firstPage, ...restPages] = current.pages;
-
-            return {
-              ...current,
-              pages: [
-                {
-                  ...firstPage,
-                  notifications: [
-                    parsed.notification,
-                    ...firstPage.notifications,
-                  ],
-                },
-                ...restPages,
-              ],
-            };
-          },
-        );
       } catch {
         return;
       }
@@ -111,34 +58,110 @@ export function useNotificationsStream() {
       source.removeEventListener('notification.created', handleCreated);
       source.close();
     };
-  }, [isAuthenticated, queryClient]);
+  }, [accessToken, isAuthenticated, queryClient]);
 }
 
-function notificationsStreamUrl() {
+function notificationsStreamUrl(accessToken: string) {
   const url = new URL('/api/notifications/stream', window.location.href);
-  const accessToken = getAccessToken();
-
-  if (accessToken) {
-    url.searchParams.set('token', accessToken);
-  }
+  url.searchParams.set('token', accessToken);
 
   return `${url.pathname}${url.search}`;
+}
+
+function updateRegularNotificationCaches({
+  queryClient,
+  notification,
+  unreadCount,
+}: {
+  queryClient: ReturnType<typeof useQueryClient>;
+  notification: Notification;
+  unreadCount: number;
+}) {
+  queryClient.setQueryData(['notificationUnreadCount'], {
+    unread_count: unreadCount,
+  });
+  queryClient.setQueriesData<NotificationsResponse>(
+    { queryKey: ['notifications'] },
+    (current) => prependNotification(current, notification),
+  );
+  queryClient.setQueryData<NotificationsResponse>(
+    ['notifications', 10],
+    (current) => prependNotification(current, notification),
+  );
+  queryClient.setQueryData<InfiniteData<NotificationsResponse>>(
+    ['notificationsInfinite'],
+    (current) => prependNotificationToInfiniteData(current, notification),
+  );
+}
+
+function prependNotification(
+  current: NotificationsResponse | undefined,
+  notification: Notification,
+): NotificationsResponse {
+  if (!current) {
+    return {
+      notifications: [notification],
+      pagination: {
+        next_cursor: notification.id,
+        has_more: false,
+      },
+    };
+  }
+
+  const exists = current.notifications.some(
+    (currentNotification) => currentNotification.id === notification.id,
+  );
+
+  if (exists) return current;
+
+  return {
+    ...current,
+    notifications: [notification, ...current.notifications],
+  };
+}
+
+function prependNotificationToInfiniteData(
+  current: InfiniteData<NotificationsResponse> | undefined,
+  notification: Notification,
+) {
+  if (!current?.pages.length) return current;
+
+  const exists = current.pages.some((page) =>
+    page.notifications.some(
+      (currentNotification) => currentNotification.id === notification.id,
+    ),
+  );
+
+  if (exists) return current;
+
+  const [firstPage, ...restPages] = current.pages;
+
+  return {
+    ...current,
+    pages: [
+      {
+        ...firstPage,
+        notifications: [notification, ...firstPage.notifications],
+      },
+      ...restPages,
+    ],
+  };
 }
 
 function isChatNotification(
   notification: NotificationStreamEvent['notification'],
 ) {
-  return (
-    notification.kind === 'message' ||
-    notification.metadata.target_type === 'conversation'
-  );
+  const targetType = notification.metadata.target_type;
+
+  return notification.kind === 'message' || targetType === 'conversation';
 }
 
 function isAdminReportNotification(
   notification: NotificationStreamEvent['notification'],
 ) {
+  const targetType = notification.metadata.target_type;
+
   return (
-    notification.kind === 'content_report' ||
-    notification.metadata.target_type === 'admin_report'
+    notification.kind === 'content_report' || targetType === 'admin_report'
   );
 }

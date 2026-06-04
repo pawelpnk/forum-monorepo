@@ -443,6 +443,22 @@ Check:
 - `FRONTEND_URL`
 - `CORS_ORIGINS`
 
+### Regular Notifications Do Not Update Realtime
+
+Regular notifications use Server-Sent Events at `/api/notifications/stream`.
+Native browser `EventSource` cannot send an `Authorization` header, so the
+frontend authenticates this stream with the restored access token in the query
+string:
+
+```text
+/api/notifications/stream?token=ACCESS_TOKEN
+```
+
+If the notification bell only updates after a page refresh, check the browser
+Network tab and confirm the stream request is `200`, not `401`, and includes
+the `token` query parameter. Messaging realtime uses ActionCable separately and
+can work even when this SSE stream is misconfigured.
+
 ### Elasticsearch Is Heavy
 
 The compose file limits Elasticsearch to a 1 GB heap:
