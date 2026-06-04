@@ -447,16 +447,17 @@ Check:
 
 Regular notifications use Server-Sent Events at `/api/notifications/stream`.
 Native browser `EventSource` cannot send an `Authorization` header, so the
-frontend authenticates this stream with the restored access token in the query
-string:
+frontend uses a fetch-based SSE client with the restored access token in the
+request headers:
 
 ```text
-/api/notifications/stream?token=ACCESS_TOKEN
+GET /api/notifications/stream
+Authorization: Bearer ACCESS_TOKEN
 ```
 
 If the notification bell only updates after a page refresh, check the browser
 Network tab and confirm the stream request is `200`, not `401`, and includes
-the `token` query parameter. Messaging realtime uses ActionCable separately and
+the `Authorization` header. Messaging realtime uses ActionCable separately and
 can work even when this SSE stream is misconfigured.
 
 ### Elasticsearch Is Heavy
