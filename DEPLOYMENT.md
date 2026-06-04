@@ -451,14 +451,16 @@ frontend uses a fetch-based SSE client with the restored access token in the
 request headers:
 
 ```text
-GET /api/notifications/stream
+GET /api/notifications/stream?t=TIMESTAMP
 Authorization: Bearer ACCESS_TOKEN
 ```
 
 If the notification bell only updates after a page refresh, check the browser
 Network tab and confirm the stream request is `200`, not `401`, and includes
-the `Authorization` header. Messaging realtime uses ActionCable separately and
-can work even when this SSE stream is misconfigured.
+the `Authorization` header. The response must not be `304 Not Modified`; Rails
+sends `Cache-Control: no-cache, no-store` for this endpoint, and nginx disables
+buffering/cache for `/api/notifications/stream`. Messaging realtime uses
+ActionCable separately and can work even when this SSE stream is misconfigured.
 
 ### Elasticsearch Is Heavy
 

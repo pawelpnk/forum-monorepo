@@ -55,7 +55,8 @@ export function useNotificationsStream() {
       abortController = new AbortController();
 
       try {
-        const response = await fetch(notificationStreamPath, {
+        const response = await fetch(notificationStreamUrl(), {
+          cache: 'no-store',
           headers: {
             Authorization: `Bearer ${accessToken}`,
           },
@@ -106,6 +107,14 @@ export function useNotificationsStream() {
 
 function reconnectDelayMs(attempt: number) {
   return reconnectDelaysMs[Math.min(attempt, reconnectDelaysMs.length - 1)];
+}
+
+function notificationStreamUrl() {
+  const params = new URLSearchParams({
+    t: Date.now().toString(),
+  });
+
+  return `${notificationStreamPath}?${params.toString()}`;
 }
 
 function handleNotificationStreamEvent(

@@ -205,6 +205,10 @@ function fetchSignalAt(index: number) {
   return fetchMock.mock.calls[index]?.[1]?.signal;
 }
 
+function streamUrlAt(index: number) {
+  return fetchMock.mock.calls[index]?.[0];
+}
+
 function authorizationHeaderAt(index: number) {
   const headers = fetchMock.mock.calls[index]?.[1]?.headers;
   if (!isRecord(headers)) return null;
@@ -242,10 +246,14 @@ describe('NotificationsStreamProvider', () => {
     await waitFor(() => {
       expect(fetchMock).toHaveBeenCalledTimes(1);
     });
-    expect(fetchMock).toHaveBeenCalledWith('/api/notifications/stream', {
+    expect(fetchMock).toHaveBeenCalledWith(expect.any(String), {
+      cache: 'no-store',
       headers: { Authorization: 'Bearer access-token' },
       signal: expect.any(AbortSignal),
     });
+    expect(streamUrlAt(0)).toEqual(
+      expect.stringMatching(/^\/api\/notifications\/stream\?t=\d+$/),
+    );
   });
 
   it('does not open a second stream on rerender', async () => {

@@ -6,8 +6,13 @@ module Notifications
 
     def show
       response.headers['Content-Type'] = 'text/event-stream'
-      response.headers['Cache-Control'] = 'no-cache'
+      response.cache_control.clear
+      response.headers['Cache-Control'] = 'no-cache, no-store, must-revalidate'
+      response.headers['Pragma'] = 'no-cache'
+      response.headers['Expires'] = '0'
       response.headers['X-Accel-Buffering'] = 'no'
+      response.headers.delete('ETag')
+      response.headers.delete('Last-Modified')
 
       Notifications::StreamService.new(
         stream: response.stream,
