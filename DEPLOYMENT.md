@@ -343,6 +343,45 @@ The retention cleanup only targets directories named like `YYYYmmdd-HHMMSS`.
 
 Copy backups off the VPS regularly.
 
+### Automated Backup Cron
+
+Install the repository-managed cron file on the VPS:
+
+```sh
+cp infra/production/cron/forum-production /etc/cron.d/forum-production
+chmod 644 /etc/cron.d/forum-production
+systemctl reload cron
+```
+
+The cron job runs daily at 03:00 as `root`:
+
+```text
+cd /var/www/forum
+BACKUP_RETENTION_DAYS=7 /var/www/forum/bin/backup-production
+```
+
+It relies on `/var/www/forum/.env.production`; no secrets are stored in the
+cron file.
+
+Verify the cron configuration:
+
+```sh
+cat /etc/cron.d/forum-production
+systemctl status cron
+```
+
+Run a manual test:
+
+```sh
+cd /var/www/forum && BACKUP_RETENTION_DAYS=7 bin/backup-production
+```
+
+Check backup logs:
+
+```sh
+tail -100 /var/log/forum-backup.log
+```
+
 ### Restore Outline
 
 There is no automated restore script yet. The manual restore shape is:
