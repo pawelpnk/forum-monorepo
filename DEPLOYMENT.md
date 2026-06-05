@@ -293,21 +293,67 @@ bin/deploy-production
 
 ## Backups
 
-Run:
+Run on the VPS:
 
 ```sh
 cd /var/www/forum
 bin/backup-production
 ```
 
-This creates:
+By default this writes to:
 
 ```text
-backups/YYYYmmdd-HHMMSS/postgres.sql
-backups/YYYYmmdd-HHMMSS/rails_storage.tar.gz
+/storage/backups/forum/YYYYmmdd-HHMMSS/
 ```
 
-Copy backups off the VPS regularly. Cleanup is manual for now.
+Each backup directory contains:
+
+```text
+postgres.sql.gz
+rails_storage.tar.gz
+env.production
+```
+
+The backup includes:
+
+- PostgreSQL data from the `postgres` container
+- ActiveStorage local files from the `forum-production_rails_storage` Docker volume
+- `.env.production`, copied as `env.production` with file mode `600`
+
+The backup does not include:
+
+- Redis data
+- Elasticsearch data
+- Docker images
+
+Override the backup root when needed:
+
+```sh
+BACKUP_ROOT=/storage/backups/forum bin/backup-production
+```
+
+Retention is disabled by default. To delete timestamped backup directories older
+than 14 days under `BACKUP_ROOT`, run:
+
+```sh
+BACKUP_RETENTION_DAYS=14 bin/backup-production
+```
+
+The retention cleanup only targets directories named like `YYYYmmdd-HHMMSS`.
+
+Copy backups off the VPS regularly.
+
+### Restore Outline
+
+There is no automated restore script yet. The manual restore shape is:
+
+1. Restore `.env.production` from `env.production`.
+2. Restore PostgreSQL from `postgres.sql.gz` into the production database.
+3. Restore `rails_storage.tar.gz` into the `forum-production_rails_storage` Docker volume.
+4. Rebuild/redeploy with `bin/deploy-production`.
+
+Do not run restore commands against production until you have confirmed the
+target database and volume names.
 
 ## Future HTTPS
 
