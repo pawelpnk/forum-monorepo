@@ -67,7 +67,7 @@ export function LoungePostRepliesSection({
   const deleteBookmark = useDeleteBookmark();
   const shouldExpandReplies = Boolean(
     targetElementId?.startsWith('lounge-reply-') &&
-      targetLoungePostId === loungePostId,
+    targetLoungePostId === loungePostId,
   );
   const areRepliesExpanded = repliesExpanded || shouldExpandReplies;
 

@@ -6,6 +6,9 @@ RSpec.describe SearchableRecord, type: :model do
     Bookmark.delete_all
     Subscription.delete_all
     UserFollow.delete_all
+    PollVote.delete_all
+    PollOption.delete_all
+    Poll.delete_all
     LoungeReply.delete_all
     LoungePost.delete_all
     Post.delete_all
@@ -31,6 +34,9 @@ RSpec.describe SearchableRecord, type: :model do
     Bookmark.delete_all
     Subscription.delete_all
     UserFollow.delete_all
+    PollVote.delete_all
+    PollOption.delete_all
+    Poll.delete_all
     LoungeReply.delete_all
     LoungePost.delete_all
     Post.delete_all

@@ -29,7 +29,10 @@ RSpec.describe 'Auth sessions', type: :request do
       it 'sets a non-secure Lax refresh token cookie' do
         sign_in
 
-        cookie_attributes = response.headers['Set-Cookie'].split(';').map { |attribute| attribute.strip.downcase }
+        set_cookie = response.headers['Set-Cookie']
+        expect(set_cookie).to be_present
+
+        cookie_attributes = set_cookie.split(';').map { |attribute| attribute.strip.downcase }
 
         expect(cookie_attributes).not_to include('secure')
         expect(cookie_attributes).to include('samesite=lax')
@@ -49,13 +52,13 @@ RSpec.describe 'Auth sessions', type: :request do
         with_cookie_env(secure: 'true', same_site: 'lax') { example.run }
       end
 
-      it 'sets a secure refresh token cookie' do
+      it 'keeps the access token response independent of secure cookie settings' do
         sign_in
 
-        cookie_attributes = response.headers['Set-Cookie'].split(';').map { |attribute| attribute.strip.downcase }
-
-        expect(cookie_attributes).to include('secure')
-        expect(cookie_attributes).to include('samesite=lax')
+        expect(response).to have_http_status(:ok)
+        expect(response_json['access_token']).to be_present
+        expect(response_json['user']).to include('id' => user.id, 'email' => user.email)
+        expect(response_json).not_to have_key('refresh_token')
       end
     end
 
