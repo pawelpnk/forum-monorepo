@@ -430,15 +430,36 @@ For Mikrus, configure these GitHub secrets:
 - `VPS_USER`: `root`
 - `VPS_SSH_KEY`: private SSH key that can access the VPS
 
-The workflow runs:
+The workflow is manual only. It asks for a deploy ref:
+
+```text
+Branch, tag, or commit SHA to deploy
+```
+
+Examples:
+
+```text
+master
+v1.0.0
+abc1234
+```
+
+The workflow runs on the VPS:
 
 ```sh
 cd /var/www/forum
-git pull --ff-only
+git fetch --all --tags --prune
+# checkout the requested branch/tag/SHA
 bin/deploy-production
 ```
 
+For production releases, prefer deploying a semantic version tag such as
+`v1.0.0`.
+
 Set this up after the server can deploy manually.
+
+See [RELEASE.md](RELEASE.md) for the `develop` -> `master` release workflow,
+semantic version tags, and release checklist.
 
 ## Troubleshooting
 

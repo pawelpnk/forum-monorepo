@@ -2,6 +2,11 @@ name: Deploy Production
 
 on:
   workflow_dispatch:
+    inputs:
+      ref:
+        description: "Branch, tag, or commit SHA to deploy"
+        required: true
+        default: "master"
 
 jobs:
   deploy:
@@ -10,13 +15,45 @@ jobs:
     steps:
       - name: Deploy over SSH
         uses: appleboy/ssh-action@v1.2.0
+        env:
+          DEPLOY_REF: ${{ inputs.ref }}
         with:
           host: ${{ secrets.VPS_HOST }}
           port: ${{ secrets.VPS_PORT }}
           username: ${{ secrets.VPS_USER }}
           key: ${{ secrets.VPS_SSH_KEY }}
+          envs: DEPLOY_REF
           script: |
-            set -e
+            set -euo pipefail
+
+            deploy_ref="$DEPLOY_REF"
+
+            if [[ -z "$deploy_ref" || "$deploy_ref" =~ [[:space:]] || "$deploy_ref" == -* ]]; then
+              echo "Invalid deploy ref: $deploy_ref" >&2
+              exit 1
+            fi
+
             cd /var/www/forum
-            git pull --ff-only
+
+            echo "Requested deploy ref: $deploy_ref"
+            git fetch --all --tags --prune
+
+            if git show-ref --verify --quiet "refs/remotes/origin/$deploy_ref"; then
+              git checkout -B "$deploy_ref" "refs/remotes/origin/$deploy_ref"
+            elif git show-ref --verify --quiet "refs/tags/$deploy_ref"; then
+              git checkout --detach "refs/tags/$deploy_ref"
+            elif git rev-parse --verify --quiet "$deploy_ref^{commit}" >/dev/null; then
+              git checkout --detach "$deploy_ref"
+            else
+              echo "Could not resolve deploy ref: $deploy_ref" >&2
+              exit 1
+            fi
+
+            current_sha="$(git rev-parse HEAD)"
+            echo "Deploying ref: $deploy_ref"
+            echo "Current commit: $current_sha"
+
             bin/deploy-production
+
+            echo "Deployed ref: $deploy_ref"
+            echo "Deployed commit: $current_sha"
