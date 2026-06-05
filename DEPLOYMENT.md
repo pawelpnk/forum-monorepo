@@ -499,6 +499,13 @@ Common causes:
 - nginx proxying API traffic to the wrong internal port. Rails/Puma listens on
   `3000` in the production API image, so `/api`, `/cable`, and
   `/rails/active_storage/` should proxy to `api:3000`.
+- nginx using a stale Docker DNS upstream IP after `api` or `web` was
+  recreated. `bin/deploy-production` force-recreates nginx at the end of every
+  deploy, but you can also refresh it manually:
+
+```sh
+PRODUCTION_ENV_FILE="$(pwd)/.env.production" docker compose -f infra/production/compose.yml --env-file .env.production up -d --force-recreate nginx
+```
 
 ### db:migrate Tries app_production_cache, app_production_queue, or app_production_cable
 
