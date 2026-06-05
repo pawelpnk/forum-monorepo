@@ -3,9 +3,9 @@ set -euo pipefail
 
 COMPOSE_FILE="${COMPOSE_FILE:-infra/production/compose.yml}"
 ENV_FILE="${ENV_FILE:-.env.production}"
-BACKUP_ROOT="${BACKUP_ROOT:-backups}"
+BACKUP_ROOT="${BACKUP_ROOT:-/storage/backups/forum}"
+RAILS_STORAGE_VOLUME="${RAILS_STORAGE_VOLUME:-forum-production_rails_storage}"
 TIMESTAMP="$(date +%Y%m%d-%H%M%S)"
-BACKUP_DIR="$BACKUP_ROOT/$TIMESTAMP"
 
 if [ ! -f "$ENV_FILE" ]; then
   echo "Missing $ENV_FILE. Backups need the production env file." >&2
@@ -19,20 +19,61 @@ set +a
 
 POSTGRES_DB="${POSTGRES_DB:-forum_production}"
 POSTGRES_USER="${POSTGRES_USER:-forum}"
+mkdir -p "$BACKUP_ROOT"
+BACKUP_ROOT="$(cd "$BACKUP_ROOT" && pwd)"
+BACKUP_DIR="$BACKUP_ROOT/$TIMESTAMP"
+POSTGRES_BACKUP="$BACKUP_DIR/postgres.sql.gz"
+RAILS_STORAGE_BACKUP="$BACKUP_DIR/rails_storage.tar.gz"
+ENV_BACKUP="$BACKUP_DIR/env.production"
 
-mkdir -p "$BACKUP_DIR"
 export PRODUCTION_ENV_FILE="$(pwd)/$ENV_FILE"
 
-echo "Dumping PostgreSQL to $BACKUP_DIR/postgres.sql..."
-docker compose --env-file "$ENV_FILE" -f "$COMPOSE_FILE" exec -T postgres \
-  pg_dump -U "$POSTGRES_USER" "$POSTGRES_DB" > "$BACKUP_DIR/postgres.sql"
+echo "Creating backup directory: $BACKUP_DIR"
+mkdir "$BACKUP_DIR"
 
-echo "Archiving Rails ActiveStorage files to $BACKUP_DIR/rails_storage.tar.gz..."
-docker compose --env-file "$ENV_FILE" -f "$COMPOSE_FILE" run --rm --no-deps \
-  --entrypoint tar \
-  -v "$(pwd)/$BACKUP_DIR:/backup" \
-  api \
-  -czf /backup/rails_storage.tar.gz -C /rails/storage .
+echo "Dumping PostgreSQL to $POSTGRES_BACKUP..."
+docker compose --env-file "$ENV_FILE" -f "$COMPOSE_FILE" exec -T postgres \
+  pg_dump -U "$POSTGRES_USER" "$POSTGRES_DB" | gzip > "$POSTGRES_BACKUP"
+
+echo "Archiving Rails ActiveStorage volume to $RAILS_STORAGE_BACKUP..."
+docker run --rm \
+  -v "$RAILS_STORAGE_VOLUME:/rails_storage:ro" \
+  -v "$BACKUP_DIR:/backup" \
+  alpine tar -czf /backup/rails_storage.tar.gz -C /rails_storage .
+
+echo "Copying production env file to $ENV_BACKUP..."
+cp "$ENV_FILE" "$ENV_BACKUP"
+chmod 600 "$ENV_BACKUP"
+
+run_retention() {
+  if [ -z "${BACKUP_RETENTION_DAYS:-}" ]; then
+    return
+  fi
+
+  if [[ ! "$BACKUP_RETENTION_DAYS" =~ ^[0-9]+$ ]]; then
+    echo "BACKUP_RETENTION_DAYS must be a non-negative integer." >&2
+    exit 1
+  fi
+
+  echo "Deleting timestamped backups older than $BACKUP_RETENTION_DAYS days under $BACKUP_ROOT..."
+
+  local deleted_any=false
+  while IFS= read -r -d '' backup_path; do
+    local backup_name
+    backup_name="$(basename "$backup_path")"
+
+    if [[ "$backup_name" =~ ^[0-9]{8}-[0-9]{6}$ ]]; then
+      echo "Deleting old backup: $backup_path"
+      rm -rf -- "$backup_path"
+      deleted_any=true
+    fi
+  done < <(find "$BACKUP_ROOT" -mindepth 1 -maxdepth 1 -type d -mtime +"$BACKUP_RETENTION_DAYS" -print0)
+
+  if [ "$deleted_any" = false ]; then
+    echo "No old timestamped backups matched retention."
+  fi
+}
+
+run_retention
 
 echo "Backup complete: $BACKUP_DIR"
-echo "Retention is manual for now. Remove old directories under $BACKUP_ROOT when you no longer need them."
