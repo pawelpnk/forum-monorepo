@@ -1,4 +1,5 @@
 require 'active_support/core_ext/integer/time'
+require Rails.root.join('lib/media/public_url_options_builder')
 
 Rails.application.configure do
   # Settings specified here will take precedence over those in config/application.rb.
@@ -43,19 +44,28 @@ Rails.application.configure do
   # Don't log any deprecations.
   config.active_support.report_deprecations = false
 
-  # Replace the default in-process memory cache store with a durable alternative.
-  config.cache_store = :solid_cache_store
+  # Use Redis-backed cache in Docker production so Rails only needs the primary
+  # PostgreSQL database.
+  config.cache_store = :redis_cache_store, { url: ENV.fetch('REDIS_URL', 'redis://redis:6379/0') }
 
-  # Replace the default in-process and non-durable queuing backend for Active Job.
-  config.active_job.queue_adapter = :solid_queue
-  config.solid_queue.connects_to = { database: { writing: :queue } }
+  # Sidekiq is the production worker service in the Docker Compose stack.
+  config.active_job.queue_adapter = :sidekiq
 
   # Ignore bad email addresses and do not raise email delivery errors.
   # Set this to true and configure the email server for immediate delivery to raise delivery errors.
   # config.action_mailer.raise_delivery_errors = false
 
-  # Set host to be used by links generated in mailer templates.
-  config.action_mailer.default_url_options = { host: 'example.com' }
+  public_url_options = Media::PublicUrlOptionsBuilder.new(
+    public_api_url: config.x.public_api_url
+  ).call
+
+  # Use the browser-visible API origin for Rails-generated URLs, including
+  # ActiveStorage routes behind Dockerized nginx on custom public ports.
+  config.action_controller.default_url_options = public_url_options
+  config.action_mailer.default_url_options = public_url_options
+  config.after_initialize do
+    Rails.application.routes.default_url_options.merge!(public_url_options)
+  end
 
   # Specify outgoing SMTP server. Remember to add smtp/* credentials via bin/rails credentials:edit.
   # config.action_mailer.smtp_settings = {

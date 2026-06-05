@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Notification } from '@forum/shared';
 import { NotificationBell } from './NotificationBell';
 import { useNotifications } from '../../hooks/queries/notifications/useNotifications';
+import { useNotificationUnreadCount } from '../../hooks/queries/notifications/useNotificationUnreadCount';
 import { useMarkNotificationRead } from '../../hooks/queries/notifications/useMarkNotificationRead';
 import { useMarkAllNotificationsRead } from '../../hooks/queries/notifications/useMarkAllNotificationsRead';
 
@@ -31,6 +32,10 @@ vi.mock('../../hooks/queries/notifications/useNotifications', () => ({
   useNotifications: vi.fn(),
 }));
 
+vi.mock('../../hooks/queries/notifications/useNotificationUnreadCount', () => ({
+  useNotificationUnreadCount: vi.fn(),
+}));
+
 vi.mock('../../hooks/queries/notifications/useMarkNotificationRead', () => ({
   useMarkNotificationRead: vi.fn(),
 }));
@@ -43,6 +48,9 @@ vi.mock(
 );
 
 type UseNotificationsReturn = ReturnType<typeof useNotifications>;
+type UseNotificationUnreadCountReturn = ReturnType<
+  typeof useNotificationUnreadCount
+>;
 type UseMarkNotificationReadReturn = ReturnType<typeof useMarkNotificationRead>;
 type UseMarkAllNotificationsReadReturn = ReturnType<
   typeof useMarkAllNotificationsRead
@@ -139,6 +147,41 @@ function createUseNotificationsMock(
   } as UseNotificationsReturn;
 }
 
+function createUseNotificationUnreadCountMock(
+  overrides: Partial<UseNotificationUnreadCountReturn> = {},
+): UseNotificationUnreadCountReturn {
+  return {
+    error: null,
+    isLoading: false,
+    isSuccess: true,
+    isError: false,
+    isPending: false,
+    fetchStatus: 'idle',
+    status: 'success',
+    refetch: vi.fn(),
+    dataUpdatedAt: 0,
+    errorUpdatedAt: 0,
+    failureCount: 0,
+    failureReason: null,
+    errorUpdateCount: 0,
+    isFetched: true,
+    isFetchedAfterMount: true,
+    isFetching: false,
+    isInitialLoading: false,
+    isLoadingError: false,
+    isPaused: false,
+    isPlaceholderData: false,
+    isRefetchError: false,
+    isRefetching: false,
+    isStale: false,
+    isEnabled: true,
+    remove: vi.fn(),
+    data: undefined,
+    promise: Promise.resolve({ unread_count: 0 }),
+    ...overrides,
+  } as UseNotificationUnreadCountReturn;
+}
+
 function createUseMarkNotificationReadMock(
   overrides: Partial<UseMarkNotificationReadReturn> = {},
 ): UseMarkNotificationReadReturn {
@@ -192,6 +235,9 @@ describe('NotificationBell', () => {
     vi.clearAllMocks();
 
     vi.mocked(useNotifications).mockReturnValue(createUseNotificationsMock());
+    vi.mocked(useNotificationUnreadCount).mockReturnValue(
+      createUseNotificationUnreadCountMock(),
+    );
     vi.mocked(useMarkNotificationRead).mockReturnValue(
       createUseMarkNotificationReadMock(),
     );
@@ -216,6 +262,19 @@ describe('NotificationBell', () => {
     render(<NotificationBell />);
 
     expect(screen.getByText('3')).toBeInTheDocument();
+  });
+
+  it('uses unread count query for the badge when available', () => {
+    vi.mocked(useNotifications).mockReturnValue(createUseNotificationsMock());
+    vi.mocked(useNotificationUnreadCount).mockReturnValue(
+      createUseNotificationUnreadCountMock({
+        data: { unread_count: 4 },
+      }),
+    );
+
+    render(<NotificationBell />);
+
+    expect(screen.getByText('4')).toBeInTheDocument();
   });
 
   it('opens dropdown and renders notifications', async () => {
@@ -420,12 +479,18 @@ describe('NotificationBell', () => {
     await user.click(screen.getByRole('button', { name: 'Open' }));
 
     await waitFor(() => {
-      expect(navigateMock).toHaveBeenCalledWith({
-        to: '/lounge',
-        hash: 'lounge-reply-8',
-        state: { loungePostId: 4 },
-      });
+      expect(navigateMock).toHaveBeenCalledWith(
+        expect.objectContaining({
+          to: '/lounge',
+          hash: 'lounge-reply-8',
+          state: expect.any(Function),
+        }),
+      );
     });
+
+    const navigation = navigateMock.mock.calls.at(-1)?.[0];
+
+    expect(navigation.state({})).toEqual({ loungePostId: 4 });
   });
 
   it('renders and navigates followed user forum post notifications', async () => {

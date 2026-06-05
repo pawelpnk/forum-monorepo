@@ -249,5 +249,45 @@ RSpec.describe 'Notifications', type: :request do
         expect(Notifications::StreamService).to have_received(:new)
       end
     end
+
+    context 'when authenticated with token param' do
+      let(:stream_service) { instance_double(Notifications::StreamService, call: nil) }
+      let(:access_token) { Auth::AccessTokenCreatorService.new(user: user).call }
+      let(:conditional_headers) do
+        {
+          'If-None-Match' => '"cached-stream"',
+          'If-Modified-Since' => 1.hour.ago.httpdate
+        }
+      end
+
+      before do
+        allow(Notifications::StreamService).to receive(:new).and_return(stream_service)
+      end
+
+      it 'uses token-based authentication for EventSource-compatible access' do
+        get '/notifications/stream', params: { token: access_token }
+
+        expect(response).to have_http_status(:ok)
+        expect(Notifications::StreamService).to have_received(:new)
+      end
+
+      it 'sets uncached event stream headers' do
+        get '/notifications/stream', params: { token: access_token }
+
+        expect(response).to have_http_status(:ok)
+        expect(response.headers['Content-Type']).to include('text/event-stream')
+        expect(response.headers['Cache-Control']).to include('no-cache')
+        expect(response.headers['Cache-Control']).to include('no-store')
+        expect(response.headers['X-Accel-Buffering']).to eq('no')
+      end
+
+      it 'does not return not modified for conditional requests' do
+        get '/notifications/stream', params: { token: access_token }, headers: conditional_headers
+
+        expect(response).to have_http_status(:ok)
+        expect(response.headers['ETag']).to be_blank
+        expect(response.headers['Last-Modified']).to be_blank
+      end
+    end
   end
 end

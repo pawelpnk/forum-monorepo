@@ -19,6 +19,34 @@ RSpec.describe Media::PublicUrlBuilder do
     expect(result).not_to include('api:3000')
   end
 
+  context 'when public API URL includes a custom port' do
+    around do |example|
+      original_public_api_url = Rails.application.config.x.public_api_url
+      Rails.application.config.x.public_api_url = 'http://henryk164.mikrus.xyz:20164'
+      example.run
+    ensure
+      Rails.application.config.x.public_api_url = original_public_api_url
+    end
+
+    it 'preserves the custom port' do
+      expect(result).to eq('http://henryk164.mikrus.xyz:20164/rails/active_storage/blobs/redirect/blob-id/image.jpg')
+    end
+  end
+
+  context 'when public API URL has no custom port' do
+    around do |example|
+      original_public_api_url = Rails.application.config.x.public_api_url
+      Rails.application.config.x.public_api_url = 'https://forum.example.test'
+      example.run
+    ensure
+      Rails.application.config.x.public_api_url = original_public_api_url
+    end
+
+    it 'does not add an unnecessary port' do
+      expect(result).to eq('https://forum.example.test/rails/active_storage/blobs/redirect/blob-id/image.jpg')
+    end
+  end
+
   context 'when public API URL includes a path prefix' do
     around do |example|
       original_public_api_url = Rails.application.config.x.public_api_url

@@ -1,4 +1,5 @@
 require_relative 'boot'
+require_relative '../lib/notifications/stream_headers_middleware'
 
 require 'rails'
 # Pick the frameworks you want:
@@ -43,6 +44,7 @@ module App
 
     config.middleware.use ActionDispatch::Cookies
     config.middleware.use ActionDispatch::Session::CookieStore, key: '_forum_api_session'
+    config.middleware.use Notifications::StreamHeadersMiddleware
     config.active_job.queue_adapter = :sidekiq
     config.x.public_api_url = ENV.fetch('PUBLIC_API_URL', 'http://localhost:3000')
   end

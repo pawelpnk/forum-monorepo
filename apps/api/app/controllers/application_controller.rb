@@ -12,11 +12,13 @@ class ApplicationController < ActionController::API
   end
 
   def set_refresh_token_cookie(token)
+    cookie_settings = refresh_token_cookie_settings
+
     cookies.encrypted[:refresh_token] = {
       value: token,
       httponly: true,
-      secure: Rails.env.production?,
-      same_site: :lax,
+      secure: cookie_settings[:secure],
+      same_site: cookie_settings[:same_site],
       expires: 30.days.from_now
     }
   end
@@ -26,6 +28,26 @@ class ApplicationController < ActionController::API
   end
 
   def clear_refresh_token_cookie
-    cookies.delete(:refresh_token)
+    cookies.delete(:refresh_token, **refresh_token_cookie_settings)
+  end
+
+  def refresh_token_cookie_settings
+    secure = refresh_token_cookie_secure?
+
+    {
+      secure: secure,
+      same_site: refresh_token_cookie_same_site(secure)
+    }
+  end
+
+  def refresh_token_cookie_secure?
+    ActiveModel::Type::Boolean.new.cast(ENV.fetch('COOKIE_SECURE', Rails.env.production?.to_s))
+  end
+
+  def refresh_token_cookie_same_site(secure)
+    same_site = ENV.fetch('COOKIE_SAME_SITE', 'lax').to_s.downcase.to_sym
+    same_site = :lax unless %i[lax strict none].include?(same_site)
+
+    same_site == :none && !secure ? :lax : same_site
   end
 end

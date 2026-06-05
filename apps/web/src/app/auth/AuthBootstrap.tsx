@@ -1,32 +1,51 @@
 import { useEffect, useRef } from 'react';
 import { useAuth } from '../../ui/auth/useAuth';
-import { useRefreshSession } from '../../hooks/queries/auth/useRefreshSession';
+import { useMe } from '../../hooks/queries/auth/useMe';
+import { getAccessToken } from './authSession';
 
 type Props = {
   children: React.ReactNode;
 };
 
 export function AuthBootstrap({ children }: Props) {
-  const { status, setStatus, clearSession } = useAuth();
-  const refreshMutation = useRefreshSession();
-  const refreshStartedRef = useRef(false);
+  const { status, setStatus, setUser, clearSession } = useAuth();
+  const hasAccessToken = Boolean(getAccessToken());
+  const meQuery = useMe(status === 'bootstrapping' && hasAccessToken);
+  const bootstrapStartedRef = useRef(false);
 
   useEffect(() => {
     if (status !== 'idle') return;
-    if (refreshStartedRef.current) return;
+    if (bootstrapStartedRef.current) return;
 
-    refreshStartedRef.current = true;
+    bootstrapStartedRef.current = true;
+
+    if (!getAccessToken()) {
+      clearSession();
+      return;
+    }
+
     setStatus('bootstrapping');
+  }, [status, setStatus, clearSession]);
 
-    refreshMutation.mutate(undefined, {
-      onSuccess: () => {
-        setStatus('authenticated');
-      },
-      onError: () => {
-        clearSession();
-      },
-    });
-  }, [status, setStatus, clearSession, refreshMutation]);
+  useEffect(() => {
+    if (status !== 'bootstrapping') return;
+
+    if (meQuery.isSuccess && meQuery.data) {
+      setUser(meQuery.data.user);
+      return;
+    }
+
+    if (meQuery.isError) {
+      clearSession();
+    }
+  }, [
+    status,
+    meQuery.isSuccess,
+    meQuery.isError,
+    meQuery.data,
+    setUser,
+    clearSession,
+  ]);
 
   return <>{children}</>;
 }
