@@ -20,8 +20,13 @@ docker compose --env-file "$ENV_FILE" -f "$COMPOSE_FILE" up -d postgres redis el
 echo "Running database migrations..."
 docker compose --env-file "$ENV_FILE" -f "$COMPOSE_FILE" run --rm api bin/rails db:migrate
 
-echo "Starting production stack..."
-docker compose --env-file "$ENV_FILE" -f "$COMPOSE_FILE" up -d --remove-orphans
+echo "Starting application services..."
+docker compose --env-file "$ENV_FILE" -f "$COMPOSE_FILE" up -d --remove-orphans api sidekiq web
+
+echo "Restarting nginx..."
+# nginx can keep resolved Docker DNS upstream IPs after api/web containers are recreated.
+# Recreate it last so it resolves fresh upstream container addresses on every deploy.
+docker compose --env-file "$ENV_FILE" -f "$COMPOSE_FILE" up -d --force-recreate nginx
 
 echo "Service status:"
 docker compose --env-file "$ENV_FILE" -f "$COMPOSE_FILE" ps

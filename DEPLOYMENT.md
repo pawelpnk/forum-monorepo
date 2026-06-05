@@ -430,15 +430,36 @@ For Mikrus, configure these GitHub secrets:
 - `VPS_USER`: `root`
 - `VPS_SSH_KEY`: private SSH key that can access the VPS
 
-The workflow runs:
+The workflow is manual only. It asks for a deploy ref:
+
+```text
+Branch, tag, or commit SHA to deploy
+```
+
+Examples:
+
+```text
+master
+v1.0.0
+abc1234
+```
+
+The workflow runs on the VPS:
 
 ```sh
 cd /var/www/forum
-git pull --ff-only
+git fetch --all --tags --prune
+# checkout the requested branch/tag/SHA
 bin/deploy-production
 ```
 
+For production releases, prefer deploying a semantic version tag such as
+`v1.0.0`.
+
 Set this up after the server can deploy manually.
+
+See [RELEASE.md](RELEASE.md) for the `develop` -> `master` release workflow,
+semantic version tags, and release checklist.
 
 ## Troubleshooting
 
@@ -478,6 +499,13 @@ Common causes:
 - nginx proxying API traffic to the wrong internal port. Rails/Puma listens on
   `3000` in the production API image, so `/api`, `/cable`, and
   `/rails/active_storage/` should proxy to `api:3000`.
+- nginx using a stale Docker DNS upstream IP after `api` or `web` was
+  recreated. `bin/deploy-production` force-recreates nginx at the end of every
+  deploy, but you can also refresh it manually:
+
+```sh
+PRODUCTION_ENV_FILE="$(pwd)/.env.production" docker compose -f infra/production/compose.yml --env-file .env.production up -d --force-recreate nginx
+```
 
 ### db:migrate Tries app_production_cache, app_production_queue, or app_production_cable
 
