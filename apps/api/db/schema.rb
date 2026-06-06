@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_05_28_110000) do
+ActiveRecord::Schema[8.1].define(version: 2026_06_06_100000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -108,6 +108,22 @@ ActiveRecord::Schema[8.1].define(version: 2026_05_28_110000) do
     t.index ["created_by_id"], name: "index_conversations_on_created_by_id"
     t.index ["last_message_id"], name: "index_conversations_on_last_message_id"
     t.index ["updated_at"], name: "index_conversations_on_updated_at"
+  end
+
+  create_table "demo_emails", force: :cascade do |t|
+    t.text "body_html"
+    t.text "body_text", null: false
+    t.datetime "created_at", null: false
+    t.string "kind", null: false
+    t.jsonb "metadata", default: {}, null: false
+    t.datetime "read_at"
+    t.string "recipient_email", null: false
+    t.string "subject", null: false
+    t.datetime "updated_at", null: false
+    t.index ["created_at"], name: "index_demo_emails_on_created_at"
+    t.index ["kind"], name: "index_demo_emails_on_kind"
+    t.index ["read_at"], name: "index_demo_emails_on_read_at"
+    t.index ["recipient_email"], name: "index_demo_emails_on_recipient_email"
   end
 
   create_table "game_scores", force: :cascade do |t|

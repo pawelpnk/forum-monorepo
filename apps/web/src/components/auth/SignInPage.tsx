@@ -31,6 +31,10 @@ const labelClass =
 
 const fieldErrorClass = 'mt-1.5 text-sm text-rose-500 dark:text-rose-400';
 
+const cardClass = 'p-6 sm:p-8';
+
+const submitButtonClass = 'w-full';
+
 export function SignInPage() {
   const signIn = useSignIn();
 
@@ -53,7 +57,7 @@ export function SignInPage() {
   return (
     <GuestOnly>
       <div className={pageClass}>
-        <Card className="p-6 sm:p-8">
+        <Card className={cardClass}>
           <div className={headerClass}>
             <h1 className={titleClass}>Sign in</h1>
             <p className={subtitleClass}>Welcome back. Sign in to continue.</p>
@@ -99,10 +103,13 @@ export function SignInPage() {
             <Button
               type="submit"
               disabled={signIn.isPending}
-              className="w-full"
+              className={submitButtonClass}
             >
               {signIn.isPending ? 'Signing in...' : 'Sign in'}
             </Button>
+
+            {/* Password reset is intentionally disabled in demo mailbox mode.
+                It requires a real email inbox ownership guarantee and should be re-enabled only with real SMTP delivery. */}
           </form>
         </Card>
       </div>

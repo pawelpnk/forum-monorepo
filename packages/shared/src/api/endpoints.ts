@@ -21,6 +21,8 @@ import type {
   CreateReportRequest,
   CreateReportResponse,
   CreateUserRestrictionRequest,
+  DemoEmailResponse,
+  DemoEmailsResponse,
   AddConversationMembersRequest,
   ConversationResponse,
   ConversationsResponse,
@@ -340,6 +342,39 @@ export function createReport(
 
 export function getAdminReports(api: ApiClient, status = 'pending') {
   return api.get<ReportsResponse>(`/admin/reports?status=${status}`);
+}
+
+export function getDemoEmails(
+  api: ApiClient,
+  options: { recipientEmail?: string; kind?: string; limit?: number } = {},
+) {
+  const query = new URLSearchParams();
+
+  if (options.recipientEmail) {
+    query.set('recipient_email', options.recipientEmail);
+  }
+
+  if (options.kind) {
+    query.set('kind', options.kind);
+  }
+
+  if (options.limit !== undefined) {
+    query.set('limit', String(options.limit));
+  }
+
+  const queryString = query.toString();
+
+  return api.get<DemoEmailsResponse>(
+    `/demo_emails${queryString ? `?${queryString}` : ''}`,
+  );
+}
+
+export function getDemoEmail(api: ApiClient, demoEmailId: number) {
+  return api.get<DemoEmailResponse>(`/demo_emails/${demoEmailId}`);
+}
+
+export function markDemoEmailRead(api: ApiClient, demoEmailId: number) {
+  return api.post<DemoEmailResponse>(`/demo_emails/${demoEmailId}/read`);
 }
 
 export function getGamesSummary(api: ApiClient) {

@@ -189,6 +189,10 @@ describe('Header', () => {
       'href',
       '/messages',
     );
+    expect(screen.getByRole('link', { name: 'Demo Mailbox' })).toHaveAttribute(
+      'href',
+      '/demo-mailbox',
+    );
     expect(useConversationsSocket).toHaveBeenCalled();
     expect(
       screen.getByRole('button', { name: 'Sign out' }),

@@ -469,6 +469,26 @@ export type NotificationStreamEvent = {
   unread_count: number;
 };
 
+export type DemoEmail = {
+  id: number;
+  recipient_email: string;
+  subject: string;
+  body_text: string;
+  body_html: string | null;
+  kind: string;
+  metadata: Record<string, unknown>;
+  read_at: string | null;
+  created_at: string;
+};
+
+export type DemoEmailsResponse = {
+  demo_emails: DemoEmail[];
+};
+
+export type DemoEmailResponse = {
+  demo_email: DemoEmail;
+};
+
 export type ContentReportStatus = 'pending' | 'reviewed';
 
 export type ReportableType = 'Post' | 'LoungePost' | 'LoungeReply';
