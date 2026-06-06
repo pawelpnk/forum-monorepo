@@ -22,8 +22,13 @@ Rails.application.routes.draw do
   post '/refresh', to: 'auth/tokens#create'
   # Password reset routes are intentionally disabled in demo mailbox mode.
   # Password reset requires real email delivery ownership guarantees.
+  post '/two_factor/verify', to: 'two_factor/verifications#create'
+  post '/two_factor/resend', to: 'two_factor/resends#create'
   post '/account/avatar', to: 'account/avatars#create'
   delete '/account/avatar', to: 'account/avatars#destroy'
+  post '/account/email_two_factor', to: 'account/email_two_factor#create'
+  post '/account/email_two_factor/confirm', to: 'account/email_two_factor#confirm'
+  delete '/account/email_two_factor', to: 'account/email_two_factor#destroy'
 
   namespace :admin do
     get '/reports/pending_count', to: 'reports#pending_count'

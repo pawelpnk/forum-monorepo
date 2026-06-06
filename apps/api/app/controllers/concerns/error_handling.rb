@@ -6,6 +6,7 @@ module ErrorHandling
     rescue_from ActiveRecord::RecordNotFound, with: :render_not_found
     rescue_from ActiveRecord::RecordInvalid, with: :render_unprocessable_entity
     rescue_from ValidationError, with: :render_unprocessable_entity
+    rescue_from UnauthorizedError, with: :render_unauthorized_error
     rescue_from ForbiddenError, with: :render_forbidden_error
     rescue_from UnavailableError, with: :render_unavailable
   end
@@ -34,6 +35,16 @@ module ErrorHandling
         code: code,
         message: error_message,
         details: {}
+      )
+    }, status: :unauthorized
+  end
+
+  def render_unauthorized_error(exception)
+    render json: {
+      error: error_schema(
+        code: exception.code,
+        message: exception.message,
+        details: exception.details
       )
     }, status: :unauthorized
   end

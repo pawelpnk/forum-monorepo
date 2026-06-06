@@ -8,19 +8,11 @@ module Auth
       end
 
       UserRestrictions::LoginGuardService.new(user: user).call
+
+      return render_two_factor_challenge(user) if user.email_two_factor_enabled?
+
       UserActivity::TouchLastSeenService.new(user: user).call
-
-      session_data = Auth::SessionManagerCreatorService.new(user: user).call
-      access_token = Auth::AccessTokenCreatorService.new(user: user).call
-
-      set_refresh_token_cookie(session_data[:refresh_token])
-
-      render_hash = {
-        user: serialize_as_hash(blueprint: UserBlueprint, value: user),
-        access_token: access_token
-      }
-
-      render_payload(render_hash)
+      render_authenticated_session(user)
     end
 
     def destroy
@@ -43,6 +35,21 @@ module Auth
 
     def normalized_email
       params[:email].to_s.strip.downcase
+    end
+
+    def render_two_factor_challenge(user)
+      challenge_response = EmailTwoFactor::CreateChallengeService.new(
+        user: user,
+        kind: EmailTwoFactor::CreateChallengeService::LOGIN_KIND
+      ).call
+
+      render_payload(
+        {
+          two_factor_required: true,
+          challenge_token: challenge_response[:challenge_token],
+          expires_at: challenge_response[:challenge].expires_at
+        }
+      )
     end
   end
 end

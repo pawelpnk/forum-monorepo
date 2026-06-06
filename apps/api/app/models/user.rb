@@ -34,6 +34,7 @@ class User < ApplicationRecord
   has_many :messages, dependent: :destroy
   has_many :message_reactions, dependent: :destroy
   has_many :user_restrictions, dependent: :destroy
+  has_many :email_two_factor_challenges, dependent: :destroy
   has_many :moderated_user_restrictions,
            class_name: 'UserRestriction',
            foreign_key: :moderator_id,

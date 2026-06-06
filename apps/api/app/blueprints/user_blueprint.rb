@@ -1,7 +1,7 @@
 class UserBlueprint < Blueprinter::Base
   identifier :id
 
-  fields :email, :username, :role
+  fields :email, :username, :role, :email_two_factor_enabled
 
   field :avatar_url do |user, _options|
     Media::AvatarUrlBuilder.new(user: user).call

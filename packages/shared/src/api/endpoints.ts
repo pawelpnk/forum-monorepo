@@ -2,6 +2,8 @@ import type { ApiClient } from './client';
 import type {
   AuthResponse,
   AdminReportsPendingCountResponse,
+  ConfirmEmailTwoFactorRequest,
+  DisableEmailTwoFactorRequest,
   GameKey,
   GameLeaderboardResponse,
   GamesSummaryResponse,
@@ -55,11 +57,15 @@ import type {
   MeResponse,
   ReactionKind,
   RefreshResponse,
+  ResendTwoFactorRequest,
+  ResendTwoFactorResponse,
   ReportableType,
   ReviewReportRequest,
   SearchResponse,
   SignInRequest,
+  SignInResponse,
   SignUpRequest,
+  StartEmailTwoFactorResponse,
   SubscribableType,
   SubscriptionRequest,
   SubscriptionResponse,
@@ -79,6 +85,7 @@ import type {
   UserFollowsResponse,
   UserRestrictionResponse,
   UploadAvatarCrop,
+  VerifyTwoFactorRequest,
 } from './types';
 
 export function getCategories(api: ApiClient) {
@@ -859,7 +866,7 @@ export function signUp(api: ApiClient, body: SignUpRequest) {
 }
 
 export function signIn(api: ApiClient, body: SignInRequest) {
-  return api.post<AuthResponse>('/sign_in', body);
+  return api.post<SignInResponse>('/sign_in', body);
 }
 
 export function refreshSession(api: ApiClient) {
@@ -872,4 +879,30 @@ export function signOut(api: ApiClient) {
 
 export function getMe(api: ApiClient) {
   return api.get<MeResponse>('/me');
+}
+
+export function verifyTwoFactor(api: ApiClient, body: VerifyTwoFactorRequest) {
+  return api.post<AuthResponse>('/two_factor/verify', body);
+}
+
+export function resendTwoFactor(api: ApiClient, body: ResendTwoFactorRequest) {
+  return api.post<ResendTwoFactorResponse>('/two_factor/resend', body);
+}
+
+export function startEmailTwoFactor(api: ApiClient) {
+  return api.post<StartEmailTwoFactorResponse>('/account/email_two_factor');
+}
+
+export function confirmEmailTwoFactor(
+  api: ApiClient,
+  body: ConfirmEmailTwoFactorRequest,
+) {
+  return api.post<MeResponse>('/account/email_two_factor/confirm', body);
+}
+
+export function disableEmailTwoFactor(
+  api: ApiClient,
+  body: DisableEmailTwoFactorRequest,
+) {
+  return api.delete<MeResponse>('/account/email_two_factor', body);
 }

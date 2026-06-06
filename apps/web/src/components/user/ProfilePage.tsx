@@ -19,6 +19,7 @@ import { ProfileBookmarkSection } from '../profile/ProfileBookmarkSection';
 import { ProfileField } from '../profile/ProfileField';
 import { ProfileSubscriptionSection } from '../profile/ProfileSubscriptionSection';
 import { ProfileUserFollowSection } from '../profile/ProfileUserFollowSection';
+import { EmailTwoFactorSettingsCard } from './EmailTwoFactorSettingsCard';
 
 const pageClass = 'mx-auto w-full max-w-2xl';
 const cardClass = 'p-6 sm:p-8';
@@ -41,6 +42,9 @@ const avatarUploadLabelClass =
 const sectionsClass = 'mt-6 space-y-6';
 
 const itemMetaClass = 'mt-1 text-sm text-zinc-600 dark:text-zinc-400';
+const securitySectionClass = 'mt-6 space-y-3';
+const sectionTitleClass =
+  'text-lg font-semibold text-zinc-950 dark:text-zinc-50';
 
 export function ProfilePage() {
   const [avatarFile, setAvatarFile] = useState<File | null>(null);
@@ -125,6 +129,11 @@ export function ProfilePage() {
               <div className={listClass}>
                 <ProfileField label="Username" value={user.username} />
                 <ProfileField label="Email" value={user.email} />
+              </div>
+
+              <div className={securitySectionClass}>
+                <h2 className={sectionTitleClass}>Security</h2>
+                <EmailTwoFactorSettingsCard user={user} />
               </div>
             </>
           )}
