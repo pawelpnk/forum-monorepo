@@ -20,6 +20,8 @@ Rails.application.routes.draw do
   get '/me', to: 'auth/me#show'
   delete '/sign_out', to: 'auth/sessions#destroy'
   post '/refresh', to: 'auth/tokens#create'
+  # Password reset routes are intentionally disabled in demo mailbox mode.
+  # Password reset requires real email delivery ownership guarantees.
   post '/account/avatar', to: 'account/avatars#create'
   delete '/account/avatar', to: 'account/avatars#destroy'
 
@@ -44,6 +46,9 @@ Rails.application.routes.draw do
   patch '/notifications/:id/read', to: 'notifications#read'
   patch '/notifications/read_all', to: 'notifications#read_all'
   get '/notifications/stream', to: 'notifications/streams#show'
+  resources :demo_emails, only: [ :index, :show ] do
+    post :read, on: :member
+  end
   post '/reports', to: 'reports#create'
   post '/polls/:poll_id/votes', to: 'polls/votes#create'
   get '/games', to: 'games#index'

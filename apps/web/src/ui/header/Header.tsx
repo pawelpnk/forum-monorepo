@@ -124,20 +124,25 @@ export function Header() {
               Search
             </Link>
             {isAuthenticated && (
-              <Link
-                to="/messages"
-                className={navLinkClass}
-                aria-label={
-                  chatUnreadTotal > 0
-                    ? `Messages, ${chatUnreadTotal} unread`
-                    : undefined
-                }
-              >
-                Messages
-                {chatUnreadTotal > 0 && (
-                  <span className={navBadgeClass}>{chatUnreadTotal}</span>
-                )}
-              </Link>
+              <>
+                <Link
+                  to="/messages"
+                  className={navLinkClass}
+                  aria-label={
+                    chatUnreadTotal > 0
+                      ? `Messages, ${chatUnreadTotal} unread`
+                      : undefined
+                  }
+                >
+                  Messages
+                  {chatUnreadTotal > 0 && (
+                    <span className={navBadgeClass}>{chatUnreadTotal}</span>
+                  )}
+                </Link>
+                <Link to="/demo-mailbox" className={navLinkClass}>
+                  Demo Mailbox
+                </Link>
+              </>
             )}
             {isAdmin && (
               <>

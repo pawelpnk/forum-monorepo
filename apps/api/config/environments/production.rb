@@ -51,9 +51,11 @@ Rails.application.configure do
   # Sidekiq is the production worker service in the Docker Compose stack.
   config.active_job.queue_adapter = :sidekiq
 
-  # Ignore bad email addresses and do not raise email delivery errors.
-  # Set this to true and configure the email server for immediate delivery to raise delivery errors.
-  # config.action_mailer.raise_delivery_errors = false
+  mail_delivery_mode = ENV.fetch('MAIL_DELIVERY_MODE', 'demo_mailbox')
+  smtp_delivery_enabled = mail_delivery_mode == 'smtp'
+
+  config.action_mailer.raise_delivery_errors = smtp_delivery_enabled
+  config.action_mailer.perform_deliveries = smtp_delivery_enabled
 
   public_url_options = Media::PublicUrlOptionsBuilder.new(
     public_api_url: config.x.public_api_url
@@ -67,14 +69,22 @@ Rails.application.configure do
     Rails.application.routes.default_url_options.merge!(public_url_options)
   end
 
-  # Specify outgoing SMTP server. Remember to add smtp/* credentials via bin/rails credentials:edit.
-  # config.action_mailer.smtp_settings = {
-  #   user_name: Rails.application.credentials.dig(:smtp, :user_name),
-  #   password: Rails.application.credentials.dig(:smtp, :password),
-  #   address: "smtp.example.com",
-  #   port: 587,
-  #   authentication: :plain
-  # }
+  if smtp_delivery_enabled
+    smtp_port = Integer(ENV.fetch('SMTP_PORT', 587).presence || 587)
+    smtp_settings = {
+      address: ENV.fetch('SMTP_ADDRESS', nil).presence || 'smtp-relay.brevo.com',
+      port: smtp_port,
+      user_name: ENV.fetch('SMTP_USERNAME', nil),
+      password: ENV.fetch('SMTP_PASSWORD', nil),
+      authentication: :plain,
+      enable_starttls_auto: true
+    }
+
+    config.action_mailer.delivery_method = :smtp
+    config.action_mailer.smtp_settings = smtp_settings
+  else
+    config.action_mailer.delivery_method = :test
+  end
 
   # Enable locale fallbacks for I18n (makes lookups for any locale fall back to
   # the I18n.default_locale when a translation cannot be found).

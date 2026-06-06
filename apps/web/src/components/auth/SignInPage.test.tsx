@@ -95,6 +95,17 @@ describe('SignInPage', () => {
     expect(screen.getByRole('button', { name: 'Sign in' })).toBeInTheDocument();
   });
 
+  it('does not render a forgot password entrypoint', () => {
+    render(<SignInPage />);
+
+    expect(
+      screen.queryByRole('link', { name: /forgot password/i }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('link', { name: /reset password/i }),
+    ).not.toBeInTheDocument();
+  });
+
   it('submits sign in form with email and password', async () => {
     const user = userEvent.setup();
 

@@ -208,6 +208,73 @@ Generate `SECRET_KEY_BASE` if needed:
 docker run --rm ruby:3.3-slim ruby -rsecurerandom -e 'puts SecureRandom.hex(64)'
 ```
 
+## Configure Demo Mailbox Email Delivery
+
+This showcase production deploy uses the demo mailbox by default:
+
+```env
+MAIL_DELIVERY_MODE=demo_mailbox
+```
+
+In this mode Rails does not send real emails. Every transactional email is
+stored as a `DemoEmail` record and can be viewed in the app at:
+
+```text
+http://henryk164.mikrus.xyz:20164/demo-mailbox
+```
+
+Users can see emails addressed to their account email. Admins can see the full
+demo mailbox. This is intentional for the portfolio/showcase deployment.
+
+Demo mailbox is appropriate for:
+
+- Test emails
+- Email verification demos
+- Email-based 2FA code demos
+- Security notification previews
+
+Demo mailbox must not be used for password reset. Account recovery requires
+proof that the requester controls a real email inbox. Password reset entrypoints
+are intentionally disabled until real email delivery is enabled and the flow is
+reviewed for account recovery safety.
+
+Send a test email from the production API container:
+
+```sh
+PRODUCTION_ENV_FILE="$(pwd)/.env.production" docker compose -f infra/production/compose.yml --env-file .env.production run --rm api bin/rails 'mail:test[user@example.com]'
+```
+
+With `MAIL_DELIVERY_MODE=demo_mailbox`, the task creates a mailbox entry. Sign
+in as a user with that email address, then open `/demo-mailbox`.
+
+Optional real SMTP mode is still supported through the same delivery service.
+To enable Brevo SMTP, set:
+
+```env
+MAIL_DELIVERY_MODE=smtp
+SMTP_ADDRESS=smtp-relay.brevo.com
+SMTP_PORT=587
+SMTP_USERNAME=YOUR_BREVO_SMTP_USERNAME
+SMTP_PASSWORD=YOUR_BREVO_SMTP_KEY_OR_MASTER_PASSWORD
+SMTP_FROM=no-reply@your-domain.com
+```
+
+In Brevo, open the transactional SMTP/API settings, use the SMTP tab, and copy
+the SMTP username plus an SMTP key/password. Do not use a Brevo API key for
+SMTP. `SMTP_FROM` should be a sender address or domain that is verified in
+Brevo.
+
+After editing `.env.production`, deploy or restart the API container so Rails
+loads the new mail delivery environment:
+
+```sh
+bin/deploy-production
+```
+
+The test email includes the application name, Rails environment, and current
+timestamp. Use this before building email verification, email 2FA, security
+notification previews, or other safe showcase email flows.
+
 Never commit `.env.production`.
 
 ## Validate Compose Config
@@ -590,6 +657,39 @@ the `Authorization` header. The response must not be `304 Not Modified`; Rails
 sends `Cache-Control: no-cache, no-store` for this endpoint, and nginx disables
 buffering/cache for `/api/notifications/stream`. Messaging realtime uses
 ActionCable separately and can work even when this SSE stream is misconfigured.
+
+### Demo Mailbox Or SMTP Test Email Fails
+
+For showcase production, `.env.production` should usually contain:
+
+```env
+MAIL_DELIVERY_MODE=demo_mailbox
+```
+
+Run the test task:
+
+```sh
+PRODUCTION_ENV_FILE="$(pwd)/.env.production" docker compose -f infra/production/compose.yml --env-file .env.production run --rm api bin/rails 'mail:test[user@example.com]'
+```
+
+Then sign in as `user@example.com` and open `/demo-mailbox`. If no email appears,
+check the API logs and confirm migrations have run so the `demo_emails` table
+exists.
+
+If you intentionally use real SMTP mode, check:
+
+```env
+MAIL_DELIVERY_MODE=smtp
+SMTP_ADDRESS=smtp-relay.brevo.com
+SMTP_PORT=587
+SMTP_USERNAME=...
+SMTP_PASSWORD=...
+SMTP_FROM=...
+```
+
+Use a Brevo SMTP key/password, not a Brevo API key. Also verify that
+`SMTP_FROM` is approved in Brevo as a sender address or domain. After changing
+mail env vars, redeploy or restart the API container.
 
 ### Elasticsearch Is Heavy
 
