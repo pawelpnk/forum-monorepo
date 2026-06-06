@@ -1,7 +1,7 @@
 RSpec.describe 'Demo emails', type: :request do
-  let(:user) { create(:user, email: 'member@example.com') }
-  let(:admin) { create(:user, :admin, email: 'admin@example.com') }
-  let(:other_user) { create(:user, email: 'other@example.com') }
+  let(:user) { create(:user) }
+  let(:admin) { create(:user, :admin) }
+  let(:other_user) { create(:user) }
   let(:user_headers) { { 'Authorization' => "Bearer #{Auth::AccessTokenCreatorService.new(user: user).call}" } }
   let(:admin_headers) { { 'Authorization' => "Bearer #{Auth::AccessTokenCreatorService.new(user: admin).call}" } }
   let(:own_email) { create(:demo_email, recipient_email: user.email, kind: 'email_2fa') }
