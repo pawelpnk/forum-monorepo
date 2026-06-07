@@ -71,6 +71,28 @@ describe('AuthenticatedOnly', () => {
     expect(screen.queryByText('Protected content')).not.toBeInTheDocument();
   });
 
+  it('does not render protected content unless auth status is authenticated', () => {
+    vi.mocked(useAuth).mockReturnValue(
+      createUseAuthMock({
+        status: 'guest',
+        user: {
+          id: 1,
+          email: 'test@example.com',
+          username: 'tester',
+          role: 'member',
+        },
+      }),
+    );
+
+    render(
+      <AuthenticatedOnly>
+        <div>Protected content</div>
+      </AuthenticatedOnly>,
+    );
+
+    expect(screen.queryByText('Protected content')).not.toBeInTheDocument();
+  });
+
   it('renders loading state while bootstrapping', () => {
     vi.mocked(useAuth).mockReturnValue(
       createUseAuthMock({ status: 'bootstrapping' }),

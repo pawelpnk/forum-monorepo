@@ -103,6 +103,18 @@ RSpec.describe 'Email two factor authentication', type: :request do
 
         expect_two_factor_required_response
       end
+
+      it 'clears an existing refresh session before returning the challenge' do
+        user.update!(email_two_factor_enabled: false)
+        post '/sign_in', params: { email: user.email, password: password }
+        user.update!(email_two_factor_enabled: true)
+
+        perform_request
+        post '/refresh'
+
+        expect(response).to have_http_status(:unauthorized)
+        expect(response_json['error']).to include('code' => 'unauthorized')
+      end
     end
   end
 
@@ -119,6 +131,15 @@ RSpec.describe 'Email two factor authentication', type: :request do
       expect { perform_request }.to change(UserSession, :count).by(1)
 
       expect_authenticated_two_factor_response
+    end
+
+    it 'returns an access token that can access protected endpoints' do
+      perform_request
+
+      get '/me', headers: { 'Authorization' => "Bearer #{response_json['access_token']}" }
+
+      expect(response).to have_http_status(:ok)
+      expect(response_json['user']).to include('id' => user.id, 'email_two_factor_enabled' => true)
     end
 
     context 'with wrong code' do
@@ -210,6 +231,134 @@ RSpec.describe 'Email two factor authentication', type: :request do
     end
   end
 
+  describe 'GET /two_factor/demo_emails' do
+    subject(:perform_request) { get '/two_factor/demo_emails', params: { challenge_token: challenge_token } }
+
+    let(:challenge_token) { start_login_challenge }
+    let(:challenge) do
+      challenge_token
+      EmailTwoFactorChallenge.last
+    end
+    let(:challenge_email) do
+      DemoEmail.where(recipient_email: user.email)
+               .find_by!("metadata ->> 'email_two_factor_challenge_id' = ?", challenge.id.to_s)
+    end
+
+    it 'lists only the demo email created for the pending challenge' do
+      older_email = create_older_two_factor_demo_email
+      other_email = create_other_user_challenge_demo_email(challenge)
+
+      perform_request
+
+      expect_only_challenge_demo_email(older_email: older_email, other_email: other_email)
+    end
+
+    context 'when challenge is completed' do
+      before do
+        challenge.complete!
+      end
+
+      it 'returns unauthorized' do
+        perform_request
+
+        expect(response).to have_http_status(:unauthorized)
+        expect(response_json['error']).to include('code' => 'two_factor_challenge_invalid')
+      end
+    end
+
+    context 'when challenge is expired' do
+      before do
+        challenge.update!(expires_at: 1.minute.ago)
+      end
+
+      it 'returns unauthorized' do
+        perform_request
+
+        expect(response).to have_http_status(:unauthorized)
+        expect(response_json['error']).to include('code' => 'two_factor_challenge_invalid')
+      end
+    end
+  end
+
+  describe 'GET /two_factor/demo_emails/:id' do
+    subject(:perform_request) { get "/two_factor/demo_emails/#{demo_email.id}", params: { challenge_token: challenge_token } }
+
+    let(:challenge_token) { start_login_challenge }
+    let(:challenge) do
+      challenge_token
+      EmailTwoFactorChallenge.last
+    end
+    let(:challenge_email) do
+      DemoEmail.where(recipient_email: user.email)
+               .find_by!("metadata ->> 'email_two_factor_challenge_id' = ?", challenge.id.to_s)
+    end
+    let(:demo_email) { challenge_email }
+
+    it 'shows the demo email created for the pending challenge' do
+      perform_request
+
+      expect(response).to have_http_status(:ok)
+      expect(response_json['demo_email']).to include(
+        'id' => challenge_email.id,
+        'recipient_email' => user.email,
+        'kind' => 'email_two_factor_login'
+      )
+    end
+
+    context 'when reading an older email for the same user' do
+      let(:demo_email) { create(:demo_email, recipient_email: user.email, kind: 'email_two_factor_login') }
+
+      it 'returns not found' do
+        perform_request
+
+        expect(response).to have_http_status(:not_found)
+      end
+    end
+  end
+
+  describe 'protected endpoints while email 2FA is pending' do
+    let(:challenge_token) { start_login_challenge }
+
+    it 'rejects the pending challenge token as an access token' do
+      get '/me', headers: { 'Authorization' => "Bearer #{challenge_token}" }
+
+      expect(response).to have_http_status(:unauthorized)
+      expect(response_json['error']).to include('code' => 'unauthorized')
+    end
+
+    it 'rejects requests without an access token' do
+      get '/me'
+
+      expect(response).to have_http_status(:unauthorized)
+      expect(response_json['error']).to include('code' => 'unauthorized')
+    end
+
+    it 'rejects invalid access tokens' do
+      get '/me', headers: { 'Authorization' => 'Bearer invalid-token' }
+
+      expect(response).to have_http_status(:unauthorized)
+      expect(response_json['error']).to include('code' => 'unauthorized')
+    end
+  end
+
+  describe 'login after disabling email 2FA' do
+    before do
+      user.update!(email_two_factor_enabled: true)
+      delete '/account/email_two_factor',
+             params: { two_factor: { password: password } },
+             headers: headers
+    end
+
+    it 'persists email 2FA as disabled and skips the challenge on the next sign in' do
+      post '/sign_in', params: { email: user.email, password: password }
+
+      expect(user.reload.email_two_factor_enabled?).to be(false)
+      expect(response).to have_http_status(:ok)
+      expect(response_json['access_token']).to be_present
+      expect(response_json).not_to include('two_factor_required')
+    end
+  end
+
   def start_enable_challenge
     post '/account/email_two_factor', headers: headers
     response_json['challenge_token']
@@ -275,5 +424,26 @@ RSpec.describe 'Email two factor authentication', type: :request do
       recipient_email: user.email,
       kind: 'email_two_factor_login'
     )
+  end
+
+  def create_older_two_factor_demo_email
+    create(:demo_email, recipient_email: user.email, kind: 'email_two_factor_login')
+  end
+
+  def create_other_user_challenge_demo_email(challenge)
+    create(
+      :demo_email,
+      recipient_email: create(:user).email,
+      kind: 'email_two_factor_login',
+      metadata: { email_two_factor_challenge_id: challenge.id }
+    )
+  end
+
+  def expect_only_challenge_demo_email(older_email:, other_email:)
+    demo_email_ids = response_json['demo_emails'].pluck('id')
+
+    expect(response).to have_http_status(:ok)
+    expect(demo_email_ids).to eq([ challenge_email.id ])
+    expect(demo_email_ids).not_to include(older_email.id, other_email.id)
   end
 end

@@ -53,6 +53,7 @@ module EmailTwoFactor
 
     def enable_two_factor
       user.update!(email_two_factor_enabled: true)
+      user.reload
     end
   end
 end

@@ -24,6 +24,8 @@ Rails.application.routes.draw do
   # Password reset requires real email delivery ownership guarantees.
   post '/two_factor/verify', to: 'two_factor/verifications#create'
   post '/two_factor/resend', to: 'two_factor/resends#create'
+  get '/two_factor/demo_emails', to: 'two_factor/demo_emails#index'
+  get '/two_factor/demo_emails/:id', to: 'two_factor/demo_emails#show'
   post '/account/avatar', to: 'account/avatars#create'
   delete '/account/avatar', to: 'account/avatars#destroy'
   post '/account/email_two_factor', to: 'account/email_two_factor#create'

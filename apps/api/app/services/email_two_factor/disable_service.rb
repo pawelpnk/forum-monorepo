@@ -24,6 +24,7 @@ module EmailTwoFactor
 
     def disable_two_factor
       user.update!(email_two_factor_enabled: false)
+      user.reload
     end
   end
 end

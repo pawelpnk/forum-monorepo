@@ -87,6 +87,7 @@ module EmailTwoFactor
         kind: kind,
         metadata: {
           challenge_id: challenge.id,
+          email_two_factor_challenge_id: challenge.id,
           expires_at: challenge.expires_at.iso8601
         }
       ).call

@@ -38,6 +38,8 @@ module Auth
     end
 
     def render_two_factor_challenge(user)
+      revoke_existing_refresh_session
+
       challenge_response = EmailTwoFactor::CreateChallengeService.new(
         user: user,
         kind: EmailTwoFactor::CreateChallengeService::LOGIN_KIND
@@ -50,6 +52,14 @@ module Auth
           expires_at: challenge_response[:challenge].expires_at
         }
       )
+    end
+
+    def revoke_existing_refresh_session
+      refresh_token = refresh_token_from_cookie
+      user_session = refresh_token.present? ? Auth::SessionManagerFinderService.new(refresh_token).call : nil
+
+      Auth::SessionManagerRevokerService.new(user_session).call if user_session.present?
+      clear_refresh_token_cookie
     end
   end
 end

@@ -384,6 +384,27 @@ export function markDemoEmailRead(api: ApiClient, demoEmailId: number) {
   return api.post<DemoEmailResponse>(`/demo_emails/${demoEmailId}/read`);
 }
 
+export function getTwoFactorDemoEmails(
+  api: ApiClient,
+  challengeToken: string,
+) {
+  const query = new URLSearchParams({ challenge_token: challengeToken });
+
+  return api.get<DemoEmailsResponse>(`/two_factor/demo_emails?${query}`);
+}
+
+export function getTwoFactorDemoEmail(
+  api: ApiClient,
+  demoEmailId: number,
+  challengeToken: string,
+) {
+  const query = new URLSearchParams({ challenge_token: challengeToken });
+
+  return api.get<DemoEmailResponse>(
+    `/two_factor/demo_emails/${demoEmailId}?${query}`,
+  );
+}
+
 export function getGamesSummary(api: ApiClient) {
   return api.get<GamesSummaryResponse>('/games');
 }
