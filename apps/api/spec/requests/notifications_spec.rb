@@ -234,19 +234,15 @@ RSpec.describe 'Notifications', type: :request do
       end
     end
 
-    context 'when authenticated with refresh cookie' do
-      let(:stream_service) { instance_double(Notifications::StreamService, call: nil) }
-
+    context 'when only authenticated with refresh cookie' do
       before do
-        allow(Notifications::StreamService).to receive(:new).and_return(stream_service)
         post '/sign_in', params: { email: user.email, password: 'password123' }
       end
 
-      it 'uses cookie-based authentication for EventSource-compatible access' do
+      it 'requires bearer or token param authentication' do
         get '/notifications/stream'
 
-        expect(response).to have_http_status(:ok)
-        expect(Notifications::StreamService).to have_received(:new)
+        expect(response).to have_http_status(:unauthorized)
       end
     end
 

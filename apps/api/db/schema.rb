@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_06_06_100000) do
+ActiveRecord::Schema[8.1].define(version: 2026_06_06_110000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -124,6 +124,20 @@ ActiveRecord::Schema[8.1].define(version: 2026_06_06_100000) do
     t.index ["kind"], name: "index_demo_emails_on_kind"
     t.index ["read_at"], name: "index_demo_emails_on_read_at"
     t.index ["recipient_email"], name: "index_demo_emails_on_recipient_email"
+  end
+
+  create_table "email_two_factor_challenges", force: :cascade do |t|
+    t.integer "attempts_count", default: 0, null: false
+    t.string "challenge_token_digest", null: false
+    t.string "code_digest", null: false
+    t.datetime "completed_at"
+    t.datetime "created_at", null: false
+    t.datetime "expires_at", null: false
+    t.datetime "updated_at", null: false
+    t.bigint "user_id", null: false
+    t.index ["challenge_token_digest"], name: "index_email_two_factor_challenges_on_challenge_token_digest", unique: true
+    t.index ["expires_at"], name: "index_email_two_factor_challenges_on_expires_at"
+    t.index ["user_id"], name: "index_email_two_factor_challenges_on_user_id"
   end
 
   create_table "game_scores", force: :cascade do |t|
@@ -322,6 +336,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_06_06_100000) do
   create_table "users", force: :cascade do |t|
     t.datetime "created_at", null: false
     t.string "email", null: false
+    t.boolean "email_two_factor_enabled", default: false, null: false
     t.datetime "last_seen_at"
     t.string "password_digest", null: false
     t.enum "role", default: "member", null: false, enum_type: "user_role"
@@ -341,6 +356,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_06_06_100000) do
   add_foreign_key "conversation_memberships", "users"
   add_foreign_key "conversations", "messages", column: "last_message_id"
   add_foreign_key "conversations", "users", column: "created_by_id"
+  add_foreign_key "email_two_factor_challenges", "users"
   add_foreign_key "game_scores", "users"
   add_foreign_key "lounge_posts", "users"
   add_foreign_key "lounge_replies", "lounge_posts"

@@ -16,12 +16,12 @@ export function AuthenticatedOnly({ children }: Props) {
     }
   }, [status, navigate]);
 
-  if (status === 'guest') {
-    return null;
-  }
-
   if (status === 'bootstrapping' || status === 'idle') {
     return <div>Loading session...</div>;
+  }
+
+  if (status !== 'authenticated') {
+    return null;
   }
 
   return <>{children}</>;

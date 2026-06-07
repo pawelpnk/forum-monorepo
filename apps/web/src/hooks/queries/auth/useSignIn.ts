@@ -1,8 +1,8 @@
 import {
   signIn,
   type ApiError,
-  type AuthResponse,
   type SignInRequest,
+  type SignInResponse,
 } from '@forum/shared';
 import { useMutation } from '@tanstack/react-query';
 import { api } from '../../../app/api';
@@ -12,9 +12,11 @@ import { setRestrictionNoticeFromError } from '../../../ui/restrictions/restrict
 export function useSignIn() {
   const { setSession } = useAuth();
 
-  return useMutation<AuthResponse, ApiError, SignInRequest>({
+  return useMutation<SignInResponse, ApiError, SignInRequest>({
     mutationFn: (body: SignInRequest) => signIn(api, body),
     onSuccess: (data) => {
+      if (!isAuthResponse(data)) return;
+
       setSession({
         accessToken: data.access_token,
         user: data.user,
@@ -24,4 +26,8 @@ export function useSignIn() {
       setRestrictionNoticeFromError(error);
     },
   });
+}
+
+function isAuthResponse(data: SignInResponse) {
+  return 'access_token' in data;
 }

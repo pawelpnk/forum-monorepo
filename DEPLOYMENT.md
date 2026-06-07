@@ -233,6 +233,21 @@ Demo mailbox is appropriate for:
 - Email-based 2FA code demos
 - Security notification previews
 
+Email 2FA uses this demo mailbox in showcase mode:
+
+1. Sign in and open `/profile`.
+2. In Security, enable Email 2FA.
+3. Open `/demo-mailbox`, read the 6-digit code, and confirm it.
+4. Sign out and sign in again.
+5. After entering the password, use the "Open demo mailbox" button on the 2FA
+   verification screen to read the login code and finish the second step.
+
+Demo Mailbox is not public. During an Email 2FA login, a pending challenge token
+can read only the demo email generated for that specific challenge. It cannot
+read older mailbox messages, other users' messages, or access the rest of the
+app. Full `/demo-mailbox` access still requires a completed authenticated
+session.
+
 Demo mailbox must not be used for password reset. Account recovery requires
 proof that the requester controls a real email inbox. Password reset entrypoints
 are intentionally disabled until real email delivery is enabled and the flow is

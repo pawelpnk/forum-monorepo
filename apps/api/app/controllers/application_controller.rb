@@ -31,6 +31,20 @@ class ApplicationController < ActionController::API
     cookies.delete(:refresh_token, **refresh_token_cookie_settings)
   end
 
+  def render_authenticated_session(user, status: :ok)
+    session_response = Auth::SessionResponseService.new(user: user).call
+
+    set_refresh_token_cookie(session_response[:refresh_token])
+
+    render_payload(
+      {
+        user: serialize_as_hash(blueprint: UserBlueprint, value: session_response[:user]),
+        access_token: session_response[:access_token]
+      },
+      status: status
+    )
+  end
+
   def refresh_token_cookie_settings
     secure = refresh_token_cookie_secure?
 

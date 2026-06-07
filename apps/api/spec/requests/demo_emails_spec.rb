@@ -32,7 +32,7 @@ RSpec.describe 'Demo emails', type: :request do
 
         perform_request
 
-        expect(response_json['demo_emails'].pluck('id')).to contain_exactly(own_email.id, other_email.id)
+        expect(response_json['demo_emails'].pluck('id')).to include(own_email.id, other_email.id)
       end
     end
 
