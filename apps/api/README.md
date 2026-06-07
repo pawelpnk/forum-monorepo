@@ -1,24 +1,16 @@
-# README
+# API
 
-This README would normally document whatever steps are necessary to get the
-application up and running.
+## Login Guard Timings
 
-Things you may want to cover:
+In development, `UserRestrictions::LoginGuardService` logs a start and finish
+line for each check. The finish line includes `user_id`, `request_id`,
+`duration_ms`, and `result`.
 
-* Ruby version
+To inspect local timings:
 
-* System dependencies
+```sh
+pnpm docker:logs:api | rg LoginGuardService
+```
 
-* Configuration
-
-* Database creation
-
-* Database initialization
-
-* How to run the test suite
-
-* Services (job queues, cache servers, search engines, etc.)
-
-* Deployment instructions
-
-* ...
+Slow or repeated lines with the same `request_id` usually mean the current
+request is doing more auth/restriction work than expected.

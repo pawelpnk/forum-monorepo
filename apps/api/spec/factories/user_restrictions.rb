@@ -27,6 +27,11 @@ FactoryBot.define do
       expires_at { nil }
     end
 
+    trait :expired do
+      starts_at { 2.days.ago }
+      expires_at { 1.day.ago }
+    end
+
     trait :revoked do
       revoked_at { Time.current }
       association :revoked_by, factory: [ :user, :admin ]

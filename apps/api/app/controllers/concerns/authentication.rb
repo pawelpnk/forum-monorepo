@@ -45,11 +45,15 @@ module Authentication
   end
 
   def account_access_allowed?
+    @account_access_allowed_by_user_id ||= {}
+    user_id = current_user&.id
+    return @account_access_allowed_by_user_id[user_id] if @account_access_allowed_by_user_id.key?(user_id)
+
     UserRestrictions::LoginGuardService.new(user: current_user).call
-    true
+    @account_access_allowed_by_user_id[user_id] = true
   rescue ForbiddenError => exception
     @account_banned_error = exception
-    false
+    @account_access_allowed_by_user_id[user_id] = false
   end
 
   def render_account_banned_error

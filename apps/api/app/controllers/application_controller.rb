@@ -5,7 +5,14 @@ class ApplicationController < ActionController::API
   include Authentication
   include UserActivityTracking
 
+  prepend_before_action :set_current_request_context
+
   private
+
+  def set_current_request_context
+    Current.request_id = request.request_id.presence || request.uuid
+    Current.restriction_cache = {}
+  end
 
   def serialize_as_hash(blueprint:, value:, options: {})
     blueprint.render_as_hash(value, options)

@@ -34,6 +34,17 @@ RSpec.describe 'User restrictions enforcement', type: :request do
       expect(response).to have_http_status(:forbidden)
       expect(response_json['error']['code']).to eq('account_banned')
     end
+
+    it 'reuses active restriction lookup for current user serialization' do
+      create(:user_restriction, user: user)
+
+      user_restriction_queries = capture_user_restriction_queries do
+        get '/me', headers: auth_headers
+      end
+
+      expect(response).to have_http_status(:ok)
+      expect(user_restriction_queries.size).to eq(1)
+    end
   end
 
   describe 'posting bans' do
@@ -139,5 +150,19 @@ RSpec.describe 'User restrictions enforcement', type: :request do
         expect(response).to have_http_status(:created)
       end
     end
+  end
+
+  def capture_user_restriction_queries
+    user_restriction_queries = []
+    subscriber = ActiveSupport::Notifications.subscribe('sql.active_record') do |_name, _started, _finished, _id, payload|
+      sql = payload[:sql].to_s
+      user_restriction_queries << sql if sql.include?('FROM "user_restrictions"')
+    end
+
+    yield
+
+    user_restriction_queries
+  ensure
+    ActiveSupport::Notifications.unsubscribe(subscriber) if subscriber
   end
 end

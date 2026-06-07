@@ -5,8 +5,11 @@ module UserRestrictions
     end
 
     def call
-      find_active_restrictions
-      build_payload
+      UserRestrictions::RequestCache.fetch_status(user) do
+        find_active_restrictions
+        preload_active_restriction_associations
+        build_payload
+      end
     end
 
     private
@@ -14,7 +17,18 @@ module UserRestrictions
     attr_reader :user, :active_restrictions
 
     def find_active_restrictions
-      @active_restrictions = UserRestrictions::ActiveQuery.new(user: user).call.includes(:moderator, :revoked_by).to_a
+      @active_restrictions = UserRestrictions::RequestCache.fetch_active_restrictions(user) do
+        UserRestrictions::ActiveQuery.new(user: user).call.to_a
+      end
+    end
+
+    def preload_active_restriction_associations
+      return if active_restrictions.empty?
+
+      ActiveRecord::Associations::Preloader.new(
+        records: active_restrictions,
+        associations: [ :moderator, :revoked_by ]
+      ).call
     end
 
     def build_payload

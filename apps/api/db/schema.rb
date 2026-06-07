@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_06_06_110000) do
+ActiveRecord::Schema[8.1].define(version: 2026_06_07_120000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -318,6 +318,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_06_06_110000) do
     t.index ["revoked_by_id"], name: "index_user_restrictions_on_revoked_by_id"
     t.index ["starts_at", "expires_at"], name: "index_user_restrictions_on_starts_at_and_expires_at"
     t.index ["user_id", "kind", "revoked_at"], name: "index_user_restrictions_on_user_id_and_kind_and_revoked_at"
+    t.index ["user_id", "kind", "starts_at", "expires_at"], name: "index_user_restrictions_on_active_lookup", where: "(revoked_at IS NULL)"
     t.index ["user_id"], name: "index_user_restrictions_on_user_id"
   end
 
