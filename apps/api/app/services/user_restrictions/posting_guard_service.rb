@@ -22,8 +22,14 @@ module UserRestrictions
     end
 
     def active_restrictions
-      UserRestrictions::RequestCache.fetch_active_restrictions(user) do
-        UserRestrictions::ActiveQuery.new(user: user).call.to_a
+      UserRestrictions::RequestCache.fetch_active_restrictions(
+        user,
+        kind: UserRestriction::POSTING_BAN
+      ) do
+        UserRestrictions::ActiveQuery.new(
+          user: user,
+          kind: UserRestriction::POSTING_BAN
+        ).call.to_a
       end
     end
 

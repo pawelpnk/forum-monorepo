@@ -35,14 +35,18 @@ module UserRestrictions
     attr_reader :user, :login_ban, :active_restrictions
 
     def find_login_ban
-      @login_ban = find_active_restrictions.find do |restriction|
-        restriction.kind == UserRestriction::LOGIN_BAN
-      end
+      @login_ban = find_active_restrictions.first
     end
 
     def find_active_restrictions
-      @active_restrictions ||= UserRestrictions::RequestCache.fetch_active_restrictions(user) do
-        UserRestrictions::ActiveQuery.new(user: user).call.to_a
+      @active_restrictions ||= UserRestrictions::RequestCache.fetch_active_restrictions(
+        user,
+        kind: UserRestriction::LOGIN_BAN
+      ) do
+        UserRestrictions::ActiveQuery.new(
+          user: user,
+          kind: UserRestriction::LOGIN_BAN
+        ).call.limit(1).to_a
       end
     end
 

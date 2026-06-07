@@ -35,7 +35,7 @@ RSpec.describe 'User restrictions enforcement', type: :request do
       expect(response_json['error']['code']).to eq('account_banned')
     end
 
-    it 'reuses active restriction lookup for current user serialization' do
+    it 'does not repeat the login guard lookup for current user serialization' do
       create(:user_restriction, user: user)
 
       user_restriction_queries = capture_user_restriction_queries do
@@ -43,7 +43,7 @@ RSpec.describe 'User restrictions enforcement', type: :request do
       end
 
       expect(response).to have_http_status(:ok)
-      expect(user_restriction_queries.size).to eq(1)
+      expect(user_restriction_queries.size).to eq(2)
     end
   end
 

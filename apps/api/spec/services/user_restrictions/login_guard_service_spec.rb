@@ -7,6 +7,23 @@ RSpec.describe UserRestrictions::LoginGuardService do
     expect { service.call }.not_to raise_error
   end
 
+  it 'allows a user with only a posting ban' do
+    create(:user_restriction, :posting_ban, user: user)
+
+    expect { service.call }.not_to raise_error
+  end
+
+  it 'queries active login bans only' do
+    create(:user_restriction, :posting_ban, user: user)
+    allow(UserRestrictions::ActiveQuery).to receive(:new).and_call_original
+    expected_args = { user: user, kind: UserRestriction::LOGIN_BAN }
+
+    service.call
+
+    expect(UserRestrictions::ActiveQuery).to have_received(:new).with(expected_args)
+    expect(UserRestrictions::ActiveQuery).not_to have_received(:new).with(user: user)
+  end
+
   it 'blocks active login bans' do
     create(:user_restriction, :login_ban, user: user, reason: 'Severe abuse')
 
