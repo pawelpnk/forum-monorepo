@@ -427,6 +427,16 @@ describe('LoungePage', () => {
     expect(screen.getByText('First lounge post')).toBeInTheDocument();
   });
 
+  it('waits for auth bootstrap before loading personalized lounge posts', () => {
+    vi.mocked(useAuth).mockReturnValue(
+      createUseAuthMock({ status: 'bootstrapping' }),
+    );
+
+    render(<LoungePage />);
+
+    expect(useLoungePosts).toHaveBeenCalledWith(false);
+  });
+
   it('shows save and follow actions for authenticated user on lounge post', async () => {
     const user = userEvent.setup();
     vi.mocked(useAuth).mockReturnValue(

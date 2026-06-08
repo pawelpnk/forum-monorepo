@@ -42,15 +42,24 @@ RSpec.describe Conversations::ListQuery do
         expect(result).to eq([ new_conversation, old_conversation ])
       end
 
-      it 'preloads created_by, users, and last_message user' do
+      it 'preloads conversation associations used by index serialization' do
         old_conversation
         new_conversation.update!(last_message: last_message)
 
         conversation = result.to_a.first
         expect(conversation.association(:created_by)).to be_loaded
         expect(conversation.association(:users)).to be_loaded
+        expect(conversation.association(:conversation_memberships)).to be_loaded
         expect(conversation.association(:last_message)).to be_loaded
+      end
+
+      it 'preloads nested last message associations used by index serialization' do
+        new_conversation.update!(last_message: last_message)
+
+        conversation = result.to_a.first
         expect(conversation.last_message.association(:user)).to be_loaded
+        expect(conversation.last_message.association(:images_attachments)).to be_loaded
+        expect(conversation.conversation_memberships.first.association(:user)).to be_loaded
       end
     end
   end

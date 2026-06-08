@@ -369,6 +369,18 @@ describe('NotificationsStreamProvider', () => {
     });
   });
 
+  it('does not start a stream while auth is bootstrapping', () => {
+    const queryClient = createQueryClient();
+
+    vi.mocked(useAuth).mockReturnValue(
+      createUseAuthMock({ status: 'bootstrapping' }),
+    );
+
+    renderProvider(queryClient);
+
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
   it('does not start a stream without an access token', () => {
     const queryClient = createQueryClient();
 

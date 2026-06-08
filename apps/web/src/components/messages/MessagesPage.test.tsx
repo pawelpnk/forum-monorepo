@@ -120,4 +120,19 @@ describe('MessagesPage', () => {
 
     expect(screen.getByText('No conversations yet.')).toBeInTheDocument();
   });
+
+  it('does not enable conversations while auth is bootstrapping', () => {
+    vi.mocked(useAuth).mockReturnValue({
+      status: 'bootstrapping',
+      user: null,
+      setSession: vi.fn(),
+      setUser: vi.fn(),
+      setStatus: vi.fn(),
+      clearSession: vi.fn(),
+    });
+
+    render(<MessagesPage />);
+
+    expect(useConversations).toHaveBeenCalledWith(false);
+  });
 });

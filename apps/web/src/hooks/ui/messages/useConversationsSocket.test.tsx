@@ -128,6 +128,31 @@ describe('useConversationsSocket', () => {
     expect(socket.close).toHaveBeenCalledOnce();
   });
 
+  it('does not connect while auth is bootstrapping', () => {
+    const queryClient = new QueryClient();
+    useAuthMock.mockReturnValue({
+      status: 'bootstrapping',
+      user: null,
+    });
+
+    renderHook(() => useConversationsSocket(), {
+      wrapper: createWrapper(queryClient),
+    });
+
+    expect(MockWebSocket.instances).toHaveLength(0);
+  });
+
+  it('does not connect without an access token', () => {
+    const queryClient = new QueryClient();
+    getAccessTokenMock.mockReturnValue(null);
+
+    renderHook(() => useConversationsSocket(), {
+      wrapper: createWrapper(queryClient),
+    });
+
+    expect(MockWebSocket.instances).toHaveLength(0);
+  });
+
   it('moves updated conversations to the top and preserves active details', async () => {
     const queryClient = new QueryClient();
     const olderConversation = buildConversation(

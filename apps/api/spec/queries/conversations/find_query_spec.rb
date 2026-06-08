@@ -20,11 +20,8 @@ RSpec.describe Conversations::FindQuery do
         expect(result).to eq(conversation)
       end
 
-      it 'preloads created_by, users, and last_message user' do
-        expect(result.association(:created_by)).to be_loaded
-        expect(result.association(:users)).to be_loaded
-        expect(result.association(:last_message)).to be_loaded
-        expect(result.last_message.association(:user)).to be_loaded
+      it 'preloads associations used by detail serialization' do
+        expect(preloaded_detail_associations).to all(be_loaded)
       end
     end
 
@@ -35,5 +32,17 @@ RSpec.describe Conversations::FindQuery do
         expect { result }.to raise_error(ActiveRecord::RecordNotFound)
       end
     end
+  end
+
+  def preloaded_detail_associations
+    [
+      result.association(:created_by),
+      result.association(:users),
+      result.association(:conversation_memberships),
+      result.association(:last_message),
+      result.last_message.association(:user),
+      result.last_message.association(:images_attachments),
+      result.conversation_memberships.first.association(:user)
+    ]
   end
 end

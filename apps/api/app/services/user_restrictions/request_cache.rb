@@ -35,12 +35,35 @@ module UserRestrictions
       def fetch_by_user_and_kind(bucket_name, user, kind)
         return yield unless enabled_for?(user)
 
+        started_at = monotonic_time
+        hit_logged = false
         bucket = Current.restriction_cache[bucket_name] ||= {}
         user_bucket = bucket[user.id] ||= {}
         kind_key = cache_kind(kind)
-        return user_bucket[kind_key] if user_bucket.key?(kind_key)
+        if user_bucket.key?(kind_key)
+          log_active_restrictions_fetch(
+            bucket_name: bucket_name,
+            user: user,
+            kind_key: kind_key,
+            hit: true,
+            started_at: started_at
+          )
+          hit_logged = true
+
+          return user_bucket[kind_key]
+        end
 
         user_bucket[kind_key] = yield
+      ensure
+        if started_at && kind_key && !hit_logged
+          log_active_restrictions_fetch(
+            bucket_name: bucket_name,
+            user: user,
+            kind_key: kind_key,
+            hit: false,
+            started_at: started_at
+          )
+        end
       end
 
       def enabled_for?(user)
@@ -55,6 +78,34 @@ module UserRestrictions
 
       def cache_kind(kind)
         kind.presence || :all
+      end
+
+      def log_active_restrictions_fetch(bucket_name:, user:, kind_key:, hit:, started_at:)
+        return unless debug_enabled?
+
+        Rails.logger.info(
+          '[RestrictionRequestCache] active_restrictions ' \
+          "bucket=#{bucket_name} kind=#{kind_key} cache=#{hit ? 'hit' : 'miss'} " \
+          "user_id=#{user.id} request_id=#{request_id_for_log} " \
+          "duration_ms=#{duration_ms_since(started_at)}"
+        )
+      end
+
+      def debug_enabled?
+        Rails.env.development? ||
+          ActiveModel::Type::Boolean.new.cast(ENV.fetch('RESTRICTION_GUARD_DEBUG', false))
+      end
+
+      def duration_ms_since(started_at)
+        ((monotonic_time - started_at) * 1000).round(1)
+      end
+
+      def monotonic_time
+        Process.clock_gettime(Process::CLOCK_MONOTONIC)
+      end
+
+      def request_id_for_log
+        Current.request_id.presence || 'n/a'
       end
     end
   end

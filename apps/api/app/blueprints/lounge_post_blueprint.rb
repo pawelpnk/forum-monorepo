@@ -38,6 +38,9 @@ class LoungePostBlueprint < Blueprinter::Base
   end
 
   field :bookmarked do |lounge_post, options|
+    bookmarked_ids = options[:bookmarked_lounge_post_ids_by_current_user]
+    next bookmarked_ids.key?(lounge_post.id) if bookmarked_ids
+
     lounge_post.bookmarked_by?(options[:current_user])
   end
 
@@ -46,6 +49,9 @@ class LoungePostBlueprint < Blueprinter::Base
   end
 
   field :subscribed do |lounge_post, options|
+    subscribed_ids = options[:subscribed_lounge_post_ids_by_current_user]
+    next subscribed_ids.key?(lounge_post.id) if subscribed_ids
+
     lounge_post.subscribed_by?(options[:current_user])
   end
 
@@ -57,7 +63,10 @@ class LoungePostBlueprint < Blueprinter::Base
     lounge_post.reportable_by?(options[:current_user])
   end
 
-  field :mentioned_users do |lounge_post, _options|
+  field :mentioned_users do |lounge_post, options|
+    mentioned_users = options[:mentioned_users_by_lounge_post_id]
+    next mentioned_users.fetch(lounge_post.id, []) if mentioned_users
+
     lounge_post.mentioned_users.map do |user|
       {
         id: user.id,

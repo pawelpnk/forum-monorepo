@@ -104,6 +104,37 @@ RSpec.describe 'Lounge posts', type: :request do
       expect(lounge_post_payload(newer_post.id)).to include('can_edit' => true, 'can_delete' => true, 'can_react' => true)
     end
 
+    it 'returns viewer bookmark and subscription state' do
+      create(:bookmark, user: viewer, bookmarkable: older_post)
+      create(:subscription, user: viewer, subscribable: newer_post)
+
+      get '/lounge_posts', headers: viewer_headers
+
+      expect(lounge_post_payload(older_post.id)).to include('bookmarked' => true, 'subscribed' => false)
+      expect(lounge_post_payload(newer_post.id)).to include('bookmarked' => false, 'subscribed' => true)
+    end
+
+    it 'keeps index SQL query count bounded' do
+      mentioned_user
+      lounge_posts_with_viewer_state
+
+      queries = capture_sql_queries { get '/lounge_posts', headers: viewer_headers }
+
+      expect(response).to have_http_status(:ok)
+      expect(queries.size).to be <= 30
+    end
+
+    it 'uses batched queries for viewer state and mentions' do
+      mentioned_user
+      lounge_posts_with_viewer_state
+
+      queries = capture_sql_queries { get '/lounge_posts', headers: viewer_headers }
+
+      expect(bookmark_queries(queries).size).to eq(1)
+      expect(subscription_queries(queries).size).to eq(1)
+      expect(mention_user_queries(queries).size).to eq(1)
+    end
+
     context 'with cursor pagination' do
       let(:pagination_time) { Time.zone.local(2035, 1, 1, 12, 0, 0) }
       let(:oldest_post) { create(:lounge_post, user: owner, body: 'Oldest lounge post', created_at: pagination_time - 2.hours) }
@@ -753,6 +784,42 @@ RSpec.describe 'Lounge posts', type: :request do
 
   def lounge_post_payload(id)
     response_json['lounge_posts'].find { |post| post['id'] == id }
+  end
+
+  def lounge_posts_with_viewer_state
+    5.times do |index|
+      lounge_post = create(:lounge_post, user: owner, body: "Hello @#{mentioned_user.username} #{index}")
+      create(:reaction, user: viewer, reactable: lounge_post, kind: 'like')
+      create(:bookmark, user: viewer, bookmarkable: lounge_post) if index.even?
+      create(:subscription, user: viewer, subscribable: lounge_post) if index.odd?
+    end
+  end
+
+  def capture_sql_queries
+    queries = []
+    subscriber = ActiveSupport::Notifications.subscribe('sql.active_record') do |_name, _started, _finished, _id, payload|
+      next if payload[:cached] || payload[:name].to_s.match?(/SCHEMA|TRANSACTION/)
+
+      queries << payload[:sql].squish
+    end
+
+    yield
+
+    queries
+  ensure
+    ActiveSupport::Notifications.unsubscribe(subscriber) if subscriber
+  end
+
+  def bookmark_queries(queries)
+    queries.select { |sql| sql.include?('FROM "bookmarks"') }
+  end
+
+  def subscription_queries(queries)
+    queries.select { |sql| sql.include?('FROM "subscriptions"') }
+  end
+
+  def mention_user_queries(queries)
+    queries.select { |sql| sql.include?('FROM "users"') && sql.include?('"users"."username"') }
   end
 
   def create_lounge_post_inline(body:)

@@ -47,11 +47,12 @@ export function useConversationSocket(conversationId: number | null) {
   const { status, user } = useAuth();
   const currentUserId = user?.id ?? null;
   const isAuthenticated = status === 'authenticated';
+  const accessToken = getAccessToken();
 
   useEffect(() => {
-    if (!conversationId || !isAuthenticated) return undefined;
+    if (!conversationId || !isAuthenticated || !accessToken) return undefined;
 
-    const socket = new WebSocket(conversationCableUrl());
+    const socket = new WebSocket(conversationCableUrl(accessToken));
     const identifier = JSON.stringify({
       channel: 'ConversationChannel',
       conversation_id: conversationId,
@@ -85,17 +86,13 @@ export function useConversationSocket(conversationId: number | null) {
 
       socket.close();
     };
-  }, [conversationId, currentUserId, isAuthenticated, queryClient]);
+  }, [accessToken, conversationId, currentUserId, isAuthenticated, queryClient]);
 }
 
-function conversationCableUrl() {
+function conversationCableUrl(accessToken: string) {
   const url = new URL('/api/cable', window.location.href);
   url.protocol = url.protocol === 'https:' ? 'wss:' : 'ws:';
-
-  const accessToken = getAccessToken();
-  if (accessToken) {
-    url.searchParams.set('token', accessToken);
-  }
+  url.searchParams.set('token', accessToken);
 
   return url.toString();
 }
