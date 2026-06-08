@@ -15,7 +15,7 @@ module Posts
     attr_reader :post, :per_page, :position
 
     def find_position
-      @position = post.topic.posts.where('id <= ?', post.id).count
+      @position = Post.where(topic_id: post.topic_id).where('id <= ?', post.id).count
     end
 
     def calculate_page

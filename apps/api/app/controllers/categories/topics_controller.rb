@@ -60,13 +60,17 @@ module Categories
         per_page: pagination_params[:per_page]
       )
       topics = query.call
+      serialization_context = ::Topics::IndexSerializationContextBuilder.new(
+        topics: topics,
+        current_user: current_user
+      ).call
 
       render_payload(
         {
           topics: serialize_as_hash(
             blueprint: TopicBlueprint,
             value: topics,
-            options: serialization_options
+            options: serialization_options.merge(serialization_context)
           ),
           pagination: Pagination::MetadataBuilder.new(
             scope: query.scope,
