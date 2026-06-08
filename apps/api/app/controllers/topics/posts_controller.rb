@@ -51,9 +51,18 @@ module Topics
       )
       posts = query.call
 
+      serialization_context = ::Posts::IndexSerializationContextBuilder.new(
+        posts: posts,
+        current_user: current_user
+      ).call
+
       response_hash = {
         topic: serialize_as_hash(blueprint: TopicBlueprint, value: topic, options: serialization_options),
-        posts: serialize_as_hash(blueprint: PostBlueprint, value: posts, options: serialization_options),
+        posts: posts: serialize_as_hash(
+          blueprint: PostBlueprint,
+          value: posts,
+          options: serialization_options.merge(serialization_context)
+        ),
         pagination: Pagination::MetadataBuilder.new(
           scope: query.scope,
           page: pagination_params[:page],

@@ -35,7 +35,8 @@ export function AuthBootstrap({ children }: Props) {
           return;
         }
 
-        await refreshAuthSession();
+        const data = await refreshAuthSession();
+        setUser(data.user);
       } catch {
         clearSession();
       }
