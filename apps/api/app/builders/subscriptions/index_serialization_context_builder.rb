@@ -92,10 +92,9 @@ module Subscriptions
       return {} if topic_ids.empty?
 
       Post
+        .select('DISTINCT ON (topic_id) posts.*')
         .where(topic_id: topic_ids)
         .order(:topic_id, created_at: :desc, id: :desc)
-        .to_a
-        .uniq(&:topic_id)
         .index_by(&:topic_id)
     end
 
@@ -103,10 +102,9 @@ module Subscriptions
       return {} if lounge_post_ids.empty?
 
       LoungeReply
+        .select('DISTINCT ON (lounge_post_id) lounge_replies.*')
         .where(lounge_post_id: lounge_post_ids)
         .order(:lounge_post_id, created_at: :desc, id: :desc)
-        .to_a
-        .uniq(&:lounge_post_id)
         .index_by(&:lounge_post_id)
     end
 
