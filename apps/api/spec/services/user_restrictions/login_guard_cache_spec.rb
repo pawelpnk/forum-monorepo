@@ -1,8 +1,4 @@
 RSpec.describe UserRestrictions::LoginGuardCache do
-  before do
-    Rails.cache.clear
-  end
-
   describe '.cache_key' do
     let(:user) { create(:user) }
 
@@ -18,54 +14,53 @@ RSpec.describe UserRestrictions::LoginGuardCache do
   end
 
   describe '.fetch' do
+    subject(:fetch_value) { described_class.fetch(user) { true } }
+
     let(:user) { create(:user) }
+    let(:cache_key) { "user_restrictions/login_guard/login_ban/#{user.id}" }
 
-    it 'caches value under login guard key' do # rubocop:disable RSpec/ExampleLength
-      calls = 0
+    before do
+      allow(Rails.cache).to receive(:fetch).and_yield
+    end
 
-      first = described_class.fetch(user) do
-        calls += 1
-        true
-      end
+    it 'returns fetched value' do
+      expect(fetch_value).to be(true)
+    end
 
-      second = described_class.fetch(user) do
-        calls += 1
-        false
-      end
+    it 'fetches value using login guard key and ttl' do
+      fetch_value
 
-      expect(first).to be(true)
-      expect(second).to be(true)
-      expect(calls).to eq(1)
+      expect(Rails.cache)
+        .to have_received(:fetch)
+        .with(cache_key, expires_in: described_class::CACHE_TTL)
     end
   end
 
   describe '.clear' do
+    subject(:clear_cache) { described_class.clear(user_or_id) }
+
     let(:user) { create(:user) }
+    let(:user_or_id) { user }
+    let(:cache_key) { "user_restrictions/login_guard/login_ban/#{user.id}" }
 
-    it 'removes cached value' do # rubocop:disable RSpec/ExampleLength
-      calls = 0
-
-      described_class.fetch(user) do
-        calls += 1
-        true
-      end
-
-      described_class.clear(user)
-
-      described_class.fetch(user) do
-        calls += 1
-        false
-      end
-
-      expect(calls).to eq(2)
+    before do
+      allow(Rails.cache).to receive(:delete)
     end
 
-    it 'accepts user id' do
-      described_class.fetch(user) { true }
+    it 'deletes cache entry' do
+      clear_cache
 
-      expect {
-        described_class.clear(user.id)
-      }.not_to raise_error
+      expect(Rails.cache).to have_received(:delete).with(cache_key)
+    end
+
+    context 'with user id' do
+      let(:user_or_id) { user.id }
+
+      it 'deletes cache entry' do
+        clear_cache
+
+        expect(Rails.cache).to have_received(:delete).with(cache_key)
+      end
     end
   end
 end
