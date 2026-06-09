@@ -3,14 +3,14 @@ class ConversationsController < ApplicationController
   before_action -> { enforce_posting_allowed!(UserRestriction::MESSAGING_AREA) }, only: [ :direct, :rooms, :members ]
 
   def index
-    conversations = Conversations::ListQuery.new(user: current_user).call
+    conversations = Conversations::ListQuery.new(user: current_user).call.to_a
 
     render_payload(
       {
         conversations: serialize_as_hash(
           blueprint: ConversationBlueprint,
           value: conversations,
-          options: serialization_options
+          options: index_serialization_options(conversations)
         )
       }
     )
@@ -22,7 +22,7 @@ class ConversationsController < ApplicationController
         conversation: serialize_as_hash(
           blueprint: ConversationBlueprint,
           value: conversation,
-          options: serialization_options.merge(view: :detail)
+          options: detail_serialization_options(conversation)
         )
       }
     )
@@ -84,7 +84,7 @@ class ConversationsController < ApplicationController
         conversation: serialize_as_hash(
           blueprint: ConversationBlueprint,
           value: conversation,
-          options: serialization_options.merge(view: :detail)
+          options: detail_serialization_options(conversation)
         )
       },
       status: status
@@ -93,5 +93,18 @@ class ConversationsController < ApplicationController
 
   def serialization_options
     { current_user: current_user }
+  end
+
+  def index_serialization_options(conversations)
+    serialization_options.merge(
+      Conversations::IndexSerializationContextBuilder.new(
+        conversations: conversations,
+        current_user: current_user
+      ).call
+    )
+  end
+
+  def detail_serialization_options(conversation)
+    index_serialization_options([ conversation ]).merge(view: :detail)
   end
 end

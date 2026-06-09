@@ -146,6 +146,7 @@ export type User = {
   role: UserRole;
   avatar_url?: string | null;
   online?: boolean;
+  email_two_factor_enabled?: boolean;
   restriction_status?: UserRestrictionStatus;
 };
 
@@ -467,6 +468,26 @@ export type NotificationStreamEvent = {
   type: 'notification.created';
   notification: Notification;
   unread_count: number;
+};
+
+export type DemoEmail = {
+  id: number;
+  recipient_email: string;
+  subject: string;
+  body_text: string;
+  body_html: string | null;
+  kind: string;
+  metadata: Record<string, unknown>;
+  read_at: string | null;
+  created_at: string;
+};
+
+export type DemoEmailsResponse = {
+  demo_emails: DemoEmail[];
+};
+
+export type DemoEmailResponse = {
+  demo_email: DemoEmail;
 };
 
 export type ContentReportStatus = 'pending' | 'reviewed';
@@ -797,6 +818,14 @@ export type AuthResponse = {
   access_token: string;
 };
 
+export type TwoFactorChallengeResponse = {
+  two_factor_required: true;
+  challenge_token: string;
+  expires_at: string;
+};
+
+export type SignInResponse = AuthResponse | TwoFactorChallengeResponse;
+
 export type MeResponse = {
   user: User;
 };
@@ -813,6 +842,37 @@ export type SignUpRequest = {
 export type SignInRequest = {
   email: string;
   password: string;
+};
+
+export type VerifyTwoFactorRequest = {
+  two_factor: {
+    challenge_token: string;
+    code: string;
+  };
+};
+
+export type ResendTwoFactorRequest = {
+  two_factor: {
+    challenge_token: string;
+  };
+};
+
+export type ResendTwoFactorResponse = {
+  challenge_token: string;
+  expires_at: string;
+};
+
+export type StartEmailTwoFactorResponse = {
+  challenge_token: string;
+  expires_at: string;
+};
+
+export type ConfirmEmailTwoFactorRequest = VerifyTwoFactorRequest;
+
+export type DisableEmailTwoFactorRequest = {
+  two_factor: {
+    password: string;
+  };
 };
 
 export type RefreshResponse = {

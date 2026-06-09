@@ -1,24 +1,21 @@
-# README
+# API
 
-This README would normally document whatever steps are necessary to get the
-application up and running.
+## Login Guard Timings
 
-Things you may want to cover:
+In development, or when `RESTRICTION_GUARD_DEBUG=true`,
+`UserRestrictions::LoginGuardService` logs start/finish lines for each check.
+It also logs active login-ban lookup timings with `user_id`, `request_id`,
+cache state, total/cache/DB duration, and per-request call count.
 
-* Ruby version
+`UserRestrictions::RequestCache` logs active-restriction cache hits and misses
+with the bucket key and restriction kind. When the login-ban DB lookup exceeds
+100ms, the guard logs the generated SQL and `EXPLAIN`.
 
-* System dependencies
+To inspect local timings:
 
-* Configuration
+```sh
+pnpm docker:logs:api | rg LoginGuardService
+```
 
-* Database creation
-
-* Database initialization
-
-* How to run the test suite
-
-* Services (job queues, cache servers, search engines, etc.)
-
-* Deployment instructions
-
-* ...
+Slow or repeated lines with the same `request_id` usually mean the current
+request is doing more auth/restriction work than expected.

@@ -20,8 +20,17 @@ Rails.application.routes.draw do
   get '/me', to: 'auth/me#show'
   delete '/sign_out', to: 'auth/sessions#destroy'
   post '/refresh', to: 'auth/tokens#create'
+  # Password reset routes are intentionally disabled in demo mailbox mode.
+  # Password reset requires real email delivery ownership guarantees.
+  post '/two_factor/verify', to: 'two_factor/verifications#create'
+  post '/two_factor/resend', to: 'two_factor/resends#create'
+  get '/two_factor/demo_emails', to: 'two_factor/demo_emails#index'
+  get '/two_factor/demo_emails/:id', to: 'two_factor/demo_emails#show'
   post '/account/avatar', to: 'account/avatars#create'
   delete '/account/avatar', to: 'account/avatars#destroy'
+  post '/account/email_two_factor', to: 'account/email_two_factor#create'
+  post '/account/email_two_factor/confirm', to: 'account/email_two_factor#confirm'
+  delete '/account/email_two_factor', to: 'account/email_two_factor#destroy'
 
   namespace :admin do
     get '/reports/pending_count', to: 'reports#pending_count'
@@ -44,6 +53,9 @@ Rails.application.routes.draw do
   patch '/notifications/:id/read', to: 'notifications#read'
   patch '/notifications/read_all', to: 'notifications#read_all'
   get '/notifications/stream', to: 'notifications/streams#show'
+  resources :demo_emails, only: [ :index, :show ] do
+    post :read, on: :member
+  end
   post '/reports', to: 'reports#create'
   post '/polls/:poll_id/votes', to: 'polls/votes#create'
   get '/games', to: 'games#index'

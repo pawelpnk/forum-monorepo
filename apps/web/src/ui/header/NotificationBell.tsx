@@ -5,6 +5,7 @@ import { useNotifications } from '../../hooks/queries/notifications/useNotificat
 import { useNotificationUnreadCount } from '../../hooks/queries/notifications/useNotificationUnreadCount';
 import { useMarkNotificationRead } from '../../hooks/queries/notifications/useMarkNotificationRead';
 import { useMarkAllNotificationsRead } from '../../hooks/queries/notifications/useMarkAllNotificationsRead';
+import { useAuth } from '../auth/useAuth';
 import { Button } from '../primitives/button/Button';
 import { ErrorState } from '../feedback/ErrorState';
 
@@ -85,9 +86,11 @@ function excerptFor(notification: Notification) {
 
 export function NotificationBell() {
   const navigate = useNavigate();
+  const { status } = useAuth();
+  const isAuthenticated = status === 'authenticated';
   const [open, setOpen] = useState(false);
-  const notifications = useNotifications(true, 10);
-  const unreadCount = useNotificationUnreadCount(true);
+  const notifications = useNotifications(isAuthenticated, 10);
+  const unreadCount = useNotificationUnreadCount(isAuthenticated);
   const markRead = useMarkNotificationRead();
   const markAllRead = useMarkAllNotificationsRead();
 

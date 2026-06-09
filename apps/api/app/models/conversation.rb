@@ -27,6 +27,9 @@ class Conversation < ApplicationRecord
 
   def membership_for(user)
     return nil unless user
+    if conversation_memberships.loaded?
+      return conversation_memberships.find { |membership| membership.user_id == user.id }
+    end
 
     conversation_memberships.find_by(user: user)
   end

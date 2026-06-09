@@ -4,7 +4,12 @@ class SubscriptionsController < ApplicationController
   def index
     subscriptions = Subscriptions::ListQuery.new(user: current_user).call
 
-    render_payload(Subscriptions::GroupedResponseBuilder.new(subscriptions: subscriptions).call)
+    render_payload(
+      Subscriptions::GroupedResponseBuilder.new(
+        subscriptions: subscriptions,
+        current_user: current_user
+      ).call
+    )
   end
 
   def create

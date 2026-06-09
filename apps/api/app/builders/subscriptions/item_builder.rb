@@ -1,8 +1,9 @@
 module Subscriptions
   class ItemBuilder
-    def initialize(subscription:)
+    def initialize(subscription:, context: {})
       @subscription = subscription
       @record = subscription.subscribable
+      @context = context
     end
 
     def call
@@ -12,7 +13,7 @@ module Subscriptions
 
     private
 
-    attr_reader :subscription, :record
+    attr_reader :subscription, :record, :context
 
     def ensure_supported!
       return if correct_type?
@@ -32,8 +33,8 @@ module Subscriptions
         excerpt: excerpt,
         url: url,
         subscribed_at: subscription.created_at,
-        unread_count: subscription.unread_count,
-        last_target_url: subscription.last_target_url
+        unread_count: unread_count,
+        last_target_url: last_target_url
       }
     end
 
@@ -59,6 +60,16 @@ module Subscriptions
       when LoungePost
         "/lounge#lounge-post-#{record.id}"
       end
+    end
+
+    def unread_count
+      counts = context[:unread_counts_by_subscription_id]
+      counts ? counts.fetch(subscription, 0) : subscription.unread_count
+    end
+
+    def last_target_url
+      urls = context[:last_target_urls_by_subscription_id]
+      urls ? urls.fetch(subscription, nil) : subscription.last_target_url
     end
   end
 end

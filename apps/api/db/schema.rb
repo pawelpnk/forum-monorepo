@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_05_28_110000) do
+ActiveRecord::Schema[8.1].define(version: 2026_06_07_120000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -108,6 +108,36 @@ ActiveRecord::Schema[8.1].define(version: 2026_05_28_110000) do
     t.index ["created_by_id"], name: "index_conversations_on_created_by_id"
     t.index ["last_message_id"], name: "index_conversations_on_last_message_id"
     t.index ["updated_at"], name: "index_conversations_on_updated_at"
+  end
+
+  create_table "demo_emails", force: :cascade do |t|
+    t.text "body_html"
+    t.text "body_text", null: false
+    t.datetime "created_at", null: false
+    t.string "kind", null: false
+    t.jsonb "metadata", default: {}, null: false
+    t.datetime "read_at"
+    t.string "recipient_email", null: false
+    t.string "subject", null: false
+    t.datetime "updated_at", null: false
+    t.index ["created_at"], name: "index_demo_emails_on_created_at"
+    t.index ["kind"], name: "index_demo_emails_on_kind"
+    t.index ["read_at"], name: "index_demo_emails_on_read_at"
+    t.index ["recipient_email"], name: "index_demo_emails_on_recipient_email"
+  end
+
+  create_table "email_two_factor_challenges", force: :cascade do |t|
+    t.integer "attempts_count", default: 0, null: false
+    t.string "challenge_token_digest", null: false
+    t.string "code_digest", null: false
+    t.datetime "completed_at"
+    t.datetime "created_at", null: false
+    t.datetime "expires_at", null: false
+    t.datetime "updated_at", null: false
+    t.bigint "user_id", null: false
+    t.index ["challenge_token_digest"], name: "index_email_two_factor_challenges_on_challenge_token_digest", unique: true
+    t.index ["expires_at"], name: "index_email_two_factor_challenges_on_expires_at"
+    t.index ["user_id"], name: "index_email_two_factor_challenges_on_user_id"
   end
 
   create_table "game_scores", force: :cascade do |t|
@@ -288,6 +318,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_05_28_110000) do
     t.index ["revoked_by_id"], name: "index_user_restrictions_on_revoked_by_id"
     t.index ["starts_at", "expires_at"], name: "index_user_restrictions_on_starts_at_and_expires_at"
     t.index ["user_id", "kind", "revoked_at"], name: "index_user_restrictions_on_user_id_and_kind_and_revoked_at"
+    t.index ["user_id", "kind", "starts_at", "expires_at"], name: "index_user_restrictions_on_active_lookup", where: "(revoked_at IS NULL)"
     t.index ["user_id"], name: "index_user_restrictions_on_user_id"
   end
 
@@ -306,6 +337,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_05_28_110000) do
   create_table "users", force: :cascade do |t|
     t.datetime "created_at", null: false
     t.string "email", null: false
+    t.boolean "email_two_factor_enabled", default: false, null: false
     t.datetime "last_seen_at"
     t.string "password_digest", null: false
     t.enum "role", default: "member", null: false, enum_type: "user_role"
@@ -325,6 +357,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_05_28_110000) do
   add_foreign_key "conversation_memberships", "users"
   add_foreign_key "conversations", "messages", column: "last_message_id"
   add_foreign_key "conversations", "users", column: "created_by_id"
+  add_foreign_key "email_two_factor_challenges", "users"
   add_foreign_key "game_scores", "users"
   add_foreign_key "lounge_posts", "users"
   add_foreign_key "lounge_replies", "lounge_posts"

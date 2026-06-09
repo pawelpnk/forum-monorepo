@@ -12,7 +12,12 @@ module LoungePosts
     def scope
       @scope ||= begin
         relation = LoungePost
-                   .includes(:user, :reactions, { poll: [ :poll_options, :poll_votes ] }, images_attachments: :blob)
+                   .includes(
+                     :reactions,
+                     { user: { avatar_attachment: :blob } },
+                     { poll: [ :poll_options, :poll_votes ] },
+                     images_attachments: :blob
+                   )
                    .order(created_at: :desc, id: :desc)
 
         relation = relation.where('id < ?', before_id) if before_id

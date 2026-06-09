@@ -58,4 +58,14 @@ describe('useLoungePosts', () => {
       expect(queryClient.getQueryState(['loungePosts'])).toBeDefined();
     });
   });
+
+  it('does not fetch while disabled', () => {
+    const queryClient = createTestQueryClient();
+
+    renderHook(() => useLoungePosts(false), {
+      wrapper: createTestWrapper(queryClient),
+    });
+
+    expect(getLoungePosts).not.toHaveBeenCalled();
+  });
 });

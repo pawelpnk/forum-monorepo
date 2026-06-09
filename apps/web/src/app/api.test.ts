@@ -101,6 +101,37 @@ describe('app api integration', () => {
     expect(refreshSessionMock).not.toHaveBeenCalledWith(appClient);
   });
 
+  it('deduplicates concurrent refresh session attempts', async () => {
+    const rawClient = { client: 'raw' };
+    const appClient = { client: 'app' };
+    let resolveRefresh:
+      | ((value: { access_token: string; user: null }) => void)
+      | undefined;
+
+    createApiClientMock
+      .mockReturnValueOnce(rawClient)
+      .mockReturnValueOnce(appClient);
+    refreshSessionMock.mockReturnValue(
+      new Promise((resolve) => {
+        resolveRefresh = resolve;
+      }),
+    );
+
+    const { refreshAuthSession } = await import('./api');
+
+    const firstRefresh = refreshAuthSession();
+    const secondRefresh = refreshAuthSession();
+
+    expect(refreshSessionMock).toHaveBeenCalledOnce();
+
+    resolveRefresh?.({ access_token: 'fresh-token', user: null });
+
+    await expect(Promise.all([firstRefresh, secondRefresh])).resolves.toEqual([
+      { access_token: 'fresh-token', user: null },
+      { access_token: 'fresh-token', user: null },
+    ]);
+  });
+
   it('app client reads restored access token from storage', async () => {
     const rawClient = { client: 'raw' };
     const appClient = { client: 'app' };

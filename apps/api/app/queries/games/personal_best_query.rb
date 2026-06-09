@@ -34,8 +34,35 @@ module Games
     end
 
     def find_rank
-      leaderboard = Games::LeaderboardQuery.new(game_key: game_key, limit: nil).call
-      @rank = leaderboard.index { |score| score.user_id == user.id } + 1
+      better_scores_count = GameScore
+                            .from(best_scores_relation, :game_scores)
+                            .where(better_score_condition, better_score_params)
+                            .count
+
+      @rank = better_scores_count + 1
+    end
+
+    def best_scores_relation
+      GameScore
+        .select('DISTINCT ON (user_id) game_scores.*')
+        .where(game_key: game_key)
+        .order(:user_id, score: :desc, created_at: :asc, id: :asc)
+    end
+
+    def better_score_condition
+      <<~SQL.squish
+        score > :score
+        OR (score = :score AND created_at < :created_at)
+        OR (score = :score AND created_at = :created_at AND id < :id)
+      SQL
+    end
+
+    def better_score_params
+      {
+        score: personal_best.score,
+        created_at: personal_best.created_at,
+        id: personal_best.id
+      }
     end
 
     def build_payload

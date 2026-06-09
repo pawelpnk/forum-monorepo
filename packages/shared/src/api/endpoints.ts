@@ -2,6 +2,8 @@ import type { ApiClient } from './client';
 import type {
   AuthResponse,
   AdminReportsPendingCountResponse,
+  ConfirmEmailTwoFactorRequest,
+  DisableEmailTwoFactorRequest,
   GameKey,
   GameLeaderboardResponse,
   GamesSummaryResponse,
@@ -21,6 +23,8 @@ import type {
   CreateReportRequest,
   CreateReportResponse,
   CreateUserRestrictionRequest,
+  DemoEmailResponse,
+  DemoEmailsResponse,
   AddConversationMembersRequest,
   ConversationResponse,
   ConversationsResponse,
@@ -53,11 +57,15 @@ import type {
   MeResponse,
   ReactionKind,
   RefreshResponse,
+  ResendTwoFactorRequest,
+  ResendTwoFactorResponse,
   ReportableType,
   ReviewReportRequest,
   SearchResponse,
   SignInRequest,
+  SignInResponse,
   SignUpRequest,
+  StartEmailTwoFactorResponse,
   SubscribableType,
   SubscriptionRequest,
   SubscriptionResponse,
@@ -77,6 +85,7 @@ import type {
   UserFollowsResponse,
   UserRestrictionResponse,
   UploadAvatarCrop,
+  VerifyTwoFactorRequest,
 } from './types';
 
 export function getCategories(api: ApiClient) {
@@ -340,6 +349,60 @@ export function createReport(
 
 export function getAdminReports(api: ApiClient, status = 'pending') {
   return api.get<ReportsResponse>(`/admin/reports?status=${status}`);
+}
+
+export function getDemoEmails(
+  api: ApiClient,
+  options: { recipientEmail?: string; kind?: string; limit?: number } = {},
+) {
+  const query = new URLSearchParams();
+
+  if (options.recipientEmail) {
+    query.set('recipient_email', options.recipientEmail);
+  }
+
+  if (options.kind) {
+    query.set('kind', options.kind);
+  }
+
+  if (options.limit !== undefined) {
+    query.set('limit', String(options.limit));
+  }
+
+  const queryString = query.toString();
+
+  return api.get<DemoEmailsResponse>(
+    `/demo_emails${queryString ? `?${queryString}` : ''}`,
+  );
+}
+
+export function getDemoEmail(api: ApiClient, demoEmailId: number) {
+  return api.get<DemoEmailResponse>(`/demo_emails/${demoEmailId}`);
+}
+
+export function markDemoEmailRead(api: ApiClient, demoEmailId: number) {
+  return api.post<DemoEmailResponse>(`/demo_emails/${demoEmailId}/read`);
+}
+
+export function getTwoFactorDemoEmails(
+  api: ApiClient,
+  challengeToken: string,
+) {
+  const query = new URLSearchParams({ challenge_token: challengeToken });
+
+  return api.get<DemoEmailsResponse>(`/two_factor/demo_emails?${query}`);
+}
+
+export function getTwoFactorDemoEmail(
+  api: ApiClient,
+  demoEmailId: number,
+  challengeToken: string,
+) {
+  const query = new URLSearchParams({ challenge_token: challengeToken });
+
+  return api.get<DemoEmailResponse>(
+    `/two_factor/demo_emails/${demoEmailId}?${query}`,
+  );
 }
 
 export function getGamesSummary(api: ApiClient) {
@@ -824,7 +887,7 @@ export function signUp(api: ApiClient, body: SignUpRequest) {
 }
 
 export function signIn(api: ApiClient, body: SignInRequest) {
-  return api.post<AuthResponse>('/sign_in', body);
+  return api.post<SignInResponse>('/sign_in', body);
 }
 
 export function refreshSession(api: ApiClient) {
@@ -837,4 +900,30 @@ export function signOut(api: ApiClient) {
 
 export function getMe(api: ApiClient) {
   return api.get<MeResponse>('/me');
+}
+
+export function verifyTwoFactor(api: ApiClient, body: VerifyTwoFactorRequest) {
+  return api.post<AuthResponse>('/two_factor/verify', body);
+}
+
+export function resendTwoFactor(api: ApiClient, body: ResendTwoFactorRequest) {
+  return api.post<ResendTwoFactorResponse>('/two_factor/resend', body);
+}
+
+export function startEmailTwoFactor(api: ApiClient) {
+  return api.post<StartEmailTwoFactorResponse>('/account/email_two_factor');
+}
+
+export function confirmEmailTwoFactor(
+  api: ApiClient,
+  body: ConfirmEmailTwoFactorRequest,
+) {
+  return api.post<MeResponse>('/account/email_two_factor/confirm', body);
+}
+
+export function disableEmailTwoFactor(
+  api: ApiClient,
+  body: DisableEmailTwoFactorRequest,
+) {
+  return api.delete<MeResponse>('/account/email_two_factor', body);
 }

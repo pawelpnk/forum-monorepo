@@ -85,6 +85,7 @@ RSpec.configure do |config|
   end
 
   config.before do
+    Current.reset if defined?(Current)
     clear_enqueued_jobs
     clear_performed_jobs
     Sidekiq::Worker.clear_all

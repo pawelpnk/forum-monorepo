@@ -1,8 +1,9 @@
 RSpec.describe Subscriptions::GroupedResponseBuilder do
   describe '#call' do
-    subject(:result) { described_class.new(subscriptions: subscriptions).call }
+    subject(:result) { described_class.new(subscriptions: subscriptions, current_user: current_user).call }
 
     let(:user) { create(:user) }
+    let(:current_user) { user }
     let(:topic) { create(:topic, title: 'Followed topic') }
     let(:lounge_post) { create(:lounge_post, body: 'Followed lounge post body') }
     let(:topic_subscription) { create(:subscription, user: user, subscribable: topic) }

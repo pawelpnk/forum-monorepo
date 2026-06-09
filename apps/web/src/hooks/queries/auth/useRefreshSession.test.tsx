@@ -5,19 +5,15 @@ import { useRefreshSession } from './useRefreshSession';
 import { createTestQueryClient, createTestWrapper } from '../testQueryClient';
 import { useAuth } from '../../../ui/auth/useAuth';
 
-vi.mock('@forum/shared', () => ({
-  refreshSession: vi.fn(),
-}));
-
 vi.mock('../../../app/api', () => ({
-  rawApi: {},
+  refreshAuthSession: vi.fn(),
 }));
 
 vi.mock('../../../ui/auth/useAuth', () => ({
   useAuth: vi.fn(),
 }));
 
-import { refreshSession } from '@forum/shared';
+import { refreshAuthSession } from '../../../app/api';
 
 type UseAuthReturn = ReturnType<typeof useAuth>;
 
@@ -55,7 +51,7 @@ describe('useRefreshSession', () => {
     const queryClient = createTestQueryClient();
     let data: RefreshResponse | undefined;
 
-    vi.mocked(refreshSession).mockResolvedValue(refreshResponse);
+    vi.mocked(refreshAuthSession).mockResolvedValue(refreshResponse);
 
     const { result } = renderHook(() => useRefreshSession(), {
       wrapper: createTestWrapper(queryClient),
@@ -65,7 +61,7 @@ describe('useRefreshSession', () => {
       data = await result.current.mutateAsync();
     });
 
-    expect(refreshSession).toHaveBeenCalledWith({});
+    expect(refreshAuthSession).toHaveBeenCalledOnce();
     expect(data).toEqual(refreshResponse);
     expect(setSession).toHaveBeenCalledWith({
       accessToken: 'refreshed-access-token',
@@ -84,7 +80,7 @@ describe('useRefreshSession', () => {
       },
     };
 
-    vi.mocked(refreshSession).mockRejectedValue(error);
+    vi.mocked(refreshAuthSession).mockRejectedValue(error);
 
     const { result } = renderHook(() => useRefreshSession(), {
       wrapper: createTestWrapper(queryClient),

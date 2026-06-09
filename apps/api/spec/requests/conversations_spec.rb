@@ -61,6 +61,36 @@ RSpec.describe 'Conversations', type: :request do
 
         expect(response_json['conversations'].first['unread_count']).to eq(1)
       end
+
+      it 'keeps last message payload behavior' do
+        room_with_last_message_payload
+
+        perform_request
+
+        expect(message_payload).to include(last_message_expectation)
+        expect(message_payload['read_by'].pluck('id')).to contain_exactly(other_user.id, user.id)
+        expect(message_payload['unread_by'].pluck('id')).to contain_exactly(third_user.id)
+      end
+
+      it 'keeps index SQL query count bounded' do
+        conversations_with_last_messages
+
+        queries = capture_sql_queries { perform_request }
+
+        expect(response).to have_http_status(:ok)
+        expect(queries.size).to be <= 30
+      end
+
+      it 'uses batched queries for conversation list aggregates' do
+        conversations_with_last_messages
+
+        queries = capture_sql_queries { perform_request }
+
+        expect(message_count_queries(queries).size).to eq(1)
+        expect(message_reaction_count_queries(queries).size).to eq(1)
+        expect(message_reaction_queries(queries).size).to be <= 2
+        expect(conversation_membership_queries(queries).size).to be <= 4
+      end
     end
   end
 
@@ -82,10 +112,29 @@ RSpec.describe 'Conversations', type: :request do
         expect(response).to have_http_status(:ok)
       end
 
+      it 'returns conversation details with last message' do
+        last_message = create_last_message_with_current_user_heart(conversation)
+
+        perform_request
+
+        expect(response).to have_http_status(:ok)
+        expect(conversation_payload).to include('participants' => be_an(Array))
+        expect(conversation_message_payload).to include(last_message_shape(last_message))
+      end
+
       it 'does not expose participant email' do
         perform_request
 
         expect(response_json['conversation']['participants'].first).not_to have_key('email')
+      end
+
+      it 'uses batched aggregate queries for detail last message serialization' do
+        create_last_message_with_current_user_heart(conversation)
+
+        queries = capture_sql_queries { perform_request }
+
+        expect(response).to have_http_status(:ok)
+        expect_detail_query_counts_to_be_batched(queries)
       end
     end
 
@@ -277,5 +326,111 @@ RSpec.describe 'Conversations', type: :request do
         expect(response).to have_http_status(:not_found)
       end
     end
+  end
+
+  def room_with_last_message_payload
+    create(:message_reaction, message: room_last_message, user: user)
+    create(:message_reaction, message: room_last_message, user: third_user)
+    room_conversation.conversation_memberships.find_by!(user: user).update!(last_read_message: room_last_message)
+    room_conversation.update!(last_message: room_last_message)
+  end
+
+  def create_last_message_with_current_user_heart(conversation)
+    last_message = create(:message, conversation: conversation, user: other_user)
+    create(:message_reaction, message: last_message, user: user)
+    conversation.update!(last_message: last_message)
+    last_message
+  end
+
+  def room_conversation
+    @room_conversation ||= create(
+      :conversation,
+      :room,
+      created_by: user,
+      participant_users: [ user, other_user, third_user ]
+    )
+  end
+
+  def room_last_message
+    @room_last_message ||= create(:message, conversation: room_conversation, user: other_user, body: 'Latest')
+  end
+
+  def message_payload
+    response_json['conversations'].first['last_message']
+  end
+
+  def conversation_payload
+    response_json['conversation']
+  end
+
+  def conversation_message_payload
+    conversation_payload['last_message']
+  end
+
+  def last_message_expectation
+    {
+      'id' => room_last_message.id,
+      'heart_count' => 2,
+      'hearted_by_current_user' => true
+    }
+  end
+
+  def last_message_shape(last_message)
+    {
+      'id' => last_message.id,
+      'heart_count' => 1,
+      'hearted_by_current_user' => true,
+      'read_by' => be_an(Array),
+      'unread_by' => be_an(Array)
+    }
+  end
+
+  def expect_detail_query_counts_to_be_batched(queries)
+    expect(queries.size).to be <= 30
+    expect(message_count_queries(queries).size).to be <= 1
+    expect(message_reaction_count_queries(queries).size).to eq(1)
+    expect(message_reaction_queries(queries).size).to be <= 2
+    expect(conversation_membership_queries(queries).size).to be <= 4
+  end
+
+  def conversations_with_last_messages
+    3.times do
+      participant = create(:user)
+      conversation = create(:conversation, created_by: user, participant_users: [ user, participant ])
+      message = create(:message, conversation: conversation, user: participant)
+      create(:message_reaction, message: message, user: user)
+      conversation.update!(last_message: message)
+    end
+  end
+
+  def capture_sql_queries
+    queries = []
+    subscriber = ActiveSupport::Notifications.subscribe('sql.active_record') do |_name, _started, _finished, _id, payload|
+      next if payload[:cached] || payload[:name].to_s.match?(/SCHEMA|TRANSACTION/)
+
+      queries << payload[:sql].squish
+    end
+
+    yield
+
+    queries
+  ensure
+    ActiveSupport::Notifications.unsubscribe(subscriber) if subscriber
+  end
+
+  def message_count_queries(queries)
+    queries.select { |sql| sql.include?('COUNT(*)') && sql.include?('FROM "messages"') }
+  end
+
+  def message_reaction_count_queries(queries)
+    queries.select { |sql| sql.include?('COUNT(*)') && sql.include?('FROM "message_reactions"') }
+  end
+
+  def message_reaction_queries(queries)
+    queries.select { |sql| sql.include?('FROM "message_reactions"') }
+  end
+
+  def conversation_membership_queries(queries)
+    queries.select { |sql| sql.include?('conversation_memberships') }
   end
 end

@@ -1,10 +1,12 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import { StrictMode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { MeResponse } from '@forum/shared';
 import { AuthBootstrap } from './AuthBootstrap';
 
 const getAccessTokenMock = vi.hoisted(() => vi.fn());
+const getMeMock = vi.hoisted(() => vi.fn());
+const refreshAuthSessionMock = vi.hoisted(() => vi.fn());
 const setStatusMock = vi.fn();
 const setUserMock = vi.fn();
 const clearSessionMock = vi.fn();
@@ -13,8 +15,13 @@ vi.mock('../../ui/auth/useAuth', () => ({
   useAuth: vi.fn(),
 }));
 
-vi.mock('../../hooks/queries/auth/useMe', () => ({
-  useMe: vi.fn(),
+vi.mock('@forum/shared', () => ({
+  getMe: getMeMock,
+}));
+
+vi.mock('../api', () => ({
+  api: {},
+  refreshAuthSession: refreshAuthSessionMock,
 }));
 
 vi.mock('./authSession', () => ({
@@ -22,10 +29,8 @@ vi.mock('./authSession', () => ({
 }));
 
 import { useAuth } from '../../ui/auth/useAuth';
-import { useMe } from '../../hooks/queries/auth/useMe';
 
 type UseAuthReturn = ReturnType<typeof useAuth>;
-type UseMeReturn = ReturnType<typeof useMe>;
 
 const meResponse: MeResponse = {
   user: {
@@ -50,22 +55,16 @@ function createUseAuthMock(
   };
 }
 
-function createUseMeMock(overrides: Partial<UseMeReturn> = {}): UseMeReturn {
-  return {
-    data: undefined,
-    isError: false,
-    isSuccess: false,
-    status: 'pending',
-    ...overrides,
-  } as UseMeReturn;
-}
-
 describe('AuthBootstrap', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     getAccessTokenMock.mockReturnValue(null);
+    getMeMock.mockResolvedValue(meResponse);
+    refreshAuthSessionMock.mockResolvedValue({
+      access_token: 'refreshed-token',
+      user: meResponse.user,
+    });
     vi.mocked(useAuth).mockReturnValue(createUseAuthMock());
-    vi.mocked(useMe).mockReturnValue(createUseMeMock());
   });
 
   it('renders children', () => {
@@ -78,15 +77,15 @@ describe('AuthBootstrap', () => {
     expect(screen.getByText('App content')).toBeInTheDocument();
   });
 
-  it('clears auth when no stored token exists on boot', () => {
+  it('starts bootstrapping when no stored token exists', () => {
     render(
       <AuthBootstrap>
         <div>App content</div>
       </AuthBootstrap>,
     );
 
-    expect(clearSessionMock).toHaveBeenCalledOnce();
-    expect(setStatusMock).not.toHaveBeenCalled();
+    expect(setStatusMock).toHaveBeenCalledWith('bootstrapping');
+    expect(clearSessionMock).not.toHaveBeenCalled();
   });
 
   it('starts bootstrapping when a stored token exists', () => {
@@ -115,7 +114,7 @@ describe('AuthBootstrap', () => {
     expect(setStatusMock).toHaveBeenCalledOnce();
   });
 
-  it('validates the stored token while bootstrapping', () => {
+  it('validates the stored token while bootstrapping', async () => {
     getAccessTokenMock.mockReturnValue('stored-token');
     vi.mocked(useAuth).mockReturnValue(
       createUseAuthMock({ status: 'bootstrapping' }),
@@ -127,21 +126,18 @@ describe('AuthBootstrap', () => {
       </AuthBootstrap>,
     );
 
-    expect(useMe).toHaveBeenCalledWith(true);
+    await waitFor(() => {
+      expect(getMeMock).toHaveBeenCalledWith({});
+    });
+    expect(refreshAuthSessionMock).not.toHaveBeenCalled();
   });
 
-  it('restores the authenticated user when token validation succeeds', () => {
+  it('restores the authenticated user when token validation succeeds', async () => {
     getAccessTokenMock.mockReturnValue('stored-token');
     vi.mocked(useAuth).mockReturnValue(
       createUseAuthMock({ status: 'bootstrapping' }),
     );
-    vi.mocked(useMe).mockReturnValue(
-      createUseMeMock({
-        data: meResponse,
-        isSuccess: true,
-        status: 'success',
-      }),
-    );
+    getMeMock.mockResolvedValue(meResponse);
 
     render(
       <AuthBootstrap>
@@ -149,20 +145,36 @@ describe('AuthBootstrap', () => {
       </AuthBootstrap>,
     );
 
-    expect(setUserMock).toHaveBeenCalledWith(meResponse.user);
+    await waitFor(() => {
+      expect(setUserMock).toHaveBeenCalledWith(meResponse.user);
+    });
   });
 
-  it('clears auth when token validation fails', () => {
+  it('refreshes once when no access token exists while bootstrapping', async () => {
+    vi.mocked(useAuth).mockReturnValue(
+      createUseAuthMock({ status: 'bootstrapping' }),
+    );
+
+    render(
+      <StrictMode>
+        <AuthBootstrap>
+          <div>App content</div>
+        </AuthBootstrap>
+      </StrictMode>,
+    );
+
+    await waitFor(() => {
+      expect(refreshAuthSessionMock).toHaveBeenCalledOnce();
+    });
+    expect(getMeMock).not.toHaveBeenCalled();
+  });
+
+  it('clears auth when token validation fails', async () => {
     getAccessTokenMock.mockReturnValue('stored-token');
     vi.mocked(useAuth).mockReturnValue(
       createUseAuthMock({ status: 'bootstrapping' }),
     );
-    vi.mocked(useMe).mockReturnValue(
-      createUseMeMock({
-        isError: true,
-        status: 'error',
-      }),
-    );
+    getMeMock.mockRejectedValue(new Error('Expired token'));
 
     render(
       <AuthBootstrap>
@@ -170,6 +182,28 @@ describe('AuthBootstrap', () => {
       </AuthBootstrap>,
     );
 
-    expect(clearSessionMock).toHaveBeenCalledOnce();
+    await waitFor(() => {
+      expect(clearSessionMock).toHaveBeenCalledOnce();
+    });
+  });
+
+  it('clears auth when refresh fails without retrying', async () => {
+    vi.mocked(useAuth).mockReturnValue(
+      createUseAuthMock({ status: 'bootstrapping' }),
+    );
+    refreshAuthSessionMock.mockRejectedValue(new Error('Refresh failed'));
+
+    render(
+      <StrictMode>
+        <AuthBootstrap>
+          <div>App content</div>
+        </AuthBootstrap>
+      </StrictMode>,
+    );
+
+    await waitFor(() => {
+      expect(clearSessionMock).toHaveBeenCalledOnce();
+    });
+    expect(refreshAuthSessionMock).toHaveBeenCalledOnce();
   });
 });

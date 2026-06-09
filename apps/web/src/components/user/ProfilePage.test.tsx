@@ -73,6 +73,18 @@ vi.mock('../../hooks/queries/account/useDeleteAvatar', () => ({
   useDeleteAvatar: vi.fn(),
 }));
 
+vi.mock('./EmailTwoFactorSettingsCard', () => ({
+  EmailTwoFactorSettingsCard: ({
+    user,
+  }: {
+    user: { email_two_factor_enabled?: boolean };
+  }) => (
+    <div>
+      Email 2FA {user.email_two_factor_enabled ? 'Enabled' : 'Disabled'}
+    </div>
+  ),
+}));
+
 function createUseAuthMock(
   overrides: Partial<UseAuthReturn> = {},
 ): UseAuthReturn {
@@ -82,6 +94,7 @@ function createUseAuthMock(
       email: 'test@example.com',
       username: 'tester',
       role: 'member',
+      email_two_factor_enabled: false,
     },
     status: 'authenticated',
     setSession: vi.fn(),
@@ -222,6 +235,15 @@ describe('ProfilePage', () => {
 
     expect(screen.getByText('Email')).toBeInTheDocument();
     expect(screen.getByText('test@example.com')).toBeInTheDocument();
+  });
+
+  it('renders security settings', () => {
+    render(<ProfilePage />);
+
+    expect(
+      screen.getByRole('heading', { name: 'Security' }),
+    ).toBeInTheDocument();
+    expect(screen.getByText('Email 2FA Disabled')).toBeInTheDocument();
   });
 
   it('does not render user fields when user is missing', () => {

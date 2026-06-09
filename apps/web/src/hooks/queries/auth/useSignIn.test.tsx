@@ -1,6 +1,11 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { ApiError, AuthResponse, SignInRequest } from '@forum/shared';
+import type {
+  ApiError,
+  AuthResponse,
+  SignInRequest,
+  TwoFactorChallengeResponse,
+} from '@forum/shared';
 import { useSignIn } from './useSignIn';
 import { createTestQueryClient, createTestWrapper } from '../testQueryClient';
 import { useAuth } from '../../../ui/auth/useAuth';
@@ -75,6 +80,29 @@ describe('useSignIn', () => {
       accessToken: 'access-token',
       user: authResponse.user,
     });
+  });
+
+  it('does not store session when sign in requires email 2FA', async () => {
+    const queryClient = createTestQueryClient();
+    const challengeResponse: TwoFactorChallengeResponse = {
+      two_factor_required: true,
+      challenge_token: 'challenge-token',
+      expires_at: '2026-06-06T12:00:00Z',
+    };
+    let data: unknown;
+
+    vi.mocked(signIn).mockResolvedValue(challengeResponse);
+
+    const { result } = renderHook(() => useSignIn(), {
+      wrapper: createTestWrapper(queryClient),
+    });
+
+    await act(async () => {
+      data = await result.current.mutateAsync(signInRequest);
+    });
+
+    expect(data).toEqual(challengeResponse);
+    expect(setSession).not.toHaveBeenCalled();
   });
 
   it('exposes ApiError from signIn failure', async () => {

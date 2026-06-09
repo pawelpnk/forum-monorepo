@@ -12,6 +12,7 @@ import { useMessages } from '../../hooks/queries/messages/useMessages';
 import { useCreateMessage } from '../../hooks/queries/messages/useCreateMessage';
 import { useMarkConversationRead } from '../../hooks/queries/messages/useMarkConversationRead';
 import { useToggleMessageReaction } from '../../hooks/queries/messages/useToggleMessageReaction';
+import { useAuth } from '../../ui/auth/useAuth';
 
 vi.mock('../../hooks/queries/messages/useConversation', () => ({
   useConversation: vi.fn(),
@@ -31,6 +32,10 @@ vi.mock('../../hooks/queries/messages/useMarkConversationRead', () => ({
 
 vi.mock('../../hooks/queries/messages/useToggleMessageReaction', () => ({
   useToggleMessageReaction: vi.fn(),
+}));
+
+vi.mock('../../ui/auth/useAuth', () => ({
+  useAuth: vi.fn(),
 }));
 
 vi.mock('../../hooks/ui/messages/useConversationSocket', () => ({
@@ -117,6 +122,19 @@ describe('ConversationView', () => {
         mutate: toggleReactionMutateMock,
       }),
     );
+    vi.mocked(useAuth).mockReturnValue({
+      status: 'authenticated',
+      user: {
+        id: 1,
+        email: 'alice@example.com',
+        username: 'alice',
+        role: 'member',
+      },
+      setSession: vi.fn(),
+      setUser: vi.fn(),
+      setStatus: vi.fn(),
+      clearSession: vi.fn(),
+    });
   });
 
   it('renders empty state without a selected conversation', () => {
@@ -134,6 +152,38 @@ describe('ConversationView', () => {
       conversationId: 3,
       messageId: 10,
     });
+  });
+
+  it('does not enable protected conversation queries while auth is bootstrapping', () => {
+    vi.mocked(useAuth).mockReturnValue({
+      status: 'bootstrapping',
+      user: null,
+      setSession: vi.fn(),
+      setUser: vi.fn(),
+      setStatus: vi.fn(),
+      clearSession: vi.fn(),
+    });
+
+    renderConversationView(3);
+
+    expect(useConversation).toHaveBeenCalledWith(3, false);
+    expect(useMessages).toHaveBeenCalledWith(3, null, false);
+  });
+
+  it('renders conversation detail payload arrays used by the header', () => {
+    mockConversation({
+      ...conversation,
+      title: null,
+      participants: [
+        { id: 1, username: 'alice', role: 'member' },
+        { id: 2, username: 'bob', role: 'member', online: true },
+      ],
+    });
+
+    renderConversationView(3);
+
+    expect(screen.getByRole('heading', { name: 'bob' })).toBeInTheDocument();
+    expect(screen.getByText('Direct conversation')).toBeInTheDocument();
   });
 
   it('sends messages from the composer', async () => {

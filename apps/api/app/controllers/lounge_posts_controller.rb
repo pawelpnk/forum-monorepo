@@ -11,14 +11,14 @@ class LoungePostsController < ApplicationController
       before_id: pagination_params[:before_id],
       limit: pagination_params[:limit]
     )
-    lounge_posts = query.call
+    lounge_posts = query.call.to_a
 
     render_payload(
       {
         lounge_posts: serialize_as_hash(
           blueprint: LoungePostBlueprint,
           value: lounge_posts,
-          options: serialization_options
+          options: index_serialization_options(lounge_posts)
         ),
         pagination: Pagination::InfiniteMetadataBuilder.new(
           scope: query.scope,
@@ -106,5 +106,14 @@ class LoungePostsController < ApplicationController
 
   def serialization_options
     { current_user: current_user }
+  end
+
+  def index_serialization_options(lounge_posts)
+    serialization_options.merge(
+      LoungePosts::IndexSerializationContextBuilder.new(
+        lounge_posts: lounge_posts,
+        current_user: current_user
+      ).call
+    )
   end
 end

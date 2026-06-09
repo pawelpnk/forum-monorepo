@@ -4,10 +4,10 @@ import { api } from '../../../app/api';
 
 type ConversationResponse = Awaited<ReturnType<typeof getConversation>>;
 
-export function useConversation(conversationId: number | null) {
+export function useConversation(conversationId: number | null, enabled = true) {
   return useQuery<ConversationResponse, ApiError>({
     queryKey: ['conversation', conversationId],
     queryFn: () => getConversation(api, conversationId ?? 0),
-    enabled: conversationId !== null,
+    enabled: conversationId !== null && enabled,
   });
 }
