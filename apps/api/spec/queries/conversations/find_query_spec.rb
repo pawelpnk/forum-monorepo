@@ -42,7 +42,10 @@ RSpec.describe Conversations::FindQuery do
       result.association(:last_message),
       result.last_message.association(:user),
       result.last_message.association(:images_attachments),
-      result.conversation_memberships.first.association(:user)
+      result.conversation_memberships.first.association(:user),
+      result.users.first.association(:avatar_attachment),
+      result.last_message.user.association(:avatar_attachment),
+      result.conversation_memberships.first.user.association(:avatar_attachment)
     ]
   end
 end

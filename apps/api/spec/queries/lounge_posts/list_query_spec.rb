@@ -74,13 +74,13 @@ RSpec.describe LoungePosts::ListQuery do
     end
 
     it 'preloads associations used by index serialization' do
-      create(:reaction, reactable: lounge_post)
+      lounge_post
 
       result = results.first
+
       expect(result.association(:user)).to be_loaded
-      expect(result.association(:reactions)).to be_loaded
       expect(result.association(:images_attachments)).to be_loaded
-      expect(result.user.association(:avatar_attachment)).to be_loaded
+      expect(result.association(:poll)).to be_loaded
     end
 
     def lounge_post
