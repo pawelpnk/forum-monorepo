@@ -32,7 +32,7 @@ module Posts
         .count
 
       post_ids.index_with do |post_id|
-        counts.fetch([post_id, 'like'], 0) - counts.fetch([post_id, 'dislike'], 0)
+        counts.fetch([ post_id, 'like' ], 0) - counts.fetch([ post_id, 'dislike' ], 0)
       end
     end
 

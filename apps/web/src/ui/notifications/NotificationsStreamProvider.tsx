@@ -14,7 +14,9 @@ export function NotificationsStreamProvider({ children }: Props) {
   }
 
   return (
-    <AuthenticatedNotificationsStream>{children}</AuthenticatedNotificationsStream>
+    <AuthenticatedNotificationsStream>
+      {children}
+    </AuthenticatedNotificationsStream>
   );
 }
 

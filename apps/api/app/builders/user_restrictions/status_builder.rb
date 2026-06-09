@@ -23,7 +23,7 @@ module UserRestrictions
 
       ActiveRecord::Associations::Preloader.new(
         records: active_restrictions,
-        associations: [:moderator, :revoked_by]
+        associations: [ :moderator, :revoked_by ]
       ).call
     end
 

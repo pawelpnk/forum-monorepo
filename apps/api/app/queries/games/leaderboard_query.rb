@@ -32,7 +32,7 @@ module Games
       value = limit.to_i
       value = DEFAULT_LIMIT unless value.positive?
 
-      @normalized_limit = [value, MAX_LIMIT].min
+      @normalized_limit = [ value, MAX_LIMIT ].min
     end
 
     def find_scores

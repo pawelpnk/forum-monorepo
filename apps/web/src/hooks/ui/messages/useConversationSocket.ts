@@ -86,7 +86,13 @@ export function useConversationSocket(conversationId: number | null) {
 
       socket.close();
     };
-  }, [accessToken, conversationId, currentUserId, isAuthenticated, queryClient]);
+  }, [
+    accessToken,
+    conversationId,
+    currentUserId,
+    isAuthenticated,
+    queryClient,
+  ]);
 }
 
 function conversationCableUrl(accessToken: string) {
