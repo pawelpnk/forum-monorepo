@@ -58,7 +58,7 @@ module Topics
 
       response_hash = {
         topic: serialize_as_hash(blueprint: TopicBlueprint, value: topic, options: serialization_options),
-        posts: posts: serialize_as_hash(
+        posts: serialize_as_hash(
           blueprint: PostBlueprint,
           value: posts,
           options: serialization_options.merge(serialization_context)
