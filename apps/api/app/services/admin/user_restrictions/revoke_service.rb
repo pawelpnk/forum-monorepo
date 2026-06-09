@@ -26,7 +26,8 @@ module Admin
           revoked_at: Time.current,
           revoked_by: moderator
         )
-        ::UserRestrictions::RequestCache.clear_user(restriction.user_id)
+
+        ::UserRestrictions::LoginGuardCache.clear(restriction.user_id)
       end
     end
   end

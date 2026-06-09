@@ -92,7 +92,7 @@ module Admin
 
       def save_restriction!
         restriction.save!
-        ::UserRestrictions::RequestCache.clear_user(user)
+        ::UserRestrictions::LoginGuardCache.clear(user)
       end
     end
   end

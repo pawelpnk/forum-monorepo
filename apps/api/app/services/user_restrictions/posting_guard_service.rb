@@ -22,15 +22,10 @@ module UserRestrictions
     end
 
     def active_restrictions
-      UserRestrictions::RequestCache.fetch_active_restrictions(
-        user,
+      @active_restrictions ||= UserRestrictions::ActiveQuery.new(
+        user: user,
         kind: UserRestriction::POSTING_BAN
-      ) do
-        UserRestrictions::ActiveQuery.new(
-          user: user,
-          kind: UserRestriction::POSTING_BAN
-        ).call.to_a
-      end
+      ).call.to_a
     end
 
     def raise_posting_restricted_error!
