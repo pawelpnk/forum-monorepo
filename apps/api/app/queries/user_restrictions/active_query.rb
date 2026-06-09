@@ -6,7 +6,9 @@ module UserRestrictions
     end
 
     def call
-      scope = user.user_restrictions.active
+      return UserRestriction.none if user.blank?
+
+      scope = UserRestriction.where(user_id: user.id).active
       scope = scope.where(kind: kind) if kind.present?
       scope.order(created_at: :desc)
     end

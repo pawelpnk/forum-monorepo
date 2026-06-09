@@ -3,6 +3,7 @@ import { getMessages, type Message } from '@forum/shared';
 import { useQueryClient } from '@tanstack/react-query';
 import { ErrorState } from '../../ui/feedback/ErrorState';
 import { EmptyState } from '../../ui/feedback/EmptyState';
+import { useAuth } from '../../ui/auth/useAuth';
 import { mergeById } from '../../helpers/mergeById';
 import { useConversation } from '../../hooks/queries/messages/useConversation';
 import { useMessages } from '../../hooks/queries/messages/useMessages';
@@ -39,6 +40,8 @@ const addMembersWrapperClass = 'shrink-0 p-4 pt-0';
 
 export function ConversationView({ conversationId, currentUserId }: Props) {
   const queryClient = useQueryClient();
+  const { status } = useAuth();
+  const isAuthenticated = status === 'authenticated';
   const [body, setBody] = useState('');
   const [images, setImages] = useState<File[]>([]);
   const [addMembersConversationId, setAddMembersConversationId] = useState<
@@ -54,8 +57,8 @@ export function ConversationView({ conversationId, currentUserId }: Props) {
   });
   const lastMarkedReadId = useRef<number | null>(null);
 
-  const conversation = useConversation(conversationId);
-  const latestMessages = useMessages(conversationId, null);
+  const conversation = useConversation(conversationId, isAuthenticated);
+  const latestMessages = useMessages(conversationId, null, isAuthenticated);
   const createMessage = useCreateMessage();
   const markRead = useMarkConversationRead();
   const toggleReaction = useToggleMessageReaction();

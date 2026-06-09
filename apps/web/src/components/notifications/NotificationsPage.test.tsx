@@ -6,6 +6,7 @@ import type { Notification } from '@forum/shared';
 import { NotificationsPage } from './NotificationsPage';
 import { useInfiniteNotifications } from '../../hooks/queries/notifications/useInfiniteNotifications';
 import { useMarkNotificationRead } from '../../hooks/queries/notifications/useMarkNotificationRead';
+import { useAuth } from '../../ui/auth/useAuth';
 
 const navigateMock = vi.fn();
 const fetchNextPageMock = vi.fn();
@@ -43,6 +44,10 @@ vi.mock('../../hooks/queries/notifications/useInfiniteNotifications', () => ({
 
 vi.mock('../../hooks/queries/notifications/useMarkNotificationRead', () => ({
   useMarkNotificationRead: vi.fn(),
+}));
+
+vi.mock('../../ui/auth/useAuth', () => ({
+  useAuth: vi.fn(),
 }));
 
 vi.mock('../../ui/feedback/ErrorState', () => ({
@@ -128,6 +133,19 @@ function createUseMarkNotificationReadMock(
 describe('NotificationsPage', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.mocked(useAuth).mockReturnValue({
+      status: 'authenticated',
+      user: {
+        id: 1,
+        email: 'alice@example.com',
+        username: 'alice',
+        role: 'member',
+      },
+      setSession: vi.fn(),
+      setUser: vi.fn(),
+      setStatus: vi.fn(),
+      clearSession: vi.fn(),
+    });
     vi.mocked(useInfiniteNotifications).mockReturnValue(
       createUseInfiniteNotificationsMock(),
     );
@@ -160,6 +178,21 @@ describe('NotificationsPage', () => {
     render(<NotificationsPage />);
 
     expect(screen.getByText('No notifications yet.')).toBeInTheDocument();
+  });
+
+  it('does not enable notifications while auth is bootstrapping', () => {
+    vi.mocked(useAuth).mockReturnValue({
+      status: 'bootstrapping',
+      user: null,
+      setSession: vi.fn(),
+      setUser: vi.fn(),
+      setStatus: vi.fn(),
+      clearSession: vi.fn(),
+    });
+
+    render(<NotificationsPage />);
+
+    expect(useInfiniteNotifications).toHaveBeenCalledWith(false);
   });
 
   it('loads more notifications', async () => {

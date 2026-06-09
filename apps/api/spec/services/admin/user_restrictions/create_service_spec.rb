@@ -35,6 +35,14 @@ RSpec.describe Admin::UserRestrictions::CreateService do
         expect(restriction.blocked_areas).to contain_exactly('forum', 'messaging')
         expect(restriction.metadata).not_to have_key('reactions')
       end
+
+      it 'clears login guard cache for restricted user' do
+        allow(UserRestrictions::LoginGuardCache).to receive(:clear)
+
+        call_service
+
+        expect(UserRestrictions::LoginGuardCache).to have_received(:clear).with(user)
+      end
     end
 
     context 'with login ban attributes' do
@@ -53,6 +61,14 @@ RSpec.describe Admin::UserRestrictions::CreateService do
         expect(restriction.expires_at).to be_nil
         expect(restriction).to be_permanent
       end
+
+      it 'clears login guard cache for restricted user' do
+        allow(UserRestrictions::LoginGuardCache).to receive(:clear)
+
+        call_service
+
+        expect(UserRestrictions::LoginGuardCache).to have_received(:clear).with(user)
+      end
     end
 
     context 'when moderator restricts themselves' do
@@ -60,6 +76,14 @@ RSpec.describe Admin::UserRestrictions::CreateService do
 
       it 'raises a forbidden error' do
         expect { call_service }.to raise_error(ForbiddenError, 'You cannot restrict yourself')
+      end
+
+      it 'does not clear login guard cache' do
+        allow(UserRestrictions::LoginGuardCache).to receive(:clear)
+
+        expect { call_service }.to raise_error(ForbiddenError)
+
+        expect(UserRestrictions::LoginGuardCache).not_to have_received(:clear)
       end
     end
   end

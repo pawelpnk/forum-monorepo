@@ -31,6 +31,7 @@ export function LoungePage() {
   const location = useLocation();
   const { status } = useAuth();
   const isAuthenticated = status === 'authenticated';
+  const authSettled = status === 'authenticated' || status === 'guest';
   const [newPostBody, setNewPostBody] = useState('');
   const [newPostImages, setNewPostImages] = useState<File[]>([]);
   const [newPostPoll, setNewPostPoll] =
@@ -43,7 +44,7 @@ export function LoungePage() {
     fetchNextPage,
     hasNextPage,
     isFetchingNextPage,
-  } = useLoungePosts();
+  } = useLoungePosts(authSettled);
   const createPost = useCreateLoungePost();
 
   const loungePosts = data?.lounge_posts ?? emptyLoungePosts;

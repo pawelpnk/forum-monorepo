@@ -42,4 +42,14 @@ describe('useConversation', () => {
 
     expect(getConversation).not.toHaveBeenCalled();
   });
+
+  it('does not load while disabled', () => {
+    const queryClient = createTestQueryClient();
+
+    renderHook(() => useConversation(3, false), {
+      wrapper: createTestWrapper(queryClient),
+    });
+
+    expect(getConversation).not.toHaveBeenCalled();
+  });
 });

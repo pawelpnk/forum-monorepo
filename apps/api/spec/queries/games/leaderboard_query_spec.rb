@@ -52,6 +52,42 @@ RSpec.describe Games::LeaderboardQuery do
       end
     end
 
+    context 'with nil limit' do
+      let(:limit) { nil }
+
+      it 'returns all scores' do
+        first_user_best_score
+        second_user_score
+        third_user_score
+
+        expect(result).to eq([ second_user_score, third_user_score, first_user_best_score ])
+      end
+    end
+
+    context 'with invalid limit' do
+      let(:limit) { 0 }
+
+      it 'falls back to default limit' do
+        first_user_best_score
+        second_user_score
+
+        expect(result).to eq([ second_user_score, first_user_best_score ])
+      end
+    end
+
+    context 'with limit above max' do
+      let(:limit) { described_class::MAX_LIMIT + 1 }
+
+      it 'caps limit at max value' do
+        scores = Array.new(described_class::MAX_LIMIT + 1) do |index|
+          create(:game_score, user: create(:user), game_key: game_key, score: index + 1)
+        end
+
+        expect(result.size).to eq(described_class::MAX_LIMIT)
+        expect(result).not_to include(scores.first)
+      end
+    end
+
     context 'with invalid game key' do
       let(:game_key) { 'pong' }
 

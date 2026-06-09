@@ -3,6 +3,7 @@ import { Link, useNavigate } from '@tanstack/react-router';
 import { useInfiniteNotifications } from '../../hooks/queries/notifications/useInfiniteNotifications';
 import { useMarkNotificationRead } from '../../hooks/queries/notifications/useMarkNotificationRead';
 import { AuthenticatedOnly } from '../../ui/auth/AuthenticatedOnly';
+import { useAuth } from '../../ui/auth/useAuth';
 import { Button } from '../../ui/primitives/button/Button';
 import { EmptyState } from '../../ui/feedback/EmptyState';
 import { ErrorState } from '../../ui/feedback/ErrorState';
@@ -36,7 +37,9 @@ export function NotificationsPage() {
 
 function NotificationsPageContent() {
   const navigate = useNavigate();
-  const notifications = useInfiniteNotifications(true);
+  const { status } = useAuth();
+  const isAuthenticated = status === 'authenticated';
+  const notifications = useInfiniteNotifications(isAuthenticated);
   const markRead = useMarkNotificationRead();
   const error = notifications.error ?? markRead.error;
 

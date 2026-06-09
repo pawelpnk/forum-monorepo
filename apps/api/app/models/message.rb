@@ -11,11 +11,16 @@ class Message < ApplicationRecord
   validate :sender_is_conversation_member
 
   def heart_count
+    return message_reactions.count(&:heart?) if message_reactions.loaded?
+
     message_reactions.heart.count
   end
 
   def hearted_by?(user)
     return false unless user
+    if message_reactions.loaded?
+      return message_reactions.any? { |reaction| reaction.heart? && reaction.user_id == user.id }
+    end
 
     message_reactions.heart.exists?(user: user)
   end

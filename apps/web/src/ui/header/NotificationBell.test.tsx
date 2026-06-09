@@ -8,6 +8,7 @@ import { useNotifications } from '../../hooks/queries/notifications/useNotificat
 import { useNotificationUnreadCount } from '../../hooks/queries/notifications/useNotificationUnreadCount';
 import { useMarkNotificationRead } from '../../hooks/queries/notifications/useMarkNotificationRead';
 import { useMarkAllNotificationsRead } from '../../hooks/queries/notifications/useMarkAllNotificationsRead';
+import { useAuth } from '../auth/useAuth';
 
 const navigateMock = vi.fn();
 const markReadMutateAsyncMock = vi.fn();
@@ -46,6 +47,10 @@ vi.mock(
     useMarkAllNotificationsRead: vi.fn(),
   }),
 );
+
+vi.mock('../auth/useAuth', () => ({
+  useAuth: vi.fn(),
+}));
 
 type UseNotificationsReturn = ReturnType<typeof useNotifications>;
 type UseNotificationUnreadCountReturn = ReturnType<
@@ -234,6 +239,19 @@ describe('NotificationBell', () => {
   beforeEach(() => {
     vi.clearAllMocks();
 
+    vi.mocked(useAuth).mockReturnValue({
+      status: 'authenticated',
+      user: {
+        id: 1,
+        email: 'alice@example.com',
+        username: 'alice',
+        role: 'member',
+      },
+      setSession: vi.fn(),
+      setUser: vi.fn(),
+      setStatus: vi.fn(),
+      clearSession: vi.fn(),
+    });
     vi.mocked(useNotifications).mockReturnValue(createUseNotificationsMock());
     vi.mocked(useNotificationUnreadCount).mockReturnValue(
       createUseNotificationUnreadCountMock(),
@@ -275,6 +293,22 @@ describe('NotificationBell', () => {
     render(<NotificationBell />);
 
     expect(screen.getByText('4')).toBeInTheDocument();
+  });
+
+  it('does not enable notification queries while auth is bootstrapping', () => {
+    vi.mocked(useAuth).mockReturnValue({
+      status: 'bootstrapping',
+      user: null,
+      setSession: vi.fn(),
+      setUser: vi.fn(),
+      setStatus: vi.fn(),
+      clearSession: vi.fn(),
+    });
+
+    render(<NotificationBell />);
+
+    expect(useNotifications).toHaveBeenCalledWith(false, 10);
+    expect(useNotificationUnreadCount).toHaveBeenCalledWith(false);
   });
 
   it('opens dropdown and renders notifications', async () => {
