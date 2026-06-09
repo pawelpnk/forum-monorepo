@@ -18,7 +18,9 @@ RSpec.describe 'User restrictions enforcement', type: :request do
 
     it 'blocks refresh' do
       post '/sign_in', params: { email: user.email, password: 'password123' }
+
       restriction
+      UserRestrictions::LoginGuardCache.clear(user)
 
       post '/refresh'
 
