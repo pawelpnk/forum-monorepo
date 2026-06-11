@@ -43,8 +43,7 @@ const mobileActionsClass =
 const rightClass =
   'flex shrink-0 items-center gap-2 text-sm sm:gap-3 [&_a]:whitespace-nowrap [&_button]:whitespace-nowrap';
 
-const compactAuthenticatedActionsClass =
-  'flex shrink-0 items-center gap-2';
+const compactAuthenticatedActionsClass = 'flex shrink-0 items-center gap-2';
 
 const desktopThemeButtonClass = 'hidden min-[1095px]:block';
 
@@ -113,7 +112,7 @@ export function Header() {
     <span className={statusTextClass}>Loading session...</span>
   );
 
-  const navigationLinks = (
+  const desktopNavigationLinks = (
     <>
       <Link to="/categories" className={navLinkClass}>
         Home
@@ -161,6 +160,74 @@ export function Header() {
                 ? `Reports, ${pendingReportsCount} pending`
                 : undefined
             }
+          >
+            Reports
+            {pendingReportsCount > 0 && (
+              <span className={navBadgeClass}>{pendingReportsCount}</span>
+            )}
+          </Link>
+        </>
+      )}
+    </>
+  );
+
+  const mobileNavigationLinks = (
+    <>
+      <Link
+        to="/categories"
+        className={navLinkClass}
+        onClick={() => setIsMobileMenuOpen(false)}
+      >
+        Home
+      </Link>
+      <Link
+        to="/lounge"
+        className={navLinkClass}
+        onClick={() => setIsMobileMenuOpen(false)}
+      >
+        Lounge
+      </Link>
+      <Link
+        to="/games"
+        className={navLinkClass}
+        onClick={() => setIsMobileMenuOpen(false)}
+      >
+        Games
+      </Link>
+      <Link
+        to="/search"
+        className={navLinkClass}
+        onClick={() => setIsMobileMenuOpen(false)}
+      >
+        Search
+      </Link>
+      {isAuthenticated && (
+        <Link
+          to="/demo-mailbox"
+          className={navLinkClass}
+          onClick={() => setIsMobileMenuOpen(false)}
+        >
+          Demo Mailbox
+        </Link>
+      )}
+      {isAdmin && (
+        <>
+          <Link
+            to="/admin/users"
+            className={navLinkClass}
+            onClick={() => setIsMobileMenuOpen(false)}
+          >
+            Admin
+          </Link>
+          <Link
+            to="/admin/reports"
+            className={navLinkClass}
+            aria-label={
+              pendingReportsCount > 0
+                ? `Reports, ${pendingReportsCount} pending`
+                : undefined
+            }
+            onClick={() => setIsMobileMenuOpen(false)}
           >
             Reports
             {pendingReportsCount > 0 && (
@@ -246,7 +313,7 @@ export function Header() {
           </Link>
 
           <nav className={desktopNavClass} aria-label="Main navigation">
-            {navigationLinks}
+            {desktopNavigationLinks}
           </nav>
         </div>
 
@@ -267,7 +334,7 @@ export function Header() {
 
       {isMobileMenuOpen && (
         <nav className={mobileNavClass} aria-label="Mobile navigation">
-          <div className={mobileNavLinksClass}>{navigationLinks}</div>
+          <div className={mobileNavLinksClass}>{mobileNavigationLinks}</div>
 
           <div className={mobileActionsClass}>
             {isAuthenticated && (
