@@ -38,12 +38,17 @@ jobs:
             echo "Requested deploy ref: $deploy_ref"
             git fetch --all --tags --prune
 
+            # Drop local changes in tracked files on the VPS.
+            # Do not run git clean here, because untracked server-only files
+            # such as .env.production must be preserved.
+            git reset --hard
+
             if git show-ref --verify --quiet "refs/remotes/origin/$deploy_ref"; then
-              git checkout -B "$deploy_ref" "refs/remotes/origin/$deploy_ref"
+              git checkout --force -B "$deploy_ref" "refs/remotes/origin/$deploy_ref"
             elif git show-ref --verify --quiet "refs/tags/$deploy_ref"; then
-              git checkout --detach "refs/tags/$deploy_ref"
+              git checkout --force --detach "refs/tags/$deploy_ref"
             elif git rev-parse --verify --quiet "$deploy_ref^{commit}" >/dev/null; then
-              git checkout --detach "$deploy_ref"
+              git checkout --force --detach "$deploy_ref"
             else
               echo "Could not resolve deploy ref: $deploy_ref" >&2
               exit 1
