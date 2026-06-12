@@ -48,6 +48,23 @@ RSpec.describe UserRestrictions::ActiveQuery do
       )
     end
 
+    let!(:future_restriction) do
+      create(
+        :user_restriction,
+        user: records_user,
+        starts_at: 1.day.from_now,
+        expires_at: 2.days.from_now
+      )
+    end
+
+    let!(:revoked_restriction) do
+      create(
+        :user_restriction,
+        :revoked,
+        user: records_user
+      )
+    end
+
     let!(:other_user_restriction) do
       create(
         :user_restriction,
@@ -73,6 +90,14 @@ RSpec.describe UserRestrictions::ActiveQuery do
 
     it 'excludes expired restrictions' do
       expect(result).not_to include(expired_restriction)
+    end
+
+    it 'excludes future restrictions' do
+      expect(result).not_to include(future_restriction)
+    end
+
+    it 'excludes revoked restrictions' do
+      expect(result).not_to include(revoked_restriction)
     end
 
     it 'excludes restrictions belonging to other users' do
