@@ -48,7 +48,7 @@ const compactAuthenticatedActionsClass = 'flex shrink-0 items-center gap-2';
 const desktopThemeButtonClass = 'hidden min-[1095px]:block';
 
 const compactIconLinkClass = `relative inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-zinc-300 bg-white text-zinc-800 transition
-  hover:bg-zinc-50 hover:text-zinc-950 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-100 dark:hover:bg-zinc-800 min-[1095px]:hidden`;
+  hover:bg-zinc-50 hover:text-zinc-950 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-100 dark:hover:bg-zinc-800`;
 
 const compactBadgeClass =
   'absolute -right-1 -top-1 inline-flex min-w-5 justify-center rounded-full bg-rose-600 px-1.5 py-0.5 text-[11px] font-semibold leading-none text-white';
@@ -88,6 +88,48 @@ function MessageIcon() {
   );
 }
 
+function ThemeIcon({ theme }: { theme: 'light' | 'dark' }) {
+  if (theme === 'dark') {
+    return (
+      <svg
+        aria-hidden="true"
+        className="h-4 w-4"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      >
+        <circle cx="12" cy="12" r="4" />
+        <path d="M12 2v2" />
+        <path d="M12 20v2" />
+        <path d="m4.93 4.93 1.41 1.41" />
+        <path d="m17.66 17.66 1.41 1.41" />
+        <path d="M2 12h2" />
+        <path d="M20 12h2" />
+        <path d="m6.34 17.66-1.41 1.41" />
+        <path d="m19.07 4.93-1.41 1.41" />
+      </svg>
+    );
+  }
+
+  return (
+    <svg
+      aria-hidden="true"
+      className="h-4 w-4"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d="M12 3a6 6 0 0 0 9 7.5A9 9 0 1 1 12 3z" />
+    </svg>
+  );
+}
+
 export function Header() {
   const { user, status } = useAuth();
   const signOut = useSignOut();
@@ -108,6 +150,9 @@ export function Header() {
 
   useConversationsSocket();
 
+  const themeButtonLabel =
+    theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode';
+
   const loadingSessionSpan = (
     <span className={statusTextClass}>Loading session...</span>
   );
@@ -127,25 +172,9 @@ export function Header() {
         Search
       </Link>
       {isAuthenticated && (
-        <>
-          <Link
-            to="/messages"
-            className={navLinkClass}
-            aria-label={
-              chatUnreadTotal > 0
-                ? `Messages, ${chatUnreadTotal} unread`
-                : undefined
-            }
-          >
-            Messages
-            {chatUnreadTotal > 0 && (
-              <span className={navBadgeClass}>{chatUnreadTotal}</span>
-            )}
-          </Link>
-          <Link to="/demo-mailbox" className={navLinkClass}>
-            Demo Mailbox
-          </Link>
-        </>
+        <Link to="/demo-mailbox" className={navLinkClass}>
+          Demo Mailbox
+        </Link>
       )}
       {isAdmin && (
         <>
@@ -256,6 +285,17 @@ export function Header() {
     </Link>
   ) : null;
 
+  const themeIconButton = (
+    <Button
+      variant="secondary"
+      size="sm"
+      onClick={toggleTheme}
+      aria-label={themeButtonLabel}
+    >
+      <ThemeIcon theme={theme} />
+    </Button>
+  );
+
   const userLoggedOptions = (
     <>
       <span className={signedInTextClass}>
@@ -317,11 +357,7 @@ export function Header() {
         </div>
 
         <div className={rightClass}>
-          <div className={desktopThemeButtonClass}>
-            <Button variant="secondary" size="sm" onClick={toggleTheme}>
-              {theme === 'dark' ? 'Light mode' : 'Dark mode'}
-            </Button>
-          </div>
+          <div className={desktopThemeButtonClass}>{themeIconButton}</div>
 
           {isBootstrapping
             ? loadingSessionSpan
@@ -346,9 +382,7 @@ export function Header() {
               </Link>
             )}
 
-            <Button variant="secondary" size="sm" onClick={toggleTheme}>
-              {theme === 'dark' ? 'Light mode' : 'Dark mode'}
-            </Button>
+            {themeIconButton}
           </div>
         </nav>
       )}
