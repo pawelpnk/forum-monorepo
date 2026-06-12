@@ -55,6 +55,10 @@ export function PostsPage() {
   const categoryName =
     categories?.find((category) => category.id === categoryId)?.name ??
     `Category #${categoryId}`;
+  const pagination = topicAndPosts?.pagination;
+  const firstPostDisplayNumber = pagination
+    ? (pagination.page - 1) * pagination.per_page + 1
+    : 1;
 
   if (!topicIdOrNull) {
     return (
@@ -98,9 +102,10 @@ export function PostsPage() {
 
       {topicAndPosts.posts.length ? (
         <ul className={listClass}>
-          {topicAndPosts.posts.map((post) => (
+          {topicAndPosts.posts.map((post, index) => (
             <PostCard
               key={post.id}
+              displayNumber={firstPostDisplayNumber + index}
               isHighlighted={post.id === targetPostId}
               post={post}
               topicId={topicIdNum}

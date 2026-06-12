@@ -21,6 +21,7 @@ import { PostBodyWithMentions } from './PostBodyWithMentions';
 import { PostReactionControls } from './PostReactionControls';
 
 type Props = {
+  displayNumber: number;
   isHighlighted: boolean;
   post: Post;
   topicId: number;
@@ -51,7 +52,12 @@ const editFormClass = 'mt-4 space-y-3';
 const editFooterClass = 'flex items-center justify-end gap-2';
 const editToolsClass = 'flex items-center justify-end';
 
-export function PostCard({ isHighlighted, post, topicId }: Props) {
+export function PostCard({
+  displayNumber,
+  isHighlighted,
+  post,
+  topicId,
+}: Props) {
   const [isEditing, setIsEditing] = useState(false);
   const [reportOpen, setReportOpen] = useState(false);
   const [draftBody, setDraftBody] = useState(post.body);
@@ -125,7 +131,7 @@ export function PostCard({ isHighlighted, post, topicId }: Props) {
           <div className={editFormClass}>
             <Textarea
               ref={textareaRef}
-              aria-label={`Edit post ${post.id}`}
+              aria-label={`Edit post ${displayNumber}`}
               value={draftBody}
               onChange={(event) => setDraftBody(event.target.value)}
               disabled={updatePost.isPending}
@@ -182,7 +188,7 @@ export function PostCard({ isHighlighted, post, topicId }: Props) {
             <ImageGrid images={post.images ?? []} />
             {post.poll && <PollView poll={post.poll} topicId={topicId} />}
 
-            <div className={metaClass}>Post #{post.id}</div>
+            <div className={metaClass}>Post #{displayNumber}</div>
 
             <PostReactionControls topicId={topicId} post={post} />
           </>
