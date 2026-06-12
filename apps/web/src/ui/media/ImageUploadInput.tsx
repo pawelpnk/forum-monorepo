@@ -187,7 +187,11 @@ export function ImageUploadInput({
 
   return (
     <div className={wrapperClass}>
-      <label className={labelClasses} htmlFor={inputId}>
+      <label
+        className={labelClasses}
+        htmlFor={inputId}
+        aria-disabled={!canAddMore}
+      >
         Add images
       </label>
       {fileInput}

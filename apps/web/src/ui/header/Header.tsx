@@ -273,9 +273,7 @@ export function Header() {
       to="/messages"
       className={compactIconLinkClass}
       aria-label={
-        chatUnreadTotal > 0
-          ? `Messages, ${chatUnreadTotal} unread`
-          : 'Messages'
+        chatUnreadTotal > 0 ? `Messages, ${chatUnreadTotal} unread` : 'Messages'
       }
     >
       <MessageIcon />
