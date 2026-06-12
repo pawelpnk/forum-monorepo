@@ -546,7 +546,7 @@ describe('PostsPage', () => {
 
     await user.click(screen.getByRole('button', { name: 'Save topic' }));
     await user.click(screen.getByRole('button', { name: 'Follow topic' }));
-    await user.click(screen.getByRole('button', { name: 'Save' }));
+    await user.click(screen.getByRole('button', { name: 'Save post' }));
 
     expect(createBookmarkMutateMock).toHaveBeenCalledWith({
       bookmarkableType: 'Topic',
@@ -591,7 +591,10 @@ describe('PostsPage', () => {
 
     render(<PostsPage />);
 
-    expect(screen.getAllByRole('button', { name: 'Saved' })).toHaveLength(2);
+    expect(screen.getByRole('button', { name: 'Saved' })).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Remove bookmark' }),
+    ).toBeInTheDocument();
     expect(
       screen.getByRole('button', { name: 'Following' }),
     ).toBeInTheDocument();
@@ -671,9 +674,11 @@ describe('PostsPage', () => {
 
     render(<PostsPage />);
 
-    expect(screen.getByRole('button', { name: 'Edit' })).toBeInTheDocument();
     expect(
-      screen.queryByRole('button', { name: 'Delete' }),
+      screen.getByRole('button', { name: 'Edit post' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Delete post' }),
     ).not.toBeInTheDocument();
   });
 
@@ -699,9 +704,11 @@ describe('PostsPage', () => {
 
     render(<PostsPage />);
 
-    expect(screen.getByRole('button', { name: 'Delete' })).toBeInTheDocument();
     expect(
-      screen.queryByRole('button', { name: 'Edit' }),
+      screen.getByRole('button', { name: 'Delete post' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Edit post' }),
     ).not.toBeInTheDocument();
   });
 
@@ -726,7 +733,7 @@ describe('PostsPage', () => {
 
     render(<PostsPage />);
 
-    await user.click(screen.getByRole('button', { name: 'Edit' }));
+    await user.click(screen.getByRole('button', { name: 'Edit post' }));
     await user.clear(screen.getByRole('textbox', { name: 'Edit post 1' }));
     await user.type(
       screen.getByRole('textbox', { name: 'Edit post 1' }),
@@ -761,7 +768,7 @@ describe('PostsPage', () => {
 
     render(<PostsPage />);
 
-    await user.click(screen.getByRole('button', { name: 'Edit' }));
+    await user.click(screen.getByRole('button', { name: 'Edit post' }));
     expect(
       screen.getByRole('textbox', { name: 'Edit post 1' }),
     ).toBeInTheDocument();
@@ -795,7 +802,7 @@ describe('PostsPage', () => {
 
     render(<PostsPage />);
 
-    await user.click(screen.getByRole('button', { name: 'Delete' }));
+    await user.click(screen.getByRole('button', { name: 'Delete post' }));
 
     expect(deleteMutateMock).toHaveBeenCalledWith(1);
   });
@@ -822,7 +829,7 @@ describe('PostsPage', () => {
 
     render(<PostsPage />);
 
-    await user.click(screen.getByRole('button', { name: 'Delete' }));
+    await user.click(screen.getByRole('button', { name: 'Delete post' }));
 
     expect(deleteMutateMock).not.toHaveBeenCalled();
   });

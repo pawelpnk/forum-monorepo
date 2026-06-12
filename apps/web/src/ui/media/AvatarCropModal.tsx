@@ -64,10 +64,7 @@ export function AvatarCropModal({
   const maxCropSize = imageSize
     ? Math.min(imageSize.width, imageSize.height)
     : 1;
-  const resolvedCropSize = Math.max(
-    1,
-    Math.round(cropSizeRatio * maxCropSize),
-  );
+  const resolvedCropSize = Math.max(1, Math.round(cropSizeRatio * maxCropSize));
   const maxX = imageSize ? Math.max(imageSize.width - resolvedCropSize, 0) : 0;
   const maxY = imageSize ? Math.max(imageSize.height - resolvedCropSize, 0) : 0;
   const resolvedCropX = clamp(cropX, 0, maxX);
@@ -102,7 +99,9 @@ export function AvatarCropModal({
       1,
       Math.round(nextCropSizeRatio * maxCropSize),
     );
-    const nextMaxX = imageSize ? Math.max(imageSize.width - nextCropSize, 0) : 0;
+    const nextMaxX = imageSize
+      ? Math.max(imageSize.width - nextCropSize, 0)
+      : 0;
     const nextMaxY = imageSize
       ? Math.max(imageSize.height - nextCropSize, 0)
       : 0;
