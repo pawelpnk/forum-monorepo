@@ -76,6 +76,7 @@ export type Post = {
   body: string;
   topic_id: number;
   user_id: number;
+  created_at: string;
   author: PostAuthor;
   can_edit: boolean;
   can_delete: boolean;

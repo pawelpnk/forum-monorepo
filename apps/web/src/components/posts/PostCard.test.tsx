@@ -73,6 +73,7 @@ function createPost(overrides: Partial<Post> = {}): Post {
     id: 1,
     topic_id: 7,
     user_id: 1,
+    created_at: '2026-06-08T12:00:00.000Z',
     author: {
       id: 1,
       username: 'alice',
