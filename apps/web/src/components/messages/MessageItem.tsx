@@ -39,7 +39,7 @@ const iconButtonClass = `inline-flex h-6 min-w-6 items-center justify-center rou
 const activeIconButtonClass =
   'border-rose-300 bg-rose-50 text-rose-700 dark:border-rose-900 dark:bg-rose-950 dark:text-rose-200';
 const staticHeartClass = `${iconButtonClass} ${activeIconButtonClass} pointer-events-none`;
-const countButtonClass = `absolute -right-1.5 -bottom-1 z-10 inline-flex h-3 min-w-3 -rotate-12 items-center justify-center 
+const countButtonClass = `absolute -right-1.5 -bottom-1 z-10 inline-flex h-3 min-w-3 items-center justify-center 
   rounded-full bg-rose-600 px-0.5 text-[10px] font-semibold leading-none text-white shadow-sm 
   ring-1 ring-white hover:bg-rose-700 focus:outline-none focus:ring-2 focus:ring-rose-400 dark:ring-zinc-900`;
 const seenButtonClass = `${iconButtonClass} px-2`;
