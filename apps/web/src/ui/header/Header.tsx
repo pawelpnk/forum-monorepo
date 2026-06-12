@@ -259,7 +259,6 @@ export function Header() {
   const userLoggedOptions = (
     <>
       <span className={signedInTextClass}>
-        <span className="hidden min-[715px]:inline">Signed in as </span>
         <span className={usernameClass}>{user?.username}</span>
       </span>
 
