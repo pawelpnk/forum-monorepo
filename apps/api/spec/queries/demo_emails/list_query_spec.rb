@@ -17,8 +17,13 @@ RSpec.describe DemoEmails::ListQuery do
     let(:limit) { described_class::DEFAULT_LIMIT }
 
     context 'when requester is a member' do
-      let!(:own_email) { create(:demo_email, recipient_email: user.email) }
-      let!(:other_email) { create(:demo_email, recipient_email: other_user.email) }
+      let(:own_email) { create(:demo_email, recipient_email: user.email) }
+      let(:other_email) { create(:demo_email, recipient_email: other_user.email) }
+
+      before do
+        own_email
+        other_email
+      end
 
       it { expect(result).to contain_exactly(own_email) }
 
@@ -27,8 +32,13 @@ RSpec.describe DemoEmails::ListQuery do
 
     context 'when member sends another recipient filter' do
       let(:recipient_email) { other_user.email }
-      let!(:own_email) { create(:demo_email, recipient_email: user.email) }
-      let!(:other_email) { create(:demo_email, recipient_email: other_user.email) }
+      let(:own_email) { create(:demo_email, recipient_email: user.email) }
+      let(:other_email) { create(:demo_email, recipient_email: other_user.email) }
+
+      before do
+        own_email
+        other_email
+      end
 
       it { expect(result).to contain_exactly(own_email) }
 
@@ -37,9 +47,14 @@ RSpec.describe DemoEmails::ListQuery do
 
     context 'when requester is admin' do
       let(:requester) { create(:user, :admin) }
-      let!(:older_email) { create(:demo_email, recipient_email: user.email, created_at: 2.hours.ago) }
-      let!(:newer_email) { create(:demo_email, recipient_email: other_user.email, created_at: 1.hour.ago) }
+      let(:older_email) { create(:demo_email, recipient_email: user.email, created_at: 2.hours.ago) }
+      let(:newer_email) { create(:demo_email, recipient_email: other_user.email, created_at: 1.hour.ago) }
       let(:email_ids) { result.map(&:id) & [ newer_email.id, older_email.id ] }
+
+      before do
+        older_email
+        newer_email
+      end
 
       it { expect(result).to include(newer_email, older_email) }
 
@@ -49,8 +64,13 @@ RSpec.describe DemoEmails::ListQuery do
     context 'when admin filters by recipient' do
       let(:requester) { create(:user, :admin) }
       let(:recipient_email) { " #{other_user.email.upcase} " }
-      let!(:own_email) { create(:demo_email, recipient_email: user.email) }
-      let!(:other_email) { create(:demo_email, recipient_email: other_user.email) }
+      let(:own_email) { create(:demo_email, recipient_email: user.email) }
+      let(:other_email) { create(:demo_email, recipient_email: other_user.email) }
+
+      before do
+        own_email
+        other_email
+      end
 
       it { expect(result).to contain_exactly(other_email) }
 
@@ -59,8 +79,13 @@ RSpec.describe DemoEmails::ListQuery do
 
     context 'with kind filter' do
       let(:kind) { 'security_notice' }
-      let!(:two_factor_email) { create(:demo_email, recipient_email: user.email, kind: 'email_2fa') }
-      let!(:security_email) { create(:demo_email, recipient_email: user.email, kind: 'security_notice') }
+      let(:two_factor_email) { create(:demo_email, recipient_email: user.email, kind: 'email_2fa') }
+      let(:security_email) { create(:demo_email, recipient_email: user.email, kind: 'security_notice') }
+
+      before do
+        two_factor_email
+        security_email
+      end
 
       it { expect(result).to contain_exactly(security_email) }
 
@@ -69,8 +94,13 @@ RSpec.describe DemoEmails::ListQuery do
 
     context 'with limit' do
       let(:limit) { 1 }
-      let!(:older_email) { create(:demo_email, recipient_email: user.email, created_at: 2.hours.ago) }
-      let!(:newer_email) { create(:demo_email, recipient_email: user.email, created_at: 1.hour.ago) }
+      let(:older_email) { create(:demo_email, recipient_email: user.email, created_at: 2.hours.ago) }
+      let(:newer_email) { create(:demo_email, recipient_email: user.email, created_at: 1.hour.ago) }
+
+      before do
+        older_email
+        newer_email
+      end
 
       it { expect(result).to eq([ newer_email ]) }
 

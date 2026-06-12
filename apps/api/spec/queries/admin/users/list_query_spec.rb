@@ -3,9 +3,14 @@ RSpec.describe Admin::Users::ListQuery do
     subject(:result) { described_class.new.call.to_a }
 
     context 'when users exist' do
-      let!(:zoe) { create(:user, username: 'zoe') }
-      let!(:amy) { create(:user, username: 'amy') }
+      let(:zoe) { create(:user, username: 'zoe') }
+      let(:amy) { create(:user, username: 'amy') }
       let(:usernames) { result.map(&:username) }
+
+      before do
+        zoe
+        amy
+      end
 
       it { expect(result).to include(amy, zoe) }
 

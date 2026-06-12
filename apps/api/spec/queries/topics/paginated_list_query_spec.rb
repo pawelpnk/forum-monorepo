@@ -12,9 +12,15 @@ RSpec.describe Topics::PaginatedListQuery do
     end
 
     context 'with topics from multiple categories' do
-      let!(:first_topic) { create(:topic, category: category) }
-      let!(:second_topic) { create(:topic, category: category) }
-      let!(:other_category_topic) { create(:topic, category: other_category) }
+      let(:first_topic) { create(:topic, category: category) }
+      let(:second_topic) { create(:topic, category: category) }
+      let(:other_category_topic) { create(:topic, category: other_category) }
+
+      before do
+        first_topic
+        second_topic
+        other_category_topic
+      end
 
       it { expect(result).to eq([ first_topic, second_topic ]) }
 
@@ -24,7 +30,9 @@ RSpec.describe Topics::PaginatedListQuery do
     context 'with a later page' do
       let(:page) { 2 }
       let(:per_page) { 2 }
-      let!(:topics) { create_list(:topic, 3, category: category) }
+      let(:topics) { create_list(:topic, 3, category: category) }
+
+      before { topics }
 
       it { expect(result).to eq([ topics.third ]) }
     end

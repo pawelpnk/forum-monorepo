@@ -14,7 +14,7 @@ RSpec.describe EmailTwoFactor::DemoEmailsQuery do
     end
 
     context 'when challenge is usable' do
-      let!(:older_email) do
+      let(:older_email) do
         create(
           :demo_email,
           recipient_email: user.email,
@@ -23,7 +23,7 @@ RSpec.describe EmailTwoFactor::DemoEmailsQuery do
           created_at: 2.minutes.ago
         )
       end
-      let!(:newer_email) do
+      let(:newer_email) do
         create(
           :demo_email,
           recipient_email: user.email,
@@ -32,14 +32,21 @@ RSpec.describe EmailTwoFactor::DemoEmailsQuery do
           created_at: 1.minute.ago
         )
       end
-      let!(:older_user_email) { create(:demo_email, recipient_email: user.email, kind: 'email_two_factor_login') }
-      let!(:other_recipient_email) do
+      let(:older_user_email) { create(:demo_email, recipient_email: user.email, kind: 'email_two_factor_login') }
+      let(:other_recipient_email) do
         create(
           :demo_email,
           recipient_email: create(:user).email,
           kind: 'email_two_factor_login',
           metadata: { email_two_factor_challenge_id: challenge.id }
         )
+      end
+
+      before do
+        older_email
+        newer_email
+        older_user_email
+        other_recipient_email
       end
 
       it { expect(result).to eq([ newer_email, older_email ]) }
@@ -51,7 +58,7 @@ RSpec.describe EmailTwoFactor::DemoEmailsQuery do
 
     context 'with limit' do
       let(:limit) { 1 }
-      let!(:older_email) do
+      let(:older_email) do
         create(
           :demo_email,
           recipient_email: user.email,
@@ -59,13 +66,18 @@ RSpec.describe EmailTwoFactor::DemoEmailsQuery do
           created_at: 2.minutes.ago
         )
       end
-      let!(:newer_email) do
+      let(:newer_email) do
         create(
           :demo_email,
           recipient_email: user.email,
           metadata: { email_two_factor_challenge_id: challenge.id },
           created_at: 1.minute.ago
         )
+      end
+
+      before do
+        older_email
+        newer_email
       end
 
       it { expect(result).to eq([ newer_email ]) }

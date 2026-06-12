@@ -12,7 +12,7 @@ RSpec.describe UserRestrictions::ActiveQuery do
     let(:other_user) { create(:user) }
     let(:kind) { nil }
 
-    let!(:newest_posting_ban) do
+    let(:newest_posting_ban) do
       create(
         :user_restriction,
         user: records_user,
@@ -21,7 +21,7 @@ RSpec.describe UserRestrictions::ActiveQuery do
       )
     end
 
-    let!(:oldest_posting_ban) do
+    let(:oldest_posting_ban) do
       create(
         :user_restriction,
         user: records_user,
@@ -30,7 +30,7 @@ RSpec.describe UserRestrictions::ActiveQuery do
       )
     end
 
-    let!(:login_ban) do
+    let(:login_ban) do
       create(
         :user_restriction,
         :login_ban,
@@ -39,7 +39,7 @@ RSpec.describe UserRestrictions::ActiveQuery do
       )
     end
 
-    let!(:expired_restriction) do
+    let(:expired_restriction) do
       create(
         :user_restriction,
         user: records_user,
@@ -48,7 +48,7 @@ RSpec.describe UserRestrictions::ActiveQuery do
       )
     end
 
-    let!(:future_restriction) do
+    let(:future_restriction) do
       create(
         :user_restriction,
         user: records_user,
@@ -57,7 +57,7 @@ RSpec.describe UserRestrictions::ActiveQuery do
       )
     end
 
-    let!(:revoked_restriction) do
+    let(:revoked_restriction) do
       create(
         :user_restriction,
         :revoked,
@@ -65,11 +65,21 @@ RSpec.describe UserRestrictions::ActiveQuery do
       )
     end
 
-    let!(:other_user_restriction) do
+    let(:other_user_restriction) do
       create(
         :user_restriction,
         user: other_user
       )
+    end
+
+    before do
+      newest_posting_ban
+      oldest_posting_ban
+      login_ban
+      expired_restriction
+      future_restriction
+      revoked_restriction
+      other_user_restriction
     end
 
     it 'returns active restrictions for the user' do
