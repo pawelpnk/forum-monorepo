@@ -20,6 +20,8 @@ const subtitleClass = 'mt-2 text-sm text-zinc-600 dark:text-zinc-400';
 
 const listClass = 'mt-8 grid gap-4 sm:grid-cols-2';
 
+const emptyWrapperClass = 'mt-8';
+
 const cardClass =
   'group p-5 transition hover:border-zinc-300 hover:bg-zinc-50 dark:hover:border-zinc-700 dark:hover:bg-zinc-900';
 
@@ -147,7 +149,9 @@ export function CategoriesPage() {
       )}
 
       {!data?.length ? (
-        <EmptyState title="No categories yet." />
+        <div className={emptyWrapperClass}>
+          <EmptyState title="No categories yet." />
+        </div>
       ) : (
         <ul className={listClass}>
           {data.map((category) => (
