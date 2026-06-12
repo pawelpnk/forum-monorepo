@@ -15,10 +15,14 @@ type Props = {
 };
 
 const composerClass =
-  'shrink-0 border-t border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-950';
-const formClass = 'space-y-3';
-const inputRowClass = 'flex items-end gap-3';
-const composerTextareaClass = 'max-h-32 min-h-11 resize-none';
+  'shrink-0 border-t border-zinc-200 bg-white p-3 dark:border-zinc-800 dark:bg-zinc-950 sm:p-4';
+const formClass = 'min-w-0 space-y-2 sm:space-y-3';
+const inputRowClass =
+  'grid min-w-0 grid-cols-[auto_minmax(0,1fr)_auto] items-end gap-2 sm:gap-3';
+const composerTextareaClass =
+  'min-w-0 !min-h-10 max-h-24 resize-none py-2 sm:!min-h-11 sm:max-h-32 sm:py-2.5';
+const sendButtonClass =
+  'shrink-0 whitespace-nowrap !px-3 !py-2 sm:!px-4 sm:!py-2.5';
 const imageInputId = 'message-composer-images';
 const maxMessageImages = 3;
 
@@ -61,6 +65,7 @@ export function MessageComposer({
           files={images}
           inputId={imageInputId}
           maxCount={maxMessageImages}
+          compact
           disabled={isPending}
           onFilesChange={onImagesChange}
         />
@@ -72,12 +77,16 @@ export function MessageComposer({
             onChange={(event) => onBodyChange(event.target.value)}
             onKeyDown={handleKeyDown}
             placeholder="Write a message"
-            rows={2}
+            rows={1}
             maxLength={5000}
             disabled={isPending}
             className={composerTextareaClass}
           />
-          <Button type="submit" disabled={!canSubmit}>
+          <Button
+            type="submit"
+            className={sendButtonClass}
+            disabled={!canSubmit}
+          >
             {isPending ? 'Sending...' : 'Send'}
           </Button>
         </div>

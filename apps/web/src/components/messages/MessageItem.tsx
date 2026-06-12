@@ -19,7 +19,8 @@ const mineRowClass = 'justify-end';
 const otherRowClass = 'justify-start';
 const avatarWrapperClass = 'self-end';
 
-const bubbleBaseClass = 'max-w-[78%] rounded-2xl px-4 py-3';
+const bubbleBaseClass =
+  'max-w-[88%] rounded-2xl px-3 py-2.5 sm:max-w-[78%] sm:px-4 sm:py-3';
 const mineBubbleClass =
   'bg-zinc-950 text-zinc-50 dark:bg-zinc-100 dark:text-zinc-950';
 const otherBubbleClass =
