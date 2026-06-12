@@ -85,17 +85,86 @@ describe('MessageComposer', () => {
     expect(textarea).toHaveValue('Hello 🔥world');
     expect(onSubmit).not.toHaveBeenCalled();
   });
+
+  it('renders image upload as an icon button beside the emoji control', () => {
+    renderComposer({ onSubmit: vi.fn() });
+
+    expect(
+      screen.getByRole('button', { name: 'Add images' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Add emoji' }),
+    ).toBeInTheDocument();
+    expect(screen.queryByText('Add images')).not.toBeInTheDocument();
+  });
+
+  it('opens image upload from the icon button', async () => {
+    const user = userEvent.setup();
+    const { container } = renderComposer({ onSubmit: vi.fn() });
+    const input = getFileInput(container);
+    const clickSpy = vi.spyOn(input, 'click');
+
+    await user.click(screen.getByRole('button', { name: 'Add images' }));
+
+    expect(clickSpy).toHaveBeenCalledOnce();
+  });
+
+  it('enables sending image-only messages after upload', async () => {
+    const user = userEvent.setup();
+    const onSubmit = vi.fn();
+    const { container } = renderComposer({ onSubmit });
+    const file = imageFile();
+
+    await user.upload(getFileInput(container), file);
+
+    expect(screen.getAllByText('1/3 images').length).toBeGreaterThan(0);
+    await user.click(screen.getByRole('button', { name: 'Send' }));
+
+    expect(onSubmit).toHaveBeenCalledOnce();
+  });
+
+  it('disables composer controls while pending', () => {
+    renderComposer({ isPending: true, onSubmit: vi.fn() });
+
+    expect(screen.getByRole('button', { name: 'Add images' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Add emoji' })).toBeDisabled();
+    expect(screen.getByPlaceholderText('Write a message')).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Sending...' })).toBeDisabled();
+  });
 });
 
-function renderComposer({ onSubmit }: { onSubmit: () => void }) {
+function imageFile(name = 'image.jpg') {
+  return new File(['image'], name, { type: 'image/jpeg' });
+}
+
+function getFileInput(container: HTMLElement) {
+  const input = container.querySelector<HTMLInputElement>('input[type="file"]');
+
+  if (!input) {
+    throw new Error('Expected file input to be rendered');
+  }
+
+  return input;
+}
+
+function renderComposer({
+  isPending = false,
+  onSubmit,
+}: {
+  isPending?: boolean;
+  onSubmit: () => void;
+}) {
   function Harness() {
     const [body, setBody] = useState('');
+    const [images, setImages] = useState<File[]>([]);
 
     return (
       <MessageComposer
         body={body}
-        isPending={false}
+        images={images}
+        isPending={isPending}
         onBodyChange={setBody}
+        onImagesChange={setImages}
         onSubmit={onSubmit}
       />
     );

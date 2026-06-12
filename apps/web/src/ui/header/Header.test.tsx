@@ -165,7 +165,9 @@ describe('Header', () => {
     );
   });
 
-  it('renders authenticated navigation', () => {
+  it('renders authenticated navigation', async () => {
+    const user = userEvent.setup();
+
     vi.mocked(useAuth).mockReturnValue(
       createUseAuthMock({
         status: 'authenticated',
@@ -181,10 +183,6 @@ describe('Header', () => {
     render(<Header />);
 
     expect(screen.getByText('tester')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Profile' })).toHaveAttribute(
-      'href',
-      '/profile',
-    );
     expect(screen.getByRole('link', { name: 'Messages' })).toHaveAttribute(
       'href',
       '/messages',
@@ -198,6 +196,15 @@ describe('Header', () => {
       screen.getByRole('button', { name: 'Sign out' }),
     ).toBeInTheDocument();
     expect(screen.getByText('Notification bell')).toBeInTheDocument();
+
+    await user.click(
+      screen.getByRole('button', { name: 'Toggle navigation menu' }),
+    );
+
+    expect(screen.getByRole('link', { name: 'Profile' })).toHaveAttribute(
+      'href',
+      '/profile',
+    );
   });
 
   it('renders admin navigation for admins only', () => {
@@ -304,7 +311,9 @@ describe('Header', () => {
 
     render(<Header />);
 
-    await user.click(screen.getByRole('button', { name: 'Light mode' }));
+    await user.click(
+      screen.getByRole('button', { name: 'Switch to light mode' }),
+    );
 
     expect(toggleThemeMock).toHaveBeenCalledOnce();
   });

@@ -73,6 +73,7 @@ function createPost(overrides: Partial<Post> = {}): Post {
     id: 1,
     topic_id: 7,
     user_id: 1,
+    created_at: '2026-06-08T12:00:00.000Z',
     author: {
       id: 1,
       username: 'alice',
@@ -143,7 +144,14 @@ function renderPostCard({
   isHighlighted?: boolean;
   post?: Post;
 } = {}) {
-  render(<PostCard isHighlighted={isHighlighted} post={post} topicId={7} />);
+  render(
+    <PostCard
+      displayNumber={1}
+      isHighlighted={isHighlighted}
+      post={post}
+      topicId={7}
+    />,
+  );
 }
 
 describe('PostCard', () => {
@@ -206,10 +214,14 @@ describe('PostCard', () => {
       }),
     });
 
-    await user.click(screen.getByRole('button', { name: 'Save' }));
+    await user.click(screen.getByRole('button', { name: 'Save post' }));
 
-    expect(screen.getByRole('button', { name: 'Edit' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Delete' })).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Edit post' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Delete post' }),
+    ).toBeInTheDocument();
     expect(createBookmarkMutateMock).toHaveBeenCalledWith({
       bookmarkableType: 'Post',
       bookmarkableId: 1,
@@ -223,7 +235,7 @@ describe('PostCard', () => {
       post: createPost({ bookmarked: true, can_bookmark: true }),
     });
 
-    await user.click(screen.getByRole('button', { name: 'Saved' }));
+    await user.click(screen.getByRole('button', { name: 'Remove bookmark' }));
 
     expect(deleteBookmarkMutateMock).toHaveBeenCalledWith({
       bookmarkableType: 'Post',
@@ -236,7 +248,7 @@ describe('PostCard', () => {
 
     renderPostCard({ post: createPost({ can_report: true }) });
 
-    await user.click(screen.getByRole('button', { name: 'Report' }));
+    await user.click(screen.getByRole('button', { name: 'Report post' }));
 
     expect(screen.getByRole('dialog')).toHaveTextContent('Report post 1');
   });
@@ -245,7 +257,7 @@ describe('PostCard', () => {
     renderPostCard({ post: createPost({ can_report: false }) });
 
     expect(
-      screen.queryByRole('button', { name: 'Report' }),
+      screen.queryByRole('button', { name: 'Report post' }),
     ).not.toBeInTheDocument();
   });
 
@@ -254,7 +266,7 @@ describe('PostCard', () => {
 
     renderPostCard({ post: createPost({ can_edit: true }) });
 
-    await user.click(screen.getByRole('button', { name: 'Edit' }));
+    await user.click(screen.getByRole('button', { name: 'Edit post' }));
     await user.clear(screen.getByRole('textbox', { name: 'Edit post 1' }));
     await user.type(
       screen.getByRole('textbox', { name: 'Edit post 1' }),
@@ -279,7 +291,7 @@ describe('PostCard', () => {
 
     renderPostCard({ post: createPost({ can_edit: true }) });
 
-    await user.click(screen.getByRole('button', { name: 'Edit' }));
+    await user.click(screen.getByRole('button', { name: 'Edit post' }));
     await user.click(screen.getByRole('button', { name: 'Cancel' }));
 
     expect(
@@ -294,7 +306,7 @@ describe('PostCard', () => {
 
     renderPostCard({ post: createPost({ can_delete: true }) });
 
-    await user.click(screen.getByRole('button', { name: 'Delete' }));
+    await user.click(screen.getByRole('button', { name: 'Delete post' }));
 
     expect(confirmSpy).toHaveBeenCalledWith('Delete this post?');
     expect(deletePostMutateMock).toHaveBeenCalledWith(1);
@@ -306,7 +318,7 @@ describe('PostCard', () => {
 
     renderPostCard({ post: createPost({ can_delete: true }) });
 
-    await user.click(screen.getByRole('button', { name: 'Delete' }));
+    await user.click(screen.getByRole('button', { name: 'Delete post' }));
 
     expect(deletePostMutateMock).not.toHaveBeenCalled();
   });
