@@ -11,6 +11,7 @@ type Props = {
   conversationKind: ConversationKind;
   message: Message;
   onToggleHeart: (messageId: number) => void;
+  onMediaLoad?: () => void;
   reactionPending?: boolean;
 };
 
@@ -53,6 +54,7 @@ export function MessageItem({
   conversationKind,
   message,
   onToggleHeart,
+  onMediaLoad,
   reactionPending = false,
 }: Props) {
   const [showReadDetails, setShowReadDetails] = useState(false);
@@ -116,7 +118,11 @@ export function MessageItem({
           </div>
         )}
         {message.body && <div className={bodyClass}>{message.body}</div>}
-        <ImageGrid images={message.images ?? []} variant="message" />
+        <ImageGrid
+          images={message.images ?? []}
+          variant="message"
+          onMediaLoad={onMediaLoad}
+        />
         <div className={metaClass}>
           {formatMessageTimestamp(message.created_at)}
           {directMessageStatus}

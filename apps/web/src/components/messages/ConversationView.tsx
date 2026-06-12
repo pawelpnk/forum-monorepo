@@ -99,8 +99,12 @@ export function ConversationView({
     createMessage.error ??
     markRead.error ??
     toggleReaction.error;
-  const { messagesRef, handleMessagesScroll, prepareForOlderMessages } =
-    useConversationScroll({ conversationId, messages });
+  const {
+    messagesRef,
+    handleMessagesScroll,
+    handleMediaLoad,
+    prepareForOlderMessages,
+  } = useConversationScroll({ conversationId, messages });
 
   useEffect(() => {
     lastMarkedReadId.current = null;
@@ -230,6 +234,7 @@ export function ConversationView({
             nextBeforeId={nextBeforeId}
             messagesRef={messagesRef}
             onScroll={handleMessagesScroll}
+            onMediaLoad={handleMediaLoad}
             onLoadOlder={() => void loadOlderMessages()}
             conversationKind={activeConversation.kind}
             conversationId={conversationId}

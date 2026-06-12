@@ -12,6 +12,7 @@ type Props = {
   nextBeforeId: number | null;
   messagesRef: RefObject<HTMLDivElement | null>;
   onScroll: () => void;
+  onMediaLoad?: () => void;
   onLoadOlder: () => void;
   conversationKind: ConversationKind;
   conversationId: number;
@@ -31,6 +32,7 @@ export function ConversationMessagesList({
   nextBeforeId,
   messagesRef,
   onScroll,
+  onMediaLoad,
   onLoadOlder,
   conversationKind,
   conversationId,
@@ -69,6 +71,7 @@ export function ConversationMessagesList({
           key={message.id}
           conversationKind={conversationKind}
           message={message}
+          onMediaLoad={onMediaLoad}
           onToggleHeart={onToggleHeart}
           reactionPending={reactionPending}
         />
