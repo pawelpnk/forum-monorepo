@@ -234,10 +234,10 @@ export function useConversationScroll({
 
   useLayoutEffect(
     () => () => {
-      stopInitialScroll();
+      cancelInitialScrollFrame();
       cancelMediaScrollFrame();
     },
-    [cancelMediaScrollFrame, stopInitialScroll],
+    [cancelInitialScrollFrame, cancelMediaScrollFrame],
   );
 
   return {
