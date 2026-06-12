@@ -1,12 +1,19 @@
 import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { MessagesPage } from './MessagesPage';
 import { conversation } from '../../hooks/queries/messages/messageHookTestFixtures';
 import { useConversations } from '../../hooks/queries/messages/useConversations';
 import { useAuth } from '../../ui/auth/useAuth';
 
+const routerMocks = vi.hoisted(() => ({
+  navigate: vi.fn(),
+  params: { conversationId: '3' } as Record<string, string | undefined>,
+}));
+
 vi.mock('@tanstack/react-router', () => ({
-  useParams: () => ({ conversationId: '3' }),
+  useParams: () => routerMocks.params,
+  useNavigate: () => routerMocks.navigate,
   Link: ({
     children,
     to,
@@ -44,8 +51,25 @@ vi.mock('./CreateConversationPanel', () => ({
 }));
 
 vi.mock('./ConversationView', () => ({
-  ConversationView: ({ conversationId }: { conversationId: number | null }) => (
-    <div>Conversation view {conversationId}</div>
+  ConversationView: ({
+    conversationId,
+    showBackButton,
+    onBack,
+  }: {
+    conversationId: number | null;
+    showBackButton?: boolean;
+    onBack?: () => void;
+  }) => (
+    <div>
+      <div data-testid="conversation-view">
+        Conversation view {conversationId ?? 'none'}
+      </div>
+      {showBackButton && (
+        <button type="button" onClick={onBack}>
+          Back to conversations
+        </button>
+      )}
+    </div>
   ),
 }));
 
@@ -63,6 +87,7 @@ function conversationsResult(
 describe('MessagesPage', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    routerMocks.params = { conversationId: '3' };
     vi.mocked(useAuth).mockReturnValue({
       status: 'authenticated',
       user: {
@@ -97,16 +122,50 @@ describe('MessagesPage', () => {
     expect(screen.getByText('Conversation view 3')).toBeInTheDocument();
   });
 
-  it('uses a bounded chat layout with a scrollable conversation column', () => {
+  it('uses a bounded chat layout and hides the sidebar on active mobile routes', async () => {
+    const user = userEvent.setup();
+
     render(<MessagesPage />);
 
     expect(
-      screen.getByRole('heading', { name: 'Messages' }).parentElement,
+      screen.getByRole('heading', { name: 'Messages' }).parentElement
+        ?.parentElement,
     ).toHaveClass('h-[calc(100vh-8.5rem)]', 'min-h-0', 'flex-col');
     expect(screen.getByRole('complementary')).toHaveClass(
       'min-h-0',
       'overflow-y-auto',
+      'hidden',
+      'lg:flex',
     );
+    expect(
+      screen.getByTestId('conversation-view').closest('section'),
+    ).toHaveClass('flex');
+
+    await user.click(
+      screen.getByRole('button', { name: 'Back to conversations' }),
+    );
+
+    expect(routerMocks.navigate).toHaveBeenCalledWith({ to: '/messages' });
+  });
+
+  it('shows the conversation list route without a mobile active conversation', () => {
+    routerMocks.params = {};
+
+    render(<MessagesPage />);
+
+    expect(screen.getByText('New conversation panel')).toBeInTheDocument();
+    expect(screen.getByText('bob')).toBeInTheDocument();
+    expect(screen.getByRole('complementary')).toHaveClass('flex');
+    expect(screen.getByRole('complementary')).not.toHaveClass('hidden');
+    expect(screen.getByTestId('conversation-view')).toHaveTextContent(
+      'Conversation view none',
+    );
+    expect(
+      screen.getByTestId('conversation-view').closest('section'),
+    ).toHaveClass('hidden', 'lg:flex');
+    expect(
+      screen.queryByRole('button', { name: 'Back to conversations' }),
+    ).not.toBeInTheDocument();
   });
 
   it('renders empty state', () => {

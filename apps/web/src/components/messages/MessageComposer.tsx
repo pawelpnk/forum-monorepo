@@ -16,9 +16,9 @@ type Props = {
 
 const composerClass =
   'shrink-0 border-t border-zinc-200 bg-white p-3 dark:border-zinc-800 dark:bg-zinc-950 sm:p-4';
-const formClass = 'min-w-0 space-y-2 sm:space-y-3';
+const formClass = 'min-w-0';
 const inputRowClass =
-  'grid min-w-0 grid-cols-[auto_minmax(0,1fr)_auto] items-end gap-2 sm:gap-3';
+  'grid min-w-0 grid-cols-[auto_auto_minmax(0,1fr)_auto] items-end gap-2 sm:gap-3';
 const composerTextareaClass =
   'min-w-0 !min-h-10 max-h-24 resize-none py-2 sm:!min-h-11 sm:max-h-32 sm:py-2.5';
 const sendButtonClass =
@@ -61,15 +61,15 @@ export function MessageComposer({
   return (
     <div className={composerClass}>
       <form className={formClass} onSubmit={handleSubmit}>
-        <ImageUploadInput
-          files={images}
-          inputId={imageInputId}
-          maxCount={maxMessageImages}
-          compact
-          disabled={isPending}
-          onFilesChange={onImagesChange}
-        />
         <div className={inputRowClass}>
+          <ImageUploadInput
+            files={images}
+            inputId={imageInputId}
+            maxCount={maxMessageImages}
+            variant="icon"
+            disabled={isPending}
+            onFilesChange={onImagesChange}
+          />
           <EmojiPickerButton disabled={isPending} onEmojiSelect={insertEmoji} />
           <Textarea
             ref={textareaRef}

@@ -186,6 +186,17 @@ describe('ConversationView', () => {
     expect(screen.getByText('Direct conversation')).toBeInTheDocument();
   });
 
+  it('passes mobile back actions to the conversation header', async () => {
+    const user = userEvent.setup();
+    const onBack = vi.fn();
+
+    renderConversationView(3, { showBackButton: true, onBack });
+
+    await user.click(screen.getByRole('button', { name: /Conversations/ }));
+
+    expect(onBack).toHaveBeenCalledOnce();
+  });
+
   it('sends messages from the composer', async () => {
     const user = userEvent.setup();
     createMessageMutateAsyncMock.mockResolvedValue({ message });
@@ -385,12 +396,22 @@ function mockConversation(
   );
 }
 
-function renderConversationView(conversationId: number | null) {
+function renderConversationView(
+  conversationId: number | null,
+  props: {
+    showBackButton?: boolean;
+    onBack?: () => void;
+  } = {},
+) {
   const queryClient = new QueryClient();
 
   return render(
     <QueryClientProvider client={queryClient}>
-      <ConversationView conversationId={conversationId} currentUserId={1} />
+      <ConversationView
+        conversationId={conversationId}
+        currentUserId={1}
+        {...props}
+      />
     </QueryClientProvider>,
   );
 }

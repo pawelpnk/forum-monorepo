@@ -84,20 +84,48 @@ describe('ConversationHeader', () => {
 
     expect(onToggleAddMembers).toHaveBeenCalledOnce();
   });
+
+  it('renders and calls the back action when requested', async () => {
+    const user = userEvent.setup();
+    const onBack = vi.fn();
+
+    renderHeader({ conversation, showBackButton: true, onBack });
+
+    expect(screen.getByRole('heading', { name: 'bob' })).toBeInTheDocument();
+    expect(screen.getByText('Direct conversation')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /Conversations/ }));
+
+    expect(onBack).toHaveBeenCalledOnce();
+  });
+
+  it('does not render the back action by default', () => {
+    renderHeader({ conversation });
+
+    expect(
+      screen.queryByRole('button', { name: /Conversations/ }),
+    ).not.toBeInTheDocument();
+  });
 });
 
 function renderHeader({
   conversation: currentConversation,
   onToggleAddMembers = vi.fn(),
+  showBackButton,
+  onBack,
 }: {
   conversation: Conversation | null;
   onToggleAddMembers?: () => void;
+  showBackButton?: boolean;
+  onBack?: () => void;
 }) {
   return render(
     <ConversationHeader
       conversation={currentConversation}
       currentUserId={1}
       showAddMembers={false}
+      showBackButton={showBackButton}
+      onBack={onBack}
       onToggleAddMembers={onToggleAddMembers}
     />,
   );
