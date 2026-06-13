@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { Notification } from '@forum/shared';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { useNotifications } from '../../hooks/queries/notifications/useNotifications';
@@ -8,6 +8,8 @@ import { useMarkAllNotificationsRead } from '../../hooks/queries/notifications/u
 import { useAuth } from '../auth/useAuth';
 import { Button } from '../primitives/button/Button';
 import { ErrorState } from '../feedback/ErrorState';
+
+const notificationPreviewLimit = 5;
 
 const wrapperClass = 'relative';
 
@@ -108,14 +110,18 @@ export function NotificationBell() {
   const { status } = useAuth();
   const isAuthenticated = status === 'authenticated';
   const [open, setOpen] = useState(false);
-  const notifications = useNotifications(isAuthenticated, 10);
+  const wrapperRef = useRef<HTMLDivElement | null>(null);
+  const notifications = useNotifications(
+    isAuthenticated,
+    notificationPreviewLimit,
+  );
   const unreadCount = useNotificationUnreadCount(isAuthenticated);
   const markRead = useMarkNotificationRead();
   const markAllRead = useMarkAllNotificationsRead();
 
   const items = (notifications.data?.notifications ?? [])
     .filter((notification) => !isChatNotification(notification))
-    .slice(0, 10);
+    .slice(0, notificationPreviewLimit);
   const unreadTotal =
     unreadCount.data?.unread_count ??
     items.filter((notification) => notification.read_at === null).length;
@@ -125,6 +131,24 @@ export function NotificationBell() {
     unreadCount.error ??
     markRead.error ??
     markAllRead.error;
+
+  useEffect(() => {
+    if (!open) return;
+
+    function handleDocumentPointerDown(event: PointerEvent) {
+      const wrapper = wrapperRef.current;
+
+      if (!wrapper || wrapper.contains(event.target as Node)) return;
+
+      setOpen(false);
+    }
+
+    document.addEventListener('pointerdown', handleDocumentPointerDown);
+
+    return () => {
+      document.removeEventListener('pointerdown', handleDocumentPointerDown);
+    };
+  }, [open]);
 
   async function handleNotificationClick(notification: Notification) {
     if (notification.read_at === null) {
@@ -175,7 +199,7 @@ export function NotificationBell() {
   }
 
   return (
-    <div className={wrapperClass}>
+    <div ref={wrapperRef} className={wrapperClass}>
       <button
         type="button"
         className={bellButtonClass}
