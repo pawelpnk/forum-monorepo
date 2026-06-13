@@ -11,9 +11,12 @@ import { useDeleteBookmark } from '../../hooks/queries/bookmarks/useDeleteBookma
 import { useCreateSubscription } from '../../hooks/queries/subscriptions/useCreateSubscription';
 import { useDeleteSubscription } from '../../hooks/queries/subscriptions/useDeleteSubscription';
 import { LoungeEditForm } from './LoungeEditForm';
+import { LoungeAuthor } from './LoungeAuthor';
 import { LoungePostActions } from './LoungePostActions';
 import { LoungePostContent } from './LoungePostContent';
+import { LoungePostReactionDetailsModal } from './LoungePostReactionDetailsModal';
 import { LoungePostRepliesSection } from './LoungePostRepliesSection';
+import { LoungeReactionControls } from './LoungeReactionControls';
 import { ReportContentModal } from '../reports/ReportContentModal';
 
 type Props = {
@@ -25,12 +28,41 @@ type Props = {
   onTargetHandled: () => void;
 };
 
-const postCardClass = 'scroll-mt-40 p-5';
+const postCardClass = 'scroll-mt-40 p-5 sm:p-6';
+
+const postHeaderClass =
+  'mb-5 flex items-start justify-between gap-4 sm:items-center';
+
+const metaRowClass =
+  'flex shrink-0 flex-wrap items-center justify-end gap-2 text-xs text-zinc-500 dark:text-zinc-500';
+
+const timestampClass = 'whitespace-nowrap font-medium';
+
+const scoreBadgeClass =
+  'whitespace-nowrap rounded-full border border-zinc-200 bg-zinc-50 px-2.5 py-1 font-semibold text-zinc-700 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-200';
+
+const postNumberClass =
+  'whitespace-nowrap rounded-full border border-zinc-200 bg-zinc-50 px-2.5 py-1 font-medium dark:border-zinc-800 dark:bg-zinc-900';
+
+const contentClass = 'space-y-4';
+
+const dividerClass = 'my-5 border-t border-zinc-200 dark:border-zinc-800';
+
+const actionBarClass = 'flex flex-wrap items-center justify-between gap-3';
 
 const highlightedClass =
   'ring-2 ring-amber-400 bg-amber-50 shadow-lg shadow-amber-500/20 transition-colors duration-1000 dark:ring-amber-300 dark:bg-amber-950/40 dark:shadow-amber-300/10';
 
 type PostBookmarkableType = 'LoungePost';
+
+const loungePostTimestampFormatter = new Intl.DateTimeFormat(undefined, {
+  dateStyle: 'medium',
+  timeStyle: 'short',
+});
+
+function formatLoungePostTimestamp(value: string) {
+  return loungePostTimestampFormatter.format(new Date(value));
+}
 
 export function LoungePostCard({
   post,
@@ -150,26 +182,63 @@ export function LoungePostCard({
             onSave={savePost}
           />
         ) : (
-          <LoungePostContent
-            error={togglePostReaction.error}
-            isPending={togglePostReaction.isPending}
-            post={post}
-            onToggleReaction={toggleReaction}
-          />
-        )}
+          <>
+            <div className={postHeaderClass}>
+              <LoungeAuthor author={post.author} />
 
-        {!isEditingPost && (
-          <LoungePostActions
-            bookmarkPending={bookmarkPending}
-            deletePending={deletePost.isPending}
-            post={post}
-            subscriptionPending={subscriptionPending}
-            onDelete={confirmDeletePost}
-            onReport={reportPost}
-            onStartEditing={startEditingPost}
-            onToggleBookmark={toggleBookmark}
-            onToggleSubscription={toggleSubscription}
-          />
+              <div className={metaRowClass}>
+                <time
+                  className={timestampClass}
+                  dateTime={post.created_at}
+                  title={formatLoungePostTimestamp(post.created_at)}
+                >
+                  {formatLoungePostTimestamp(post.created_at)}
+                </time>
+                <span
+                  aria-label="Lounge post reaction score"
+                  className={scoreBadgeClass}
+                >
+                  Score {post.reaction_score}
+                </span>
+                <span className={postNumberClass}>Lounge post #{post.id}</span>
+              </div>
+            </div>
+
+            <div className={contentClass}>
+              <LoungePostContent post={post} />
+            </div>
+
+            <div className={dividerClass} />
+
+            <div className={actionBarClass}>
+              <LoungePostActions
+                bookmarkPending={bookmarkPending}
+                deletePending={deletePost.isPending}
+                post={post}
+                subscriptionPending={subscriptionPending}
+                onDelete={confirmDeletePost}
+                onReport={reportPost}
+                onStartEditing={startEditingPost}
+                onToggleBookmark={toggleBookmark}
+                onToggleSubscription={toggleSubscription}
+              />
+
+              <LoungeReactionControls
+                label="lounge post"
+                myReaction={post.my_reaction}
+                canReact={post.can_react}
+                isPending={togglePostReaction.isPending}
+                error={togglePostReaction.error}
+                onReact={(kind) => toggleReaction(post.id, kind)}
+                renderDetailsModal={(modalProps) => (
+                  <LoungePostReactionDetailsModal
+                    loungePostId={post.id}
+                    {...modalProps}
+                  />
+                )}
+              />
+            </div>
+          </>
         )}
 
         {postActionError && <ErrorState error={postActionError} />}

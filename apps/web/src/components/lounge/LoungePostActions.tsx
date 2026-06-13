@@ -1,4 +1,11 @@
 import type { LoungePost } from '@forum/shared';
+import {
+  BellIcon,
+  BookmarkIcon,
+  DeleteIcon,
+  EditIcon,
+  ReportIcon,
+} from '../../ui/icons';
 import { Button } from '../../ui/primitives/button/Button';
 
 type Props = {
@@ -17,7 +24,9 @@ type Props = {
   onToggleSubscription: (post: LoungePost) => void;
 };
 
-const actionsClass = 'mt-4 flex items-center gap-2';
+const actionsClass = 'flex flex-wrap items-center gap-2';
+
+const iconActionButtonClass = 'h-9 w-9 shrink-0 !p-0';
 
 export function LoungePostActions({
   bookmarkPending,
@@ -37,7 +46,7 @@ export function LoungePostActions({
     !post.can_edit &&
     !post.can_delete
   ) {
-    return null;
+    return <div aria-hidden="true" className={actionsClass} />;
   }
 
   return (
@@ -46,12 +55,15 @@ export function LoungePostActions({
         <Button
           variant="secondary"
           size="sm"
+          className={iconActionButtonClass}
+          aria-label={post.bookmarked ? 'Remove bookmark' : 'Save lounge post'}
+          title={post.bookmarked ? 'Saved' : 'Save'}
           onClick={() =>
             onToggleBookmark('LoungePost', post.id, post.bookmarked)
           }
           disabled={bookmarkPending}
         >
-          {post.bookmarked ? 'Saved' : 'Save'}
+          <BookmarkIcon filled={post.bookmarked} />
         </Button>
       )}
 
@@ -59,10 +71,15 @@ export function LoungePostActions({
         <Button
           variant="secondary"
           size="sm"
+          className={iconActionButtonClass}
+          aria-label={
+            post.subscribed ? 'Unfollow lounge post' : 'Follow lounge post'
+          }
+          title={post.subscribed ? 'Following' : 'Follow'}
           onClick={() => onToggleSubscription(post)}
           disabled={subscriptionPending}
         >
-          {post.subscribed ? 'Following' : 'Follow'}
+          <BellIcon />
         </Button>
       )}
 
@@ -70,15 +87,25 @@ export function LoungePostActions({
         <Button
           variant="secondary"
           size="sm"
+          className={iconActionButtonClass}
+          aria-label="Edit lounge post"
+          title="Edit"
           onClick={() => onStartEditing(post)}
         >
-          Edit
+          <EditIcon />
         </Button>
       )}
 
       {post.can_report && (
-        <Button variant="secondary" size="sm" onClick={() => onReport(post)}>
-          Report
+        <Button
+          variant="secondary"
+          size="sm"
+          className={iconActionButtonClass}
+          aria-label="Report lounge post"
+          title="Report"
+          onClick={() => onReport(post)}
+        >
+          <ReportIcon />
         </Button>
       )}
 
@@ -86,10 +113,13 @@ export function LoungePostActions({
         <Button
           variant="secondary"
           size="sm"
+          className={iconActionButtonClass}
+          aria-label="Delete lounge post"
+          title="Delete"
           onClick={() => onDelete(post.id)}
           disabled={deletePending}
         >
-          {deletePending ? 'Deleting...' : 'Delete'}
+          <DeleteIcon />
         </Button>
       )}
     </div>
