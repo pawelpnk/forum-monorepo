@@ -40,6 +40,7 @@ module Polls
       {
         id: poll.id,
         question: poll.question,
+        created_at: poll.created_at,
         closes_at: poll.closes_at,
         expired: expired,
         can_vote: current_user.present? && !expired && user_vote.blank?,

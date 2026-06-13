@@ -26,6 +26,7 @@ describe('useVotePoll', () => {
       poll: {
         id: 7,
         question: 'Question?',
+        created_at: '2026-06-13T12:00:00Z',
         closes_at: null,
         expired: false,
         can_vote: false,

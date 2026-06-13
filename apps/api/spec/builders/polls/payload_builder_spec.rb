@@ -12,6 +12,7 @@ RSpec.describe Polls::PayloadBuilder do
 
   it 'returns expiration and voting state' do
     expect(payload).to include(
+      created_at: poll.created_at,
       closes_at: closes_at,
       expired: false,
       can_vote: true

@@ -56,6 +56,7 @@ export type PollOption = {
 export type Poll = {
   id: number;
   question: string;
+  created_at: string;
   closes_at: string | null;
   expired: boolean;
   can_vote: boolean;
