@@ -20,3 +20,17 @@ html.light {
 body {
   margin: 0;
 }
+
+button:not(:disabled),
+[role='button']:not([aria-disabled='true']),
+a[href],
+label[for],
+summary {
+  cursor: pointer;
+}
+
+button:disabled,
+label[aria-disabled='true'],
+[aria-disabled='true'] {
+  cursor: not-allowed;
+}

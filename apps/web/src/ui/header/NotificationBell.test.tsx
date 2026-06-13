@@ -235,6 +235,12 @@ function createUseMarkAllNotificationsReadMock(
   } as UseMarkAllNotificationsReadReturn;
 }
 
+function getNotificationsButton() {
+  return screen.getByRole('button', {
+    name: /^Notifications(?:, \d+ unread)?$/,
+  });
+}
+
 describe('NotificationBell', () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -322,7 +328,7 @@ describe('NotificationBell', () => {
 
     render(<NotificationBell />);
 
-    await user.click(screen.getByRole('button', { name: 'Notifications' }));
+    await user.click(getNotificationsButton());
 
     expect(
       screen.getByRole('heading', { name: 'Notifications' }),
@@ -360,7 +366,7 @@ describe('NotificationBell', () => {
 
     render(<NotificationBell />);
 
-    await user.click(screen.getByRole('button', { name: 'Notifications' }));
+    await user.click(getNotificationsButton());
 
     expect(screen.getAllByRole('button', { name: 'Open' })).toHaveLength(10);
     expect(screen.getByText('Notification 10')).toBeInTheDocument();
@@ -392,7 +398,7 @@ describe('NotificationBell', () => {
 
     render(<NotificationBell />);
 
-    await user.click(screen.getByRole('button', { name: 'Notifications' }));
+    await user.click(getNotificationsButton());
     await user.click(screen.getByRole('button', { name: 'Open' }));
 
     expect(markReadMutateAsyncMock).toHaveBeenCalledWith(notification.id);
@@ -429,7 +435,7 @@ describe('NotificationBell', () => {
 
     expect(screen.queryByText('1')).not.toBeInTheDocument();
 
-    await user.click(screen.getByRole('button', { name: 'Notifications' }));
+    await user.click(getNotificationsButton());
     await user.click(screen.getByRole('button', { name: 'Open' }));
 
     expect(markReadMutateAsyncMock).not.toHaveBeenCalled();
@@ -468,7 +474,7 @@ describe('NotificationBell', () => {
 
     render(<NotificationBell />);
 
-    await user.click(screen.getByRole('button', { name: 'Notifications' }));
+    await user.click(getNotificationsButton());
     await user.click(screen.getByRole('button', { name: 'Open' }));
 
     await waitFor(() => {
@@ -506,7 +512,7 @@ describe('NotificationBell', () => {
 
     render(<NotificationBell />);
 
-    await user.click(screen.getByRole('button', { name: 'Notifications' }));
+    await user.click(getNotificationsButton());
 
     expect(screen.getByText('replied to your lounge post')).toBeInTheDocument();
 
@@ -553,7 +559,7 @@ describe('NotificationBell', () => {
 
     render(<NotificationBell />);
 
-    await user.click(screen.getByRole('button', { name: 'Notifications' }));
+    await user.click(getNotificationsButton());
 
     expect(screen.getByText('created new content')).toBeInTheDocument();
 
@@ -593,7 +599,7 @@ describe('NotificationBell', () => {
 
     render(<NotificationBell />);
 
-    await user.click(screen.getByRole('button', { name: 'Notifications' }));
+    await user.click(getNotificationsButton());
 
     expect(screen.getByText('created new content')).toBeInTheDocument();
 
@@ -641,7 +647,7 @@ describe('NotificationBell', () => {
 
     render(<NotificationBell />);
 
-    await user.click(screen.getByRole('button', { name: 'Notifications' }));
+    await user.click(getNotificationsButton());
 
     expect(screen.getByText('mentioned you')).toBeInTheDocument();
     expect(screen.getByText('Still regular')).toBeInTheDocument();
@@ -683,7 +689,7 @@ describe('NotificationBell', () => {
 
     render(<NotificationBell />);
 
-    await user.click(screen.getByRole('button', { name: 'Notifications' }));
+    await user.click(getNotificationsButton());
 
     expect(screen.getByText('Still regular')).toBeInTheDocument();
     expect(screen.queryByText('content_report')).not.toBeInTheDocument();
@@ -703,7 +709,7 @@ describe('NotificationBell', () => {
 
     render(<NotificationBell />);
 
-    await user.click(screen.getByRole('button', { name: 'Notifications' }));
+    await user.click(getNotificationsButton());
     await user.click(screen.getByRole('button', { name: 'Mark all as read' }));
 
     expect(markAllMutateMock).toHaveBeenCalledOnce();

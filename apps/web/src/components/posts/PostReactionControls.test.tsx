@@ -114,12 +114,12 @@ describe('PostReactionControls', () => {
     );
   });
 
-  it('renders score', () => {
+  it('leaves score rendering to the post card', () => {
     render(<PostReactionControls topicId={7} post={createPost()} />);
 
-    expect(screen.getByLabelText('Post reaction score')).toHaveTextContent(
-      'Score 3',
-    );
+    expect(
+      screen.queryByLabelText('Post reaction score'),
+    ).not.toBeInTheDocument();
   });
 
   it('renders View reactions button', () => {

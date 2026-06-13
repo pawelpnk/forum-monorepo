@@ -56,15 +56,29 @@ export type PollOption = {
 export type Poll = {
   id: number;
   question: string;
+  created_at: string;
+  closes_at: string | null;
+  expired: boolean;
+  can_vote: boolean;
   total_votes: number;
   user_voted: boolean;
   user_vote_option_id: number | null;
   options: PollOption[];
 };
 
+export type PollDuration =
+  | '1h'
+  | '3h'
+  | '6h'
+  | '12h'
+  | '24h'
+  | '3d'
+  | '7d';
+
 export type CreatePollParams = {
   question: string;
   options: string[];
+  duration?: PollDuration;
 };
 
 export type PollVoteResponse = {
@@ -76,6 +90,7 @@ export type Post = {
   body: string;
   topic_id: number;
   user_id: number;
+  created_at: string;
   author: PostAuthor;
   can_edit: boolean;
   can_delete: boolean;

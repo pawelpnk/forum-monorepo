@@ -7,6 +7,7 @@ module Polls
     end
 
     def call
+      raise_if_poll_closed!
       find_poll_option
       raise_if_already_voted!
       validate_option_belongs_to_poll!
@@ -18,6 +19,15 @@ module Polls
     private
 
     attr_reader :poll, :user, :poll_option_id, :poll_option
+
+    def raise_if_poll_closed!
+      return if poll.active?
+
+      raise ForbiddenError.new(
+        'This poll has ended',
+        code: 'poll_closed'
+      )
+    end
 
     def find_poll_option
       @poll_option = PollOption.find(poll_option_id)

@@ -27,5 +27,14 @@ RSpec.describe PollVote, type: :model do
         expect(poll_vote.errors[:poll_option]).to include('must belong to poll')
       end
     end
+
+    context 'when poll has expired' do
+      let(:poll) { create(:poll, closes_at: 1.minute.ago) }
+
+      it 'is invalid' do
+        expect(poll_vote).not_to be_valid
+        expect(poll_vote.errors[:poll]).to include('has ended')
+      end
+    end
   end
 end

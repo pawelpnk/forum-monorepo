@@ -21,6 +21,8 @@ import { api } from '../../app/api';
 type Props = {
   conversationId: number | null;
   currentUserId: number | null;
+  showBackButton?: boolean;
+  onBack?: () => void;
 };
 
 type OlderMessagesState = {
@@ -33,12 +35,17 @@ type OlderMessagesState = {
 };
 
 const shellClass =
-  'flex h-full min-h-0 flex-col overflow-hidden rounded-xl border border-zinc-200 bg-zinc-50 dark:border-zinc-800 dark:bg-zinc-950';
-const contentPaddingClass = 'p-4';
-const loadingClass = 'p-4 text-sm text-zinc-500 dark:text-zinc-400';
-const addMembersWrapperClass = 'shrink-0 p-4 pt-0';
+  'flex h-full min-h-0 w-full flex-col overflow-hidden rounded-xl border border-zinc-200 bg-zinc-50 dark:border-zinc-800 dark:bg-zinc-950';
+const contentPaddingClass = 'p-3 sm:p-4';
+const loadingClass = 'p-3 text-sm text-zinc-500 dark:text-zinc-400 sm:p-4';
+const addMembersWrapperClass = 'shrink-0 p-3 pt-0 sm:p-4 sm:pt-0';
 
-export function ConversationView({ conversationId, currentUserId }: Props) {
+export function ConversationView({
+  conversationId,
+  currentUserId,
+  showBackButton = false,
+  onBack,
+}: Props) {
   const queryClient = useQueryClient();
   const { status } = useAuth();
   const isAuthenticated = status === 'authenticated';
@@ -92,8 +99,12 @@ export function ConversationView({ conversationId, currentUserId }: Props) {
     createMessage.error ??
     markRead.error ??
     toggleReaction.error;
-  const { messagesRef, handleMessagesScroll, prepareForOlderMessages } =
-    useConversationScroll({ conversationId, messages });
+  const {
+    messagesRef,
+    handleMessagesScroll,
+    handleMediaLoad,
+    prepareForOlderMessages,
+  } = useConversationScroll({ conversationId, messages });
 
   useEffect(() => {
     lastMarkedReadId.current = null;
@@ -192,6 +203,8 @@ export function ConversationView({ conversationId, currentUserId }: Props) {
         conversation={activeConversation ?? null}
         currentUserId={currentUserId}
         showAddMembers={showAddMembers}
+        showBackButton={showBackButton}
+        onBack={onBack}
         onToggleAddMembers={() =>
           setAddMembersConversationId((current) =>
             activeConversation && current === activeConversation.id
@@ -221,6 +234,7 @@ export function ConversationView({ conversationId, currentUserId }: Props) {
             nextBeforeId={nextBeforeId}
             messagesRef={messagesRef}
             onScroll={handleMessagesScroll}
+            onMediaLoad={handleMediaLoad}
             onLoadOlder={() => void loadOlderMessages()}
             conversationKind={activeConversation.kind}
             conversationId={conversationId}

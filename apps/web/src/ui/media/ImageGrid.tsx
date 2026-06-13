@@ -5,6 +5,7 @@ import { ImageLightbox } from './ImageLightbox';
 type Props = {
   images: ImageAttachment[];
   variant?: 'content' | 'message';
+  onMediaLoad?: () => void;
 };
 
 const contentGridClass = 'mt-4 grid gap-2 sm:grid-cols-2';
@@ -14,7 +15,7 @@ const imageButtonClass =
 const contentImageClass = 'max-h-96 w-full object-contain';
 const messageImageClass = 'max-h-72 w-full object-contain';
 
-export function ImageGrid({ images, variant = 'content' }: Props) {
+export function ImageGrid({ images, variant = 'content', onMediaLoad }: Props) {
   const [activeImage, setActiveImage] = useState<ImageAttachment | null>(null);
   const gridClass = variant === 'message' ? messageGridClass : contentGridClass;
   const imageClass =
@@ -36,7 +37,11 @@ export function ImageGrid({ images, variant = 'content' }: Props) {
               src={image.thumbnail_url}
               alt="Attached upload"
               className={imageClass}
+              width={image.width ?? undefined}
+              height={image.height ?? undefined}
               loading="lazy"
+              onLoad={onMediaLoad}
+              onError={onMediaLoad}
             />
           </button>
         ))}

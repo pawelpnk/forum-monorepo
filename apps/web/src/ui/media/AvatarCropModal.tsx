@@ -21,6 +21,8 @@ type ImageSize = {
   height: number;
 };
 
+const previewSize = 160;
+
 const backdropClass =
   'fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4';
 const dialogClass =
@@ -28,8 +30,8 @@ const dialogClass =
 const titleClass = 'text-lg font-semibold text-zinc-950 dark:text-zinc-50';
 const previewWrapperClass = 'mt-4 flex justify-center';
 const previewClass =
-  'h-40 w-40 overflow-hidden rounded-full border border-zinc-200 bg-zinc-100 dark:border-zinc-800 dark:bg-zinc-900';
-const previewImageClass = 'h-full w-full object-cover';
+  'relative h-40 w-40 overflow-hidden rounded-full border border-zinc-200 bg-zinc-100 dark:border-zinc-800 dark:bg-zinc-900';
+const previewImageClass = 'absolute left-0 top-0 max-w-none select-none';
 const controlsClass = 'mt-4 space-y-3';
 const controlLabelClass = 'block text-sm text-zinc-700 dark:text-zinc-300';
 const rangeClass = 'mt-1 w-full';
@@ -42,7 +44,7 @@ export function AvatarCropModal({
   onConfirm,
 }: Props) {
   const [imageSize, setImageSize] = useState<ImageSize | null>(null);
-  const [cropSize, setCropSize] = useState(1);
+  const [cropSizeRatio, setCropSizeRatio] = useState(1);
   const [cropX, setCropX] = useState(0);
   const [cropY, setCropY] = useState(0);
   const objectUrl = useMemo(
@@ -62,12 +64,21 @@ export function AvatarCropModal({
   const maxCropSize = imageSize
     ? Math.min(imageSize.width, imageSize.height)
     : 1;
-  const resolvedCropSize = Math.max(1, Math.round(cropSize * maxCropSize));
-  const maxX = imageSize ? imageSize.width - resolvedCropSize : 0;
-  const maxY = imageSize ? imageSize.height - resolvedCropSize : 0;
-  const previewObjectPosition = imageSize
-    ? `${-Math.min(cropX, maxX)}px ${-Math.min(cropY, maxY)}px`
-    : 'center';
+  const resolvedCropSize = Math.max(1, Math.round(cropSizeRatio * maxCropSize));
+  const maxX = imageSize ? Math.max(imageSize.width - resolvedCropSize, 0) : 0;
+  const maxY = imageSize ? Math.max(imageSize.height - resolvedCropSize, 0) : 0;
+  const resolvedCropX = clamp(cropX, 0, maxX);
+  const resolvedCropY = clamp(cropY, 0, maxY);
+  const previewScale = previewSize / resolvedCropSize;
+  const previewImageStyle = imageSize
+    ? {
+        width: `${imageSize.width * previewScale}px`,
+        height: `${imageSize.height * previewScale}px`,
+        transform: `translate(${-resolvedCropX * previewScale}px, ${
+          -resolvedCropY * previewScale
+        }px)`,
+      }
+    : undefined;
 
   function handleImageLoad(event: SyntheticEvent<HTMLImageElement>) {
     const nextSize = {
@@ -77,19 +88,33 @@ export function AvatarCropModal({
     const nextCropSize = Math.min(nextSize.width, nextSize.height);
 
     setImageSize(nextSize);
-    setCropSize(1);
+    setCropSizeRatio(1);
     setCropX(Math.max(0, Math.floor((nextSize.width - nextCropSize) / 2)));
     setCropY(Math.max(0, Math.floor((nextSize.height - nextCropSize) / 2)));
   }
 
   function handleCropSizeChange(event: ChangeEvent<HTMLInputElement>) {
-    setCropSize(Number(event.target.value));
+    const nextCropSizeRatio = Number(event.target.value);
+    const nextCropSize = Math.max(
+      1,
+      Math.round(nextCropSizeRatio * maxCropSize),
+    );
+    const nextMaxX = imageSize
+      ? Math.max(imageSize.width - nextCropSize, 0)
+      : 0;
+    const nextMaxY = imageSize
+      ? Math.max(imageSize.height - nextCropSize, 0)
+      : 0;
+
+    setCropSizeRatio(nextCropSizeRatio);
+    setCropX((current) => clamp(current, 0, nextMaxX));
+    setCropY((current) => clamp(current, 0, nextMaxY));
   }
 
   function confirmCrop() {
     onConfirm({
-      crop_x: Math.min(cropX, maxX),
-      crop_y: Math.min(cropY, maxY),
+      crop_x: resolvedCropX,
+      crop_y: resolvedCropY,
       crop_width: resolvedCropSize,
       crop_height: resolvedCropSize,
     });
@@ -106,9 +131,8 @@ export function AvatarCropModal({
               src={objectUrl}
               alt="Avatar crop preview"
               className={previewImageClass}
-              style={{
-                objectPosition: previewObjectPosition,
-              }}
+              style={previewImageStyle}
+              draggable={false}
               onLoad={handleImageLoad}
             />
           </div>
@@ -116,39 +140,42 @@ export function AvatarCropModal({
 
         <div className={controlsClass}>
           <label className={controlLabelClass}>
-            Crop size
+            Zoom
             <input
               type="range"
               min="0.25"
               max="1"
               step="0.01"
-              value={cropSize}
+              value={cropSizeRatio}
               className={rangeClass}
               onChange={handleCropSizeChange}
+              disabled={!imageSize}
             />
           </label>
+
           <label className={controlLabelClass}>
             Horizontal position
             <input
               type="range"
               min="0"
-              max={Math.max(maxX, 0)}
-              value={Math.min(cropX, maxX)}
+              max={maxX}
+              value={resolvedCropX}
               className={rangeClass}
               onChange={(event) => setCropX(Number(event.target.value))}
-              disabled={!imageSize}
+              disabled={!imageSize || maxX === 0}
             />
           </label>
+
           <label className={controlLabelClass}>
             Vertical position
             <input
               type="range"
               min="0"
-              max={Math.max(maxY, 0)}
-              value={Math.min(cropY, maxY)}
+              max={maxY}
+              value={resolvedCropY}
               className={rangeClass}
               onChange={(event) => setCropY(Number(event.target.value))}
-              disabled={!imageSize}
+              disabled={!imageSize || maxY === 0}
             />
           </label>
         </div>
@@ -164,4 +191,8 @@ export function AvatarCropModal({
       </div>
     </div>
   );
+}
+
+function clamp(value: number, min: number, max: number) {
+  return Math.min(Math.max(value, min), max);
 }

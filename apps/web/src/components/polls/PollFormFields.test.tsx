@@ -66,18 +66,45 @@ describe('PollFormFields', () => {
     expect(screen.getByRole('button', { name: 'Add option' })).toBeDisabled();
   });
 
+  it('renders and updates the duration selector', async () => {
+    const user = userEvent.setup();
+
+    render(<PollFormHarness />);
+
+    await user.click(screen.getByRole('button', { name: 'Add poll' }));
+
+    expect(screen.getByLabelText('Duration')).toHaveValue('24h');
+    expect(screen.getByRole('option', { name: '1 hour' })).toBeInTheDocument();
+    expect(screen.getByRole('option', { name: '3 hours' })).toBeInTheDocument();
+    expect(screen.getByRole('option', { name: '6 hours' })).toBeInTheDocument();
+    expect(
+      screen.getByRole('option', { name: '12 hours' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('option', { name: '24 hours' }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('option', { name: '3 days' })).toBeInTheDocument();
+    expect(screen.getByRole('option', { name: '7 days' })).toBeInTheDocument();
+
+    await user.selectOptions(screen.getByLabelText('Duration'), '3d');
+
+    expect(screen.getByLabelText('Duration')).toHaveValue('3d');
+  });
+
   it('returns poll params only when enabled', () => {
     const disabledPoll = emptyPollFormValue;
     const enabledPoll: PollFormValue = {
       enabled: true,
       question: 'Question?',
       options: ['One', 'Two'],
+      duration: '3h',
     };
 
     expect(pollParamsFromForm(disabledPoll)).toBeUndefined();
     expect(pollParamsFromForm(enabledPoll)).toEqual({
       question: 'Question?',
       options: ['One', 'Two'],
+      duration: '3h',
     });
   });
 
@@ -87,6 +114,7 @@ describe('PollFormFields', () => {
         enabled: true,
         question: 'Question?',
         options: ['One', 'Two'],
+        duration: '24h',
       }),
     ).toBe(true);
     expect(
@@ -94,6 +122,7 @@ describe('PollFormFields', () => {
         enabled: true,
         question: '',
         options: ['One', 'Two'],
+        duration: '24h',
       }),
     ).toBe(false);
     expect(
@@ -101,6 +130,7 @@ describe('PollFormFields', () => {
         enabled: true,
         question: 'Question?',
         options: ['One', ' one '],
+        duration: '24h',
       }),
     ).toBe(false);
   });

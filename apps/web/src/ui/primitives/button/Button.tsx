@@ -10,7 +10,7 @@ type Props = ButtonHTMLAttributes<HTMLButtonElement> & {
   size?: Size;
 };
 
-const baseClass = `inline-flex items-center justify-center rounded-xl font-medium 
+const baseClass = `inline-flex cursor-pointer items-center justify-center rounded-xl font-medium
   transition disabled:cursor-not-allowed disabled:opacity-60`;
 
 const variantClasses: Record<Variant, string> = {

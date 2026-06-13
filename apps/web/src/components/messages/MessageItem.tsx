@@ -11,6 +11,7 @@ type Props = {
   conversationKind: ConversationKind;
   message: Message;
   onToggleHeart: (messageId: number) => void;
+  onMediaLoad?: () => void;
   reactionPending?: boolean;
 };
 
@@ -19,7 +20,8 @@ const mineRowClass = 'justify-end';
 const otherRowClass = 'justify-start';
 const avatarWrapperClass = 'self-end';
 
-const bubbleBaseClass = 'max-w-[78%] rounded-2xl px-4 py-3';
+const bubbleBaseClass =
+  'max-w-[88%] rounded-2xl px-3 py-2.5 sm:max-w-[78%] sm:px-4 sm:py-3';
 const mineBubbleClass =
   'bg-zinc-950 text-zinc-50 dark:bg-zinc-100 dark:text-zinc-950';
 const otherBubbleClass =
@@ -38,7 +40,7 @@ const iconButtonClass = `inline-flex h-6 min-w-6 items-center justify-center rou
 const activeIconButtonClass =
   'border-rose-300 bg-rose-50 text-rose-700 dark:border-rose-900 dark:bg-rose-950 dark:text-rose-200';
 const staticHeartClass = `${iconButtonClass} ${activeIconButtonClass} pointer-events-none`;
-const countButtonClass = `absolute -right-1.5 -bottom-1 z-10 inline-flex h-3 min-w-3 -rotate-12 items-center justify-center 
+const countButtonClass = `absolute -right-1.5 -bottom-1 z-10 inline-flex h-3 min-w-3 items-center justify-center 
   rounded-full bg-rose-600 px-0.5 text-[10px] font-semibold leading-none text-white shadow-sm 
   ring-1 ring-white hover:bg-rose-700 focus:outline-none focus:ring-2 focus:ring-rose-400 dark:ring-zinc-900`;
 const seenButtonClass = `${iconButtonClass} px-2`;
@@ -52,6 +54,7 @@ export function MessageItem({
   conversationKind,
   message,
   onToggleHeart,
+  onMediaLoad,
   reactionPending = false,
 }: Props) {
   const [showReadDetails, setShowReadDetails] = useState(false);
@@ -115,7 +118,11 @@ export function MessageItem({
           </div>
         )}
         {message.body && <div className={bodyClass}>{message.body}</div>}
-        <ImageGrid images={message.images ?? []} variant="message" />
+        <ImageGrid
+          images={message.images ?? []}
+          variant="message"
+          onMediaLoad={onMediaLoad}
+        />
         <div className={metaClass}>
           {formatMessageTimestamp(message.created_at)}
           {directMessageStatus}

@@ -73,21 +73,29 @@ RSpec.describe 'Polls', type: :request do
             body: 'Lounge poll',
             poll: {
               question: 'Which snack?',
+              duration: '3h',
               options: [ 'Tea', 'Coffee' ]
             }
           }
         }
       end
+      let(:expected_poll_payload) do
+        {
+          'question' => 'Which snack?',
+          'total_votes' => 0,
+          'user_voted' => false,
+          'expired' => false,
+          'can_vote' => true
+        }
+      end
 
       it 'creates poll and returns poll payload' do
         perform_request
+        poll_payload = response_json['lounge_post']['poll']
 
         expect(response).to have_http_status(:created)
-        expect(response_json['lounge_post']['poll']).to include(
-          'question' => 'Which snack?',
-          'total_votes' => 0,
-          'user_voted' => false
-        )
+        expect(poll_payload).to include(expected_poll_payload)
+        expect(poll_payload['closes_at']).to be_present
       end
     end
 
@@ -163,6 +171,16 @@ RSpec.describe 'Polls', type: :request do
         expect(response).to have_http_status(:forbidden)
         expect(response_json['error']['code']).to eq('poll_already_voted')
         expect(poll.poll_votes.find_by(user: user).poll_option).to eq(other_option)
+      end
+    end
+
+    context 'when poll has expired' do
+      let(:poll) { create(:poll, closes_at: 1.minute.ago) }
+
+      it 'rejects the vote' do
+        expect { perform_request }.not_to change(PollVote, :count)
+        expect(response).to have_http_status(:forbidden)
+        expect(response_json['error']['code']).to eq('poll_closed')
       end
     end
 
