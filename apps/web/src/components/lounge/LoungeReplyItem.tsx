@@ -41,8 +41,6 @@ type Props = {
 
 const postHeaderClass = 'mb-3 flex items-center justify-between gap-3';
 
-const metaClass = 'text-xs text-zinc-500 dark:text-zinc-500';
-
 const contentClass = 'space-y-4';
 
 const dividerClass = 'my-4 border-t border-zinc-200 dark:border-zinc-800';
@@ -110,8 +108,6 @@ export function LoungeReplyItem({
                 mentionedUsers={reply.mentioned_users}
               />
               <ImageGrid images={reply.images ?? []} />
-
-              <div className={metaClass}>Reply #{reply.id}</div>
             </div>
 
             <div className={dividerClass} />

@@ -41,9 +41,6 @@ const timestampClass = 'whitespace-nowrap font-medium';
 const scoreBadgeClass =
   'whitespace-nowrap rounded-full border border-zinc-200 bg-zinc-50 px-2.5 py-1 font-semibold text-zinc-700 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-200';
 
-const postNumberClass =
-  'whitespace-nowrap rounded-full border border-zinc-200 bg-zinc-50 px-2.5 py-1 font-medium dark:border-zinc-800 dark:bg-zinc-900';
-
 const contentClass = 'space-y-4';
 
 const dividerClass = 'my-5 border-t border-zinc-200 dark:border-zinc-800';
@@ -200,7 +197,6 @@ export function LoungePostCard({
                 >
                   Score {post.reaction_score}
                 </span>
-                <span className={postNumberClass}>Lounge post #{post.id}</span>
               </div>
             </div>
 
