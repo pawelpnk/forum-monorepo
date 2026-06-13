@@ -2,7 +2,7 @@ RSpec.describe Polls::PayloadBuilder do
   subject(:payload) { described_class.new(poll: poll, current_user: current_user).call }
 
   let(:current_user) { create(:user) }
-  let(:closes_at) { Time.zone.parse('2026-06-13 15:00:00') }
+  let(:closes_at) { 1.day.from_now.change(usec: 0) }
   let(:poll) { create(:poll, closes_at: closes_at) }
 
   before do
