@@ -5,6 +5,10 @@ import { joinClasses } from '../../helpers/joinClasses';
 import { useAuth } from '../../ui/auth/useAuth';
 import { ErrorState } from '../../ui/feedback/ErrorState';
 import { Button } from '../../ui/primitives/button/Button';
+import {
+  pollDurationText,
+  pollRemainingText,
+} from '../../utils/polls/pollView';
 
 type Props = {
   poll: Poll;
@@ -14,6 +18,8 @@ type Props = {
 const wrapperClass =
   'mt-4 rounded-xl border border-zinc-200 bg-zinc-50 p-4 dark:border-zinc-800 dark:bg-zinc-950';
 const questionClass = 'text-sm font-semibold text-zinc-950 dark:text-zinc-50';
+const metadataClass =
+  'mt-1 flex items-center justify-between gap-3 text-xs text-zinc-500 dark:text-zinc-500';
 const optionsClass = 'mt-3 space-y-3';
 const optionLabelClass =
   'flex cursor-pointer items-center gap-2 rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm text-zinc-800 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-100';
@@ -36,11 +42,12 @@ export function PollView({ poll, topicId }: Props) {
   const displayedPoll = votePoll.data?.poll ?? poll;
   const isAuthenticated = status === 'authenticated';
   const showResults =
-    !isAuthenticated || displayedPoll.user_voted || votePoll.isSuccess;
-  const canVote = isAuthenticated && !displayedPoll.user_voted;
+    displayedPoll.expired || displayedPoll.user_voted || !isAuthenticated;
+  const canVote = displayedPoll.can_vote;
+  const remainingText = pollRemainingText(displayedPoll);
 
   function submitVote() {
-    if (!selectedOptionId) return;
+    if (!canVote || !selectedOptionId) return;
 
     votePoll.mutate({
       pollId: displayedPoll.id,
@@ -52,6 +59,10 @@ export function PollView({ poll, topicId }: Props) {
   return (
     <div className={wrapperClass}>
       <h3 className={questionClass}>{displayedPoll.question}</h3>
+      <div className={metadataClass}>
+        <span>{pollDurationText(displayedPoll)}</span>
+        {remainingText && <span>{remainingText}</span>}
+      </div>
 
       <div className={optionsClass}>
         {displayedPoll.options.map((option) =>

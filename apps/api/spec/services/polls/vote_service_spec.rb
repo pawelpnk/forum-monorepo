@@ -35,4 +35,15 @@ RSpec.describe Polls::VoteService do
       expect { call_service }.to raise_error(ActiveRecord::RecordNotFound)
     end
   end
+
+  context 'when poll has expired' do
+    let(:poll) { create(:poll, closes_at: 1.minute.ago) }
+
+    it 'rejects the vote before creating a record' do
+      expect { call_service }.to raise_error(ForbiddenError, 'This poll has ended') { |error|
+        expect(error.code).to eq('poll_closed')
+      }
+      expect(PollVote.where(poll: poll, user: user)).to be_empty
+    end
+  end
 end

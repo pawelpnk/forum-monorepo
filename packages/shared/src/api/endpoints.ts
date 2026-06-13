@@ -145,6 +145,9 @@ function payloadWithImages(
 
   if (poll) {
     formData.append(`${rootKey}[poll][question]`, poll.question);
+    if (poll.duration) {
+      formData.append(`${rootKey}[poll][duration]`, poll.duration);
+    }
     poll.options.forEach((option) => {
       formData.append(`${rootKey}[poll][options][]`, option);
     });

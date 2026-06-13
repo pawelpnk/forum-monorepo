@@ -10,6 +10,9 @@ type UseAuthReturn = ReturnType<typeof useAuth>;
 type UseVotePollReturn = ReturnType<typeof useVotePoll>;
 
 const voteMutateMock = vi.fn();
+const minuteMs = 60 * 1000;
+const hourMs = 60 * minuteMs;
+const dayMs = 24 * hourMs;
 
 vi.mock('../../ui/auth/useAuth', () => ({
   useAuth: vi.fn(),
@@ -20,9 +23,15 @@ vi.mock('../../hooks/queries/polls/useVotePoll', () => ({
 }));
 
 function createPoll(overrides: Partial<Poll> = {}): Poll {
+  const createdAt = Date.now();
+
   return {
     id: 7,
     question: 'Which feature next?',
+    created_at: new Date(createdAt).toISOString(),
+    closes_at: new Date(createdAt + dayMs).toISOString(),
+    expired: false,
+    can_vote: true,
     total_votes: 0,
     user_voted: false,
     user_vote_option_id: null,
@@ -95,8 +104,50 @@ describe('PollView', () => {
     render(<PollView poll={createPoll()} topicId={4} />);
 
     expect(screen.getByText('Which feature next?')).toBeInTheDocument();
+    expect(screen.getByText('Duration: 1 day')).toBeInTheDocument();
+    expect(screen.getByText(/^Ends in/)).toBeInTheDocument();
     expect(screen.getByLabelText('Polls')).toBeInTheDocument();
     expect(screen.getByLabelText('Games')).toBeInTheDocument();
+  });
+
+  it('shows original duration and remaining time for an active one-hour poll', () => {
+    const closesAt = Date.now() + 30 * minuteMs;
+
+    render(
+      <PollView
+        poll={createPoll({
+          created_at: new Date(closesAt - hourMs + 1000).toISOString(),
+          closes_at: new Date(closesAt).toISOString(),
+        })}
+      />,
+    );
+
+    expect(screen.getByText('Duration: 1 hour')).toBeInTheDocument();
+    expect(screen.getByText('Ends in 30 minutes')).toBeInTheDocument();
+  });
+
+  it('shows original duration and remaining time for an active seven-day poll', () => {
+    const closesAt = Date.now() + 2 * dayMs;
+
+    render(
+      <PollView
+        poll={createPoll({
+          created_at: new Date(closesAt - 7 * dayMs).toISOString(),
+          closes_at: new Date(closesAt).toISOString(),
+        })}
+      />,
+    );
+
+    expect(screen.getByText('Duration: 7 days')).toBeInTheDocument();
+    expect(screen.getByText('Ends in 2 days')).toBeInTheDocument();
+  });
+
+  it('shows no expiration status for legacy polls', () => {
+    render(<PollView poll={createPoll({ closes_at: null })} />);
+
+    expect(screen.getByText('Duration: No limit')).toBeInTheDocument();
+    expect(screen.queryByText(/^Ends in/)).not.toBeInTheDocument();
+    expect(screen.queryByText('Poll closed')).not.toBeInTheDocument();
   });
 
   it('lets authenticated user select an option and vote', async () => {
@@ -122,6 +173,7 @@ describe('PollView', () => {
     render(
       <PollView
         poll={createPoll({
+          can_vote: false,
           total_votes: 1,
           options: [
             {
@@ -154,6 +206,7 @@ describe('PollView', () => {
     render(
       <PollView
         poll={createPoll({
+          can_vote: false,
           total_votes: 2,
           user_voted: true,
           user_vote_option_id: 2,
@@ -182,5 +235,45 @@ describe('PollView', () => {
       screen.queryByRole('button', { name: 'Vote' }),
     ).not.toBeInTheDocument();
     expect(screen.getByText('2 total votes')).toBeInTheDocument();
+  });
+
+  it('shows results and hides vote controls for expired polls', () => {
+    const closesAt = Date.now() - minuteMs;
+
+    render(
+      <PollView
+        poll={createPoll({
+          created_at: new Date(closesAt - hourMs).toISOString(),
+          closes_at: new Date(closesAt).toISOString(),
+          expired: true,
+          can_vote: false,
+          total_votes: 1,
+          options: [
+            {
+              id: 1,
+              body: 'Polls',
+              position: 0,
+              votes_count: 1,
+              percentage: 100,
+            },
+            {
+              id: 2,
+              body: 'Games',
+              position: 1,
+              votes_count: 0,
+              percentage: 0,
+            },
+          ],
+        })}
+      />,
+    );
+
+    expect(screen.getByText('Duration: 1 hour')).toBeInTheDocument();
+    expect(screen.getByText('Poll closed')).toBeInTheDocument();
+    expect(screen.getByText('100% (1)')).toBeInTheDocument();
+    expect(screen.queryByLabelText('Polls')).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Vote' }),
+    ).not.toBeInTheDocument();
   });
 });

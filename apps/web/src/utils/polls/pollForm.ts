@@ -1,15 +1,17 @@
-import type { CreatePollParams } from '@forum/shared';
+import type { CreatePollParams, PollDuration } from '@forum/shared';
 
 export type PollFormValue = {
   enabled: boolean;
   question: string;
   options: string[];
+  duration: PollDuration | '';
 };
 
 export const emptyPollFormValue: PollFormValue = {
   enabled: false,
   question: '',
   options: ['', ''],
+  duration: '24h',
 };
 
 export function pollParamsFromForm(
@@ -20,6 +22,7 @@ export function pollParamsFromForm(
   return {
     question: value.question,
     options: value.options,
+    ...(value.duration ? { duration: value.duration } : {}),
   };
 }
 
