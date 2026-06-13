@@ -6,7 +6,6 @@ import { joinClasses } from '../../helpers/joinClasses';
 
 type Props = {
   label: 'lounge post' | 'lounge reply';
-  reactionScore?: number;
   myReaction: ReactionKind | null;
   canReact: boolean;
   isPending: boolean;

@@ -39,7 +39,16 @@ type Props = {
   ) => void;
 };
 
-const postHeaderClass = 'mb-3 flex items-center justify-between gap-3';
+const postHeaderClass =
+  'mb-3 flex items-start justify-between gap-4 sm:items-center';
+
+const metaRowClass =
+  'flex shrink-0 flex-wrap items-center justify-end gap-2 text-xs text-zinc-500 dark:text-zinc-500';
+
+const timestampClass = 'whitespace-nowrap font-medium';
+
+const scoreBadgeClass =
+  'whitespace-nowrap rounded-full border border-zinc-200 bg-zinc-50 px-2.5 py-1 font-semibold text-zinc-700 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-200';
 
 const contentClass = 'space-y-4';
 
@@ -56,6 +65,15 @@ const replyItemClass =
 
 const highlightedClass =
   'ring-2 ring-amber-400 bg-amber-50 shadow-lg shadow-amber-500/20 transition-colors duration-1000 dark:ring-amber-300 dark:bg-amber-950/40 dark:shadow-amber-300/10';
+
+const loungeReplyTimestampFormatter = new Intl.DateTimeFormat(undefined, {
+  dateStyle: 'medium',
+  timeStyle: 'short',
+});
+
+function formatLoungeReplyTimestamp(value: string) {
+  return loungeReplyTimestampFormatter.format(new Date(value));
+}
 
 export function LoungeReplyItem({
   bookmarkPending,
@@ -100,6 +118,22 @@ export function LoungeReplyItem({
           <>
             <div className={postHeaderClass}>
               <LoungeAuthor author={reply.author} />
+
+              <div className={metaRowClass}>
+                <time
+                  className={timestampClass}
+                  dateTime={reply.created_at}
+                  title={formatLoungeReplyTimestamp(reply.created_at)}
+                >
+                  {formatLoungeReplyTimestamp(reply.created_at)}
+                </time>
+                <span
+                  aria-label="Lounge reply reaction score"
+                  className={scoreBadgeClass}
+                >
+                  Score {reply.reaction_score}
+                </span>
+              </div>
             </div>
 
             <div className={contentClass}>
@@ -179,7 +213,6 @@ export function LoungeReplyItem({
 
               <LoungeReactionControls
                 label="lounge reply"
-                reactionScore={reply.reaction_score}
                 myReaction={reply.my_reaction}
                 canReact={reply.can_react}
                 isPending={reactionPending}

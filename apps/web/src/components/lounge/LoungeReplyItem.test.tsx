@@ -122,6 +122,12 @@ describe('LoungeReplyItem', () => {
       'href',
       '/users/alice',
     );
+    expect(
+      document.querySelector('time[datetime="2026-05-09T10:05:00.000Z"]'),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByLabelText('Lounge reply reaction score'),
+    ).toHaveTextContent('Score 2');
     expect(screen.queryByText('Reply #10')).not.toBeInTheDocument();
     expect(
       screen.getByRole('button', { name: 'View reactions' }),

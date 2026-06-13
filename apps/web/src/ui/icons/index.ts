@@ -3,6 +3,7 @@ export { BookmarkIcon } from './BookmarkIcon';
 export { DeleteIcon } from './DeleteIcon';
 export { DislikeIcon } from './DislikeIcon';
 export { EditIcon } from './EditIcon';
+export { FollowIcon } from './FollowIcon';
 export { ImageIcon } from './ImageIcon';
 export { LikeIcon } from './LikeIcon';
 export { MessageIcon } from './MessageIcon';

@@ -1,9 +1,9 @@
 import type { LoungePost } from '@forum/shared';
 import {
-  BellIcon,
   BookmarkIcon,
   DeleteIcon,
   EditIcon,
+  FollowIcon,
   ReportIcon,
 } from '../../ui/icons';
 import { Button } from '../../ui/primitives/button/Button';
@@ -72,14 +72,12 @@ export function LoungePostActions({
           variant="secondary"
           size="sm"
           className={iconActionButtonClass}
-          aria-label={
-            post.subscribed ? 'Unfollow lounge post' : 'Follow lounge post'
-          }
+          aria-label={post.subscribed ? 'Unfollow post' : 'Follow post'}
           title={post.subscribed ? 'Following' : 'Follow'}
           onClick={() => onToggleSubscription(post)}
           disabled={subscriptionPending}
         >
-          <BellIcon />
+          <FollowIcon />
         </Button>
       )}
 
