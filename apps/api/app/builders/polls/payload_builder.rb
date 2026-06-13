@@ -35,9 +35,14 @@ module Polls
     end
 
     def build_payload
+      expired = poll.expired?
+
       {
         id: poll.id,
         question: poll.question,
+        closes_at: poll.closes_at,
+        expired: expired,
+        can_vote: current_user.present? && !expired && user_vote.blank?,
         total_votes: total_votes,
         user_voted: user_vote.present?,
         user_vote_option_id: user_vote&.poll_option_id,

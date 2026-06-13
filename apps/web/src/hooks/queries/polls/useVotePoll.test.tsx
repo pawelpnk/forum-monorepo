@@ -26,6 +26,9 @@ describe('useVotePoll', () => {
       poll: {
         id: 7,
         question: 'Question?',
+        closes_at: null,
+        expired: false,
+        can_vote: false,
         total_votes: 1,
         user_voted: true,
         user_vote_option_id: 3,

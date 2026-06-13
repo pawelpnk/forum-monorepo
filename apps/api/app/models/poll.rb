@@ -29,6 +29,14 @@ class Poll < ApplicationRecord
     poll_votes.find_by(user: user)
   end
 
+  def expired?
+    closes_at.present? && closes_at <= Time.current
+  end
+
+  def active?
+    !expired?
+  end
+
   private
 
   def post_pollable_is_first_topic_post

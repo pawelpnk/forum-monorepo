@@ -84,7 +84,7 @@ module Topics
     end
 
     def poll_params
-      params.require(:post).permit(poll: [ :question, { options: [] } ])[:poll]
+      params.require(:post).permit(poll: [ :question, :duration, { options: [] } ])[:poll]
     end
 
     def image_files

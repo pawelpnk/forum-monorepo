@@ -88,7 +88,7 @@ module Categories
     end
 
     def topic_params
-      params.require(:topic).permit(:title, :body, poll: [ :question, { options: [] } ])
+      params.require(:topic).permit(:title, :body, poll: [ :question, :duration, { options: [] } ])
     end
 
     def serialization_options

@@ -1,5 +1,15 @@
 module Polls
   class CreateForPollableService
+    ALLOWED_DURATIONS = {
+      '1h' => 1.hour,
+      '3h' => 3.hours,
+      '6h' => 6.hours,
+      '12h' => 12.hours,
+      '24h' => 24.hours,
+      '3d' => 3.days,
+      '7d' => 7.days
+    }.freeze
+
     def initialize(pollable:, poll_params:)
       @pollable = pollable
       @poll_params = poll_params
@@ -11,6 +21,7 @@ module Polls
       validate_pollable!
       normalize_question
       normalize_options
+      normalize_closes_at
       validate_options!
       build_poll
       build_options
@@ -21,7 +32,7 @@ module Polls
 
     private
 
-    attr_reader :pollable, :poll_params, :question, :options, :poll
+    attr_reader :pollable, :poll_params, :question, :options, :closes_at, :poll
 
     def poll_params_present?
       poll_params.present?
@@ -49,6 +60,24 @@ module Polls
       @options = Array(poll_params[:options]).map { |option| option.to_s.strip }
     end
 
+    def normalize_closes_at
+      duration_key = poll_params[:duration].presence
+      @closes_at = nil
+      return unless duration_key
+
+      duration = ALLOWED_DURATIONS[duration_key]
+      raise_invalid_duration! unless duration
+
+      @closes_at = Time.current + duration
+    end
+
+    def raise_invalid_duration!
+      raise ValidationError.new(
+        'Poll duration is invalid',
+        details: { duration: [ 'is not included in the list' ] }
+      )
+    end
+
     def validate_options!
       errors = option_errors
       return if errors.empty?
@@ -73,7 +102,7 @@ module Polls
     end
 
     def build_poll
-      @poll = pollable.build_poll(question: question)
+      @poll = pollable.build_poll(question: question, closes_at: closes_at)
     end
 
     def build_options

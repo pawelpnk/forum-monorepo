@@ -23,6 +23,9 @@ function createPoll(overrides: Partial<Poll> = {}): Poll {
   return {
     id: 7,
     question: 'Which feature next?',
+    closes_at: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(),
+    expired: false,
+    can_vote: true,
     total_votes: 0,
     user_voted: false,
     user_vote_option_id: null,
@@ -95,8 +98,21 @@ describe('PollView', () => {
     render(<PollView poll={createPoll()} topicId={4} />);
 
     expect(screen.getByText('Which feature next?')).toBeInTheDocument();
+    expect(screen.getByText(/^Ends in/)).toBeInTheDocument();
     expect(screen.getByLabelText('Polls')).toBeInTheDocument();
     expect(screen.getByLabelText('Games')).toBeInTheDocument();
+  });
+
+  it('shows active poll status', () => {
+    render(
+      <PollView
+        poll={createPoll({
+          closes_at: new Date(Date.now() + 3 * 60 * 60 * 1000).toISOString(),
+        })}
+      />,
+    );
+
+    expect(screen.getByText('Ends in 3 hours')).toBeInTheDocument();
   });
 
   it('lets authenticated user select an option and vote', async () => {
@@ -122,6 +138,7 @@ describe('PollView', () => {
     render(
       <PollView
         poll={createPoll({
+          can_vote: false,
           total_votes: 1,
           options: [
             {
@@ -154,6 +171,7 @@ describe('PollView', () => {
     render(
       <PollView
         poll={createPoll({
+          can_vote: false,
           total_votes: 2,
           user_voted: true,
           user_vote_option_id: 2,
@@ -182,5 +200,41 @@ describe('PollView', () => {
       screen.queryByRole('button', { name: 'Vote' }),
     ).not.toBeInTheDocument();
     expect(screen.getByText('2 total votes')).toBeInTheDocument();
+  });
+
+  it('shows results and hides vote controls for expired polls', () => {
+    render(
+      <PollView
+        poll={createPoll({
+          closes_at: new Date(Date.now() - 60 * 1000).toISOString(),
+          expired: true,
+          can_vote: false,
+          total_votes: 1,
+          options: [
+            {
+              id: 1,
+              body: 'Polls',
+              position: 0,
+              votes_count: 1,
+              percentage: 100,
+            },
+            {
+              id: 2,
+              body: 'Games',
+              position: 1,
+              votes_count: 0,
+              percentage: 0,
+            },
+          ],
+        })}
+      />,
+    );
+
+    expect(screen.getByText('Poll closed')).toBeInTheDocument();
+    expect(screen.getByText('100% (1)')).toBeInTheDocument();
+    expect(screen.queryByLabelText('Polls')).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Vote' }),
+    ).not.toBeInTheDocument();
   });
 });

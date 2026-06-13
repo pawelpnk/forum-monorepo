@@ -1,4 +1,6 @@
 RSpec.describe Polls::CreateForPollableService do
+  include ActiveSupport::Testing::TimeHelpers
+
   subject(:call_service) { service.call }
 
   let(:service) do
@@ -22,6 +24,40 @@ RSpec.describe Polls::CreateForPollableService do
       .and change(PollOption, :count).by(2)
 
     expect(created_poll.poll_options.map(&:body)).to eq([ 'Polls', 'Games' ])
+    expect(created_poll.closes_at).to be_nil
+  end
+
+  context 'with a duration' do
+    let(:current_time) { Time.zone.parse('2026-06-13 12:00:00') }
+    let(:poll_params) do
+      {
+        question: 'Which feature next?',
+        options: [ 'Polls', 'Games' ],
+        duration: '3h'
+      }
+    end
+
+    it 'sets closes_at from the whitelisted duration' do
+      travel_to(current_time) do
+        expect(call_service.closes_at).to eq(current_time + 3.hours)
+      end
+    end
+  end
+
+  context 'with an invalid duration' do
+    let(:poll_params) do
+      {
+        question: 'Which feature next?',
+        options: [ 'Polls', 'Games' ],
+        duration: '2h'
+      }
+    end
+
+    it 'raises validation error' do
+      expect { call_service }.to raise_error(ValidationError, 'Poll duration is invalid') { |error|
+        expect(error.details).to eq(duration: [ 'is not included in the list' ])
+      }
+    end
   end
 
   context 'when poll params are blank' do

@@ -97,7 +97,7 @@ class LoungePostsController < ApplicationController
   end
 
   def poll_params
-    params.require(:lounge_post).permit(poll: [ :question, { options: [] } ])[:poll]
+    params.require(:lounge_post).permit(poll: [ :question, :duration, { options: [] } ])[:poll]
   end
 
   def image_files
