@@ -5,6 +5,11 @@ import { useNotifications } from '../../hooks/queries/notifications/useNotificat
 import { useNotificationUnreadCount } from '../../hooks/queries/notifications/useNotificationUnreadCount';
 import { useMarkNotificationRead } from '../../hooks/queries/notifications/useMarkNotificationRead';
 import { useMarkAllNotificationsRead } from '../../hooks/queries/notifications/useMarkAllNotificationsRead';
+import {
+  describeNotification,
+  excerptFor,
+  isChatNotification,
+} from '../../utils/notifications/notificationBell';
 import { useAuth } from '../auth/useAuth';
 import { Button } from '../primitives/button/Button';
 import { ErrorState } from '../feedback/ErrorState';
@@ -73,36 +78,6 @@ function BellIcon() {
       <path d="M13.73 21a2 2 0 0 1-3.46 0" />
     </svg>
   );
-}
-
-function describeNotification(notification: Notification) {
-  if (notification.kind === 'reply') {
-    return 'replied to your lounge post';
-  }
-
-  if (notification.kind === 'mention') {
-    return 'mentioned you';
-  }
-
-  if (notification.kind === 'topic_subscription') {
-    return 'posted in a topic you follow';
-  }
-
-  if (notification.kind === 'lounge_post_subscription') {
-    return 'replied in a lounge post you follow';
-  }
-
-  if (notification.kind === 'followed_user_post') {
-    return 'created new content';
-  }
-
-  return 'New notification';
-}
-
-function excerptFor(notification: Notification) {
-  const excerpt = notification.metadata.excerpt;
-
-  return typeof excerpt === 'string' && excerpt.length > 0 ? excerpt : null;
 }
 
 export function NotificationBell() {
@@ -309,14 +284,5 @@ export function NotificationBell() {
         </div>
       )}
     </div>
-  );
-}
-
-function isChatNotification(notification: Notification) {
-  return (
-    notification.kind === 'message' ||
-    notification.kind === 'content_report' ||
-    notification.metadata.target_type === 'conversation' ||
-    notification.metadata.target_type === 'admin_report'
   );
 }
