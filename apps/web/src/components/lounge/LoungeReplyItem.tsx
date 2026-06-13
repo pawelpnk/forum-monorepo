@@ -4,6 +4,7 @@ import { Button } from '../../ui/primitives/button/Button';
 import { ImageGrid } from '../../ui/media/ImageGrid';
 import { BodyWithMentions } from '../posts/BodyWithMentions';
 import { joinClasses } from '../../helpers/joinClasses';
+import { BookmarkIcon, DeleteIcon, EditIcon, ReportIcon } from '../../ui/icons';
 import { LoungeReactionControls } from './LoungeReactionControls';
 import { LoungeReplyReactionDetailsModal } from './LoungeReplyReactionDetailsModal';
 import { LoungeAuthor } from './LoungeAuthor';
@@ -40,9 +41,17 @@ type Props = {
 
 const postHeaderClass = 'mb-3 flex items-center justify-between gap-3';
 
-const metaClass = 'mt-3 text-xs text-zinc-500 dark:text-zinc-500';
+const metaClass = 'text-xs text-zinc-500 dark:text-zinc-500';
 
-const actionsClass = 'mt-4 flex items-center gap-2';
+const contentClass = 'space-y-4';
+
+const dividerClass = 'my-4 border-t border-zinc-200 dark:border-zinc-800';
+
+const actionBarClass = 'flex flex-wrap items-center justify-between gap-3';
+
+const moderationActionsClass = 'flex flex-wrap items-center gap-2';
+
+const iconActionButtonClass = 'h-9 w-9 shrink-0 !p-0';
 
 const replyItemClass =
   'scroll-mt-40 rounded-xl border border-zinc-200 bg-zinc-50 p-4 dark:border-zinc-800 dark:bg-zinc-950/50';
@@ -95,84 +104,104 @@ export function LoungeReplyItem({
               <LoungeAuthor author={reply.author} />
             </div>
 
-            <BodyWithMentions
-              body={reply.body}
-              mentionedUsers={reply.mentioned_users}
-            />
-            <ImageGrid images={reply.images ?? []} />
+            <div className={contentClass}>
+              <BodyWithMentions
+                body={reply.body}
+                mentionedUsers={reply.mentioned_users}
+              />
+              <ImageGrid images={reply.images ?? []} />
 
-            <div className={metaClass}>Reply #{reply.id}</div>
+              <div className={metaClass}>Reply #{reply.id}</div>
+            </div>
 
-            <LoungeReactionControls
-              label="lounge reply"
-              reactionScore={reply.reaction_score}
-              myReaction={reply.my_reaction}
-              canReact={reply.can_react}
-              isPending={reactionPending}
-              error={reactionError}
-              onReact={(kind) => onToggleReaction(loungePostId, reply.id, kind)}
-              renderDetailsModal={(modalProps) => (
-                <LoungeReplyReactionDetailsModal
-                  loungePostId={loungePostId}
-                  replyId={reply.id}
-                  {...modalProps}
-                />
-              )}
-            />
+            <div className={dividerClass} />
+
+            <div className={actionBarClass}>
+              <div className={moderationActionsClass}>
+                {reply.can_bookmark && (
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    className={iconActionButtonClass}
+                    aria-label={
+                      reply.bookmarked ? 'Remove bookmark' : 'Save reply'
+                    }
+                    title={reply.bookmarked ? 'Saved' : 'Save'}
+                    onClick={() =>
+                      onToggleBookmark(
+                        'LoungeReply',
+                        reply.id,
+                        reply.bookmarked,
+                      )
+                    }
+                    disabled={bookmarkPending}
+                  >
+                    <BookmarkIcon filled={reply.bookmarked} />
+                  </Button>
+                )}
+
+                {reply.can_edit && (
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    className={iconActionButtonClass}
+                    aria-label="Edit reply"
+                    title="Edit"
+                    onClick={() => onStartEditing(reply)}
+                  >
+                    <EditIcon />
+                  </Button>
+                )}
+
+                {reply.can_report && (
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    className={iconActionButtonClass}
+                    aria-label="Report reply"
+                    title="Report"
+                    onClick={() => setReportOpen(true)}
+                  >
+                    <ReportIcon />
+                  </Button>
+                )}
+
+                {reply.can_delete && (
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    className={iconActionButtonClass}
+                    aria-label="Delete reply"
+                    title="Delete"
+                    onClick={() => onDelete(loungePostId, reply.id)}
+                    disabled={deletePending}
+                  >
+                    <DeleteIcon />
+                  </Button>
+                )}
+              </div>
+
+              <LoungeReactionControls
+                label="lounge reply"
+                reactionScore={reply.reaction_score}
+                myReaction={reply.my_reaction}
+                canReact={reply.can_react}
+                isPending={reactionPending}
+                error={reactionError}
+                onReact={(kind) =>
+                  onToggleReaction(loungePostId, reply.id, kind)
+                }
+                renderDetailsModal={(modalProps) => (
+                  <LoungeReplyReactionDetailsModal
+                    loungePostId={loungePostId}
+                    replyId={reply.id}
+                    {...modalProps}
+                  />
+                )}
+              />
+            </div>
           </>
         )}
-
-        {(reply.can_bookmark ||
-          reply.can_report ||
-          reply.can_edit ||
-          reply.can_delete) &&
-          !isEditing && (
-            <div className={actionsClass}>
-              {reply.can_bookmark && (
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  onClick={() =>
-                    onToggleBookmark('LoungeReply', reply.id, reply.bookmarked)
-                  }
-                  disabled={bookmarkPending}
-                >
-                  {reply.bookmarked ? 'Saved' : 'Save'}
-                </Button>
-              )}
-
-              {reply.can_edit && (
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  onClick={() => onStartEditing(reply)}
-                >
-                  Edit
-                </Button>
-              )}
-
-              {reply.can_report && (
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  onClick={() => setReportOpen(true)}
-                >
-                  Report
-                </Button>
-              )}
-
-              {reply.can_delete && (
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  onClick={() => onDelete(loungePostId, reply.id)}
-                  disabled={deletePending}
-                >
-                  {deletePending ? 'Deleting...' : 'Delete'}
-                </Button>
-              )}
-            </div>
-          )}
 
         {reportOpen && (
           <ReportContentModal
