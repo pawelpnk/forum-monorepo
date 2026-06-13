@@ -114,12 +114,12 @@ describe('PostReactionControls', () => {
     );
   });
 
-  it('leaves score rendering to the post card', () => {
+  it('renders the numeric reaction score', () => {
     render(<PostReactionControls topicId={7} post={createPost()} />);
 
-    expect(
-      screen.queryByLabelText('Post reaction score'),
-    ).not.toBeInTheDocument();
+    expect(screen.getByLabelText('Post reaction score')).toHaveTextContent(
+      /^3$/,
+    );
   });
 
   it('renders View reactions button', () => {

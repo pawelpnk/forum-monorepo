@@ -30,16 +30,17 @@ type Props = {
 const postCardClass = 'scroll-mt-40 p-5 sm:p-6';
 
 const postHeaderClass =
-  'mb-5 flex items-start justify-between gap-4 sm:items-center';
+  'relative mb-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4';
 
-const authorMetaClass = 'flex min-w-0 items-center gap-3';
+const authorMetaClass =
+  'flex min-w-0 max-w-full items-center gap-3 pr-12 sm:pr-0';
 
-const authorTextClass = 'min-w-0';
+const authorTextClass = 'min-w-0 flex-1';
 
-const authorRowClass = 'flex items-center gap-2';
+const authorRowClass = 'flex min-w-0 max-w-full items-center gap-2';
 
 const authorLinkClass =
-  'truncate font-medium text-zinc-900 transition hover:text-black dark:text-zinc-100 dark:hover:text-white';
+  'block min-w-0 truncate font-medium text-zinc-900 transition hover:text-black dark:text-zinc-100 dark:hover:text-white';
 
 const authorStatusClass =
   'mt-0.5 flex items-center gap-1 text-[11px] leading-none text-zinc-500 dark:text-zinc-500';
@@ -49,18 +50,15 @@ const onlinePresenceDotClass = 'bg-emerald-500/80';
 const offlinePresenceDotClass = 'bg-zinc-400/80 dark:bg-zinc-600/80';
 
 const adminBadgeClass =
-  'rounded-full border border-sky-300 bg-sky-100 px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-sky-900 dark:border-sky-700 dark:bg-sky-950/60 dark:text-sky-200';
+  'shrink-0 rounded-full border border-sky-300 bg-sky-100 px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-sky-900 dark:border-sky-700 dark:bg-sky-950/60 dark:text-sky-200';
 
 const metaRowClass =
-  'flex shrink-0 flex-wrap items-center justify-end gap-2 text-xs text-zinc-500 dark:text-zinc-500';
+  'flex flex-wrap items-center gap-2 text-xs text-zinc-500 sm:shrink-0 sm:justify-end dark:text-zinc-500';
 
 const timestampClass = 'whitespace-nowrap font-medium';
 
-const scoreBadgeClass =
-  'whitespace-nowrap rounded-full border border-zinc-200 bg-zinc-50 px-2.5 py-1 font-semibold text-zinc-700 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-200';
-
 const postNumberClass =
-  'whitespace-nowrap rounded-full border border-zinc-200 bg-zinc-50 px-2.5 py-1 font-medium dark:border-zinc-800 dark:bg-zinc-900';
+  'absolute right-0 top-0 whitespace-nowrap rounded-full border border-zinc-200 bg-zinc-50 px-2.5 py-1 font-medium sm:static dark:border-zinc-800 dark:bg-zinc-900';
 
 const contentClass = 'space-y-4';
 
@@ -245,12 +243,6 @@ export function PostCard({
                 >
                   {formatPostTimestamp(post.created_at)}
                 </time>
-                <span
-                  aria-label="Post reaction score"
-                  className={scoreBadgeClass}
-                >
-                  Score {post.reaction_score}
-                </span>
                 <span className={postNumberClass}>{displayNumber}</span>
               </div>
             </div>

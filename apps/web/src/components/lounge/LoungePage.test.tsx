@@ -1443,7 +1443,7 @@ describe('LoungePage', () => {
 
     expect(
       screen.getByLabelText('Lounge post reaction score'),
-    ).toHaveTextContent('Score 0');
+    ).toHaveTextContent(/^0$/);
     expect(
       screen.queryByRole('button', { name: 'Like lounge post' }),
     ).not.toBeInTheDocument();

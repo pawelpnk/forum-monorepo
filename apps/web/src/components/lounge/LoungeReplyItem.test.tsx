@@ -127,7 +127,7 @@ describe('LoungeReplyItem', () => {
     ).toBeInTheDocument();
     expect(
       screen.getByLabelText('Lounge reply reaction score'),
-    ).toHaveTextContent('Score 2');
+    ).toHaveTextContent(/^2$/);
     expect(screen.queryByText('Reply #10')).not.toBeInTheDocument();
     expect(
       screen.getByRole('button', { name: 'View reactions' }),
