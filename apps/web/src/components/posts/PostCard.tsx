@@ -251,7 +251,7 @@ export function PostCard({
                 >
                   Score {post.reaction_score}
                 </span>
-                <span className={postNumberClass}>Post #{displayNumber}</span>
+                <span className={postNumberClass}>{displayNumber}</span>
               </div>
             </div>
 

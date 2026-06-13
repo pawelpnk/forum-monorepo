@@ -194,7 +194,7 @@ describe('PostCard', () => {
     expect(screen.getByLabelText('Online')).toBeInTheDocument();
     expect(screen.queryByText(/Last seen/)).not.toBeInTheDocument();
     expect(screen.getByText('First post')).toBeInTheDocument();
-    expect(screen.getByText('Post #1')).toBeInTheDocument();
+    expect(screen.getByText('1')).toBeInTheDocument();
     expect(screen.getByLabelText('Post reaction score')).toHaveTextContent(
       'Score 3',
     );
