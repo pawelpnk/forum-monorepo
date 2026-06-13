@@ -30,7 +30,7 @@ const repliesTitleClass =
 
 const repliesHeaderClass = 'flex flex-wrap items-center justify-between gap-3';
 
-const replyFormClass = 'mt-4 space-y-3';
+const repliesHeaderActionsClass = 'flex flex-wrap items-center gap-2';
 
 const noticeClass =
   'mt-4 rounded-xl border border-dashed border-zinc-200 p-4 text-sm text-zinc-500 dark:border-zinc-800 dark:text-zinc-400';
@@ -173,15 +173,23 @@ export function LoungePostRepliesSection({
       <div className={repliesHeaderClass}>
         <h2 className={repliesTitleClass}>Replies ({repliesCount})</h2>
 
-        {(repliesCount > 0 || areRepliesExpanded) && (
-          <Button
-            variant="secondary"
-            size="sm"
-            onClick={() => setRepliesExpanded((current) => !current)}
-          >
-            {repliesToggleLabel(repliesCount, areRepliesExpanded)}
-          </Button>
-        )}
+        <div className={repliesHeaderActionsClass}>
+          {(repliesCount > 0 || areRepliesExpanded) && (
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => setRepliesExpanded((current) => !current)}
+            >
+              {repliesToggleLabel(repliesCount, areRepliesExpanded)}
+            </Button>
+          )}
+
+          {isAuthenticated && !isReplying && (
+            <Button variant="secondary" size="sm" onClick={startReplying}>
+              Reply
+            </Button>
+          )}
+        </div>
       </div>
 
       <LoungeRepliesList
@@ -206,14 +214,6 @@ export function LoungePostRepliesSection({
       />
 
       {replyActionError && <ErrorState error={replyActionError} />}
-
-      {isAuthenticated && !isReplying && (
-        <div className={replyFormClass}>
-          <Button variant="secondary" size="sm" onClick={startReplying}>
-            Reply
-          </Button>
-        </div>
-      )}
 
       {isAuthenticated && isReplying && (
         <LoungeReplyForm

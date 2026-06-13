@@ -294,9 +294,9 @@ describe('LoungePostRepliesSection', () => {
     renderSection({ repliesCount: 1 });
 
     await user.click(screen.getByRole('button', { name: 'Show 1 reply' }));
-    await user.click(screen.getByRole('button', { name: 'Save' }));
+    await user.click(screen.getByRole('button', { name: 'Save reply' }));
     await user.click(screen.getByRole('button', { name: 'Like lounge reply' }));
-    await user.click(screen.getByRole('button', { name: 'Edit' }));
+    await user.click(screen.getByRole('button', { name: 'Edit reply' }));
     await user.clear(
       screen.getByRole('textbox', { name: 'Edit lounge reply 10' }),
     );
@@ -305,7 +305,7 @@ describe('LoungePostRepliesSection', () => {
       'Updated reply',
     );
     await user.click(screen.getByRole('button', { name: 'Save' }));
-    await user.click(screen.getByRole('button', { name: 'Delete' }));
+    await user.click(screen.getByRole('button', { name: 'Delete reply' }));
 
     expect(createBookmarkMutateMock).toHaveBeenCalledWith({
       bookmarkableType: 'LoungeReply',

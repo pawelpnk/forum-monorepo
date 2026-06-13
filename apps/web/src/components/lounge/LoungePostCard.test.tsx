@@ -219,7 +219,9 @@ describe('LoungePostCard', () => {
       'ring-amber-400',
     );
     expect(screen.getByText('First lounge post')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Save' })).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Save lounge post' }),
+    ).toBeInTheDocument();
     expect(screen.getByTestId('lounge-post-replies-section')).toHaveTextContent(
       'Replies 7',
     );
@@ -236,7 +238,7 @@ describe('LoungePostCard', () => {
 
     renderCard();
 
-    await user.click(screen.getByRole('button', { name: 'Edit' }));
+    await user.click(screen.getByRole('button', { name: 'Edit lounge post' }));
 
     expect(
       screen.getByRole('textbox', { name: 'Edit lounge post 7' }),
@@ -266,10 +268,12 @@ describe('LoungePostCard', () => {
 
     renderCard();
 
-    await user.click(screen.getByRole('button', { name: 'Save' }));
-    await user.click(screen.getByRole('button', { name: 'Follow' }));
+    await user.click(screen.getByRole('button', { name: 'Save lounge post' }));
+    await user.click(screen.getByRole('button', { name: 'Follow post' }));
     await user.click(screen.getByRole('button', { name: 'Like lounge post' }));
-    await user.click(screen.getByRole('button', { name: 'Delete' }));
+    await user.click(
+      screen.getByRole('button', { name: 'Delete lounge post' }),
+    );
 
     expect(createBookmarkMutateMock).toHaveBeenCalledWith({
       bookmarkableType: 'LoungePost',
@@ -291,7 +295,9 @@ describe('LoungePostCard', () => {
 
     renderCard({ post: createLoungePost({ can_report: true }) });
 
-    await user.click(screen.getByRole('button', { name: 'Report' }));
+    await user.click(
+      screen.getByRole('button', { name: 'Report lounge post' }),
+    );
 
     expect(screen.getByRole('dialog')).toHaveTextContent(
       'Report lounge post 7',

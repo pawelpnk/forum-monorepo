@@ -1,13 +1,21 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { Notification } from '@forum/shared';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { useNotifications } from '../../hooks/queries/notifications/useNotifications';
 import { useNotificationUnreadCount } from '../../hooks/queries/notifications/useNotificationUnreadCount';
 import { useMarkNotificationRead } from '../../hooks/queries/notifications/useMarkNotificationRead';
 import { useMarkAllNotificationsRead } from '../../hooks/queries/notifications/useMarkAllNotificationsRead';
+import {
+  describeNotification,
+  excerptFor,
+  isChatNotification,
+} from '../../utils/notifications/notificationBell';
 import { useAuth } from '../auth/useAuth';
+import { BellIcon } from '../icons';
 import { Button } from '../primitives/button/Button';
 import { ErrorState } from '../feedback/ErrorState';
+
+const notificationPreviewLimit = 5;
 
 const wrapperClass = 'relative';
 
@@ -55,67 +63,23 @@ const footerActionsClass = 'mt-3 flex items-center justify-between gap-3';
 const viewAllLinkClass =
   'text-sm font-medium text-sky-700 transition hover:text-sky-800 dark:text-sky-300 dark:hover:text-sky-200';
 
-function BellIcon() {
-  return (
-    <svg
-      aria-hidden="true"
-      className="h-4 w-4"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9" />
-      <path d="M13.73 21a2 2 0 0 1-3.46 0" />
-    </svg>
-  );
-}
-
-function describeNotification(notification: Notification) {
-  if (notification.kind === 'reply') {
-    return 'replied to your lounge post';
-  }
-
-  if (notification.kind === 'mention') {
-    return 'mentioned you';
-  }
-
-  if (notification.kind === 'topic_subscription') {
-    return 'posted in a topic you follow';
-  }
-
-  if (notification.kind === 'lounge_post_subscription') {
-    return 'replied in a lounge post you follow';
-  }
-
-  if (notification.kind === 'followed_user_post') {
-    return 'created new content';
-  }
-
-  return 'New notification';
-}
-
-function excerptFor(notification: Notification) {
-  const excerpt = notification.metadata.excerpt;
-
-  return typeof excerpt === 'string' && excerpt.length > 0 ? excerpt : null;
-}
-
 export function NotificationBell() {
   const navigate = useNavigate();
   const { status } = useAuth();
   const isAuthenticated = status === 'authenticated';
   const [open, setOpen] = useState(false);
-  const notifications = useNotifications(isAuthenticated, 10);
+  const wrapperRef = useRef<HTMLDivElement | null>(null);
+  const notifications = useNotifications(
+    isAuthenticated,
+    notificationPreviewLimit,
+  );
   const unreadCount = useNotificationUnreadCount(isAuthenticated);
   const markRead = useMarkNotificationRead();
   const markAllRead = useMarkAllNotificationsRead();
 
   const items = (notifications.data?.notifications ?? [])
     .filter((notification) => !isChatNotification(notification))
-    .slice(0, 10);
+    .slice(0, notificationPreviewLimit);
   const unreadTotal =
     unreadCount.data?.unread_count ??
     items.filter((notification) => notification.read_at === null).length;
@@ -125,6 +89,24 @@ export function NotificationBell() {
     unreadCount.error ??
     markRead.error ??
     markAllRead.error;
+
+  useEffect(() => {
+    if (!open) return;
+
+    function handleDocumentPointerDown(event: PointerEvent) {
+      const wrapper = wrapperRef.current;
+
+      if (!wrapper || wrapper.contains(event.target as Node)) return;
+
+      setOpen(false);
+    }
+
+    document.addEventListener('pointerdown', handleDocumentPointerDown);
+
+    return () => {
+      document.removeEventListener('pointerdown', handleDocumentPointerDown);
+    };
+  }, [open]);
 
   async function handleNotificationClick(notification: Notification) {
     if (notification.read_at === null) {
@@ -175,7 +157,7 @@ export function NotificationBell() {
   }
 
   return (
-    <div className={wrapperClass}>
+    <div ref={wrapperRef} className={wrapperClass}>
       <button
         type="button"
         className={bellButtonClass}
@@ -285,14 +267,5 @@ export function NotificationBell() {
         </div>
       )}
     </div>
-  );
-}
-
-function isChatNotification(notification: Notification) {
-  return (
-    notification.kind === 'message' ||
-    notification.kind === 'content_report' ||
-    notification.metadata.target_type === 'conversation' ||
-    notification.metadata.target_type === 'admin_report'
   );
 }

@@ -285,7 +285,7 @@ describe('NotificationBell', () => {
 
     render(<NotificationBell />);
 
-    expect(screen.getByText('3')).toBeInTheDocument();
+    expect(screen.queryByText('3')).not.toBeNull();
   });
 
   it('uses unread count query for the badge when available', () => {
@@ -298,7 +298,7 @@ describe('NotificationBell', () => {
 
     render(<NotificationBell />);
 
-    expect(screen.getByText('4')).toBeInTheDocument();
+    expect(screen.queryByText('4')).not.toBeNull();
   });
 
   it('does not enable notification queries while auth is bootstrapping', () => {
@@ -313,7 +313,7 @@ describe('NotificationBell', () => {
 
     render(<NotificationBell />);
 
-    expect(useNotifications).toHaveBeenCalledWith(false, 10);
+    expect(useNotifications).toHaveBeenCalledWith(false, 5);
     expect(useNotificationUnreadCount).toHaveBeenCalledWith(false);
   });
 
@@ -331,20 +331,21 @@ describe('NotificationBell', () => {
     await user.click(getNotificationsButton());
 
     expect(
-      screen.getByRole('heading', { name: 'Notifications' }),
-    ).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'alice' })).toHaveAttribute(
-      'href',
-      '/users/alice',
-    );
-    expect(screen.getByText('mentioned you')).toBeInTheDocument();
-    expect(screen.getByText('Hello there')).toBeInTheDocument();
+      screen.queryByRole('heading', { name: 'Notifications' }),
+    ).not.toBeNull();
     expect(
-      screen.getByRole('link', { name: 'View all notifications' }),
-    ).toHaveAttribute('href', '/notifications');
+      screen.getByRole('link', { name: 'alice' }).getAttribute('href'),
+    ).toBe('/users/alice');
+    expect(screen.queryByText('mentioned you')).not.toBeNull();
+    expect(screen.queryByText('Hello there')).not.toBeNull();
+    expect(
+      screen
+        .getByRole('link', { name: 'View all notifications' })
+        .getAttribute('href'),
+    ).toBe('/notifications');
   });
 
-  it('shows at most 10 notifications in the dropdown', async () => {
+  it('shows at most 5 notifications in the dropdown', async () => {
     const user = userEvent.setup();
     const notifications = Array.from({ length: 12 }, (_value, index) =>
       buildNotification({
@@ -368,9 +369,9 @@ describe('NotificationBell', () => {
 
     await user.click(getNotificationsButton());
 
-    expect(screen.getAllByRole('button', { name: 'Open' })).toHaveLength(10);
-    expect(screen.getByText('Notification 10')).toBeInTheDocument();
-    expect(screen.queryByText('Notification 11')).not.toBeInTheDocument();
+    expect(screen.getAllByRole('button', { name: 'Open' })).toHaveLength(5);
+    expect(screen.queryByText('Notification 5')).not.toBeNull();
+    expect(screen.queryByText('Notification 6')).toBeNull();
   });
 
   it('marks a notification as read and navigates on click', async () => {
@@ -433,7 +434,7 @@ describe('NotificationBell', () => {
 
     render(<NotificationBell />);
 
-    expect(screen.queryByText('1')).not.toBeInTheDocument();
+    expect(screen.queryByText('1')).toBeNull();
 
     await user.click(getNotificationsButton());
     await user.click(screen.getByRole('button', { name: 'Open' }));
@@ -514,7 +515,7 @@ describe('NotificationBell', () => {
 
     await user.click(getNotificationsButton());
 
-    expect(screen.getByText('replied to your lounge post')).toBeInTheDocument();
+    expect(screen.queryByText('replied to your lounge post')).not.toBeNull();
 
     await user.click(screen.getByRole('button', { name: 'Open' }));
 
@@ -561,7 +562,7 @@ describe('NotificationBell', () => {
 
     await user.click(getNotificationsButton());
 
-    expect(screen.getByText('created new content')).toBeInTheDocument();
+    expect(screen.queryByText('created new content')).not.toBeNull();
 
     await user.click(screen.getByRole('button', { name: 'Open' }));
 
@@ -601,7 +602,7 @@ describe('NotificationBell', () => {
 
     await user.click(getNotificationsButton());
 
-    expect(screen.getByText('created new content')).toBeInTheDocument();
+    expect(screen.queryByText('created new content')).not.toBeNull();
 
     await user.click(screen.getByRole('button', { name: 'Open' }));
 
@@ -649,11 +650,11 @@ describe('NotificationBell', () => {
 
     await user.click(getNotificationsButton());
 
-    expect(screen.getByText('mentioned you')).toBeInTheDocument();
-    expect(screen.getByText('Still regular')).toBeInTheDocument();
-    expect(screen.queryByText('sent you a message')).not.toBeInTheDocument();
-    expect(screen.queryByRole('link', { name: 'bob' })).not.toBeInTheDocument();
-    expect(screen.getByText('1')).toBeInTheDocument();
+    expect(screen.queryByText('mentioned you')).not.toBeNull();
+    expect(screen.queryByText('Still regular')).not.toBeNull();
+    expect(screen.queryByText('sent you a message')).toBeNull();
+    expect(screen.queryByRole('link', { name: 'bob' })).toBeNull();
+    expect(screen.queryByText('1')).not.toBeNull();
   });
 
   it('excludes admin report notifications from the regular bell', async () => {
@@ -691,9 +692,9 @@ describe('NotificationBell', () => {
 
     await user.click(getNotificationsButton());
 
-    expect(screen.getByText('Still regular')).toBeInTheDocument();
-    expect(screen.queryByText('content_report')).not.toBeInTheDocument();
-    expect(screen.getByText('1')).toBeInTheDocument();
+    expect(screen.queryByText('Still regular')).not.toBeNull();
+    expect(screen.queryByText('content_report')).toBeNull();
+    expect(screen.queryByText('1')).not.toBeNull();
   });
 
   it('calls mark all as read mutation', async () => {

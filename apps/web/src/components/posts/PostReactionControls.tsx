@@ -2,6 +2,7 @@ import { useState } from 'react';
 import type { Post } from '@forum/shared';
 import { useTogglePostReaction } from '../../hooks/queries/posts/useTogglePostReaction';
 import { ErrorState } from '../../ui/feedback/ErrorState';
+import { DislikeIcon, LikeIcon, ReactionsIcon } from '../../ui/icons';
 import { joinClasses } from '../../helpers/joinClasses';
 import { PostReactionDetailsModal } from './PostReactionDetailsModal';
 
@@ -25,52 +26,6 @@ const activeDislikeClass =
   'border-rose-300 bg-rose-100 text-rose-900 dark:border-rose-700 dark:bg-rose-950/60 dark:text-rose-200';
 
 const errorWrapperClass = 'max-w-sm';
-
-function ReactionsIcon() {
-  return (
-    <svg
-      aria-hidden="true"
-      className="h-4 w-4"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
-      <circle cx="9" cy="7" r="4" />
-      <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
-      <path d="M16 3.13a4 4 0 0 1 0 7.75" />
-    </svg>
-  );
-}
-
-function LikeIcon() {
-  return (
-    <svg
-      aria-hidden="true"
-      className="h-4 w-4"
-      viewBox="0 0 24 24"
-      fill="currentColor"
-    >
-      <path d="M12 5 4 17h16L12 5z" />
-    </svg>
-  );
-}
-
-function DislikeIcon() {
-  return (
-    <svg
-      aria-hidden="true"
-      className="h-4 w-4"
-      viewBox="0 0 24 24"
-      fill="currentColor"
-    >
-      <path d="M12 19 4 7h16l-8 12z" />
-    </svg>
-  );
-}
 
 export function PostReactionControls({ topicId, post }: Props) {
   const toggleReaction = useTogglePostReaction(topicId);

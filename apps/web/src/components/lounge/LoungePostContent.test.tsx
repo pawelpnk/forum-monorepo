@@ -3,11 +3,6 @@ import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import type { LoungePost } from '@forum/shared';
 import { LoungePostContent } from './LoungePostContent';
-import { useLoungePostReactionDetails } from '../../hooks/queries/lounge/useLoungePostReactionDetails';
-
-type UseLoungePostReactionDetailsReturn = ReturnType<
-  typeof useLoungePostReactionDetails
->;
 
 vi.mock('@tanstack/react-router', () => ({
   Link: ({
@@ -26,10 +21,6 @@ vi.mock('@tanstack/react-router', () => ({
       {children}
     </a>
   ),
-}));
-
-vi.mock('../../hooks/queries/lounge/useLoungePostReactionDetails', () => ({
-  useLoungePostReactionDetails: vi.fn(),
 }));
 
 function createLoungePost(overrides: Partial<LoungePost> = {}): LoungePost {
@@ -58,46 +49,13 @@ function createLoungePost(overrides: Partial<LoungePost> = {}): LoungePost {
 }
 
 describe('LoungePostContent', () => {
-  it('renders author, body, meta, and reaction controls', () => {
-    vi.mocked(useLoungePostReactionDetails).mockReturnValue({
-      data: { likes: [], dislikes: [] },
-      error: null,
-      isLoading: false,
-      isError: false,
-      isPending: false,
-      isSuccess: true,
-      status: 'success',
-      fetchStatus: 'idle',
-      refetch: vi.fn(),
-    } as UseLoungePostReactionDetailsReturn);
+  it('renders post content without technical ids', () => {
+    render(<LoungePostContent post={createLoungePost()} />);
 
-    render(
-      <LoungePostContent
-        error={null}
-        isPending={false}
-        post={createLoungePost()}
-        onToggleReaction={vi.fn()}
-      />,
-    );
-
-    expect(screen.getByRole('link', { name: 'alice' })).toHaveAttribute(
-      'href',
-      '/users/alice',
-    );
-    expect(screen.getByText('Admin')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: '@alice' })).toHaveAttribute(
       'href',
       '/users/alice',
     );
-    expect(screen.getByText('Lounge post #7')).toBeInTheDocument();
-    expect(
-      screen.getByLabelText('lounge post reaction score'),
-    ).toHaveTextContent('Score 3');
-    expect(
-      screen.getByRole('button', { name: 'Like lounge post' }),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole('button', { name: 'View reactions' }),
-    ).toBeInTheDocument();
+    expect(screen.queryByText('Lounge post #7')).not.toBeInTheDocument();
   });
 });

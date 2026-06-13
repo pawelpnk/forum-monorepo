@@ -6,6 +6,7 @@ import { useConversations } from '../../hooks/queries/messages/useConversations'
 import { useAdminReportsPendingCount } from '../../hooks/queries/reports/useAdminReportsPendingCount';
 import { useConversationsSocket } from '../../hooks/ui/messages/useConversationsSocket';
 import { useTheme } from '../theme/useTheme';
+import { MessageIcon, ThemeIcon } from '../icons';
 import { Button } from '../primitives/button/Button';
 import { NotificationBell } from './NotificationBell';
 
@@ -70,65 +71,6 @@ const signedInTextClass =
   'max-w-28 truncate whitespace-nowrap text-zinc-500 dark:text-zinc-400 sm:max-w-none';
 
 const usernameClass = 'font-medium text-zinc-900 dark:text-zinc-100';
-
-function MessageIcon() {
-  return (
-    <svg
-      aria-hidden="true"
-      className="h-4 w-4"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <path d="M21 15a4 4 0 0 1-4 4H8l-5 3V7a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4z" />
-    </svg>
-  );
-}
-
-function ThemeIcon({ theme }: { theme: 'light' | 'dark' }) {
-  if (theme === 'dark') {
-    return (
-      <svg
-        aria-hidden="true"
-        className="h-4 w-4"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      >
-        <circle cx="12" cy="12" r="4" />
-        <path d="M12 2v2" />
-        <path d="M12 20v2" />
-        <path d="m4.93 4.93 1.41 1.41" />
-        <path d="m17.66 17.66 1.41 1.41" />
-        <path d="M2 12h2" />
-        <path d="M20 12h2" />
-        <path d="m6.34 17.66-1.41 1.41" />
-        <path d="m19.07 4.93-1.41 1.41" />
-      </svg>
-    );
-  }
-
-  return (
-    <svg
-      aria-hidden="true"
-      className="h-4 w-4"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <path d="M12 3a6 6 0 0 0 9 7.5A9 9 0 1 1 12 3z" />
-    </svg>
-  );
-}
 
 export function Header() {
   const { user, status } = useAuth();
