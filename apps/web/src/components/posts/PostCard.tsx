@@ -9,6 +9,7 @@ import { useEmojiTextarea } from '../../hooks/ui/emoji/useEmojiTextarea';
 import { joinClasses } from '../../helpers/joinClasses';
 import { EmojiPickerButton } from '../../ui/emoji/EmojiPickerButton';
 import { ErrorState } from '../../ui/feedback/ErrorState';
+import { BookmarkIcon, DeleteIcon, EditIcon, ReportIcon } from '../../ui/icons';
 import { Button } from '../../ui/primitives/button/Button';
 import { Card } from '../../ui/primitives/card/Card';
 import { Textarea } from '../../ui/primitives/textarea/Textarea';
@@ -87,80 +88,6 @@ const postTimestampFormatter = new Intl.DateTimeFormat(undefined, {
 
 function formatPostTimestamp(value: string) {
   return postTimestampFormatter.format(new Date(value));
-}
-
-function BookmarkIcon({ filled = false }: { filled?: boolean }) {
-  return (
-    <svg
-      aria-hidden="true"
-      className="h-4 w-4"
-      viewBox="0 0 24 24"
-      fill={filled ? 'currentColor' : 'none'}
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <path d="M19 21l-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" />
-    </svg>
-  );
-}
-
-function EditIcon() {
-  return (
-    <svg
-      aria-hidden="true"
-      className="h-4 w-4"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <path d="M12 20h9" />
-      <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4z" />
-    </svg>
-  );
-}
-
-function ReportIcon() {
-  return (
-    <svg
-      aria-hidden="true"
-      className="h-4 w-4"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <path d="M4 21V4" />
-      <path d="M4 5h13l-1 5 1 5H4" />
-    </svg>
-  );
-}
-
-function DeleteIcon() {
-  return (
-    <svg
-      aria-hidden="true"
-      className="h-4 w-4"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <path d="M3 6h18" />
-      <path d="M8 6V4h8v2" />
-      <path d="M19 6l-1 14H6L5 6" />
-      <path d="M10 11v6" />
-      <path d="M14 11v6" />
-    </svg>
-  );
 }
 
 export function PostCard({

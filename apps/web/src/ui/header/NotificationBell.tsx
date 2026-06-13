@@ -11,6 +11,7 @@ import {
   isChatNotification,
 } from '../../utils/notifications/notificationBell';
 import { useAuth } from '../auth/useAuth';
+import { BellIcon } from '../icons';
 import { Button } from '../primitives/button/Button';
 import { ErrorState } from '../feedback/ErrorState';
 
@@ -61,24 +62,6 @@ const footerActionsClass = 'mt-3 flex items-center justify-between gap-3';
 
 const viewAllLinkClass =
   'text-sm font-medium text-sky-700 transition hover:text-sky-800 dark:text-sky-300 dark:hover:text-sky-200';
-
-function BellIcon() {
-  return (
-    <svg
-      aria-hidden="true"
-      className="h-4 w-4"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9" />
-      <path d="M13.73 21a2 2 0 0 1-3.46 0" />
-    </svg>
-  );
-}
 
 export function NotificationBell() {
   const navigate = useNavigate();
