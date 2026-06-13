@@ -77,8 +77,12 @@ describe('PollFormFields', () => {
     expect(screen.getByRole('option', { name: '1 hour' })).toBeInTheDocument();
     expect(screen.getByRole('option', { name: '3 hours' })).toBeInTheDocument();
     expect(screen.getByRole('option', { name: '6 hours' })).toBeInTheDocument();
-    expect(screen.getByRole('option', { name: '12 hours' })).toBeInTheDocument();
-    expect(screen.getByRole('option', { name: '24 hours' })).toBeInTheDocument();
+    expect(
+      screen.getByRole('option', { name: '12 hours' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('option', { name: '24 hours' }),
+    ).toBeInTheDocument();
     expect(screen.getByRole('option', { name: '3 days' })).toBeInTheDocument();
     expect(screen.getByRole('option', { name: '7 days' })).toBeInTheDocument();
 
