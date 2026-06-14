@@ -194,11 +194,12 @@ describe('app api integration', () => {
       user: null,
       status: 'guest',
     });
-    expect(localStorage.getItem(authSession.AUTH_SESSION_STORAGE_KEY)).toBeNull();
+    expect(
+      localStorage.getItem(authSession.AUTH_SESSION_STORAGE_KEY),
+    ).toBeNull();
 
-    const restrictionNoticeStore = await import(
-      '../ui/restrictions/restrictionNoticeStore'
-    );
+    const restrictionNoticeStore =
+      await import('../ui/restrictions/restrictionNoticeStore');
     expect(restrictionNoticeStore.getRestrictionNoticeSnapshot()).toEqual({
       kind: 'login_ban',
       reason: 'Policy violation',
@@ -268,9 +269,10 @@ describe('app api integration', () => {
 
     resolveSignOut?.();
 
-    await expect(
-      Promise.all([firstSignOut, secondSignOut]),
-    ).resolves.toEqual([undefined, undefined]);
+    await expect(Promise.all([firstSignOut, secondSignOut])).resolves.toEqual([
+      undefined,
+      undefined,
+    ]);
   });
 
   it('signs out when refresh returns account_banned', async () => {
