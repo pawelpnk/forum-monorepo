@@ -25,32 +25,36 @@ const filledCellClass = 'bg-sky-400';
 const activeCellClass = 'bg-amber-300';
 const statusClass = 'text-sm text-zinc-600 dark:text-zinc-400';
 
+const movementKeys = ['ArrowLeft', 'ArrowRight', 'ArrowDown', 'ArrowUp', ' '];
+
 export function TetrisGame({ onGameOver, onScoreChange }: Props) {
   const [state, setState] = useState(() => createInitialTetrisState('T'));
   const reportedGameOverRef = useRef(false);
 
   useEffect(() => {
     function handleKeyDown(event: KeyboardEvent) {
-      if (event.key === 'ArrowLeft') {
-        event.preventDefault();
-        setState((current) => movePiece(current, -1, 0));
-      }
-      if (event.key === 'ArrowRight') {
-        event.preventDefault();
-        setState((current) => movePiece(current, 1, 0));
-      }
-      if (event.key === 'ArrowDown') {
-        event.preventDefault();
-        setState((current) => tickTetris(current));
-      }
-      if (event.key === 'ArrowUp') {
-        event.preventDefault();
-        setState((current) => rotatePiece(current));
-      }
-      if (event.key === ' ') {
-        event.preventDefault();
-        setState((current) => dropPiece(current));
-      }
+      if (!movementKeys.includes(event.key)) return;
+
+      event.preventDefault();
+
+      setState((current) => {
+        if (current.status !== 'playing') return current;
+
+        switch (event.key) {
+          case 'ArrowLeft':
+            return movePiece(current, -1, 0);
+          case 'ArrowRight':
+            return movePiece(current, 1, 0);
+          case 'ArrowDown':
+            return tickTetris(current);
+          case 'ArrowUp':
+            return rotatePiece(current);
+          case ' ':
+            return dropPiece(current);
+          default:
+            return current;
+        }
+      });
     }
 
     window.addEventListener('keydown', handleKeyDown);
