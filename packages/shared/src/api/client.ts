@@ -15,6 +15,7 @@ type CreateApiClientArgs = {
   getAccessToken?: () => string | null;
   onUnauthorized?: () => Promise<string | null>;
   onAuthFailed?: () => void;
+  onApiError?: (error: ApiError) => void | Promise<void>;
 };
 
 export function createApiClient({
@@ -23,6 +24,7 @@ export function createApiClient({
   getAccessToken,
   onUnauthorized,
   onAuthFailed,
+  onApiError,
 }: CreateApiClientArgs): ApiClient {
   const normalizedBase = baseUrl.replace(/\/+$/, '');
   let refreshPromise: Promise<string | null> | null = null;
@@ -48,20 +50,29 @@ export function createApiClient({
     const data = text ? safeJsonParse(text) : null;
 
     if (!res.ok) {
-      if (isApiError(data)) {
-        throw data;
-      }
+      const error = isApiError(data)
+        ? data
+        : ({
+            error: {
+              code: 'unknown_error',
+              message: pickUsefulMessage(data, text) ?? 'Request failed',
+              details: {},
+            },
+          } satisfies ApiError);
 
-      throw {
-        error: {
-          code: 'unknown_error',
-          message: pickUsefulMessage(data, text) ?? 'Request failed',
-          details: {},
-        },
-      } satisfies ApiError;
+      await notifyApiError(error);
+      throw error;
     }
 
     return data as T;
+  }
+
+  async function notifyApiError(error: ApiError) {
+    try {
+      await onApiError?.(error);
+    } catch {
+      // Keep the original API failure as the request result.
+    }
   }
 
   function isRefreshRequest(path: string) {
@@ -106,6 +117,7 @@ export function createApiClient({
         onAuthFailed?.();
 
         if (isApiError(refreshError)) {
+          await notifyApiError(refreshError);
           throw refreshError;
         }
 
