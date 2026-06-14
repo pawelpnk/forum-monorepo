@@ -46,9 +46,14 @@ module Reports
         reportable_type: reportable.class.name,
         reportable_id: reportable.id,
         reportable: reportable,
+        reportable_snapshot: reportable_snapshot,
         reason: attributes[:reason],
         status: 'pending'
       )
+    end
+
+    def reportable_snapshot
+      Reports::ReportableSnapshotBuilder.new(reportable: reportable).call
     end
 
     def save_report!

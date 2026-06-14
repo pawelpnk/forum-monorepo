@@ -19,6 +19,12 @@ const badgeClass =
 const pendingBadgeClass =
   'inline-flex rounded-full bg-amber-100 px-2 py-1 text-xs font-medium text-amber-800 dark:bg-amber-950/50 dark:text-amber-300';
 
+const keptBadgeClass =
+  'inline-flex rounded-full bg-emerald-100 px-2 py-1 text-xs font-medium text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300';
+
+const deletedBadgeClass =
+  'inline-flex rounded-full bg-rose-100 px-2 py-1 text-xs font-medium text-rose-800 dark:bg-rose-950/50 dark:text-rose-300';
+
 const metaClass = 'text-sm text-zinc-600 dark:text-zinc-400';
 
 const contentClass =
@@ -37,15 +43,26 @@ export function AdminReportCard({
 }: Props) {
   const statusBadgeClass =
     report.status === 'pending' ? pendingBadgeClass : badgeClass;
-  const authorName = report.reportable.author?.username ?? 'deleted user';
+  const authorName = report.reportable.author?.username ?? 'unknown author';
   const reasonText = report.reason || 'No reason provided';
   const showPendingActions = report.status === 'pending';
   const showDeleteAction = showPendingActions && !report.reportable.deleted;
+  const contentStatusBadge =
+    report.status === 'reviewed' ? (
+      <span
+        className={
+          report.reportable.deleted ? deletedBadgeClass : keptBadgeClass
+        }
+      >
+        {report.reportable.deleted ? 'Content deleted' : 'Content kept'}
+      </span>
+    ) : null;
 
   return (
     <Card className={cardClass}>
       <div className={actionsClass}>
         <span className={statusBadgeClass}>{report.status}</span>
+        {contentStatusBadge}
         <span className={metaClass}>{reportTypeLabel(report)}</span>
       </div>
 
