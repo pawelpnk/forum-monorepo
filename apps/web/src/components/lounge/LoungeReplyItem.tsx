@@ -40,15 +40,12 @@ type Props = {
 };
 
 const postHeaderClass =
-  'mb-3 flex items-start justify-between gap-4 sm:items-center';
+  'mb-3 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4';
 
 const metaRowClass =
-  'flex shrink-0 flex-wrap items-center justify-end gap-2 text-xs text-zinc-500 dark:text-zinc-500';
+  'flex flex-wrap items-center gap-2 text-xs text-zinc-500 sm:shrink-0 sm:justify-end dark:text-zinc-500';
 
 const timestampClass = 'whitespace-nowrap font-medium';
-
-const scoreBadgeClass =
-  'whitespace-nowrap rounded-full border border-zinc-200 bg-zinc-50 px-2.5 py-1 font-semibold text-zinc-700 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-200';
 
 const contentClass = 'space-y-4';
 
@@ -127,12 +124,6 @@ export function LoungeReplyItem({
                 >
                   {formatLoungeReplyTimestamp(reply.created_at)}
                 </time>
-                <span
-                  aria-label="Lounge reply reaction score"
-                  className={scoreBadgeClass}
-                >
-                  Score {reply.reaction_score}
-                </span>
               </div>
             </div>
 
@@ -213,6 +204,7 @@ export function LoungeReplyItem({
 
               <LoungeReactionControls
                 label="lounge reply"
+                reactionScore={reply.reaction_score}
                 myReaction={reply.my_reaction}
                 canReact={reply.can_react}
                 isPending={reactionPending}

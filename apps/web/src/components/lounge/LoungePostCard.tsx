@@ -31,15 +31,12 @@ type Props = {
 const postCardClass = 'scroll-mt-40 p-5 sm:p-6';
 
 const postHeaderClass =
-  'mb-5 flex items-start justify-between gap-4 sm:items-center';
+  'mb-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4';
 
 const metaRowClass =
-  'flex shrink-0 flex-wrap items-center justify-end gap-2 text-xs text-zinc-500 dark:text-zinc-500';
+  'flex flex-wrap items-center gap-2 text-xs text-zinc-500 sm:shrink-0 sm:justify-end dark:text-zinc-500';
 
 const timestampClass = 'whitespace-nowrap font-medium';
-
-const scoreBadgeClass =
-  'whitespace-nowrap rounded-full border border-zinc-200 bg-zinc-50 px-2.5 py-1 font-semibold text-zinc-700 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-200';
 
 const contentClass = 'space-y-4';
 
@@ -191,12 +188,6 @@ export function LoungePostCard({
                 >
                   {formatLoungePostTimestamp(post.created_at)}
                 </time>
-                <span
-                  aria-label="Lounge post reaction score"
-                  className={scoreBadgeClass}
-                >
-                  Score {post.reaction_score}
-                </span>
               </div>
             </div>
 
@@ -221,6 +212,7 @@ export function LoungePostCard({
 
               <LoungeReactionControls
                 label="lounge post"
+                reactionScore={post.reaction_score}
                 myReaction={post.my_reaction}
                 canReact={post.can_react}
                 isPending={togglePostReaction.isPending}

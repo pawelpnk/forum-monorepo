@@ -888,7 +888,7 @@ describe('PostsPage', () => {
     render(<PostsPage />);
 
     expect(screen.getByLabelText('Post reaction score')).toHaveTextContent(
-      'Score 2',
+      /^2$/,
     );
     expect(
       screen.getByRole('button', { name: 'Like post' }),
@@ -918,7 +918,7 @@ describe('PostsPage', () => {
     render(<PostsPage />);
 
     expect(screen.getByLabelText('Post reaction score')).toHaveTextContent(
-      'Score -1',
+      /^-1$/,
     );
     expect(
       screen.queryByRole('button', { name: 'Like post' }),

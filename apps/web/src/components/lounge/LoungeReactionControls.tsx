@@ -6,6 +6,7 @@ import { joinClasses } from '../../helpers/joinClasses';
 
 type Props = {
   label: 'lounge post' | 'lounge reply';
+  reactionScore: number;
   myReaction: ReactionKind | null;
   canReact: boolean;
   isPending: boolean;
@@ -21,9 +22,13 @@ const containerClass = 'flex flex-col items-end gap-2';
 
 const controlsClass = 'flex items-center gap-2';
 
-const iconButtonClass = `inline-flex h-9 w-9 items-center justify-center rounded-xl border border-zinc-300 bg-white text-zinc-700
-  transition hover:bg-zinc-50 disabled:cursor-not-allowed disabled:opacity-60 dark:border-zinc-700 dark:bg-zinc-950
-  dark:text-zinc-200 dark:hover:bg-zinc-900`;
+const controlSurfaceClass = `inline-flex h-9 items-center justify-center rounded-xl border border-zinc-300 bg-white text-zinc-700
+  dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-200`;
+
+const iconButtonClass = `${controlSurfaceClass} w-9
+  transition hover:bg-zinc-50 disabled:cursor-not-allowed disabled:opacity-60 dark:hover:bg-zinc-900`;
+
+const scoreBadgeClass = `${controlSurfaceClass} min-w-9 px-2 text-sm font-semibold tabular-nums`;
 
 const activeLikeClass =
   'border-emerald-300 bg-emerald-100 text-emerald-900 dark:border-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-200';
@@ -35,6 +40,7 @@ const errorWrapperClass = 'max-w-sm';
 
 export function LoungeReactionControls({
   label,
+  reactionScore,
   myReaction,
   canReact,
   isPending,
@@ -65,6 +71,13 @@ export function LoungeReactionControls({
         >
           <ReactionsIcon />
         </button>
+
+        <span
+          aria-label={`${label[0].toUpperCase()}${label.slice(1)} reaction score`}
+          className={scoreBadgeClass}
+        >
+          {reactionScore}
+        </span>
 
         {canReact && (
           <>
