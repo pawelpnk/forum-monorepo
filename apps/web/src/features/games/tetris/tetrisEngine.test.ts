@@ -14,9 +14,10 @@ import type { TetrisState } from './tetrisTypes';
 
 describe('tetrisEngine', () => {
   it('spawns piece', () => {
-    const state = createInitialTetrisState('T');
+    const state = createInitialTetrisState('T', 'O');
 
     expect(state.activePiece.type).toBe('T');
+    expect(state.nextPiece.type).toBe('O');
     expect(state.status).toBe('ready');
   });
 
@@ -41,6 +42,28 @@ describe('tetrisEngine', () => {
     expect(movePiece(leftWallState, -1, 0)).toBe(leftWallState);
   });
 
+  it('prevents piece controls while paused', () => {
+    const pausedState: TetrisState = {
+      ...createInitialTetrisState('T', 'O'),
+      status: 'paused',
+    };
+
+    expect(movePiece(pausedState, -1, 0)).toBe(pausedState);
+    expect(rotatePiece(pausedState)).toBe(pausedState);
+    expect(dropPiece(pausedState)).toBe(pausedState);
+  });
+
+  it('prevents piece controls after game over', () => {
+    const gameOverState: TetrisState = {
+      ...createInitialTetrisState('T', 'O'),
+      status: 'game_over',
+    };
+
+    expect(movePiece(gameOverState, 1, 0)).toBe(gameOverState);
+    expect(rotatePiece(gameOverState)).toBe(gameOverState);
+    expect(dropPiece(gameOverState)).toBe(gameOverState);
+  });
+
   it('rotates piece', () => {
     const state = createInitialTetrisState('I');
 
@@ -48,7 +71,7 @@ describe('tetrisEngine', () => {
   });
 
   it('piece locks on collision', () => {
-    const state = createInitialTetrisState('O');
+    const state = createInitialTetrisState('O', 'I');
     const bottomState: TetrisState = {
       ...state,
       status: 'playing',
@@ -59,6 +82,22 @@ describe('tetrisEngine', () => {
     };
 
     expect(tickTetris(bottomState, 'T').board[18][4]).toBe('O');
+  });
+
+  it('advances next piece after lock', () => {
+    const state = createInitialTetrisState('O', 'I');
+    const bottomState: TetrisState = {
+      ...state,
+      status: 'playing',
+      activePiece: {
+        ...state.activePiece,
+        position: { x: 4, y: 18 },
+      },
+    };
+    const nextState = tickTetris(bottomState, 'L');
+
+    expect(nextState.activePiece.type).toBe('I');
+    expect(nextState.nextPiece.type).toBe('L');
   });
 
   it('clears full line', () => {
@@ -79,7 +118,7 @@ describe('tetrisEngine', () => {
   it('game over when spawn is blocked', () => {
     const board = createEmptyBoard();
     board[0][4] = 'I';
-    const state = createInitialTetrisState('O');
+    const state = createInitialTetrisState('O', 'O');
     const blockedState: TetrisState = {
       ...state,
       board,
@@ -93,11 +132,14 @@ describe('tetrisEngine', () => {
     expect(tickTetris(blockedState, 'O').status).toBe('game_over');
   });
 
-  it('dropPiece locks the current piece', () => {
-    const state = createInitialTetrisState('O');
+  it('dropPiece locks the current piece and advances next piece', () => {
+    const state = createInitialTetrisState('O', 'I');
+    const droppedState = dropPiece(state, 'L');
 
     expect(
-      mergePieceIntoBoard(dropPiece(state).board, state.activePiece),
+      mergePieceIntoBoard(droppedState.board, state.activePiece),
     ).toBeDefined();
+    expect(droppedState.activePiece.type).toBe('I');
+    expect(droppedState.nextPiece.type).toBe('L');
   });
 });

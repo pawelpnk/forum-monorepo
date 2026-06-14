@@ -16,6 +16,37 @@ describe('TetrisGame', () => {
     ).toBeInTheDocument();
   });
 
+  it('shows next piece preview', () => {
+    render(<TetrisGame onGameOver={vi.fn()} onScoreChange={vi.fn()} />);
+
+    expect(screen.getByText('Next')).toBeInTheDocument();
+    expect(
+      screen.getByRole('img', { name: 'Next piece: O' }),
+    ).toBeInTheDocument();
+  });
+
+  it('toggles landing guide', async () => {
+    const user = userEvent.setup();
+    const { container } = render(
+      <TetrisGame onGameOver={vi.fn()} onScoreChange={vi.fn()} />,
+    );
+    const landingGuide = screen.getByRole('checkbox', {
+      name: 'Landing guide',
+    });
+
+    expect(landingGuide).toBeChecked();
+    expect(
+      container.querySelectorAll('[data-cell-kind="ghost"]').length,
+    ).toBeGreaterThan(0);
+
+    await user.click(landingGuide);
+
+    expect(landingGuide).not.toBeChecked();
+    expect(container.querySelectorAll('[data-cell-kind="ghost"]')).toHaveLength(
+      0,
+    );
+  });
+
   it('responds to key controls', async () => {
     const user = userEvent.setup();
     const onScoreChange = vi.fn();

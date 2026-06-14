@@ -17,13 +17,16 @@ export function createEmptyBoard(): TetrisCell[][] {
 
 export function createInitialTetrisState(
   pieceType: TetrisPieceType = randomPieceType(),
+  nextPieceType: TetrisPieceType = randomPieceType(),
 ): TetrisState {
   const board = createEmptyBoard();
   const activePiece = createPiece(pieceType);
+  const nextPiece = createPiece(nextPieceType);
 
   return {
     board,
     activePiece,
+    nextPiece,
     score: 0,
     lines: 0,
     level: 1,
@@ -36,6 +39,8 @@ export function movePiece(
   deltaX: number,
   deltaY: number,
 ): TetrisState {
+  if (!canControlActivePiece(state)) return state;
+
   const activePiece = {
     ...state.activePiece,
     position: {
@@ -54,6 +59,8 @@ export function movePiece(
 }
 
 export function rotatePiece(state: TetrisState): TetrisState {
+  if (!canControlActivePiece(state)) return state;
+
   const activePiece = {
     ...state.activePiece,
     shape: rotateShape(state.activePiece.shape),
@@ -68,7 +75,12 @@ export function rotatePiece(state: TetrisState): TetrisState {
   };
 }
 
-export function dropPiece(state: TetrisState): TetrisState {
+export function dropPiece(
+  state: TetrisState,
+  nextPieceType: TetrisPieceType = randomPieceType(),
+): TetrisState {
+  if (!canControlActivePiece(state)) return state;
+
   let nextState = state;
   let movedState = movePiece(nextState, 0, 1);
 
@@ -77,7 +89,7 @@ export function dropPiece(state: TetrisState): TetrisState {
     movedState = movePiece(nextState, 0, 1);
   }
 
-  return tickTetris(nextState);
+  return tickTetris(nextState, nextPieceType);
 }
 
 export function tickTetris(
@@ -91,7 +103,8 @@ export function tickTetris(
 
   const mergedBoard = mergePieceIntoBoard(state.board, state.activePiece);
   const cleared = clearLines(mergedBoard);
-  const activePiece = createPiece(nextPieceType);
+  const activePiece = clonePiece(state.nextPiece);
+  const nextPiece = createPiece(nextPieceType);
   const status = canPlacePiece(cleared.board, activePiece)
     ? 'playing'
     : 'game_over';
@@ -99,6 +112,7 @@ export function tickTetris(
   return {
     board: cleared.board,
     activePiece,
+    nextPiece,
     score: state.score + calculateTetrisScore(cleared.linesCleared),
     lines: state.lines + cleared.linesCleared,
     level: Math.floor((state.lines + cleared.linesCleared) / 10) + 1,
@@ -153,6 +167,18 @@ export function isGameOver(state: TetrisState): boolean {
   return state.status === 'game_over';
 }
 
+export function landingPieceForState(state: TetrisState): TetrisPiece {
+  let landingPiece = clonePiece(state.activePiece);
+  let movedPiece = moveClonedPiece(landingPiece, 0, 1);
+
+  while (canPlacePiece(state.board, movedPiece)) {
+    landingPiece = movedPiece;
+    movedPiece = moveClonedPiece(landingPiece, 0, 1);
+  }
+
+  return landingPiece;
+}
+
 function createPiece(type: TetrisPieceType): TetrisPiece {
   const shape = tetrisPieces[type].map((row) => [...row]);
 
@@ -164,6 +190,32 @@ function createPiece(type: TetrisPieceType): TetrisPiece {
       y: 0,
     },
   };
+}
+
+function clonePiece(piece: TetrisPiece): TetrisPiece {
+  return {
+    ...piece,
+    shape: piece.shape.map((row) => [...row]),
+    position: { ...piece.position },
+  };
+}
+
+function moveClonedPiece(
+  piece: TetrisPiece,
+  deltaX: number,
+  deltaY: number,
+): TetrisPiece {
+  return {
+    ...piece,
+    position: {
+      x: piece.position.x + deltaX,
+      y: piece.position.y + deltaY,
+    },
+  };
+}
+
+function canControlActivePiece(state: TetrisState): boolean {
+  return state.status !== 'paused' && state.status !== 'game_over';
 }
 
 function canPlacePiece(board: TetrisCell[][], piece: TetrisPiece): boolean {
