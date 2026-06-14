@@ -13,6 +13,7 @@ RSpec.describe Reports::CreateService do
     }
   end
   let(:service) { described_class.new(reporter: reporter, attributes: attributes) }
+  let(:snapshot) { call_service.reload.reportable_snapshot }
 
   before do
     allow(Notifications::Publisher).to receive(:publish_created)
@@ -28,6 +29,23 @@ RSpec.describe Reports::CreateService do
     admin
 
     expect(call_service).to have_attributes(reporter: reporter, reportable: reportable, status: 'pending', reason: 'Spam')
+  end
+
+  it 'stores reportable snapshot content' do
+    expect(snapshot).to include(
+      'type' => 'Post',
+      'id' => reportable.id,
+      'body' => reportable.body,
+      'created_at' => reportable.created_at.iso8601
+    )
+  end
+
+  it 'stores reportable snapshot author' do
+    expect(snapshot['author']).to include(
+      'id' => reportable.user.id,
+      'username' => reportable.user.username,
+      'role' => reportable.user.role
+    )
   end
 
   it 'creates admin notifications only' do

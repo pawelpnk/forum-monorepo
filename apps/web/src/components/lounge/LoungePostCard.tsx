@@ -11,9 +11,12 @@ import { useDeleteBookmark } from '../../hooks/queries/bookmarks/useDeleteBookma
 import { useCreateSubscription } from '../../hooks/queries/subscriptions/useCreateSubscription';
 import { useDeleteSubscription } from '../../hooks/queries/subscriptions/useDeleteSubscription';
 import { LoungeEditForm } from './LoungeEditForm';
+import { LoungeAuthor } from './LoungeAuthor';
 import { LoungePostActions } from './LoungePostActions';
 import { LoungePostContent } from './LoungePostContent';
+import { LoungePostReactionDetailsModal } from './LoungePostReactionDetailsModal';
 import { LoungePostRepliesSection } from './LoungePostRepliesSection';
+import { LoungeReactionControls } from './LoungeReactionControls';
 import { ReportContentModal } from '../reports/ReportContentModal';
 
 type Props = {
@@ -25,12 +28,35 @@ type Props = {
   onTargetHandled: () => void;
 };
 
-const postCardClass = 'scroll-mt-40 p-5';
+const postCardClass = 'scroll-mt-40 p-5 sm:p-6';
+
+const postHeaderClass =
+  'mb-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4';
+
+const metaRowClass =
+  'flex flex-wrap items-center gap-2 text-xs text-zinc-500 sm:shrink-0 sm:justify-end dark:text-zinc-500';
+
+const timestampClass = 'whitespace-nowrap font-medium';
+
+const contentClass = 'space-y-4';
+
+const dividerClass = 'my-5 border-t border-zinc-200 dark:border-zinc-800';
+
+const actionBarClass = 'flex flex-wrap items-center justify-between gap-3';
 
 const highlightedClass =
   'ring-2 ring-amber-400 bg-amber-50 shadow-lg shadow-amber-500/20 transition-colors duration-1000 dark:ring-amber-300 dark:bg-amber-950/40 dark:shadow-amber-300/10';
 
 type PostBookmarkableType = 'LoungePost';
+
+const loungePostTimestampFormatter = new Intl.DateTimeFormat(undefined, {
+  dateStyle: 'medium',
+  timeStyle: 'short',
+});
+
+function formatLoungePostTimestamp(value: string) {
+  return loungePostTimestampFormatter.format(new Date(value));
+}
 
 export function LoungePostCard({
   post,
@@ -150,26 +176,57 @@ export function LoungePostCard({
             onSave={savePost}
           />
         ) : (
-          <LoungePostContent
-            error={togglePostReaction.error}
-            isPending={togglePostReaction.isPending}
-            post={post}
-            onToggleReaction={toggleReaction}
-          />
-        )}
+          <>
+            <div className={postHeaderClass}>
+              <LoungeAuthor author={post.author} />
 
-        {!isEditingPost && (
-          <LoungePostActions
-            bookmarkPending={bookmarkPending}
-            deletePending={deletePost.isPending}
-            post={post}
-            subscriptionPending={subscriptionPending}
-            onDelete={confirmDeletePost}
-            onReport={reportPost}
-            onStartEditing={startEditingPost}
-            onToggleBookmark={toggleBookmark}
-            onToggleSubscription={toggleSubscription}
-          />
+              <div className={metaRowClass}>
+                <time
+                  className={timestampClass}
+                  dateTime={post.created_at}
+                  title={formatLoungePostTimestamp(post.created_at)}
+                >
+                  {formatLoungePostTimestamp(post.created_at)}
+                </time>
+              </div>
+            </div>
+
+            <div className={contentClass}>
+              <LoungePostContent post={post} />
+            </div>
+
+            <div className={dividerClass} />
+
+            <div className={actionBarClass}>
+              <LoungePostActions
+                bookmarkPending={bookmarkPending}
+                deletePending={deletePost.isPending}
+                post={post}
+                subscriptionPending={subscriptionPending}
+                onDelete={confirmDeletePost}
+                onReport={reportPost}
+                onStartEditing={startEditingPost}
+                onToggleBookmark={toggleBookmark}
+                onToggleSubscription={toggleSubscription}
+              />
+
+              <LoungeReactionControls
+                label="lounge post"
+                reactionScore={post.reaction_score}
+                myReaction={post.my_reaction}
+                canReact={post.can_react}
+                isPending={togglePostReaction.isPending}
+                error={togglePostReaction.error}
+                onReact={(kind) => toggleReaction(post.id, kind)}
+                renderDetailsModal={(modalProps) => (
+                  <LoungePostReactionDetailsModal
+                    loungePostId={post.id}
+                    {...modalProps}
+                  />
+                )}
+              />
+            </div>
+          </>
         )}
 
         {postActionError && <ErrorState error={postActionError} />}

@@ -62,6 +62,22 @@ describe('AdminReportCard', () => {
     expect(screen.getByText('reviewed')).toBeInTheDocument();
   });
 
+  it('renders kept badge for reviewed content that still exists', () => {
+    renderCard({ ...adminContentReport, status: 'reviewed' });
+
+    expect(screen.getByText('Content kept')).toBeInTheDocument();
+  });
+
+  it('renders deleted badge for reviewed deleted content', () => {
+    renderCard({
+      ...adminContentReport,
+      status: 'reviewed',
+      reportable: { ...adminContentReport.reportable, deleted: true },
+    });
+
+    expect(screen.getByText('Content deleted')).toBeInTheDocument();
+  });
+
   it('renders reporter and author', () => {
     renderCard();
 
@@ -70,14 +86,14 @@ describe('AdminReportCard', () => {
     ).toBeInTheDocument();
   });
 
-  it('renders deleted user fallback', () => {
+  it('renders unknown author fallback', () => {
     renderCard({
       ...adminContentReport,
       reportable: { ...adminContentReport.reportable, author: null },
     });
 
     expect(
-      screen.getByText('Reported by reporter; author deleted user'),
+      screen.getByText('Reported by reporter; author unknown author'),
     ).toBeInTheDocument();
   });
 
@@ -126,6 +142,35 @@ describe('AdminReportCard', () => {
 
     expect(
       screen.queryByRole('button', { name: 'Delete content' }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('hides delete for reviewed kept content', () => {
+    renderCard({ ...adminContentReport, status: 'reviewed' });
+
+    expect(
+      screen.queryByRole('button', { name: 'Delete content' }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('renders snapshot content and author for reviewed deleted content', () => {
+    renderCard({
+      ...adminContentReport,
+      status: 'reviewed',
+      reportable: {
+        ...adminContentReport.reportable,
+        excerpt: 'Original reported body',
+        url: null,
+        deleted: true,
+      },
+    });
+
+    expect(screen.getByText('Original reported body')).toBeInTheDocument();
+    expect(
+      screen.getByText('Reported by reporter; author author'),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole('link', { name: 'View reported content' }),
     ).not.toBeInTheDocument();
   });
 

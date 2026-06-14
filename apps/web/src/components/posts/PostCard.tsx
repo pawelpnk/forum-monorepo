@@ -9,6 +9,7 @@ import { useEmojiTextarea } from '../../hooks/ui/emoji/useEmojiTextarea';
 import { joinClasses } from '../../helpers/joinClasses';
 import { EmojiPickerButton } from '../../ui/emoji/EmojiPickerButton';
 import { ErrorState } from '../../ui/feedback/ErrorState';
+import { BookmarkIcon, DeleteIcon, EditIcon, ReportIcon } from '../../ui/icons';
 import { Button } from '../../ui/primitives/button/Button';
 import { Card } from '../../ui/primitives/card/Card';
 import { Textarea } from '../../ui/primitives/textarea/Textarea';
@@ -29,16 +30,17 @@ type Props = {
 const postCardClass = 'scroll-mt-40 p-5 sm:p-6';
 
 const postHeaderClass =
-  'mb-5 flex items-start justify-between gap-4 sm:items-center';
+  'relative mb-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4';
 
-const authorMetaClass = 'flex min-w-0 items-center gap-3';
+const authorMetaClass =
+  'flex min-w-0 max-w-full items-center gap-3 pr-12 sm:pr-0';
 
-const authorTextClass = 'min-w-0';
+const authorTextClass = 'min-w-0 flex-1';
 
-const authorRowClass = 'flex items-center gap-2';
+const authorRowClass = 'flex min-w-0 max-w-full items-center gap-2';
 
 const authorLinkClass =
-  'truncate font-medium text-zinc-900 transition hover:text-black dark:text-zinc-100 dark:hover:text-white';
+  'block min-w-0 truncate font-medium text-zinc-900 transition hover:text-black dark:text-zinc-100 dark:hover:text-white';
 
 const authorStatusClass =
   'mt-0.5 flex items-center gap-1 text-[11px] leading-none text-zinc-500 dark:text-zinc-500';
@@ -48,18 +50,15 @@ const onlinePresenceDotClass = 'bg-emerald-500/80';
 const offlinePresenceDotClass = 'bg-zinc-400/80 dark:bg-zinc-600/80';
 
 const adminBadgeClass =
-  'rounded-full border border-sky-300 bg-sky-100 px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-sky-900 dark:border-sky-700 dark:bg-sky-950/60 dark:text-sky-200';
+  'shrink-0 rounded-full border border-sky-300 bg-sky-100 px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-sky-900 dark:border-sky-700 dark:bg-sky-950/60 dark:text-sky-200';
 
 const metaRowClass =
-  'flex shrink-0 flex-wrap items-center justify-end gap-2 text-xs text-zinc-500 dark:text-zinc-500';
+  'flex flex-wrap items-center gap-2 text-xs text-zinc-500 sm:shrink-0 sm:justify-end dark:text-zinc-500';
 
 const timestampClass = 'whitespace-nowrap font-medium';
 
-const scoreBadgeClass =
-  'whitespace-nowrap rounded-full border border-zinc-200 bg-zinc-50 px-2.5 py-1 font-semibold text-zinc-700 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-200';
-
 const postNumberClass =
-  'whitespace-nowrap rounded-full border border-zinc-200 bg-zinc-50 px-2.5 py-1 font-medium dark:border-zinc-800 dark:bg-zinc-900';
+  'absolute right-0 top-0 whitespace-nowrap rounded-full border border-zinc-200 bg-zinc-50 px-2.5 py-1 font-medium sm:static dark:border-zinc-800 dark:bg-zinc-900';
 
 const contentClass = 'space-y-4';
 
@@ -87,80 +86,6 @@ const postTimestampFormatter = new Intl.DateTimeFormat(undefined, {
 
 function formatPostTimestamp(value: string) {
   return postTimestampFormatter.format(new Date(value));
-}
-
-function BookmarkIcon({ filled = false }: { filled?: boolean }) {
-  return (
-    <svg
-      aria-hidden="true"
-      className="h-4 w-4"
-      viewBox="0 0 24 24"
-      fill={filled ? 'currentColor' : 'none'}
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <path d="M19 21l-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" />
-    </svg>
-  );
-}
-
-function EditIcon() {
-  return (
-    <svg
-      aria-hidden="true"
-      className="h-4 w-4"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <path d="M12 20h9" />
-      <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4z" />
-    </svg>
-  );
-}
-
-function ReportIcon() {
-  return (
-    <svg
-      aria-hidden="true"
-      className="h-4 w-4"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <path d="M4 21V4" />
-      <path d="M4 5h13l-1 5 1 5H4" />
-    </svg>
-  );
-}
-
-function DeleteIcon() {
-  return (
-    <svg
-      aria-hidden="true"
-      className="h-4 w-4"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <path d="M3 6h18" />
-      <path d="M8 6V4h8v2" />
-      <path d="M19 6l-1 14H6L5 6" />
-      <path d="M10 11v6" />
-      <path d="M14 11v6" />
-    </svg>
-  );
 }
 
 export function PostCard({
@@ -318,13 +243,7 @@ export function PostCard({
                 >
                   {formatPostTimestamp(post.created_at)}
                 </time>
-                <span
-                  aria-label="Post reaction score"
-                  className={scoreBadgeClass}
-                >
-                  Score {post.reaction_score}
-                </span>
-                <span className={postNumberClass}>Post #{displayNumber}</span>
+                <span className={postNumberClass}>{displayNumber}</span>
               </div>
             </div>
 

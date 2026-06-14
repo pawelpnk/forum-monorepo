@@ -457,8 +457,8 @@ describe('LoungePage', () => {
 
     render(<LoungePage />);
 
-    await user.click(screen.getByRole('button', { name: 'Save' }));
-    await user.click(screen.getByRole('button', { name: 'Follow' }));
+    await user.click(screen.getByRole('button', { name: 'Save lounge post' }));
+    await user.click(screen.getByRole('button', { name: 'Follow post' }));
 
     expect(createBookmarkMutateMock).toHaveBeenCalledWith({
       bookmarkableType: 'LoungePost',
@@ -494,9 +494,11 @@ describe('LoungePage', () => {
 
     render(<LoungePage />);
 
-    expect(screen.getByRole('button', { name: 'Saved' })).toBeInTheDocument();
     expect(
-      screen.getByRole('button', { name: 'Following' }),
+      screen.getByRole('button', { name: 'Remove bookmark' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Unfollow post' }),
     ).toBeInTheDocument();
   });
 
@@ -522,7 +524,7 @@ describe('LoungePage', () => {
     render(<LoungePage />);
 
     await user.click(screen.getByRole('button', { name: 'Show 1 reply' }));
-    await user.click(screen.getByRole('button', { name: 'Save' }));
+    await user.click(screen.getByRole('button', { name: 'Save reply' }));
 
     expect(createBookmarkMutateMock).toHaveBeenCalledWith({
       bookmarkableType: 'LoungeReply',
@@ -1048,7 +1050,7 @@ describe('LoungePage', () => {
 
     render(<LoungePage />);
 
-    await user.click(screen.getByRole('button', { name: 'Edit' }));
+    await user.click(screen.getByRole('button', { name: 'Edit lounge post' }));
     await user.clear(
       screen.getByRole('textbox', { name: 'Edit lounge post 1' }),
     );
@@ -1082,7 +1084,7 @@ describe('LoungePage', () => {
     render(<LoungePage />);
 
     await user.click(screen.getByRole('button', { name: 'Show 1 reply' }));
-    await user.click(screen.getByRole('button', { name: 'Edit' }));
+    await user.click(screen.getByRole('button', { name: 'Edit reply' }));
     await user.clear(
       screen.getByRole('textbox', { name: 'Edit lounge reply 10' }),
     );
@@ -1109,7 +1111,9 @@ describe('LoungePage', () => {
 
     render(<LoungePage />);
 
-    await user.click(screen.getByRole('button', { name: 'Delete' }));
+    await user.click(
+      screen.getByRole('button', { name: 'Delete lounge post' }),
+    );
 
     expect(deletePostMutateMock).toHaveBeenCalledWith(1);
   });
@@ -1125,7 +1129,9 @@ describe('LoungePage', () => {
 
     render(<LoungePage />);
 
-    await user.click(screen.getByRole('button', { name: 'Delete' }));
+    await user.click(
+      screen.getByRole('button', { name: 'Delete lounge post' }),
+    );
 
     expect(deletePostMutateMock).not.toHaveBeenCalled();
   });
@@ -1149,7 +1155,7 @@ describe('LoungePage', () => {
     render(<LoungePage />);
 
     await user.click(screen.getByRole('button', { name: 'Show 1 reply' }));
-    await user.click(screen.getByRole('button', { name: 'Delete' }));
+    await user.click(screen.getByRole('button', { name: 'Delete reply' }));
 
     expect(deleteReplyMutateMock).toHaveBeenCalledWith({
       loungePostId: 1,
@@ -1176,7 +1182,7 @@ describe('LoungePage', () => {
     render(<LoungePage />);
 
     await user.click(screen.getByRole('button', { name: 'Show 1 reply' }));
-    await user.click(screen.getByRole('button', { name: 'Delete' }));
+    await user.click(screen.getByRole('button', { name: 'Delete reply' }));
 
     expect(deleteReplyMutateMock).not.toHaveBeenCalled();
   });
@@ -1436,8 +1442,8 @@ describe('LoungePage', () => {
     render(<LoungePage />);
 
     expect(
-      screen.getByLabelText('lounge post reaction score'),
-    ).toHaveTextContent('Score 0');
+      screen.getByLabelText('Lounge post reaction score'),
+    ).toHaveTextContent(/^0$/);
     expect(
       screen.queryByRole('button', { name: 'Like lounge post' }),
     ).not.toBeInTheDocument();

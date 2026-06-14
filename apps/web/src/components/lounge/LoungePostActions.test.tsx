@@ -45,8 +45,12 @@ describe('LoungePostActions', () => {
       />,
     );
 
-    expect(screen.getByRole('button', { name: 'Save' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Follow' })).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Save lounge post' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Follow post' }),
+    ).toBeInTheDocument();
   });
 
   it('renders Saved and Following for active actions', () => {
@@ -64,9 +68,11 @@ describe('LoungePostActions', () => {
       />,
     );
 
-    expect(screen.getByRole('button', { name: 'Saved' })).toBeInTheDocument();
     expect(
-      screen.getByRole('button', { name: 'Following' }),
+      screen.getByRole('button', { name: 'Remove bookmark' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Unfollow post' }),
     ).toBeInTheDocument();
   });
 
@@ -90,8 +96,10 @@ describe('LoungePostActions', () => {
       />,
     );
 
-    await user.click(screen.getByRole('button', { name: 'Edit' }));
-    await user.click(screen.getByRole('button', { name: 'Delete' }));
+    await user.click(screen.getByRole('button', { name: 'Edit lounge post' }));
+    await user.click(
+      screen.getByRole('button', { name: 'Delete lounge post' }),
+    );
 
     expect(onStartEditing).toHaveBeenCalledWith(post);
     expect(onDelete).toHaveBeenCalledWith(1);
@@ -116,7 +124,9 @@ describe('LoungePostActions', () => {
       />,
     );
 
-    await user.click(screen.getByRole('button', { name: 'Report' }));
+    await user.click(
+      screen.getByRole('button', { name: 'Report lounge post' }),
+    );
 
     expect(onReport).toHaveBeenCalledWith(post);
   });

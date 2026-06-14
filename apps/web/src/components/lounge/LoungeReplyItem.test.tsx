@@ -111,7 +111,7 @@ describe('LoungeReplyItem', () => {
     );
   });
 
-  it('renders reply author, body, metadata, and reaction controls', () => {
+  it('renders reply author, body, and reaction controls without technical ids', () => {
     renderItem();
 
     expect(screen.getByRole('link', { name: 'bob' })).toHaveAttribute(
@@ -122,10 +122,16 @@ describe('LoungeReplyItem', () => {
       'href',
       '/users/alice',
     );
-    expect(screen.getByText('Reply #10')).toBeInTheDocument();
     expect(
-      screen.getByLabelText('lounge reply reaction score'),
-    ).toHaveTextContent('Score 2');
+      document.querySelector('time[datetime="2026-05-09T10:05:00.000Z"]'),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByLabelText('Lounge reply reaction score'),
+    ).toHaveTextContent(/^2$/);
+    expect(screen.queryByText('Reply #10')).not.toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'View reactions' }),
+    ).toBeInTheDocument();
     expect(
       screen.getByRole('button', { name: 'Like lounge reply' }),
     ).toBeInTheDocument();
@@ -145,9 +151,9 @@ describe('LoungeReplyItem', () => {
       reply,
     });
 
-    await user.click(screen.getByRole('button', { name: 'Save' }));
-    await user.click(screen.getByRole('button', { name: 'Edit' }));
-    await user.click(screen.getByRole('button', { name: 'Delete' }));
+    await user.click(screen.getByRole('button', { name: 'Save reply' }));
+    await user.click(screen.getByRole('button', { name: 'Edit reply' }));
+    await user.click(screen.getByRole('button', { name: 'Delete reply' }));
 
     expect(onToggleBookmark).toHaveBeenCalledWith('LoungeReply', 10, false);
     expect(onStartEditing).toHaveBeenCalledWith(reply);
@@ -180,13 +186,13 @@ describe('LoungeReplyItem', () => {
     );
 
     expect(
-      screen.queryByRole('button', { name: 'Save' }),
+      screen.queryByRole('button', { name: 'Save reply' }),
     ).not.toBeInTheDocument();
     expect(
-      screen.queryByRole('button', { name: 'Edit' }),
+      screen.queryByRole('button', { name: 'Edit reply' }),
     ).not.toBeInTheDocument();
     expect(
-      screen.queryByRole('button', { name: 'Delete' }),
+      screen.queryByRole('button', { name: 'Delete reply' }),
     ).not.toBeInTheDocument();
   });
 
@@ -220,7 +226,7 @@ describe('LoungeReplyItem', () => {
 
     renderItem({ reply: createLoungeReply({ can_report: true }) });
 
-    await user.click(screen.getByRole('button', { name: 'Report' }));
+    await user.click(screen.getByRole('button', { name: 'Report reply' }));
 
     expect(screen.getByRole('dialog')).toHaveTextContent('Report reply 10');
   });
