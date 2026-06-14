@@ -32,6 +32,8 @@ module Reports
     end
 
     def deleted_payload
+      return snapshot_payload if report.reportable_snapshot.present?
+
       {
         type: report.reportable_type,
         id: report.reportable_id,
@@ -40,6 +42,21 @@ module Reports
         url: nil,
         deleted: true,
         author: nil
+      }
+    end
+
+    def snapshot_payload
+      snapshot = report.reportable_snapshot
+      body = snapshot['body']
+
+      {
+        type: snapshot['type'] || report.reportable_type,
+        id: snapshot['id'] || report.reportable_id,
+        body: body,
+        excerpt: body.to_s.truncate(160),
+        url: nil,
+        deleted: true,
+        author: snapshot['author']
       }
     end
 
