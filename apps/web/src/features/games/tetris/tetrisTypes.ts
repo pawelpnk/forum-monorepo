@@ -18,6 +18,7 @@ export type TetrisStatus = 'ready' | 'playing' | 'paused' | 'game_over';
 export type TetrisState = {
   board: TetrisCell[][];
   activePiece: TetrisPiece;
+  nextPiece: TetrisPiece;
   score: number;
   lines: number;
   level: number;
