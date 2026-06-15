@@ -21,6 +21,9 @@ export function useDeleteLoungeReply() {
       queryClient.invalidateQueries({
         queryKey: ['loungePosts'],
       });
+      queryClient.invalidateQueries({
+        queryKey: ['loungePost', variables.loungePostId],
+      });
     },
   });
 }

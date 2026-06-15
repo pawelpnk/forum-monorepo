@@ -19,6 +19,7 @@ type Props = {
   subscribed: boolean;
   targetElementId: string | null;
   targetLoungePostId: number | null;
+  defaultExpanded?: boolean;
   onTargetHandled: () => void;
 };
 
@@ -50,9 +51,10 @@ export function LoungePostRepliesSection({
   subscribed,
   targetElementId,
   targetLoungePostId,
+  defaultExpanded = false,
   onTargetHandled,
 }: Props) {
-  const [repliesExpanded, setRepliesExpanded] = useState(false);
+  const [repliesExpanded, setRepliesExpanded] = useState(defaultExpanded);
   const [isReplying, setIsReplying] = useState(false);
   const [replyDraft, setReplyDraft] = useState('');
   const [replyImages, setReplyImages] = useState<File[]>([]);

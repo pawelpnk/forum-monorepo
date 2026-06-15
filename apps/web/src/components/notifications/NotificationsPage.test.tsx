@@ -270,6 +270,87 @@ describe('NotificationsPage', () => {
     });
   });
 
+  it('navigates lounge post notifications to the thread page', async () => {
+    const user = userEvent.setup();
+    const loungeNotification: Notification = {
+      ...notification,
+      metadata: {
+        lounge_post_id: 4,
+        excerpt: 'Lounge mention',
+        actor_username: 'alice',
+        target_type: 'lounge_post',
+      },
+      notifiable_type: 'LoungePost',
+      notifiable_id: 4,
+    };
+
+    markReadMutateAsyncMock.mockResolvedValue({
+      notification: {
+        ...loungeNotification,
+        read_at: '2026-05-03T10:05:00.000Z',
+      },
+      unread_count: 0,
+    });
+    vi.mocked(useInfiniteNotifications).mockReturnValue(
+      createUseInfiniteNotificationsMock({
+        notifications: [loungeNotification],
+      }),
+    );
+
+    render(<NotificationsPage />);
+
+    await user.click(screen.getByRole('button', { name: 'Open' }));
+
+    await waitFor(() => {
+      expect(navigateMock).toHaveBeenCalledWith({
+        to: '/lounge/posts/$loungePostId',
+        params: { loungePostId: '4' },
+      });
+    });
+  });
+
+  it('navigates lounge reply notifications to the parent thread', async () => {
+    const user = userEvent.setup();
+    const loungeNotification: Notification = {
+      ...notification,
+      kind: 'reply',
+      metadata: {
+        lounge_post_id: 4,
+        lounge_reply_id: 8,
+        excerpt: 'Reply text',
+        actor_username: 'alice',
+        target_type: 'lounge_reply',
+      },
+      notifiable_type: 'LoungeReply',
+      notifiable_id: 8,
+    };
+
+    markReadMutateAsyncMock.mockResolvedValue({
+      notification: {
+        ...loungeNotification,
+        read_at: '2026-05-03T10:05:00.000Z',
+      },
+      unread_count: 0,
+    });
+    vi.mocked(useInfiniteNotifications).mockReturnValue(
+      createUseInfiniteNotificationsMock({
+        notifications: [loungeNotification],
+      }),
+    );
+
+    render(<NotificationsPage />);
+
+    await user.click(screen.getByRole('button', { name: 'Open' }));
+
+    await waitFor(() => {
+      expect(navigateMock).toHaveBeenCalledWith({
+        to: '/lounge/posts/$loungePostId',
+        params: { loungePostId: '4' },
+        hash: 'lounge-reply-8',
+      });
+    });
+  });
+
   it('renders error state', () => {
     vi.mocked(useInfiniteNotifications).mockReturnValue(
       createUseInfiniteNotificationsMock({

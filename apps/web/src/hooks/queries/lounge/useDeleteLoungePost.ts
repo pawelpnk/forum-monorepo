@@ -8,9 +8,12 @@ export function useDeleteLoungePost() {
   return useMutation<void, ApiError, number>({
     mutationFn: (loungePostId) => deleteLoungePost(api, loungePostId),
 
-    onSuccess: () => {
+    onSuccess: (_data, loungePostId) => {
       queryClient.invalidateQueries({
         queryKey: ['loungePosts'],
+      });
+      queryClient.invalidateQueries({
+        queryKey: ['loungePost', loungePostId],
       });
     },
   });

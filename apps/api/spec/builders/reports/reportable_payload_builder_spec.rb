@@ -26,7 +26,7 @@ RSpec.describe Reports::ReportablePayloadBuilder do
     let(:reportable) { create(:lounge_post) }
 
     it 'builds lounge post url' do
-      expect(result).to include(url: "/lounge#lounge-post-#{reportable.id}")
+      expect(result).to include(url: "/lounge/posts/#{reportable.id}")
     end
   end
 
@@ -34,7 +34,7 @@ RSpec.describe Reports::ReportablePayloadBuilder do
     let(:reportable) { create(:lounge_reply) }
 
     it 'builds lounge reply url' do
-      expect(result).to include(url: "/lounge#lounge-reply-#{reportable.id}")
+      expect(result).to include(url: "/lounge/posts/#{reportable.lounge_post_id}#lounge-reply-#{reportable.id}")
     end
   end
 

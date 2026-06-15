@@ -42,10 +42,10 @@ RSpec.describe Subscriptions::ItemBuilder do
           id: lounge_post.id,
           title: 'Lounge post by alice',
           excerpt: 'Followed lounge post body',
-          url: "/lounge#lounge-post-#{lounge_post.id}",
+          url: "/lounge/posts/#{lounge_post.id}",
           subscribed_at: subscription.created_at,
           unread_count: 1,
-          last_target_url: "/lounge#lounge-reply-#{latest_reply.id}"
+          last_target_url: "/lounge/posts/#{lounge_post.id}#lounge-reply-#{latest_reply.id}"
         }
       end
 

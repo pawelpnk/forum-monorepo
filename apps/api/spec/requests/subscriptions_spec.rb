@@ -107,7 +107,7 @@ RSpec.describe 'SubscriptionsController', type: :request do
       expect(response_json['lounge_posts'].first).to include(
         'type' => 'LoungePost',
         'unread_count' => 1,
-        'last_target_url' => "/lounge#lounge-reply-#{latest_reply.id}"
+        'last_target_url' => "/lounge/posts/#{lounge_post.id}#lounge-reply-#{latest_reply.id}"
       )
       expect(response_json['topics'].first).to have_key('subscribed_at')
       expect(subscription.reload.unread_count).to eq(1)
