@@ -65,9 +65,9 @@ module Reports
       when Post
         Posts::TargetUrlBuilder.new(post: reportable).call
       when LoungePost
-        "/lounge#lounge-post-#{reportable.id}"
+        LoungePosts::TargetUrlBuilder.new(record: reportable).call
       when LoungeReply
-        "/lounge#lounge-reply-#{reportable.id}"
+        LoungePosts::TargetUrlBuilder.new(record: reportable).call
       end
     end
 

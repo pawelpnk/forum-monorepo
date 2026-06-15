@@ -26,6 +26,9 @@ export function useUpdateLoungeReply() {
       queryClient.invalidateQueries({
         queryKey: ['loungePosts'],
       });
+      queryClient.invalidateQueries({
+        queryKey: ['loungePost', variables.loungePostId],
+      });
     },
   });
 }

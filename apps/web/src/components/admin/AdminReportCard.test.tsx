@@ -6,6 +6,12 @@ import type { AdminContentReport } from '@forum/shared';
 import { adminContentReport } from '../../hooks/queries/reports/reportHookTestFixtures';
 import { AdminReportCard } from './AdminReportCard';
 
+const reportTimestampFormatter = new Intl.DateTimeFormat(undefined, {
+  dateStyle: 'medium',
+  timeStyle: 'short',
+  hour12: false,
+});
+
 vi.mock('@tanstack/react-router', () => ({
   Link: ({
     children,
@@ -48,6 +54,10 @@ function renderCard(
   return props;
 }
 
+function formatReportTimestamp(value: string) {
+  return reportTimestampFormatter.format(new Date(value));
+}
+
 describe('AdminReportCard', () => {
   it('renders pending badge and type label', () => {
     renderCard();
@@ -84,6 +94,66 @@ describe('AdminReportCard', () => {
     expect(
       screen.getByText('Reported by reporter; author author'),
     ).toBeInTheDocument();
+  });
+
+  it('renders reported timestamp for pending reports', () => {
+    renderCard();
+
+    expect(
+      screen.getByText(
+        `Reported: ${formatReportTimestamp(adminContentReport.created_at)}`,
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/^Reviewed:/)).not.toBeInTheDocument();
+  });
+
+  it('renders reported and reviewed timestamps for reviewed kept content', () => {
+    const reviewedAt = '2026-05-26T13:02:00.000Z';
+
+    renderCard({
+      ...adminContentReport,
+      status: 'reviewed',
+      reviewed_at: reviewedAt,
+    });
+
+    expect(
+      screen.getByText(
+        `Reported: ${formatReportTimestamp(adminContentReport.created_at)}`,
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(`Reviewed: ${formatReportTimestamp(reviewedAt)}`),
+    ).toBeInTheDocument();
+  });
+
+  it('renders reported and reviewed timestamps for reviewed deleted content', () => {
+    const reviewedAt = '2026-05-26T13:02:00.000Z';
+
+    renderCard({
+      ...adminContentReport,
+      status: 'reviewed',
+      reviewed_at: reviewedAt,
+      reportable: { ...adminContentReport.reportable, deleted: true },
+    });
+
+    expect(
+      screen.getByText(
+        `Reported: ${formatReportTimestamp(adminContentReport.created_at)}`,
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(`Reviewed: ${formatReportTimestamp(reviewedAt)}`),
+    ).toBeInTheDocument();
+  });
+
+  it('hides reviewed timestamp when reviewed_at is null', () => {
+    renderCard({
+      ...adminContentReport,
+      status: 'reviewed',
+      reviewed_at: null,
+    });
+
+    expect(screen.queryByText(/^Reviewed:/)).not.toBeInTheDocument();
   });
 
   it('renders unknown author fallback', () => {

@@ -19,6 +19,11 @@ export type SearchResultNavigation =
   | {
       to: '/lounge';
       hash?: string;
+    }
+  | {
+      to: '/lounge/posts/$loungePostId';
+      params: { loungePostId: string };
+      hash?: string;
     };
 
 export function getInitialSearchQueryFromUrl() {
@@ -57,6 +62,9 @@ export function parseSearchResultUrl(
   const topicPostsMatch = parsedUrl.pathname.match(
     /^\/topics\/([^/]+)\/posts$/,
   );
+  const loungePostThreadMatch = parsedUrl.pathname.match(
+    /^\/lounge\/posts\/([^/]+)$/,
+  );
 
   if (userMatch) {
     return {
@@ -69,6 +77,14 @@ export function parseSearchResultUrl(
     return {
       to: '/topics/$topicId/posts',
       params: { topicId: topicPostsMatch[1] },
+      hash,
+    };
+  }
+
+  if (loungePostThreadMatch) {
+    return {
+      to: '/lounge/posts/$loungePostId',
+      params: { loungePostId: loungePostThreadMatch[1] },
       hash,
     };
   }

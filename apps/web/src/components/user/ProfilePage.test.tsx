@@ -367,10 +367,10 @@ describe('ProfilePage', () => {
               id: 1,
               title: 'Followed lounge post',
               excerpt: null,
-              url: '/lounge#lounge-post-1',
+              url: '/lounge/posts/1',
               subscribed_at: '2026-05-14T10:00:00Z',
               unread_count: 1,
-              last_target_url: '/lounge#lounge-reply-2',
+              last_target_url: '/lounge/posts/1#lounge-reply-2',
             },
           ],
         },
@@ -406,7 +406,8 @@ describe('ProfilePage', () => {
       hash: undefined,
     });
     expect(navigateMock).toHaveBeenCalledWith({
-      to: '/lounge',
+      to: '/lounge/posts/$loungePostId',
+      params: { loungePostId: '1' },
       hash: 'lounge-reply-2',
     });
     expect(navigateMock).toHaveBeenCalledWith({

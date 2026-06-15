@@ -31,9 +31,9 @@ module Subscriptions
     end
 
     def lounge_post_url
-      return "/lounge#lounge-post-#{subscribable.id}" unless latest_reply
+      return LoungePosts::TargetUrlBuilder.new(record: subscribable).call unless latest_reply
 
-      "/lounge#lounge-reply-#{latest_reply.id}"
+      LoungePosts::TargetUrlBuilder.new(record: latest_reply).call
     end
 
     def latest_reply

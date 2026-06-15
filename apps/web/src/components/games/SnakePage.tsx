@@ -22,6 +22,8 @@ const titleClass =
 const subtitleClass = 'text-sm text-zinc-600 dark:text-zinc-400';
 const layoutClass = 'grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]';
 const gameColumnClass = 'space-y-4';
+const desktopScorePanelClass = 'hidden lg:block';
+const mobileScorePanelClass = 'lg:hidden';
 
 export function SnakePage() {
   const { user, status } = useAuth();
@@ -80,15 +82,23 @@ export function SnakePage() {
 
       <div className={layoutClass}>
         <div className={gameColumnClass}>
-          <GameScorePanel
-            score={score}
-            personalBest={leaderboard.data?.personal_best ?? null}
-          />
+          <div className={desktopScorePanelClass}>
+            <GameScorePanel
+              score={score}
+              personalBest={leaderboard.data?.personal_best ?? null}
+            />
+          </div>
           <SnakeGame
             key={resetSignal}
             onGameOver={handleGameOver}
             onScoreChange={setScore}
           />
+          <div className={mobileScorePanelClass}>
+            <GameScorePanel
+              score={score}
+              personalBest={leaderboard.data?.personal_best ?? null}
+            />
+          </div>
           {submitScore.error && <ErrorState error={submitScore.error} />}
           {gameResult && (
             <GameOverPanel

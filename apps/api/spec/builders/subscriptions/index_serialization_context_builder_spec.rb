@@ -100,7 +100,7 @@ RSpec.describe Subscriptions::IndexSerializationContextBuilder do
       it 'builds last target urls by subscription' do
         expect(result[:last_target_urls_by_subscription_id]).to eq(
           topic_subscription => "/topics/#{topic.id}/posts?page=1#post-#{latest_topic_post.id}",
-          lounge_post_subscription => "/lounge#lounge-reply-#{latest_lounge_reply.id}"
+          lounge_post_subscription => "/lounge/posts/#{lounge_post.id}#lounge-reply-#{latest_lounge_reply.id}"
         )
       end
     end
@@ -116,7 +116,7 @@ RSpec.describe Subscriptions::IndexSerializationContextBuilder do
       it 'falls back to subscribable urls' do
         expect(result[:last_target_urls_by_subscription_id]).to eq(
           topic_subscription => "/topics/#{topic.id}/posts",
-          lounge_post_subscription => "/lounge#lounge-post-#{lounge_post.id}"
+          lounge_post_subscription => "/lounge/posts/#{lounge_post.id}"
         )
       end
     end

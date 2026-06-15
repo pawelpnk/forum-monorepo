@@ -89,7 +89,7 @@ Rails.application.routes.draw do
   post '/user_follows', to: 'user_follows#create'
   delete '/user_follows', to: 'user_follows#destroy'
 
-  resources :lounge_posts, only: [ :index, :create, :update, :destroy ] do
+  resources :lounge_posts, only: [ :index, :show, :create, :update, :destroy ] do
     resource :reaction, only: [ :update ], controller: 'lounge_posts/reactions'
     get :reactions, on: :member, controller: 'lounge_posts/reactions', action: :index
     resources :replies, only: [ :index, :create, :update, :destroy ], controller: 'lounge_posts/replies' do

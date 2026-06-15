@@ -128,6 +128,13 @@ describe('createApiClient', () => {
   });
 
   it('calls onAuthFailed and throws when refresh fails', async () => {
+    const refreshError = {
+      error: {
+        code: 'unauthorized',
+        message: 'Refresh failed',
+        details: {},
+      },
+    } satisfies ApiError;
     const fetchFn = vi.fn<typeof fetch>().mockResolvedValue(
       jsonResponse(
         {
@@ -140,30 +147,21 @@ describe('createApiClient', () => {
         { status: 401 },
       ),
     );
-    const onUnauthorized = vi.fn().mockRejectedValue({
-      error: {
-        code: 'unauthorized',
-        message: 'Refresh failed',
-        details: {},
-      },
-    } satisfies ApiError);
+    const onUnauthorized = vi.fn().mockRejectedValue(refreshError);
     const onAuthFailed = vi.fn();
+    const onApiError = vi.fn();
 
     const client = createApiClient({
       baseUrl: '/api',
       fetchFn,
       onUnauthorized,
       onAuthFailed,
+      onApiError,
     });
 
-    await expect(client.get('/categories')).rejects.toEqual<ApiError>({
-      error: {
-        code: 'unauthorized',
-        message: 'Refresh failed',
-        details: {},
-      },
-    });
+    await expect(client.get('/categories')).rejects.toEqual(refreshError);
     expect(onAuthFailed).toHaveBeenCalledOnce();
+    expect(onApiError).toHaveBeenCalledWith(refreshError);
   });
 
   it('only runs one refresh for multiple parallel 401 responses', async () => {
@@ -250,6 +248,29 @@ describe('createApiClient', () => {
     });
 
     await expect(client.delete('/topics/1/posts/2')).resolves.toBeNull();
+  });
+
+  it('calls onApiError and preserves the original ApiError', async () => {
+    const error = {
+      error: {
+        code: 'forbidden',
+        message: 'You cannot edit this post',
+        details: {},
+      },
+    } satisfies ApiError;
+    const fetchFn = vi
+      .fn<typeof fetch>()
+      .mockResolvedValue(jsonResponse(error, { status: 403 }));
+    const onApiError = vi.fn().mockRejectedValue(new Error('observer failed'));
+
+    const client = createApiClient({
+      baseUrl: '/api',
+      fetchFn,
+      onApiError,
+    });
+
+    await expect(client.patch('/topics/1/posts/2')).rejects.toEqual(error);
+    expect(onApiError).toHaveBeenCalledWith(error);
   });
 
   it('preserves ApiError after successful refresh when retry returns 403', async () => {

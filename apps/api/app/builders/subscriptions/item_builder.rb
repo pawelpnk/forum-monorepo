@@ -58,7 +58,7 @@ module Subscriptions
       when Topic
         "/topics/#{record.id}/posts"
       when LoungePost
-        "/lounge#lounge-post-#{record.id}"
+        LoungePosts::TargetUrlBuilder.new(record: record).call
       end
     end
 

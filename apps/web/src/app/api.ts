@@ -2,6 +2,8 @@ import {
   createApiClient,
   isApiError,
   refreshSession,
+  signOut,
+  type ApiError,
   type RefreshResponse,
 } from '@forum/shared';
 import {
@@ -12,6 +14,7 @@ import {
 import { setRestrictionNoticeFromError } from '../ui/restrictions/restrictionNoticeStore';
 
 let refreshAuthSessionPromise: Promise<RefreshResponse> | null = null;
+let accountBannedSignOutPromise: Promise<void> | null = null;
 
 export const rawApi = createApiClient({
   baseUrl: '/api',
@@ -30,6 +33,7 @@ export const api = createApiClient({
     }
   },
   onAuthFailed: clearAuthSession,
+  onApiError: handleAccountBanned,
 });
 
 export function refreshAuthSession() {
@@ -43,12 +47,17 @@ export function refreshAuthSession() {
 
         return data;
       })
-      .catch((error: unknown) => {
-        if (isApiError(error)) {
-          setRestrictionNoticeFromError(error);
+      .catch(async (error: unknown) => {
+        if (isAccountBannedApiError(error)) {
+          await handleAccountBanned(error);
+        } else {
+          if (isApiError(error)) {
+            setRestrictionNoticeFromError(error);
+          }
+
+          clearAuthSession();
         }
 
-        clearAuthSession();
         throw error;
       })
       .finally(() => {
@@ -57,4 +66,25 @@ export function refreshAuthSession() {
   }
 
   return refreshAuthSessionPromise;
+}
+
+export async function handleAccountBanned(error: unknown) {
+  if (!isAccountBannedApiError(error)) return;
+
+  setRestrictionNoticeFromError(error);
+
+  if (!accountBannedSignOutPromise) {
+    accountBannedSignOutPromise = signOut(rawApi)
+      .catch(() => undefined)
+      .finally(() => {
+        clearAuthSession();
+        accountBannedSignOutPromise = null;
+      });
+  }
+
+  await accountBannedSignOutPromise;
+}
+
+function isAccountBannedApiError(error: unknown): error is ApiError {
+  return isApiError(error) && error.error.code === 'account_banned';
 }

@@ -514,15 +514,25 @@ describe('NotificationsStreamProvider', () => {
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 
-  it('updates unread count and prepends notification on notification.created', async () => {
+  it('updates unread count and keeps notification caches newest-first on notification.created', async () => {
     const queryClient = createQueryClient();
     const stream = mockNextStreamResponse();
-    const existingNotification = buildNotification({ id: 1 });
-    const incomingNotification = buildNotification({ id: 9 });
+    const newestNotification = buildNotification({
+      id: 12,
+      created_at: '2026-05-03T10:10:00.000Z',
+    });
+    const oldestNotification = buildNotification({
+      id: 1,
+      created_at: '2026-05-03T10:00:00.000Z',
+    });
+    const incomingNotification = buildNotification({
+      id: 9,
+      created_at: '2026-05-03T10:05:00.000Z',
+    });
     const notificationsResponse: NotificationsResponse = {
-      notifications: [existingNotification],
+      notifications: [newestNotification, oldestNotification],
       pagination: {
-        next_cursor: existingNotification.id,
+        next_cursor: oldestNotification.id,
         has_more: false,
       },
     };
@@ -533,6 +543,7 @@ describe('NotificationsStreamProvider', () => {
 
     queryClient.setQueryData(['notificationUnreadCount'], { unread_count: 1 });
     queryClient.setQueryData(['notifications', 10], notificationsResponse);
+    queryClient.setQueryData(['notifications', 5], notificationsResponse);
     queryClient.setQueryData(
       ['notificationsInfinite'],
       infiniteNotificationsResponse,
@@ -557,9 +568,24 @@ describe('NotificationsStreamProvider', () => {
       });
     });
     expect(queryClient.getQueryData(['notifications', 10])).toEqual({
-      notifications: [incomingNotification, existingNotification],
+      notifications: [
+        newestNotification,
+        incomingNotification,
+        oldestNotification,
+      ],
       pagination: {
-        next_cursor: existingNotification.id,
+        next_cursor: oldestNotification.id,
+        has_more: false,
+      },
+    });
+    expect(queryClient.getQueryData(['notifications', 5])).toEqual({
+      notifications: [
+        newestNotification,
+        incomingNotification,
+        oldestNotification,
+      ],
+      pagination: {
+        next_cursor: oldestNotification.id,
         has_more: false,
       },
     });
@@ -570,9 +596,13 @@ describe('NotificationsStreamProvider', () => {
     ).toEqual({
       pages: [
         {
-          notifications: [incomingNotification, existingNotification],
+          notifications: [
+            newestNotification,
+            incomingNotification,
+            oldestNotification,
+          ],
           pagination: {
-            next_cursor: existingNotification.id,
+            next_cursor: oldestNotification.id,
             has_more: false,
           },
         },

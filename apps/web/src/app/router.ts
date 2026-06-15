@@ -8,6 +8,7 @@ import { CategoriesPage } from '../components/categories/CategoriesPage';
 import { TopicsPage } from '../components/topics/TopicsPage';
 import { PostsPage } from '../components/posts/PostsPage';
 import { LoungePage } from '../components/lounge/LoungePage';
+import { LoungePostThreadPage } from '../components/lounge/LoungePostThreadPage';
 import { SearchPage } from '../components/search/SearchPage';
 import { MessagesPage } from '../components/messages/MessagesPage';
 import { RootLayout } from './RootLayout';
@@ -58,6 +59,12 @@ const loungeRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/lounge',
   component: LoungePage,
+});
+
+const loungePostThreadRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/lounge/posts/$loungePostId',
+  component: LoungePostThreadPage,
 });
 
 const gamesRoute = createRoute({
@@ -158,6 +165,7 @@ const routeTree = rootRoute.addChildren([
   categoryTopicsRoute,
   topicPostsRoute,
   loungeRoute,
+  loungePostThreadRoute,
   gamesRoute,
   snakeRoute,
   tetrisRoute,
