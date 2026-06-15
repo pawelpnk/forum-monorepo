@@ -35,6 +35,16 @@ const actionsClass = 'flex flex-wrap items-center gap-2';
 const linkClass =
   'text-sm font-medium text-sky-700 hover:text-sky-800 dark:text-sky-300 dark:hover:text-sky-200';
 
+const reportTimestampFormatter = new Intl.DateTimeFormat(undefined, {
+  dateStyle: 'medium',
+  timeStyle: 'short',
+  hour12: false,
+});
+
+function formatReportTimestamp(value: string) {
+  return reportTimestampFormatter.format(new Date(value));
+}
+
 export function AdminReportCard({
   report,
   onReview,
@@ -47,6 +57,7 @@ export function AdminReportCard({
   const reasonText = report.reason || 'No reason provided';
   const showPendingActions = report.status === 'pending';
   const showDeleteAction = showPendingActions && !report.reportable.deleted;
+  const reviewedAt = report.status === 'reviewed' ? report.reviewed_at : null;
   const contentStatusBadge =
     report.status === 'reviewed' ? (
       <span
@@ -66,8 +77,20 @@ export function AdminReportCard({
         <span className={metaClass}>{reportTypeLabel(report)}</span>
       </div>
 
-      <div className={metaClass}>
-        Reported by {report.reporter.username}; author {authorName}
+      <div className="space-y-1">
+        <div className={metaClass}>
+          Reported by {report.reporter.username}; author {authorName}
+        </div>
+        <div className={`${metaClass} flex flex-wrap gap-x-3 gap-y-1`}>
+          <time dateTime={report.created_at}>
+            Reported: {formatReportTimestamp(report.created_at)}
+          </time>
+          {reviewedAt && (
+            <time dateTime={reviewedAt}>
+              Reviewed: {formatReportTimestamp(reviewedAt)}
+            </time>
+          )}
+        </div>
       </div>
 
       <div className={contentClass}>{report.reportable.excerpt}</div>
