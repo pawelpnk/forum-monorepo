@@ -13,14 +13,12 @@ module Admin
     end
 
     field :active_restrictions do |user, _options|
-      restrictions = user.user_restrictions.select(&:active?)
-      UserRestrictionBlueprint.render_as_hash(restrictions)
+      UserRestrictionBlueprint.render_as_hash(user.active_user_restrictions)
     end
 
     view :detail do
       field :restrictions do |user, _options|
-        restrictions = user.user_restrictions.sort_by(&:created_at).reverse
-        UserRestrictionBlueprint.render_as_hash(restrictions)
+        UserRestrictionBlueprint.render_as_hash(user.user_restrictions_newest_first)
       end
     end
   end

@@ -9,10 +9,12 @@ RSpec.describe Admin::UserBlueprint do
 
     let(:view) { :default }
     let(:created_at) { Time.zone.parse('2026-06-08 12:00:00') }
-    let(:active_restriction) { instance_double(UserRestriction, active?: true, created_at: 2.hours.ago) }
-    let(:inactive_restriction) { instance_double(UserRestriction, active?: false, created_at: 1.hour.ago) }
-    let(:user_restrictions) { [ inactive_restriction, active_restriction ] }
+    let(:active_restriction) { instance_double(UserRestriction, created_at: 2.hours.ago) }
+    let(:inactive_restriction) { instance_double(UserRestriction, created_at: 1.hour.ago) }
+    let(:active_restrictions) { [active_restriction] }
+    let(:user_restrictions_newest_first) { [inactive_restriction, active_restriction] }
     let(:avatar_url) { '/avatar.jpg' }
+
     let(:active_restrictions_payload) do
       [
         {
@@ -21,6 +23,7 @@ RSpec.describe Admin::UserBlueprint do
         }
       ]
     end
+
     let(:all_restrictions_payload) do
       [
         {
@@ -43,7 +46,8 @@ RSpec.describe Admin::UserBlueprint do
         role: 'admin',
         created_at: created_at,
         online?: true,
-        user_restrictions: user_restrictions
+        active_user_restrictions: active_restrictions,
+        user_restrictions_newest_first: user_restrictions_newest_first
       )
     end
 
@@ -62,12 +66,12 @@ RSpec.describe Admin::UserBlueprint do
 
       allow(UserRestrictionBlueprint)
         .to receive(:render_as_hash)
-        .with([ active_restriction ])
+        .with(active_restrictions)
         .and_return(active_restrictions_payload)
 
       allow(UserRestrictionBlueprint)
         .to receive(:render_as_hash)
-        .with([ inactive_restriction, active_restriction ])
+        .with(user_restrictions_newest_first)
         .and_return(all_restrictions_payload)
     end
 

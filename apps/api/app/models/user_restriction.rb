@@ -19,6 +19,8 @@ class UserRestriction < ApplicationRecord
       .where('starts_at <= ?', now)
       .where('expires_at IS NULL OR expires_at > ?', now)
   }
+  scope :newest_first, -> { order(created_at: :desc) }
+
   scope :login_bans, -> { where(kind: LOGIN_BAN) }
   scope :posting_bans, -> { where(kind: POSTING_BAN) }
 
