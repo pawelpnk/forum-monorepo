@@ -18,12 +18,17 @@ export function useDeleteBookmark() {
     mutationFn: ({ bookmarkableType, bookmarkableId }) =>
       deleteBookmark(api, bookmarkableType, bookmarkableId),
 
-    onSuccess: () => {
+    onSuccess: (_data, variables) => {
       queryClient.invalidateQueries({ queryKey: ['bookmarks'] });
       queryClient.invalidateQueries({ queryKey: ['topics'] });
       queryClient.invalidateQueries({ queryKey: ['posts'] });
       queryClient.invalidateQueries({ queryKey: ['loungePosts'] });
       queryClient.invalidateQueries({ queryKey: ['loungeReplies'] });
+      if (variables.bookmarkableType === 'LoungePost') {
+        queryClient.invalidateQueries({
+          queryKey: ['loungePost', variables.bookmarkableId],
+        });
+      }
     },
   });
 }

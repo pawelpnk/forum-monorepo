@@ -61,9 +61,9 @@ module Bookmarks
       when Post
         Posts::TargetUrlBuilder.new(post: record).call
       when LoungePost
-        "/lounge#lounge-post-#{record.id}"
+        LoungePosts::TargetUrlBuilder.new(record: record).call
       when LoungeReply
-        "/lounge#lounge-reply-#{record.id}"
+        LoungePosts::TargetUrlBuilder.new(record: record).call
       end
     end
   end

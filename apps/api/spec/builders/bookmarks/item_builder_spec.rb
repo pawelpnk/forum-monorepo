@@ -53,7 +53,7 @@ RSpec.describe Bookmarks::ItemBuilder do
           id: lounge_post.id,
           title: 'Lounge post by alice',
           excerpt: 'Saved lounge post body',
-          url: "/lounge#lounge-post-#{lounge_post.id}",
+          url: "/lounge/posts/#{lounge_post.id}",
           bookmarked_at: bookmark.created_at
         }
       end
@@ -74,7 +74,7 @@ RSpec.describe Bookmarks::ItemBuilder do
           id: lounge_reply.id,
           title: 'Lounge reply',
           excerpt: 'Saved lounge reply body',
-          url: "/lounge#lounge-reply-#{lounge_reply.id}",
+          url: "/lounge/posts/#{lounge_post.id}#lounge-reply-#{lounge_reply.id}",
           bookmarked_at: bookmark.created_at
         }
       end

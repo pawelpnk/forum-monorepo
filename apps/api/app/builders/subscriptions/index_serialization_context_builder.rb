@@ -81,7 +81,7 @@ module Subscriptions
           latest_post ? Posts::TargetUrlBuilder.new(post: latest_post).call : "/topics/#{subscription.subscribable_id}/posts"
         when 'LoungePost'
           latest_reply = latest_replies[subscription.subscribable_id]
-          latest_reply ? "/lounge#lounge-reply-#{latest_reply.id}" : "/lounge#lounge-post-#{subscription.subscribable_id}"
+          latest_reply ? LoungePosts::TargetUrlBuilder.new(record: latest_reply).call : "/lounge/posts/#{subscription.subscribable_id}"
         else
           nil
         end

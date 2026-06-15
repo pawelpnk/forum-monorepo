@@ -25,6 +25,7 @@ type Props = {
   isHighlighted: boolean;
   targetElementId: string | null;
   targetLoungePostId: number | null;
+  defaultRepliesExpanded?: boolean;
   onTargetHandled: () => void;
 };
 
@@ -64,6 +65,7 @@ export function LoungePostCard({
   isHighlighted,
   targetElementId,
   targetLoungePostId,
+  defaultRepliesExpanded = false,
   onTargetHandled,
 }: Props) {
   const [isEditingPost, setIsEditingPost] = useState(false);
@@ -246,6 +248,7 @@ export function LoungePostCard({
           subscribed={post.subscribed}
           targetElementId={targetElementId}
           targetLoungePostId={targetLoungePostId}
+          defaultExpanded={defaultRepliesExpanded}
           onTargetHandled={onTargetHandled}
         />
       </Card>

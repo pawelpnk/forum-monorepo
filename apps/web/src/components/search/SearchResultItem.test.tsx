@@ -138,6 +138,24 @@ describe('SearchResultItem', () => {
     });
   });
 
+  it('clicking lounge thread result uses the thread route', async () => {
+    const user = userEvent.setup();
+
+    renderSearchResultItem({
+      ...result,
+      title: 'Reply in lounge',
+      url: '/lounge/posts/4#lounge-reply-8',
+    });
+
+    await user.click(screen.getByRole('link', { name: 'Reply in lounge' }));
+
+    expect(navigateMock).toHaveBeenCalledWith({
+      to: '/lounge/posts/$loungePostId',
+      params: { loungePostId: '4' },
+      hash: 'lounge-reply-8',
+    });
+  });
+
   it('raw full page reload is not used', () => {
     renderSearchResultItem();
 

@@ -43,13 +43,13 @@ RSpec.describe Subscriptions::LastTargetUrlBuilder do
         first_same_time_reply
         latest_reply
 
-        expect(result).to eq("/lounge#lounge-reply-#{latest_reply.id}")
+        expect(result).to eq("/lounge/posts/#{lounge_post.id}#lounge-reply-#{latest_reply.id}")
       end
     end
 
     context 'when the lounge post has no replies' do
       it 'returns the lounge post URL' do
-        expect(result).to eq("/lounge#lounge-post-#{lounge_post.id}")
+        expect(result).to eq("/lounge/posts/#{lounge_post.id}")
       end
     end
   end

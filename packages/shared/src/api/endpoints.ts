@@ -704,6 +704,10 @@ export function getLoungePosts(
   );
 }
 
+export function getLoungePost(api: ApiClient, loungePostId: number) {
+  return api.get<LoungePostResponse>(`/lounge_posts/${loungePostId}`);
+}
+
 export function createLoungePost(
   api: ApiClient,
   body: string,

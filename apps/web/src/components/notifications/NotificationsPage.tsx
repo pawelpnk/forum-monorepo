@@ -60,19 +60,28 @@ function NotificationsPageContent() {
     const targetType = notification.metadata.target_type;
 
     if (targetType === 'lounge_post' && typeof loungePostId === 'number') {
-      await navigate({ to: '/lounge', hash: `lounge-post-${loungePostId}` });
+      await navigate({
+        to: '/lounge/posts/$loungePostId',
+        params: { loungePostId: String(loungePostId) },
+      });
+      return;
+    }
+
+    if (
+      targetType === 'lounge_reply' &&
+      typeof loungePostId === 'number' &&
+      typeof loungeReplyId === 'number'
+    ) {
+      await navigate({
+        to: '/lounge/posts/$loungePostId',
+        params: { loungePostId: String(loungePostId) },
+        hash: `lounge-reply-${loungeReplyId}`,
+      });
       return;
     }
 
     if (targetType === 'lounge_reply' && typeof loungeReplyId === 'number') {
-      await navigate({
-        to: '/lounge',
-        hash: `lounge-reply-${loungeReplyId}`,
-        state:
-          typeof loungePostId === 'number'
-            ? (current) => ({ ...current, loungePostId })
-            : undefined,
-      });
+      await navigate({ to: '/lounge', hash: `lounge-reply-${loungeReplyId}` });
       return;
     }
 

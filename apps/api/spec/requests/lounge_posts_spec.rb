@@ -175,6 +175,59 @@ RSpec.describe 'Lounge posts', type: :request do
     end
   end
 
+  describe 'GET /lounge_posts/:id' do
+    let(:owner) { create(:user) }
+    let(:viewer) { create(:user) }
+    let(:mentioned_user) { create(:user, username: 'alice', email: 'alice@example.com') }
+    let(:lounge_post) { create(:lounge_post, user: owner, body: "Single lounge post for @#{mentioned_user.username}") }
+    let(:viewer_headers) { { 'Authorization' => "Bearer #{Auth::AccessTokenCreatorService.new(user: viewer).call}" } }
+
+    it 'allows guests to view one lounge post without reply payloads' do # rubocop:disable RSpec/ExampleLength
+      create(:lounge_reply, lounge_post: lounge_post, user: viewer, body: 'Reply hidden from show payload')
+
+      get "/lounge_posts/#{lounge_post.id}"
+
+      expect(response).to have_http_status(:ok)
+      expect(response_json['lounge_post']).to include(
+        'id' => lounge_post.id,
+        'body' => 'Single lounge post for @alice',
+        'replies_count' => 1
+      )
+      expect(response_json['lounge_post']['author']).to include(
+        'id' => owner.id,
+        'username' => owner.username
+      )
+      expect(response_json['lounge_post']).not_to have_key('replies')
+      expect(response.body).not_to include('Reply hidden from show payload')
+    end
+
+    it 'returns viewer reaction bookmark subscription and permission state' do # rubocop:disable RSpec/ExampleLength
+      create(:reaction, user: viewer, reactable: lounge_post, kind: 'like')
+      create(:bookmark, user: viewer, bookmarkable: lounge_post)
+      create(:subscription, user: viewer, subscribable: lounge_post)
+
+      get "/lounge_posts/#{lounge_post.id}", headers: viewer_headers
+
+      expect(response_json['lounge_post']).to include(
+        'reaction_score' => 1,
+        'my_reaction' => 'like',
+        'bookmarked' => true,
+        'subscribed' => true,
+        'can_bookmark' => true,
+        'can_subscribe' => true,
+        'can_report' => true
+      )
+    end
+
+    it 'returns mentioned users' do
+      get "/lounge_posts/#{lounge_post.id}", headers: viewer_headers
+
+      expect(response_json['lounge_post']['mentioned_users']).to eq([
+        { 'id' => mentioned_user.id, 'username' => 'alice' }
+      ])
+    end
+  end
+
   describe 'POST /lounge_posts' do
     let(:user) { create(:user) }
     let(:other_user) { create(:user) }

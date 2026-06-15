@@ -18,9 +18,12 @@ export function useUpdateLoungePost() {
     mutationFn: ({ loungePostId, body }) =>
       updateLoungePost(api, loungePostId, body),
 
-    onSuccess: () => {
+    onSuccess: (_data, variables) => {
       queryClient.invalidateQueries({
         queryKey: ['loungePosts'],
+      });
+      queryClient.invalidateQueries({
+        queryKey: ['loungePost', variables.loungePostId],
       });
     },
   });

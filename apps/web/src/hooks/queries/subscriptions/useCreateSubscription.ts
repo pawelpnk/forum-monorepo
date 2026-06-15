@@ -19,11 +19,16 @@ export function useCreateSubscription() {
     mutationFn: ({ subscribableType, subscribableId }) =>
       createSubscription(api, subscribableType, subscribableId),
 
-    onSuccess: () => {
+    onSuccess: (_data, variables) => {
       queryClient.invalidateQueries({ queryKey: ['subscriptions'] });
       queryClient.invalidateQueries({ queryKey: ['topics'] });
       queryClient.invalidateQueries({ queryKey: ['posts'] });
       queryClient.invalidateQueries({ queryKey: ['loungePosts'] });
+      if (variables.subscribableType === 'LoungePost') {
+        queryClient.invalidateQueries({
+          queryKey: ['loungePost', variables.subscribableId],
+        });
+      }
     },
   });
 }

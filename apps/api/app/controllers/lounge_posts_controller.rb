@@ -28,6 +28,18 @@ class LoungePostsController < ApplicationController
     )
   end
 
+  def show
+    render_payload(
+      {
+        lounge_post: serialize_as_hash(
+          blueprint: LoungePostBlueprint,
+          value: lounge_post_for_show,
+          options: serialization_options
+        )
+      }
+    )
+  end
+
   def create
     if Subscription.limit_reached?(current_user, 'LoungePost')
       return render_forbidden(
@@ -90,6 +102,17 @@ class LoungePostsController < ApplicationController
 
   def lounge_post
     @lounge_post ||= LoungePost.find(params[:id])
+  end
+
+  def lounge_post_for_show
+    @lounge_post_for_show ||= LoungePost
+                              .includes(
+                                :reactions,
+                                { user: { avatar_attachment: :blob } },
+                                { poll: [ :poll_options, :poll_votes ] },
+                                images_attachments: :blob
+                              )
+                              .find(params[:id])
   end
 
   def lounge_post_body_params
