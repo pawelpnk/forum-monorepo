@@ -93,10 +93,9 @@ describe('LoungePostThreadPage', () => {
 
     expect(useLoungePost).toHaveBeenCalledWith(7);
     expect(useLoungePosts).not.toHaveBeenCalled();
-    expect(screen.getByRole('link', { name: '← Back to Lounge' })).toHaveAttribute(
-      'href',
-      '/lounge',
-    );
+    expect(
+      screen.getByRole('link', { name: '← Back to Lounge' }),
+    ).toHaveAttribute('href', '/lounge');
     expect(LoungePostCard).toHaveBeenCalledWith(
       expect.objectContaining({
         defaultRepliesExpanded: true,
