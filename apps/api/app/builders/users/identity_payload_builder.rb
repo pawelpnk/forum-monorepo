@@ -1,10 +1,11 @@
 module Users
   class IdentityPayloadBuilder
-    def initialize(user:, include_email: false, include_last_seen_at: false, include_restriction_status: false)
+    def initialize(user:, include_email: false, include_last_seen_at: false, include_restriction_status: false, include_avatar: true)
       @user = user
       @include_email = include_email
       @include_last_seen_at = include_last_seen_at
       @include_restriction_status = include_restriction_status
+      @include_avatar = include_avatar
     end
 
     def call
@@ -12,26 +13,28 @@ module Users
         **base_payload,
         **add_email,
         **add_last_seen_at,
-        **add_restriction_status
+        **add_restriction_status,
+        **add_avatar
       }
     end
 
     private
 
-    attr_reader :user, :include_email, :include_last_seen_at, :include_restriction_status
+    attr_reader :user, :include_email, :include_last_seen_at, :include_restriction_status, :include_avatar
 
     def base_payload
       {
         id: user.id,
         username: user.username,
         role: user.role,
-        avatar_url: avatar_url,
         online: user.online?
       }
     end
 
-    def avatar_url
-      Media::AvatarUrlBuilder.new(user: user).call
+    def add_avatar
+      return {} unless include_avatar
+
+      { avatar_url: Media::AvatarUrlBuilder.new(user: user).call }
     end
 
     def add_email

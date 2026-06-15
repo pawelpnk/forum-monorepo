@@ -11,8 +11,8 @@ RSpec.describe Admin::UserBlueprint do
     let(:created_at) { Time.zone.parse('2026-06-08 12:00:00') }
     let(:active_restriction) { instance_double(UserRestriction, created_at: 2.hours.ago) }
     let(:inactive_restriction) { instance_double(UserRestriction, created_at: 1.hour.ago) }
-    let(:active_restrictions) { [active_restriction] }
-    let(:user_restrictions_newest_first) { [inactive_restriction, active_restriction] }
+    let(:active_restrictions) { [ active_restriction ] }
+    let(:user_restrictions_newest_first) { [ inactive_restriction, active_restriction ] }
     let(:avatar_url) { '/avatar.jpg' }
 
     let(:active_restrictions_payload) do

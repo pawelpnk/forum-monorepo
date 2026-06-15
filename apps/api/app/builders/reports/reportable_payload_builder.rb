@@ -72,7 +72,7 @@ module Reports
     end
 
     def author_payload
-      Users::IdentityPayloadBuilder.new(user: reportable.user).call
+      Users::IdentityPayloadBuilder.new(user: reportable.user, include_avatar: false).call
     end
   end
 end
