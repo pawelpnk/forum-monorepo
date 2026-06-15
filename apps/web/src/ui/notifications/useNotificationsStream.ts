@@ -270,17 +270,17 @@ function updateRegularNotificationCaches({
   queryClient.setQueryData(['notificationUnreadCount'], {
     unread_count: unreadCount,
   });
-  queryClient.setQueryData<NotificationsResponse>(
-    ['notifications', 10],
-    (current) => prependNotification(current, notification),
+  queryClient.setQueriesData<NotificationsResponse>(
+    { queryKey: ['notifications'] },
+    (current) => mergeNotificationIntoResponse(current, notification),
   );
   queryClient.setQueryData<InfiniteData<NotificationsResponse>>(
     ['notificationsInfinite'],
-    (current) => prependNotificationToInfiniteData(current, notification),
+    (current) => mergeNotificationIntoInfiniteData(current, notification),
   );
 }
 
-function prependNotification(
+function mergeNotificationIntoResponse(
   current: NotificationsResponse | undefined,
   notification: Notification,
 ): NotificationsResponse {
@@ -294,31 +294,17 @@ function prependNotification(
     };
   }
 
-  const exists = current.notifications.some(
-    (currentNotification) => currentNotification.id === notification.id,
-  );
-
-  if (exists) return current;
-
   return {
     ...current,
-    notifications: [notification, ...current.notifications],
+    notifications: mergeNotification(current.notifications, notification),
   };
 }
 
-function prependNotificationToInfiniteData(
+function mergeNotificationIntoInfiniteData(
   current: InfiniteData<NotificationsResponse> | undefined,
   notification: Notification,
 ) {
   if (!current?.pages.length) return current;
-
-  const exists = current.pages.some((page) =>
-    page.notifications.some(
-      (currentNotification) => currentNotification.id === notification.id,
-    ),
-  );
-
-  if (exists) return current;
 
   const [firstPage, ...restPages] = current.pages;
 
@@ -327,11 +313,36 @@ function prependNotificationToInfiniteData(
     pages: [
       {
         ...firstPage,
-        notifications: [notification, ...firstPage.notifications],
+        notifications: mergeNotification(firstPage.notifications, notification),
       },
       ...restPages,
     ],
   };
+}
+
+function mergeNotification(
+  notifications: Notification[],
+  notification: Notification,
+) {
+  const notificationsById = new Map<number, Notification>();
+
+  notifications.forEach((currentNotification) => {
+    notificationsById.set(currentNotification.id, currentNotification);
+  });
+  notificationsById.set(notification.id, notification);
+
+  return [...notificationsById.values()].sort(compareNotificationsNewestFirst);
+}
+
+function compareNotificationsNewestFirst(
+  first: Notification,
+  second: Notification,
+) {
+  const createdAtDifference =
+    new Date(second.created_at).getTime() -
+    new Date(first.created_at).getTime();
+
+  return createdAtDifference || second.id - first.id;
 }
 
 function isChatNotification(
