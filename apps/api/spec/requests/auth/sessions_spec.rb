@@ -69,14 +69,21 @@ RSpec.describe 'Auth sessions', type: :request do
     end
 
     context 'with APP_PROTOCOL set to https' do
+      let(:https_request_env) { { 'HTTPS' => 'on', 'rack.url_scheme' => 'https' } }
+
       around do |example|
         with_cookie_env(secure: nil, same_site: 'lax', app_protocol: 'https') { example.run }
       end
 
       it 'sets a secure refresh token cookie' do
-        sign_in
+        sign_in(env: https_request_env)
 
-        cookie_attributes = response.headers['Set-Cookie'].split(';').map { |attribute| attribute.strip.downcase }
+        expect(response).to have_http_status(:ok)
+
+        set_cookie = response.headers['Set-Cookie']
+        expect(set_cookie).to be_present
+
+        cookie_attributes = set_cookie.split(';').map { |attribute| attribute.strip.downcase }
 
         expect(cookie_attributes).to include('secure')
         expect(cookie_attributes).to include('samesite=lax')
@@ -154,8 +161,11 @@ RSpec.describe 'Auth sessions', type: :request do
     end
   end
 
-  def sign_in(email: user.email, password: self.password)
-    post '/sign_in', params: { email: email, password: password }
+  def sign_in(email: user.email, password: self.password, env: nil)
+    request_options = { params: { email: email, password: password } }
+    request_options[:env] = env if env.present?
+
+    post '/sign_in', **request_options
     UserSession.order(:id).last
   end
 

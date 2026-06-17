@@ -106,13 +106,11 @@ describe('app api integration', () => {
     const rawClient = { client: 'raw' };
     const appClient = { client: 'app' };
     let resolveRefresh:
-      | ((
-          value: {
-            access_token: string;
-            expires_at: string;
-            user: null;
-          },
-        ) => void)
+      | ((value: {
+          access_token: string;
+          expires_at: string;
+          user: null;
+        }) => void)
       | undefined;
 
     createApiClientMock
