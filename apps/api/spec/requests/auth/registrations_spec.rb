@@ -34,6 +34,12 @@ RSpec.describe 'POST /sign_up', type: :request do
         expect(response_json['access_token']).to be_present
       end
 
+      it 'returns access token expiration' do
+        sign_up
+
+        expect(response_json['expires_at']).to be_present
+      end
+
       it 'sets refresh token cookie and omits refresh token from json' do
         sign_up
 

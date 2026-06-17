@@ -831,6 +831,7 @@ export type UserFollowResponse = {
 export type AuthResponse = {
   user: User;
   access_token: string;
+  expires_at: string;
 };
 
 export type TwoFactorChallengeResponse = {
@@ -893,4 +894,5 @@ export type DisableEmailTwoFactorRequest = {
 export type RefreshResponse = {
   user: User;
   access_token: string;
+  expires_at: string;
 };
