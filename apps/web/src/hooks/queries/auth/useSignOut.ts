@@ -1,6 +1,6 @@
 import { signOut, type ApiError } from '@forum/shared';
 import { useMutation } from '@tanstack/react-query';
-import { api } from '../../../app/api';
+import { rawApi } from '../../../app/api';
 import { useAuth } from '../../../ui/auth/useAuth';
 
 export function useSignOut() {
@@ -8,7 +8,7 @@ export function useSignOut() {
 
   return useMutation<void, ApiError, void>({
     mutationFn: async () => {
-      await signOut(api);
+      await signOut(rawApi);
     },
     onSuccess: () => {
       clearSession();

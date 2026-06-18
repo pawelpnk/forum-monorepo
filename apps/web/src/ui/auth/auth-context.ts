@@ -5,7 +5,8 @@ export type AuthStatus = 'idle' | 'bootstrapping' | 'authenticated' | 'guest';
 
 export type SetSessionArgs = {
   accessToken: string;
-  user?: User | null;
+  accessTokenExpiresAt: string;
+  user: User;
 };
 
 export type AuthContextValue = {

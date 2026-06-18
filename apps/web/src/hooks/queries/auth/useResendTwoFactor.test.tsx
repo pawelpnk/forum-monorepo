@@ -9,7 +9,7 @@ vi.mock('@forum/shared', () => ({
 }));
 
 vi.mock('../../../app/api', () => ({
-  api: {},
+  rawApi: { client: 'raw' },
 }));
 
 describe('useResendTwoFactor', () => {
@@ -35,7 +35,7 @@ describe('useResendTwoFactor', () => {
     });
 
     expect(resendTwoFactor).toHaveBeenCalledWith(
-      {},
+      { client: 'raw' },
       {
         two_factor: {
           challenge_token: 'challenge-token',

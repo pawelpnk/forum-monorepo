@@ -17,12 +17,11 @@ describe('app api integration', () => {
     vi.clearAllMocks();
     vi.resetModules();
     installMemoryStorage();
-    localStorage.removeItem('forum.authSession');
     isApiErrorMock.mockReturnValue(false);
     signOutMock.mockResolvedValue(undefined);
   });
 
-  it('refresh-on-401 updates auth state', async () => {
+  it('refresh callback updates auth state', async () => {
     const rawClient = { client: 'raw' };
     const appClient = { client: 'app' };
 
@@ -32,21 +31,19 @@ describe('app api integration', () => {
 
     const authSession = await import('./auth/authSession');
     authSession.clearAuthSession();
-    refreshSessionMock.mockResolvedValue({
-      user: { id: 1, email: 'test@example.com', username: 'tester' },
-      access_token: 'fresh-token',
-    });
+    refreshSessionMock.mockResolvedValue(authResponse('fresh-token'));
 
     await import('./api');
 
     const apiArgs = createApiClientMock.mock.calls[1]?.[0] as {
-      onUnauthorized?: () => Promise<string | null>;
+      refreshAccessToken?: () => Promise<string | null>;
     };
 
-    await expect(apiArgs.onUnauthorized?.()).resolves.toBe('fresh-token');
+    await expect(apiArgs.refreshAccessToken?.()).resolves.toBe('fresh-token');
     expect(authSession.getAuthSessionSnapshot()).toMatchObject({
       accessToken: 'fresh-token',
-      user: { id: 1, email: 'test@example.com', username: 'tester' },
+      accessTokenExpiresAt: Date.parse('2026-06-17T12:15:00.000Z'),
+      user: testUser(),
       status: 'authenticated',
     });
   });
@@ -62,19 +59,23 @@ describe('app api integration', () => {
     const authSession = await import('./auth/authSession');
     authSession.setAuthSession({
       accessToken: 'old-token',
-      user: { id: 1, email: 'test@example.com', username: 'tester' },
+      accessTokenExpiresAt: '2026-06-17T12:15:00.000Z',
+      user: testUser(),
     });
     refreshSessionMock.mockRejectedValue(new Error('Refresh failed'));
 
     await import('./api');
 
     const apiArgs = createApiClientMock.mock.calls[1]?.[0] as {
-      onUnauthorized?: () => Promise<string | null>;
+      refreshAccessToken?: () => Promise<string | null>;
     };
 
-    await expect(apiArgs.onUnauthorized?.()).resolves.toBeNull();
+    await expect(apiArgs.refreshAccessToken?.()).rejects.toThrow(
+      'Refresh failed',
+    );
     expect(authSession.getAuthSessionSnapshot()).toMatchObject({
       accessToken: null,
+      accessTokenExpiresAt: null,
       user: null,
       status: 'guest',
     });
@@ -87,18 +88,15 @@ describe('app api integration', () => {
     createApiClientMock
       .mockReturnValueOnce(rawClient)
       .mockReturnValueOnce(appClient);
-    refreshSessionMock.mockResolvedValue({
-      user: { id: 1, email: 'test@example.com', username: 'tester' },
-      access_token: 'fresh-token',
-    });
+    refreshSessionMock.mockResolvedValue(authResponse('fresh-token'));
 
     await import('./api');
 
     const apiArgs = createApiClientMock.mock.calls[1]?.[0] as {
-      onUnauthorized?: () => Promise<string | null>;
+      refreshAccessToken?: () => Promise<string | null>;
     };
 
-    await apiArgs.onUnauthorized?.();
+    await apiArgs.refreshAccessToken?.();
 
     expect(refreshSessionMock).toHaveBeenCalledWith(rawClient);
     expect(refreshSessionMock).not.toHaveBeenCalledWith(appClient);
@@ -108,7 +106,11 @@ describe('app api integration', () => {
     const rawClient = { client: 'raw' };
     const appClient = { client: 'app' };
     let resolveRefresh:
-      | ((value: { access_token: string; user: null }) => void)
+      | ((value: {
+          access_token: string;
+          expires_at: string;
+          user: null;
+        }) => void)
       | undefined;
 
     createApiClientMock
@@ -127,24 +129,27 @@ describe('app api integration', () => {
 
     expect(refreshSessionMock).toHaveBeenCalledOnce();
 
-    resolveRefresh?.({ access_token: 'fresh-token', user: null });
+    resolveRefresh?.({
+      ...authResponse('fresh-token'),
+      user: null,
+    });
 
     await expect(Promise.all([firstRefresh, secondRefresh])).resolves.toEqual([
-      { access_token: 'fresh-token', user: null },
-      { access_token: 'fresh-token', user: null },
+      { ...authResponse('fresh-token'), user: null },
+      { ...authResponse('fresh-token'), user: null },
     ]);
   });
 
-  it('app client reads restored access token from storage', async () => {
+  it('app client does not restore access token from storage', async () => {
     const rawClient = { client: 'raw' };
     const appClient = { client: 'app' };
-    const authSession = await import('./auth/authSession');
 
     vi.resetModules();
     localStorage.setItem(
-      authSession.AUTH_SESSION_STORAGE_KEY,
+      'forum.authSession',
       JSON.stringify({
         accessToken: 'stored-token',
+        accessTokenExpiresAt: '2026-06-17T12:15:00.000Z',
         user: null,
       }),
     );
@@ -158,7 +163,7 @@ describe('app api integration', () => {
       getAccessToken?: () => string | null;
     };
 
-    expect(apiArgs.getAccessToken?.()).toBe('stored-token');
+    expect(apiArgs.getAccessToken?.()).toBeNull();
   });
 
   it('handles account_banned from the global app api error hook', async () => {
@@ -174,7 +179,8 @@ describe('app api integration', () => {
     const authSession = await import('./auth/authSession');
     authSession.setAuthSession({
       accessToken: 'old-token',
-      user: { id: 1, email: 'test@example.com', username: 'tester' },
+      accessTokenExpiresAt: '2026-06-17T12:15:00.000Z',
+      user: testUser(),
     });
 
     await import('./api');
@@ -191,12 +197,10 @@ describe('app api integration', () => {
     expect(signOutMock).toHaveBeenCalledWith(rawClient);
     expect(authSession.getAuthSessionSnapshot()).toMatchObject({
       accessToken: null,
+      accessTokenExpiresAt: null,
       user: null,
       status: 'guest',
     });
-    expect(
-      localStorage.getItem(authSession.AUTH_SESSION_STORAGE_KEY),
-    ).toBeNull();
 
     const restrictionNoticeStore =
       await import('../ui/restrictions/restrictionNoticeStore');
@@ -222,7 +226,8 @@ describe('app api integration', () => {
     const authSession = await import('./auth/authSession');
     authSession.setAuthSession({
       accessToken: 'old-token',
-      user: { id: 1, email: 'test@example.com', username: 'tester' },
+      accessTokenExpiresAt: '2026-06-17T12:15:00.000Z',
+      user: testUser(),
     });
 
     await import('./api');
@@ -237,6 +242,7 @@ describe('app api integration', () => {
     expect(signOutMock).toHaveBeenCalledWith(rawClient);
     expect(authSession.getAuthSessionSnapshot()).toMatchObject({
       accessToken: null,
+      accessTokenExpiresAt: null,
       user: null,
       status: 'guest',
     });
@@ -289,7 +295,8 @@ describe('app api integration', () => {
     const authSession = await import('./auth/authSession');
     authSession.setAuthSession({
       accessToken: 'old-token',
-      user: { id: 1, email: 'test@example.com', username: 'tester' },
+      accessTokenExpiresAt: '2026-06-17T12:15:00.000Z',
+      user: testUser(),
     });
 
     const { refreshAuthSession } = await import('./api');
@@ -299,6 +306,7 @@ describe('app api integration', () => {
     expect(signOutMock).toHaveBeenCalledWith(rawClient);
     expect(authSession.getAuthSessionSnapshot()).toMatchObject({
       accessToken: null,
+      accessTokenExpiresAt: null,
       user: null,
       status: 'guest',
     });
@@ -317,6 +325,23 @@ function accountBannedError() {
         permanent: true,
       },
     },
+  };
+}
+
+function authResponse(accessToken: string) {
+  return {
+    user: testUser(),
+    access_token: accessToken,
+    expires_at: '2026-06-17T12:15:00.000Z',
+  };
+}
+
+function testUser() {
+  return {
+    id: 1,
+    email: 'test@example.com',
+    username: 'tester',
+    role: 'member' as const,
   };
 }
 

@@ -1,4 +1,5 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { Mock } from 'vitest';
 import type { User } from '@forum/shared';
 
 const user: User = {
@@ -9,94 +10,134 @@ const user: User = {
 };
 
 describe('authSession', () => {
+  let localStorageMock: StorageMock;
+  let sessionStorageMock: StorageMock;
+
   beforeEach(() => {
     vi.resetModules();
-    installMemoryStorage();
-    localStorage.removeItem('forum.authSession');
+    localStorageMock = installMemoryStorage('localStorage');
+    sessionStorageMock = installMemoryStorage('sessionStorage');
   });
 
-  it('stores the access token and user when session is set', async () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('stores the access token, expiration, and user in memory only', async () => {
     const authSession = await import('./authSession');
+    const expiresAt = '2026-06-17T12:00:00.000Z';
 
     authSession.setAuthSession({
       accessToken: 'access-token',
+      accessTokenExpiresAt: expiresAt,
       user,
     });
 
-    expect(localStorage.getItem(authSession.AUTH_SESSION_STORAGE_KEY)).toBe(
-      JSON.stringify({
-        accessToken: 'access-token',
-        user,
-      }),
-    );
+    expect(authSession.getAuthSessionSnapshot()).toMatchObject({
+      accessToken: 'access-token',
+      accessTokenExpiresAt: Date.parse(expiresAt),
+      user,
+      status: 'authenticated',
+    });
+    expect(authSession.getAccessToken()).toBe('access-token');
+    expect(localStorageMock.setItem).not.toHaveBeenCalled();
+    expect(sessionStorageMock.setItem).not.toHaveBeenCalled();
   });
 
-  it('restores access token and user on module boot', async () => {
-    const { AUTH_SESSION_STORAGE_KEY } = await import('./authSession');
-    vi.resetModules();
+  it('does not restore access token or user from browser storage', async () => {
     localStorage.setItem(
-      AUTH_SESSION_STORAGE_KEY,
+      'forum.authSession',
       JSON.stringify({
         accessToken: 'stored-token',
+        accessTokenExpiresAt: '2026-06-17T12:00:00.000Z',
         user,
       }),
     );
+    sessionStorage.setItem('forum.authSession', 'also-stored');
+    vi.clearAllMocks();
 
     const authSession = await import('./authSession');
 
-    expect(authSession.getAccessToken()).toBe('stored-token');
     expect(authSession.getAuthSessionSnapshot()).toMatchObject({
-      accessToken: 'stored-token',
-      user,
+      accessToken: null,
+      accessTokenExpiresAt: null,
+      user: null,
       status: 'idle',
     });
+    expect(localStorageMock.getItem).not.toHaveBeenCalled();
+    expect(sessionStorageMock.getItem).not.toHaveBeenCalled();
   });
 
-  it('clears the stored token when session is cleared', async () => {
+  it('uses a 60 second refresh margin', async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-06-17T12:00:00.000Z'));
     const authSession = await import('./authSession');
 
     authSession.setAuthSession({
       accessToken: 'access-token',
+      accessTokenExpiresAt: new Date(Date.now() + 61_000).toISOString(),
+      user,
+    });
+    expect(authSession.shouldRefreshAccessToken()).toBe(false);
+
+    authSession.setAuthSession({
+      accessToken: 'access-token',
+      accessTokenExpiresAt: new Date(Date.now() + 60_000).toISOString(),
+      user,
+    });
+    expect(authSession.shouldRefreshAccessToken()).toBe(true);
+  });
+
+  it('clears the in-memory token, expiration, and user', async () => {
+    const authSession = await import('./authSession');
+
+    authSession.setAuthSession({
+      accessToken: 'access-token',
+      accessTokenExpiresAt: '2026-06-17T12:00:00.000Z',
       user,
     });
     authSession.clearAuthSession();
 
-    expect(
-      localStorage.getItem(authSession.AUTH_SESSION_STORAGE_KEY),
-    ).toBeNull();
     expect(authSession.getAuthSessionSnapshot()).toMatchObject({
       accessToken: null,
+      accessTokenExpiresAt: null,
       user: null,
       status: 'guest',
     });
+    expect(localStorageMock.removeItem).not.toHaveBeenCalled();
+    expect(sessionStorageMock.removeItem).not.toHaveBeenCalled();
   });
 });
 
-function installMemoryStorage() {
+type StorageMock = Storage & {
+  getItem: Mock<(key: string) => string | null>;
+  setItem: Mock<(key: string, value: string) => void>;
+  removeItem: Mock<(key: string) => void>;
+};
+
+function installMemoryStorage(name: 'localStorage' | 'sessionStorage') {
   const items = new Map<string, string>();
-  const storage: Storage = {
+  const storage = {
     get length() {
       return items.size;
     },
-    clear() {
+    clear: vi.fn(() => {
       items.clear();
-    },
-    getItem(key) {
-      return items.get(key) ?? null;
-    },
-    key(index) {
-      return Array.from(items.keys())[index] ?? null;
-    },
-    removeItem(key) {
+    }),
+    getItem: vi.fn((key: string) => items.get(key) ?? null),
+    key: vi.fn((index: number) => Array.from(items.keys())[index] ?? null),
+    removeItem: vi.fn((key: string) => {
       items.delete(key);
-    },
-    setItem(key, value) {
+    }),
+    setItem: vi.fn((key: string, value: string) => {
       items.set(key, value);
-    },
-  };
+    }),
+  } satisfies StorageMock;
 
-  Object.defineProperty(window, 'localStorage', {
+  Object.defineProperty(window, name, {
     configurable: true,
     value: storage,
   });
+
+  return storage;
 }

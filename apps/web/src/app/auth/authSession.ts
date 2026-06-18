@@ -4,24 +4,19 @@ type AuthSessionStatus = 'idle' | 'bootstrapping' | 'authenticated' | 'guest';
 
 type AuthSessionState = {
   accessToken: string | null;
+  accessTokenExpiresAt: number | null;
   user: User | null;
   status: AuthSessionStatus;
 };
 
 type AuthSessionListener = () => void;
 
-type StoredAuthSession = {
-  accessToken: string;
-  user: User | null;
-};
-
-export const AUTH_SESSION_STORAGE_KEY = 'forum.authSession';
-
-const storedSession = readStoredAuthSession();
+export const ACCESS_TOKEN_REFRESH_MARGIN_MS = 60 * 1000;
 
 let state: AuthSessionState = {
-  accessToken: storedSession?.accessToken ?? null,
-  user: storedSession?.user ?? null,
+  accessToken: null,
+  accessTokenExpiresAt: null,
+  user: null,
   status: 'idle',
 };
 
@@ -52,26 +47,37 @@ export function getAccessToken() {
   return state.accessToken;
 }
 
+export function getAccessTokenExpiresAt() {
+  return state.accessTokenExpiresAt;
+}
+
+export function shouldRefreshAccessToken() {
+  if (state.status !== 'authenticated') return false;
+  if (!state.accessToken || !state.accessTokenExpiresAt) return true;
+
+  return (
+    Date.now() >= state.accessTokenExpiresAt - ACCESS_TOKEN_REFRESH_MARGIN_MS
+  );
+}
+
 export function setAuthSession({
   accessToken,
-  user = null,
+  accessTokenExpiresAt,
+  user,
 }: {
   accessToken: string;
-  user?: User | null;
+  accessTokenExpiresAt: string;
+  user: User;
 }) {
-  writeStoredAuthSession({ accessToken, user });
   updateState({
     accessToken,
+    accessTokenExpiresAt: parseAccessTokenExpiresAt(accessTokenExpiresAt),
     user,
-    status: user ? 'authenticated' : 'idle',
+    status: 'authenticated',
   });
 }
 
 export function setAuthUser(user: User | null) {
-  if (state.accessToken) {
-    writeStoredAuthSession({ accessToken: state.accessToken, user });
-  }
-
   updateState({
     ...state,
     user,
@@ -87,84 +93,16 @@ export function setAuthStatus(status: AuthSessionStatus) {
 }
 
 export function clearAuthSession() {
-  clearStoredAuthSession();
   updateState({
     accessToken: null,
+    accessTokenExpiresAt: null,
     user: null,
     status: 'guest',
   });
 }
 
-function readStoredAuthSession(): StoredAuthSession | null {
-  const rawSession = readStoredValue(AUTH_SESSION_STORAGE_KEY);
-  if (!rawSession) return null;
+function parseAccessTokenExpiresAt(value: string) {
+  const timestamp = Date.parse(value);
 
-  try {
-    const parsed = JSON.parse(rawSession) as unknown;
-    if (!isRecord(parsed)) return null;
-    if (typeof parsed.accessToken !== 'string') return null;
-
-    const user = isStoredUser(parsed.user) ? parsed.user : null;
-
-    return {
-      accessToken: parsed.accessToken,
-      user,
-    };
-  } catch {
-    return null;
-  }
-}
-
-function writeStoredAuthSession(session: StoredAuthSession) {
-  writeStoredValue(AUTH_SESSION_STORAGE_KEY, JSON.stringify(session));
-}
-
-function clearStoredAuthSession() {
-  removeStoredValue(AUTH_SESSION_STORAGE_KEY);
-}
-
-function authStorage() {
-  try {
-    if (typeof window === 'undefined') return null;
-
-    return window.localStorage;
-  } catch {
-    return null;
-  }
-}
-
-function readStoredValue(key: string) {
-  const storage = authStorage();
-  if (!storage || typeof storage.getItem !== 'function') return null;
-
-  return storage.getItem(key);
-}
-
-function writeStoredValue(key: string, value: string) {
-  const storage = authStorage();
-  if (!storage || typeof storage.setItem !== 'function') return;
-
-  storage.setItem(key, value);
-}
-
-function removeStoredValue(key: string) {
-  const storage = authStorage();
-  if (!storage || typeof storage.removeItem !== 'function') return;
-
-  storage.removeItem(key);
-}
-
-function isStoredUser(value: unknown): value is User {
-  if (!isRecord(value)) return false;
-
-  return (
-    typeof value.id === 'number' &&
-    typeof value.email === 'string' &&
-    typeof value.username === 'string' &&
-    (value.role === 'member' || value.role === 'admin')
-  );
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null;
+  return Number.isFinite(timestamp) ? timestamp : null;
 }

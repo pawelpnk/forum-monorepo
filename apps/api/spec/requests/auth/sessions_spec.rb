@@ -13,6 +13,12 @@ RSpec.describe 'Auth sessions', type: :request do
         expect(response_json['access_token']).to be_present
       end
 
+      it 'returns access token expiration' do
+        sign_in
+
+        expect(response_json['expires_at']).to be_present
+      end
+
       it 'sets refresh token cookie and omits refresh token from json' do
         sign_in
 
@@ -44,6 +50,43 @@ RSpec.describe 'Auth sessions', type: :request do
 
         expect(response).to have_http_status(:ok)
         expect(response_json['access_token']).to be_present
+      end
+    end
+
+    context 'with APP_PROTOCOL set to http' do
+      around do |example|
+        with_cookie_env(secure: nil, same_site: 'lax', app_protocol: 'http') { example.run }
+      end
+
+      it 'sets a non-secure refresh token cookie' do
+        sign_in
+
+        cookie_attributes = response.headers['Set-Cookie'].split(';').map { |attribute| attribute.strip.downcase }
+
+        expect(cookie_attributes).not_to include('secure')
+        expect(cookie_attributes).to include('samesite=lax')
+      end
+    end
+
+    context 'with APP_PROTOCOL set to https' do
+      let(:https_request_env) { { 'HTTPS' => 'on', 'rack.url_scheme' => 'https' } }
+
+      around do |example|
+        with_cookie_env(secure: nil, same_site: 'lax', app_protocol: 'https') { example.run }
+      end
+
+      it 'sets a secure refresh token cookie' do
+        sign_in(env: https_request_env)
+
+        expect(response).to have_http_status(:ok)
+
+        set_cookie = response.headers['Set-Cookie']
+        expect(set_cookie).to be_present
+
+        cookie_attributes = set_cookie.split(';').map { |attribute| attribute.strip.downcase }
+
+        expect(cookie_attributes).to include('secure')
+        expect(cookie_attributes).to include('samesite=lax')
       end
     end
 
@@ -118,8 +161,11 @@ RSpec.describe 'Auth sessions', type: :request do
     end
   end
 
-  def sign_in(email: user.email, password: self.password)
-    post '/sign_in', params: { email: email, password: password }
+  def sign_in(email: user.email, password: self.password, env: nil)
+    request_options = { params: { email: email, password: password } }
+    request_options[:env] = env if env.present?
+
+    post '/sign_in', **request_options
     UserSession.order(:id).last
   end
 
@@ -127,15 +173,18 @@ RSpec.describe 'Auth sessions', type: :request do
     delete '/sign_out'
   end
 
-  def with_cookie_env(secure:, same_site:)
+  def with_cookie_env(secure:, same_site:, app_protocol: nil)
     previous_secure = ENV['COOKIE_SECURE']
     previous_same_site = ENV['COOKIE_SAME_SITE']
+    previous_app_protocol = ENV['APP_PROTOCOL']
     ENV['COOKIE_SECURE'] = secure
     ENV['COOKIE_SAME_SITE'] = same_site
+    ENV['APP_PROTOCOL'] = app_protocol
 
     yield
   ensure
     ENV['COOKIE_SECURE'] = previous_secure
     ENV['COOKIE_SAME_SITE'] = previous_same_site
+    ENV['APP_PROTOCOL'] = previous_app_protocol
   end
 end

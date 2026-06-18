@@ -10,7 +10,7 @@ vi.mock('@forum/shared', () => ({
 }));
 
 vi.mock('../../../app/api', () => ({
-  api: {},
+  rawApi: { client: 'raw' },
 }));
 
 vi.mock('../../../ui/auth/useAuth', () => ({
@@ -21,6 +21,7 @@ const setSession = vi.fn();
 
 const authResponse = {
   access_token: 'access-token',
+  expires_at: '2026-06-17T12:15:00.000Z',
   user: {
     id: 1,
     email: 'alice@example.com',
@@ -60,7 +61,7 @@ describe('useVerifyTwoFactor', () => {
     });
 
     expect(verifyTwoFactor).toHaveBeenCalledWith(
-      {},
+      { client: 'raw' },
       {
         two_factor: {
           challenge_token: 'challenge-token',
@@ -70,6 +71,7 @@ describe('useVerifyTwoFactor', () => {
     );
     expect(setSession).toHaveBeenCalledWith({
       accessToken: 'access-token',
+      accessTokenExpiresAt: '2026-06-17T12:15:00.000Z',
       user: authResponse.user,
     });
   });

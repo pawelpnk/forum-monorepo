@@ -15,7 +15,7 @@ vi.mock('@forum/shared', () => ({
 }));
 
 vi.mock('../../../app/api', () => ({
-  api: {},
+  rawApi: { client: 'raw' },
 }));
 
 vi.mock('../../../ui/auth/useAuth', () => ({
@@ -35,6 +35,7 @@ const signInRequest: SignInRequest = {
 
 const authResponse: AuthResponse = {
   access_token: 'access-token',
+  expires_at: '2026-06-17T12:15:00.000Z',
   user: {
     id: 1,
     email: 'alice@example.com',
@@ -74,10 +75,11 @@ describe('useSignIn', () => {
       data = await result.current.mutateAsync(signInRequest);
     });
 
-    expect(signIn).toHaveBeenCalledWith({}, signInRequest);
+    expect(signIn).toHaveBeenCalledWith({ client: 'raw' }, signInRequest);
     expect(data).toEqual(authResponse);
     expect(setSession).toHaveBeenCalledWith({
       accessToken: 'access-token',
+      accessTokenExpiresAt: '2026-06-17T12:15:00.000Z',
       user: authResponse.user,
     });
   });

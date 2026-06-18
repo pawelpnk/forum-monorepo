@@ -5,7 +5,7 @@ import {
   type ResendTwoFactorResponse,
 } from '@forum/shared';
 import { useMutation } from '@tanstack/react-query';
-import { api } from '../../../app/api';
+import { rawApi } from '../../../app/api';
 
 type Variables = {
   challengeToken: string;
@@ -14,7 +14,7 @@ type Variables = {
 export function useResendTwoFactor() {
   return useMutation<ResendTwoFactorResponse, ApiError, Variables>({
     mutationFn: ({ challengeToken }) =>
-      resendTwoFactor(api, resendTwoFactorRequest(challengeToken)),
+      resendTwoFactor(rawApi, resendTwoFactorRequest(challengeToken)),
   });
 }
 

@@ -1,5 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { createApiClient, isApiError, type ApiError } from '@forum/shared';
+import {
+  createApiClient,
+  isApiError,
+  submitGameScore,
+  type ApiError,
+} from '@forum/shared';
 import { toUiError } from '../helpers/errors';
 
 function jsonResponse(body: unknown, init?: ResponseInit) {
@@ -38,6 +43,34 @@ describe('createApiClient', () => {
     );
   });
 
+  it('refreshes before sending a request when the token needs refresh', async () => {
+    const fetchFn = vi
+      .fn<typeof fetch>()
+      .mockResolvedValue(jsonResponse({ ok: true }));
+    const refreshAccessToken = vi.fn().mockResolvedValue('fresh-token');
+
+    const client = createApiClient({
+      baseUrl: '/api',
+      fetchFn,
+      getAccessToken: () => 'old-token',
+      shouldRefreshAccessToken: () => true,
+      refreshAccessToken,
+    });
+
+    const response = await client.get<{ ok: boolean }>('/me');
+
+    expect(response).toEqual({ ok: true });
+    expect(refreshAccessToken).toHaveBeenCalledOnce();
+    expect(fetchFn).toHaveBeenCalledWith(
+      '/api/me',
+      expect.objectContaining({
+        headers: expect.objectContaining({
+          Authorization: 'Bearer fresh-token',
+        }),
+      }),
+    );
+  });
+
   it('refreshes on 401, retries once, and returns retried response', async () => {
     const fetchFn = vi
       .fn<typeof fetch>()
@@ -55,19 +88,19 @@ describe('createApiClient', () => {
       )
       .mockResolvedValueOnce(jsonResponse({ ok: true }));
 
-    const onUnauthorized = vi.fn().mockResolvedValue('fresh-token');
+    const refreshAccessToken = vi.fn().mockResolvedValue('fresh-token');
 
     const client = createApiClient({
       baseUrl: '/api',
       fetchFn,
       getAccessToken: () => 'expired-token',
-      onUnauthorized,
+      refreshAccessToken,
     });
 
     const response = await client.get<{ ok: boolean }>('/categories');
 
     expect(response).toEqual({ ok: true });
-    expect(onUnauthorized).toHaveBeenCalledOnce();
+    expect(refreshAccessToken).toHaveBeenCalledOnce();
     expect(fetchFn).toHaveBeenNthCalledWith(
       2,
       '/api/categories',
@@ -107,13 +140,15 @@ describe('createApiClient', () => {
         ),
       );
 
-    const onUnauthorized = vi.fn().mockResolvedValue('fresh-token');
+    const refreshAccessToken = vi.fn().mockResolvedValue('fresh-token');
+    const onAuthFailed = vi.fn();
 
     const client = createApiClient({
       baseUrl: '/api',
       fetchFn,
       getAccessToken: () => 'expired-token',
-      onUnauthorized,
+      refreshAccessToken,
+      onAuthFailed,
     });
 
     await expect(client.get('/categories')).rejects.toEqual<ApiError>({
@@ -123,7 +158,8 @@ describe('createApiClient', () => {
         details: {},
       },
     });
-    expect(onUnauthorized).toHaveBeenCalledOnce();
+    expect(refreshAccessToken).toHaveBeenCalledOnce();
+    expect(onAuthFailed).toHaveBeenCalledOnce();
     expect(fetchFn).toHaveBeenCalledTimes(2);
   });
 
@@ -147,21 +183,98 @@ describe('createApiClient', () => {
         { status: 401 },
       ),
     );
-    const onUnauthorized = vi.fn().mockRejectedValue(refreshError);
+    const refreshAccessToken = vi.fn().mockRejectedValue(refreshError);
     const onAuthFailed = vi.fn();
     const onApiError = vi.fn();
 
     const client = createApiClient({
       baseUrl: '/api',
       fetchFn,
-      onUnauthorized,
+      refreshAccessToken,
       onAuthFailed,
       onApiError,
     });
 
     await expect(client.get('/categories')).rejects.toEqual(refreshError);
     expect(onAuthFailed).toHaveBeenCalledOnce();
-    expect(onApiError).toHaveBeenCalledWith(refreshError);
+    expect(onApiError).not.toHaveBeenCalled();
+  });
+
+  it('only runs one refresh for multiple parallel preflight refreshes', async () => {
+    let resolveRefresh: ((token: string | null) => void) | undefined;
+    const fetchFn = vi.fn<typeof fetch>().mockImplementation((input, init) => {
+      const authHeader = new Headers(init?.headers).get('Authorization');
+
+      return Promise.resolve(
+        jsonResponse({
+          url: String(input),
+          authHeader,
+        }),
+      );
+    });
+    const refreshAccessToken = vi.fn().mockImplementation(
+      () =>
+        new Promise<string | null>((resolve) => {
+          resolveRefresh = resolve;
+        }),
+    );
+
+    const client = createApiClient({
+      baseUrl: '/api',
+      fetchFn,
+      getAccessToken: () => 'old-token',
+      shouldRefreshAccessToken: () => true,
+      refreshAccessToken,
+    });
+
+    const firstRequest = client.get('/one');
+    const secondRequest = client.get('/two');
+
+    expect(refreshAccessToken).toHaveBeenCalledOnce();
+    expect(fetchFn).not.toHaveBeenCalled();
+
+    resolveRefresh?.('fresh-token');
+
+    await expect(Promise.all([firstRequest, secondRequest])).resolves.toEqual([
+      { url: '/api/one', authHeader: 'Bearer fresh-token' },
+      { url: '/api/two', authHeader: 'Bearer fresh-token' },
+    ]);
+  });
+
+  it('refreshes before an expired Tetris score submit and succeeds', async () => {
+    const scoreResponse = {
+      score: { id: 1, game_key: 'tetris', score: 1200, created_at: 'now' },
+      leaderboard: [],
+      personal_best: null,
+    };
+    const fetchFn = vi
+      .fn<typeof fetch>()
+      .mockResolvedValue(jsonResponse(scoreResponse));
+    const refreshAccessToken = vi.fn().mockResolvedValue('fresh-token');
+
+    const client = createApiClient({
+      baseUrl: '/api',
+      fetchFn,
+      getAccessToken: () => 'expired-token',
+      shouldRefreshAccessToken: () => true,
+      refreshAccessToken,
+    });
+
+    await expect(
+      submitGameScore(client, 'tetris', { score: { score: 1200 } }),
+    ).resolves.toEqual(scoreResponse);
+
+    expect(refreshAccessToken).toHaveBeenCalledOnce();
+    expect(fetchFn).toHaveBeenCalledWith(
+      '/api/games/tetris/scores',
+      expect.objectContaining({
+        method: 'POST',
+        headers: expect.objectContaining({
+          Authorization: 'Bearer fresh-token',
+        }),
+        body: JSON.stringify({ score: { score: 1200 } }),
+      }),
+    );
   });
 
   it('only runs one refresh for multiple parallel 401 responses', async () => {
@@ -207,7 +320,7 @@ describe('createApiClient', () => {
         );
       });
 
-    const onUnauthorized = vi.fn().mockImplementation(() => {
+    const refreshAccessToken = vi.fn().mockImplementation(() => {
       signalRefreshStarted?.();
 
       return new Promise<string | null>((resolve) => {
@@ -219,7 +332,7 @@ describe('createApiClient', () => {
       baseUrl: '/api',
       fetchFn,
       getAccessToken: () => 'expired-token',
-      onUnauthorized,
+      refreshAccessToken,
     });
 
     const firstRequest = client.get<{ id: number }>('/one');
@@ -234,7 +347,7 @@ describe('createApiClient', () => {
       { id: 1 },
       { id: 2 },
     ]);
-    expect(onUnauthorized).toHaveBeenCalledOnce();
+    expect(refreshAccessToken).toHaveBeenCalledOnce();
   });
 
   it('handles 204 response safely', async () => {
@@ -305,7 +418,7 @@ describe('createApiClient', () => {
       baseUrl: '/api',
       fetchFn,
       getAccessToken: () => 'expired-token',
-      onUnauthorized: vi.fn().mockResolvedValue('fresh-token'),
+      refreshAccessToken: vi.fn().mockResolvedValue('fresh-token'),
     });
 
     const thrownError = await client
