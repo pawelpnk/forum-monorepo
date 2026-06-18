@@ -22,6 +22,7 @@ const clearSession = vi.fn();
 
 const refreshResponse: RefreshResponse = {
   access_token: 'refreshed-access-token',
+  expires_at: '2026-06-17T12:15:00.000Z',
   user: {
     id: 1,
     email: 'alice@example.com',
@@ -65,6 +66,7 @@ describe('useRefreshSession', () => {
     expect(data).toEqual(refreshResponse);
     expect(setSession).toHaveBeenCalledWith({
       accessToken: 'refreshed-access-token',
+      accessTokenExpiresAt: '2026-06-17T12:15:00.000Z',
       user: refreshResponse.user,
     });
     expect(clearSession).not.toHaveBeenCalled();

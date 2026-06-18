@@ -10,6 +10,7 @@ import {
   clearAuthSession,
   getAccessToken,
   setAuthSession,
+  shouldRefreshAccessToken,
 } from './auth/authSession';
 import { setRestrictionNoticeFromError } from '../ui/restrictions/restrictionNoticeStore';
 
@@ -23,14 +24,11 @@ export const rawApi = createApiClient({
 export const api = createApiClient({
   baseUrl: '/api',
   getAccessToken,
-  onUnauthorized: async () => {
-    try {
-      const data = await refreshAuthSession();
+  shouldRefreshAccessToken,
+  refreshAccessToken: async () => {
+    const data = await refreshAuthSession();
 
-      return data.access_token;
-    } catch {
-      return null;
-    }
+    return data.access_token;
   },
   onAuthFailed: clearAuthSession,
   onApiError: handleAccountBanned,
@@ -42,6 +40,7 @@ export function refreshAuthSession() {
       .then((data) => {
         setAuthSession({
           accessToken: data.access_token,
+          accessTokenExpiresAt: data.expires_at,
           user: data.user,
         });
 

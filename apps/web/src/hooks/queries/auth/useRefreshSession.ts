@@ -12,6 +12,7 @@ export function useRefreshSession() {
     onSuccess: (data) => {
       setSession({
         accessToken: data.access_token,
+        accessTokenExpiresAt: data.expires_at,
         user: data.user,
       });
     },

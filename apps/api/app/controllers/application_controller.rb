@@ -39,7 +39,8 @@ class ApplicationController < ActionController::API
     render_payload(
       {
         user: serialize_as_hash(blueprint: UserBlueprint, value: session_response[:user]),
-        access_token: session_response[:access_token]
+        access_token: session_response[:access_token],
+        expires_at: session_response[:access_token_expires_at].iso8601
       },
       status: status
     )
@@ -55,7 +56,13 @@ class ApplicationController < ActionController::API
   end
 
   def refresh_token_cookie_secure?
-    ActiveModel::Type::Boolean.new.cast(ENV.fetch('COOKIE_SECURE', Rails.env.production?.to_s))
+    explicit_cookie_secure = ENV.fetch('COOKIE_SECURE', nil)
+    return ActiveModel::Type::Boolean.new.cast(explicit_cookie_secure) unless explicit_cookie_secure.nil?
+
+    app_protocol = ENV.fetch('APP_PROTOCOL', nil).to_s.downcase
+    return app_protocol == 'https' if %w[http https].include?(app_protocol)
+
+    Rails.application.config.force_ssl
   end
 
   def refresh_token_cookie_same_site(secure)

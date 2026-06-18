@@ -10,7 +10,7 @@ vi.mock('@forum/shared', () => ({
 }));
 
 vi.mock('../../../app/api', () => ({
-  api: {},
+  rawApi: { client: 'raw' },
 }));
 
 describe('useTwoFactorDemoEmails', () => {
@@ -34,7 +34,10 @@ describe('useTwoFactorDemoEmails', () => {
       expect(result.current.isSuccess).toBe(true);
     });
 
-    expect(getTwoFactorDemoEmails).toHaveBeenCalledWith({}, 'challenge-token');
+    expect(getTwoFactorDemoEmails).toHaveBeenCalledWith(
+      { client: 'raw' },
+      'challenge-token',
+    );
     expect(result.current.data).toEqual(demoEmailsResponse);
   });
 

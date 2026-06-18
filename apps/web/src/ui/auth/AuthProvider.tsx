@@ -24,8 +24,16 @@ export function AuthProvider({ children }: Props) {
     getAuthSessionSnapshot,
   );
 
-  function setSession({ accessToken, user = null }: SetSessionArgs) {
-    setAuthSession({ accessToken, user });
+  function setSession({
+    accessToken,
+    accessTokenExpiresAt,
+    user,
+  }: SetSessionArgs) {
+    setAuthSession({
+      accessToken,
+      accessTokenExpiresAt,
+      user,
+    });
   }
 
   function setUser(user: AuthContextValue['user']) {

@@ -10,7 +10,7 @@ vi.mock('@forum/shared', () => ({
 }));
 
 vi.mock('../../../app/api', () => ({
-  api: {},
+  rawApi: { client: 'raw' },
 }));
 
 vi.mock('../../../ui/auth/useAuth', () => ({
@@ -59,7 +59,7 @@ describe('useSignOut', () => {
       data = await result.current.mutateAsync();
     });
 
-    expect(signOut).toHaveBeenCalledWith({});
+    expect(signOut).toHaveBeenCalledWith({ client: 'raw' });
     expect(data).toBeUndefined();
     expect(clearSession).toHaveBeenCalledOnce();
   });

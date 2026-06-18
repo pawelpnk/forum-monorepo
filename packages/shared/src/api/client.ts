@@ -13,7 +13,8 @@ type CreateApiClientArgs = {
   baseUrl: string;
   fetchFn?: typeof fetch;
   getAccessToken?: () => string | null;
-  onUnauthorized?: () => Promise<string | null>;
+  shouldRefreshAccessToken?: () => boolean;
+  refreshAccessToken?: () => Promise<string | null>;
   onAuthFailed?: () => void;
   onApiError?: (error: ApiError) => void | Promise<void>;
 };
@@ -22,7 +23,8 @@ export function createApiClient({
   baseUrl,
   fetchFn = fetch,
   getAccessToken,
-  onUnauthorized,
+  shouldRefreshAccessToken,
+  refreshAccessToken,
   onAuthFailed,
   onApiError,
 }: CreateApiClientArgs): ApiClient {
@@ -75,22 +77,47 @@ export function createApiClient({
     }
   }
 
-  function isRefreshRequest(path: string) {
-    const normalizedPath = path.startsWith('/') ? path : `/${path}`;
-
-    return normalizedPath === '/refresh';
-  }
-
-  async function resolveUnauthorized() {
-    if (!onUnauthorized) return null;
+  async function resolveRefreshAccessToken() {
+    if (!refreshAccessToken) return null;
 
     if (!refreshPromise) {
-      refreshPromise = onUnauthorized().finally(() => {
+      refreshPromise = refreshAccessToken().finally(() => {
         refreshPromise = null;
       });
     }
 
     return refreshPromise;
+  }
+
+  async function refreshAccessTokenOrFail() {
+    try {
+      return await resolveRefreshAccessToken();
+    } catch (error) {
+      onAuthFailed?.();
+      throw error;
+    }
+  }
+
+  async function accessTokenForRequest() {
+    if (!shouldRefreshAccessToken?.()) {
+      return getAccessToken?.() ?? null;
+    }
+
+    const accessToken = await refreshAccessTokenOrFail();
+
+    if (accessToken) return accessToken;
+
+    const error = {
+      error: {
+        code: 'unauthorized',
+        message: 'Unable to refresh session',
+        details: {},
+      },
+    } satisfies ApiError;
+
+    onAuthFailed?.();
+    await notifyApiError(error);
+    throw error;
   }
 
   async function request<T>(
@@ -100,34 +127,20 @@ export function createApiClient({
     accessTokenOverride?: string | null,
     hasRetried = false,
   ): Promise<T> {
-    const accessToken = accessTokenOverride ?? getAccessToken?.();
+    const accessToken = accessTokenOverride ?? (await accessTokenForRequest());
     const res = await fetchResponse(method, path, body, accessToken);
 
-    if (
-      res.status === 401 &&
-      onUnauthorized &&
-      !hasRetried &&
-      !isRefreshRequest(path)
-    ) {
-      let newAccessToken: string | null;
-
-      try {
-        newAccessToken = await resolveUnauthorized();
-      } catch (refreshError) {
-        onAuthFailed?.();
-
-        if (isApiError(refreshError)) {
-          await notifyApiError(refreshError);
-          throw refreshError;
-        }
-
-        return parseResponse<T>(res);
-      }
+    if (res.status === 401 && refreshAccessToken && !hasRetried) {
+      const newAccessToken = await refreshAccessTokenOrFail();
 
       if (newAccessToken) {
         return request<T>(method, path, body, newAccessToken, true);
       }
 
+      onAuthFailed?.();
+    }
+
+    if (res.status === 401 && hasRetried) {
       onAuthFailed?.();
     }
 
