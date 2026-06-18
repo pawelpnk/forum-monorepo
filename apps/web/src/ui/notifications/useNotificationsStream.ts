@@ -10,7 +10,9 @@ import { useAuth } from '../auth/useAuth';
 
 const notificationStreamPath = '/api/notifications/stream';
 const notificationStreamEventName = 'notification.created';
-const reconnectDelaysMs = [3000, 5000, 10000] as const;
+const normalReconnectDelayMs = 750;
+const initialErrorReconnectDelayMs = 1000;
+const maxErrorReconnectDelayMs = 30_000;
 
 let activeStreamOwner: symbol | null = null;
 
@@ -18,10 +20,9 @@ export function useNotificationsStream() {
   const queryClient = useQueryClient();
   const { status } = useAuth();
   const isAuthenticated = status === 'authenticated';
-  const accessToken = getAccessToken();
 
   useEffect(() => {
-    if (!isAuthenticated || !accessToken) return undefined;
+    if (!isAuthenticated || !getAccessToken()) return undefined;
     if (activeStreamOwner) return undefined;
 
     const streamOwner = Symbol('notifications-stream');
@@ -31,6 +32,10 @@ export function useNotificationsStream() {
     let retryTimer: ReturnType<typeof window.setTimeout> | null = null;
     let abortController: AbortController | null = null;
 
+    function pageIsHidden() {
+      return document.visibilityState === 'hidden';
+    }
+
     function clearRetryTimer() {
       if (!retryTimer) return;
 
@@ -38,35 +43,79 @@ export function useNotificationsStream() {
       retryTimer = null;
     }
 
-    function scheduleReconnect() {
-      if (closed || retryTimer) return;
+    function closeActiveStream() {
+      const currentAbortController = abortController;
+      abortController = null;
+      currentAbortController?.abort();
+    }
 
-      const delay = reconnectDelayMs(retryAttempt);
-      retryAttempt += 1;
+    function scheduleReconnect(reason: 'normal-close' | 'error') {
+      if (closed || retryTimer || pageIsHidden()) return;
+
+      const delay =
+        reason === 'normal-close'
+          ? normalReconnectDelayMs
+          : errorReconnectDelayMs(retryAttempt);
+
+      if (reason === 'error') {
+        retryAttempt += 1;
+      }
+
       retryTimer = window.setTimeout(() => {
         retryTimer = null;
         void connect();
       }, delay);
     }
 
-    async function connect() {
-      if (closed || abortController) return;
+    function reconnectFresh() {
+      if (closed || pageIsHidden()) return;
 
-      abortController = new AbortController();
+      retryAttempt = 0;
+      clearRetryTimer();
+      closeActiveStream();
+      void connect();
+    }
+
+    function handleVisibilityChange() {
+      if (pageIsHidden()) {
+        clearRetryTimer();
+        closeActiveStream();
+        return;
+      }
+
+      reconnectFresh();
+    }
+
+    function handlePageHidden() {
+      clearRetryTimer();
+      closeActiveStream();
+    }
+
+    async function connect() {
+      if (closed || abortController || pageIsHidden()) return;
+
+      const currentAccessToken = getAccessToken();
+      if (!currentAccessToken) return;
+
+      const currentAbortController = new AbortController();
+      abortController = currentAbortController;
 
       try {
         const response = await fetch(notificationStreamUrl(), {
           cache: 'no-store',
           headers: {
-            Authorization: `Bearer ${accessToken}`,
+            Authorization: `Bearer ${currentAccessToken}`,
           },
-          signal: abortController.signal,
+          signal: currentAbortController.signal,
         });
 
-        if (closed) return;
-        if (response.status === 401) return;
+        if (closed || currentAbortController.signal.aborted) return;
+        if (response.status === 401) {
+          scheduleReconnect('error');
+          return;
+        }
         if (!response.ok || !response.body) {
-          scheduleReconnect();
+          scheduleReconnect('error');
           return;
         }
 
@@ -74,39 +123,57 @@ export function useNotificationsStream() {
 
         await readNotificationStream({
           stream: response.body,
-          signal: abortController.signal,
+          signal: currentAbortController.signal,
           onEvent: (event) => {
             handleNotificationStreamEvent(event, queryClient);
           },
         });
 
-        if (!closed) scheduleReconnect();
+        if (!closed && !currentAbortController.signal.aborted) {
+          scheduleReconnect('normal-close');
+        }
       } catch (error) {
-        if (closed || isAbortError(error)) return;
+        if (
+          closed ||
+          currentAbortController.signal.aborted ||
+          isAbortError(error)
+        ) {
+          return;
+        }
 
-        scheduleReconnect();
+        scheduleReconnect('error');
       } finally {
-        abortController = null;
+        if (abortController === currentAbortController) {
+          abortController = null;
+        }
       }
     }
 
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    window.addEventListener('pagehide', handlePageHidden);
+    window.addEventListener('beforeunload', handlePageHidden);
     void connect();
 
     return () => {
       closed = true;
       clearRetryTimer();
-      abortController?.abort();
-      abortController = null;
+      closeActiveStream();
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+      window.removeEventListener('pagehide', handlePageHidden);
+      window.removeEventListener('beforeunload', handlePageHidden);
 
       if (activeStreamOwner === streamOwner) {
         activeStreamOwner = null;
       }
     };
-  }, [accessToken, isAuthenticated, queryClient]);
+  }, [isAuthenticated, queryClient]);
 }
 
-function reconnectDelayMs(attempt: number) {
-  return reconnectDelaysMs[Math.min(attempt, reconnectDelaysMs.length - 1)];
+function errorReconnectDelayMs(attempt: number) {
+  return Math.min(
+    initialErrorReconnectDelayMs * 2 ** attempt,
+    maxErrorReconnectDelayMs,
+  );
 }
 
 function notificationStreamUrl() {

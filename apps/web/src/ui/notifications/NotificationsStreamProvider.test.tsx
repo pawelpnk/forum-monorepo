@@ -220,10 +220,18 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null;
 }
 
+function setDocumentVisibilityState(visibilityState: DocumentVisibilityState) {
+  Object.defineProperty(document, 'visibilityState', {
+    configurable: true,
+    value: visibilityState,
+  });
+}
+
 describe('NotificationsStreamProvider', () => {
   beforeEach(() => {
     vi.useRealTimers();
     vi.clearAllMocks();
+    setDocumentVisibilityState('visible');
     fetchMock = vi.fn<FetchMock>();
     vi.stubGlobal('fetch', fetchMock);
     getAccessTokenMock.mockReturnValue('access-token');
@@ -232,6 +240,7 @@ describe('NotificationsStreamProvider', () => {
 
   afterEach(() => {
     vi.useRealTimers();
+    setDocumentVisibilityState('visible');
     vi.unstubAllGlobals();
   });
 
@@ -392,21 +401,20 @@ describe('NotificationsStreamProvider', () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it('closes old stream and opens one new stream when token changes', async () => {
+  it('uses the latest access token when reconnecting after token changes', async () => {
+    vi.useFakeTimers();
+
     const queryClient = createQueryClient();
 
     getAccessTokenMock.mockReturnValue('first-token');
-    mockNextStreamResponse();
+    const firstStream = mockNextStreamResponse();
     mockNextStreamResponse();
     authenticatedUser();
 
     const { rerender } = renderProvider(queryClient);
 
-    await waitFor(() => {
-      expect(fetchMock).toHaveBeenCalledTimes(1);
-    });
-
-    const firstSignal = fetchSignalAt(0);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    await firstStream.waitUntilReading();
 
     getAccessTokenMock.mockReturnValue('second-token');
 
@@ -418,10 +426,13 @@ describe('NotificationsStreamProvider', () => {
       </QueryClientProvider>,
     );
 
-    await waitFor(() => {
-      expect(fetchMock).toHaveBeenCalledTimes(2);
-    });
-    expect(firstSignal?.aborted).toBe(true);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+
+    firstStream.close();
+    await vi.advanceTimersByTimeAsync(0);
+    await vi.advanceTimersByTimeAsync(750);
+
+    expect(fetchMock).toHaveBeenCalledTimes(2);
     expect(authorizationHeaderAt(1)).toBe('Bearer second-token');
   });
 
@@ -471,12 +482,14 @@ describe('NotificationsStreamProvider', () => {
     expect(signal?.aborted).toBe(true);
   });
 
-  it('does not reconnect after a 401 response', async () => {
+  it('reconnects with backoff after a 401 response', async () => {
     vi.useFakeTimers();
 
     const queryClient = createQueryClient();
 
-    fetchMock.mockResolvedValueOnce(new Response(null, { status: 401 }));
+    fetchMock
+      .mockResolvedValueOnce(new Response(null, { status: 401 }))
+      .mockResolvedValueOnce(createSseStreamResponse().response);
     authenticatedUser();
 
     renderProvider(queryClient);
@@ -484,12 +497,16 @@ describe('NotificationsStreamProvider', () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
     await vi.advanceTimersByTimeAsync(0);
 
-    await vi.advanceTimersByTimeAsync(30_000);
+    await vi.advanceTimersByTimeAsync(999);
 
     expect(fetchMock).toHaveBeenCalledTimes(1);
+
+    await vi.advanceTimersByTimeAsync(1);
+
+    expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 
-  it('reconnects with backoff after the stream closes unexpectedly', async () => {
+  it('reconnects quickly after the backend closes the stream normally', async () => {
     vi.useFakeTimers();
 
     const queryClient = createQueryClient();
@@ -505,13 +522,108 @@ describe('NotificationsStreamProvider', () => {
 
     firstStream.close();
     await vi.advanceTimersByTimeAsync(0);
-    await vi.advanceTimersByTimeAsync(2999);
+    await vi.advanceTimersByTimeAsync(749);
 
     expect(fetchMock).toHaveBeenCalledTimes(1);
 
     await vi.advanceTimersByTimeAsync(1);
 
     expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it('reconnects with exponential backoff after stream errors', async () => {
+    vi.useFakeTimers();
+
+    const queryClient = createQueryClient();
+
+    fetchMock
+      .mockRejectedValueOnce(new Error('stream failed'))
+      .mockRejectedValueOnce(new Error('stream failed again'))
+      .mockResolvedValueOnce(createSseStreamResponse().response);
+    authenticatedUser();
+
+    renderProvider(queryClient);
+
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    await vi.advanceTimersByTimeAsync(0);
+    await vi.advanceTimersByTimeAsync(999);
+
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+
+    await vi.advanceTimersByTimeAsync(1);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+
+    await vi.advanceTimersByTimeAsync(0);
+    await vi.advanceTimersByTimeAsync(1999);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+
+    await vi.advanceTimersByTimeAsync(1);
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+  });
+
+  it('closes the stream while the tab is hidden', async () => {
+    const queryClient = createQueryClient();
+
+    mockNextStreamResponse();
+    authenticatedUser();
+
+    renderProvider(queryClient);
+
+    await waitFor(() => {
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+    });
+
+    const signal = fetchSignalAt(0);
+
+    setDocumentVisibilityState('hidden');
+    document.dispatchEvent(new Event('visibilitychange'));
+
+    expect(signal?.aborted).toBe(true);
+  });
+
+  it('opens exactly one fresh stream when the tab becomes visible again', async () => {
+    const queryClient = createQueryClient();
+
+    mockNextStreamResponse();
+    mockNextStreamResponse();
+    authenticatedUser();
+
+    renderProvider(queryClient);
+
+    await waitFor(() => {
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+    });
+
+    const firstSignal = fetchSignalAt(0);
+
+    setDocumentVisibilityState('hidden');
+    document.dispatchEvent(new Event('visibilitychange'));
+    setDocumentVisibilityState('visible');
+    document.dispatchEvent(new Event('visibilitychange'));
+
+    await waitFor(() => {
+      expect(fetchMock).toHaveBeenCalledTimes(2);
+    });
+    expect(firstSignal?.aborted).toBe(true);
+  });
+
+  it('closes the stream on pagehide', async () => {
+    const queryClient = createQueryClient();
+
+    mockNextStreamResponse();
+    authenticatedUser();
+
+    renderProvider(queryClient);
+
+    await waitFor(() => {
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+    });
+
+    const signal = fetchSignalAt(0);
+
+    window.dispatchEvent(new Event('pagehide'));
+
+    expect(signal?.aborted).toBe(true);
   });
 
   it('updates unread count and keeps notification caches newest-first on notification.created', async () => {

@@ -40,12 +40,26 @@ RSpec.describe Notifications::RedisPubsub do
       expect(timeout_callback).to have_received(:call)
     end
 
-    def run_subscription(*events, on_timeout: nil)
+    it 'stops when the stop predicate matches' do
+      yielded_payloads = run_subscription(
+        [ 'message', 'notifications:user:7', '{"type":"notification.created"}' ],
+        stop_when: -> { true }
+      )
+
+      expect(yielded_payloads).to be_empty
+      expect(pubsub).not_to have_received(:next_event)
+    end
+
+    def run_subscription(*events, on_timeout: nil, stop_when: nil)
       yielded_payloads = []
 
       allow(pubsub).to receive(:next_event).and_return(*events)
 
-      pubsub_service.subscribe('notifications:user:7', on_timeout: on_timeout) do |payload|
+      pubsub_service.subscribe(
+        'notifications:user:7',
+        on_timeout: on_timeout,
+        stop_when: stop_when
+      ) do |payload|
         yielded_payloads << payload
       end
 
