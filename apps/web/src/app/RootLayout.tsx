@@ -1,4 +1,5 @@
 import { Outlet } from '@tanstack/react-router';
+import { DebugOverlay } from '../ui/debug/DebugOverlay';
 import { Header } from '../ui/header/Header';
 import { NotificationsStreamProvider } from '../ui/notifications/NotificationsStreamProvider';
 import { RestrictionModal } from '../ui/restrictions/RestrictionModal';
@@ -17,6 +18,7 @@ export function RootLayout() {
           <Outlet />
         </main>
         <RestrictionModal />
+        <DebugOverlay />
       </NotificationsStreamProvider>
     </div>
   );
