@@ -1,4 +1,5 @@
 import { Link } from '@tanstack/react-router';
+import { debugInfo } from '@forum/shared';
 import { Button } from '../../ui/primitives/button/Button';
 import { Card } from '../../ui/primitives/card/Card';
 
@@ -9,6 +10,10 @@ type Props = {
   submitted: boolean;
   onSubmit: () => void;
   onPlayAgain: () => void;
+  debugGameKey?: string;
+  debugScorePayload?: unknown;
+  debugSubmitError?: unknown;
+  debugSubmitSuccess?: boolean;
 };
 
 const cardClass = 'space-y-4 p-5';
@@ -25,7 +30,27 @@ export function GameOverPanel({
   submitted,
   onSubmit,
   onPlayAgain,
+  debugGameKey,
+  debugScorePayload,
+  debugSubmitError,
+  debugSubmitSuccess,
 }: Props) {
+  const submitDisabled = isSubmitting || submitted;
+
+  function handleSubmitClick() {
+    debugInfo('score-submit-button', 'button click', {
+      gameKey: debugGameKey,
+      mutationState: {
+        pending: isSubmitting,
+        error: Boolean(debugSubmitError),
+        success: Boolean(debugSubmitSuccess),
+      },
+      disabled: submitDisabled,
+      scorePayload: debugScorePayload,
+    });
+    onSubmit();
+  }
+
   return (
     <Card className={cardClass}>
       <h2 className={titleClass}>Game over</h2>
@@ -35,7 +60,7 @@ export function GameOverPanel({
           Play again
         </Button>
         {isAuthenticated ? (
-          <Button onClick={onSubmit} disabled={isSubmitting || submitted}>
+          <Button onClick={handleSubmitClick} disabled={submitDisabled}>
             {submitted
               ? 'Score submitted'
               : isSubmitting

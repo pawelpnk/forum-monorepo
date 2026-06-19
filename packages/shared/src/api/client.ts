@@ -1,5 +1,6 @@
 import type { ApiError } from './errors';
 import { isApiError } from './errors';
+import { debugError, debugInfo } from '../debug/debugLog';
 
 export type ApiClient = {
   get<T>(path: string, options?: RequestOptions): Promise<T>;
@@ -61,6 +62,13 @@ export function createApiClient({
     const timeoutMs = options.timeoutMs ?? requestTimeoutMs;
     const abortController = new AbortController();
 
+    debugInfo('api', 'request fetch start', {
+      method,
+      path,
+      timeoutMs,
+      hasAccessToken: Boolean(accessToken),
+    });
+
     const fetchPromise = fetchFn(url, {
       method,
       credentials: 'include',
@@ -111,11 +119,26 @@ export function createApiClient({
     if (!refreshAccessToken) return null;
 
     if (!refreshPromise) {
+      debugInfo('api', 'refresh start', { timeoutMs: refreshTimeoutMs });
       refreshPromise = withTimeout(refreshAccessToken(), {
         timeoutMs: refreshTimeoutMs,
-      }).finally(() => {
-        refreshPromise = null;
-      });
+      })
+        .then((accessToken) => {
+          debugInfo('api', 'refresh success', {
+            hasAccessToken: Boolean(accessToken),
+          });
+
+          return accessToken;
+        })
+        .catch((error: unknown) => {
+          debugError('api', 'refresh failure', { error });
+          throw error;
+        })
+        .finally(() => {
+          refreshPromise = null;
+        });
+    } else {
+      debugInfo('api', 'refresh using existing promise');
     }
 
     return refreshPromise;
@@ -131,13 +154,35 @@ export function createApiClient({
   }
 
   async function accessTokenForRequest() {
-    if (!shouldRefreshAccessToken?.()) {
-      return getAccessToken?.() ?? null;
+    const refreshRequired = shouldRefreshAccessToken?.() ?? false;
+    const currentAccessToken = getAccessToken?.() ?? null;
+
+    debugInfo('api', 'accessTokenForRequest evaluated', {
+      hasAccessToken: Boolean(currentAccessToken),
+      shouldRefreshAccessToken: refreshRequired,
+    });
+
+    if (!refreshRequired) {
+      debugInfo('api', 'accessTokenForRequest refresh skipped', {
+        hasReturnedAccessToken: Boolean(currentAccessToken),
+      });
+
+      return currentAccessToken;
     }
+
+    debugInfo('api', 'accessTokenForRequest refresh required', {
+      hadAccessToken: Boolean(currentAccessToken),
+    });
 
     const accessToken = await refreshAccessTokenOrFail();
 
-    if (accessToken) return accessToken;
+    if (accessToken) {
+      debugInfo('api', 'accessTokenForRequest returning refreshed token', {
+        hasReturnedAccessToken: true,
+      });
+
+      return accessToken;
+    }
 
     const error = {
       error: {
@@ -147,6 +192,9 @@ export function createApiClient({
       },
     } satisfies ApiError;
 
+    debugError('api', 'accessTokenForRequest generated unauthorized error', {
+      error,
+    });
     onAuthFailed?.();
     await notifyApiError(error);
     throw error;
@@ -160,24 +208,62 @@ export function createApiClient({
     hasRetried = false,
     options: RequestOptions = {},
   ): Promise<T> {
-    const accessToken = accessTokenOverride ?? (await accessTokenForRequest());
-    const res = await fetchResponse(method, path, body, accessToken, options);
+    debugInfo('api', 'request start', { method, path, hasRetried });
 
-    if (res.status === 401 && refreshAccessToken && !hasRetried) {
-      const newAccessToken = await refreshAccessTokenOrFail();
+    try {
+      const accessToken = accessTokenOverride ?? (await accessTokenForRequest());
 
-      if (newAccessToken) {
-        return request<T>(method, path, body, newAccessToken, true, options);
+      debugInfo('api', 'request access token resolved', {
+        method,
+        path,
+        hasRetried,
+        hasAccessToken: Boolean(accessToken),
+        usedAccessTokenOverride: accessTokenOverride !== undefined,
+      });
+
+      const res = await fetchResponse(method, path, body, accessToken, options);
+
+      debugInfo('api', 'fetch response status', {
+        method,
+        path,
+        hasRetried,
+        status: res.status,
+      });
+
+      if (res.status === 401 && refreshAccessToken && !hasRetried) {
+        const newAccessToken = await refreshAccessTokenOrFail();
+
+        if (newAccessToken) {
+          return request<T>(method, path, body, newAccessToken, true, options);
+        }
+
+        onAuthFailed?.();
       }
 
-      onAuthFailed?.();
-    }
+      if (res.status === 401 && hasRetried) {
+        onAuthFailed?.();
+      }
 
-    if (res.status === 401 && hasRetried) {
-      onAuthFailed?.();
-    }
+      const parsedResponse = await parseResponse<T>(res);
 
-    return parseResponse<T>(res);
+      debugInfo('api', 'request completion', {
+        method,
+        path,
+        hasRetried,
+        status: res.status,
+      });
+
+      return parsedResponse;
+    } catch (error) {
+      debugError('api', 'request completion with error', {
+        method,
+        path,
+        hasRetried,
+        error,
+      });
+
+      throw error;
+    }
   }
 
   return {
@@ -235,7 +321,17 @@ function withTimeout<T>(
 
   const timeoutPromise = new Promise<T>((_resolve, reject) => {
     timeoutId = setTimeout(() => {
-      onTimeout?.();
+      let abortExecuted = false;
+
+      if (onTimeout) {
+        onTimeout();
+        abortExecuted = true;
+      }
+
+      debugError('api', 'request timeout', {
+        timeoutMs,
+        abortExecuted,
+      });
       reject(requestTimeoutError(timeoutMs));
     }, timeoutMs);
   });
