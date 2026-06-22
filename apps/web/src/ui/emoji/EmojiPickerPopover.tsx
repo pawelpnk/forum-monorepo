@@ -11,13 +11,13 @@ type Props = {
 const EmojiPicker = lazy(() => import('emoji-picker-react'));
 
 const popoverClass =
-  'rounded-xl border border-zinc-200 bg-white p-2 shadow-xl shadow-zinc-950/10 dark:border-zinc-800 dark:bg-zinc-950';
+  'w-full max-w-[calc(100vw-1rem)] rounded-xl border border-zinc-200 bg-white p-2 shadow-xl shadow-zinc-950/10 dark:border-zinc-800 dark:bg-zinc-950';
 
 const loadingClass = 'px-4 py-3 text-sm text-zinc-500 dark:text-zinc-400';
 
 const pickerTheme = 'auto' as EmojiPickerProps['theme'];
 const pickerEmojiStyle = 'native' as EmojiPickerProps['emojiStyle'];
-const pickerWidth = '100%';
+const pickerWidth = 'min(100%, calc(100vw - 1rem))';
 const pickerHeight = 360;
 
 export function EmojiPickerPopover({ onEmojiSelect }: Props) {
