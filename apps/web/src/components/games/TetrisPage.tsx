@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react';
-import { debugInfo, type SubmitGameScoreRequest } from '@forum/shared';
+import type { SubmitGameScoreRequest } from '@forum/shared';
 import { TetrisGame } from '../../features/games/tetris/TetrisGame';
 import { useGameLeaderboard } from '../../hooks/queries/games/useGameLeaderboard';
 import { useSubmitGameScore } from '../../hooks/queries/games/useSubmitGameScore';
@@ -35,9 +35,6 @@ export function TetrisPage() {
   const [gameResult, setGameResult] = useState<GameResult | null>(null);
   const [submitted, setSubmitted] = useState(false);
   const isAuthenticated = status === 'authenticated' && Boolean(user);
-  const currentScorePayload = gameResult
-    ? scorePayloadFromGameResult(gameResult)
-    : null;
 
   const handleGameOver = useCallback(
     (finalScore: number, metadata: Record<string, unknown>) => {
@@ -52,22 +49,15 @@ export function TetrisPage() {
   );
 
   async function submitCurrentScore() {
-    debugInfo('score-submit-button', 'submitCurrentScore invoked', {
-      hasGameResult: Boolean(gameResult),
-      submitted,
-      payload: currentScorePayload,
-    });
+    if (!gameResult || submitted) return;
 
-    if (!gameResult || submitted) {
-      debugInfo('score-submit-button', 'submit skipped before mutation', {
-        hasGameResult: Boolean(gameResult),
-        submitted,
-        payload: currentScorePayload,
-      });
-      return;
-    }
-
-    const payload = scorePayloadFromGameResult(gameResult);
+    const payload: SubmitGameScoreRequest = {
+      score: {
+        score: gameResult.score,
+        duration_ms: gameResult.durationMs,
+        metadata: gameResult.metadata,
+      },
+    };
 
     await submitScore.mutateAsync({ gameKey: 'tetris', payload });
     setSubmitted(true);
@@ -118,10 +108,6 @@ export function TetrisPage() {
               submitted={submitted}
               onSubmit={submitCurrentScore}
               onPlayAgain={playAgain}
-              debugGameKey="tetris"
-              debugScorePayload={currentScorePayload}
-              debugSubmitError={submitScore.error}
-              debugSubmitSuccess={submitScore.isSuccess}
             />
           )}
         </div>
@@ -134,16 +120,4 @@ export function TetrisPage() {
       </div>
     </section>
   );
-}
-
-function scorePayloadFromGameResult(
-  gameResult: GameResult,
-): SubmitGameScoreRequest {
-  return {
-    score: {
-      score: gameResult.score,
-      duration_ms: gameResult.durationMs,
-      metadata: gameResult.metadata,
-    },
-  };
 }
