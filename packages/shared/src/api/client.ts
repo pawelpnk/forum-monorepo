@@ -2,16 +2,30 @@ import type { ApiError } from './errors';
 import { isApiError } from './errors';
 
 export type ApiClient = {
-  get<T>(path: string): Promise<T>;
-  post<T>(path: string, body?: unknown): Promise<T>;
-  put<T>(path: string, body?: unknown): Promise<T>;
-  patch<T>(path: string, body?: unknown): Promise<T>;
-  delete<T>(path: string, body?: unknown): Promise<T>;
+  get<T>(path: string, options?: RequestOptions): Promise<T>;
+  post<T>(
+    path: string,
+    body?: unknown,
+    options?: RequestOptions,
+  ): Promise<T>;
+  put<T>(path: string, body?: unknown, options?: RequestOptions): Promise<T>;
+  patch<T>(path: string, body?: unknown, options?: RequestOptions): Promise<T>;
+  delete<T>(
+    path: string,
+    body?: unknown,
+    options?: RequestOptions,
+  ): Promise<T>;
+};
+
+type RequestOptions = {
+  timeoutMs?: number;
 };
 
 type CreateApiClientArgs = {
   baseUrl: string;
   fetchFn?: typeof fetch;
+  requestTimeoutMs?: number;
+  refreshTimeoutMs?: number;
   getAccessToken?: () => string | null;
   shouldRefreshAccessToken?: () => boolean;
   refreshAccessToken?: () => Promise<string | null>;
@@ -19,9 +33,14 @@ type CreateApiClientArgs = {
   onApiError?: (error: ApiError) => void | Promise<void>;
 };
 
+const DEFAULT_REQUEST_TIMEOUT_MS = 30_000;
+const DEFAULT_REFRESH_TIMEOUT_MS = 10_000;
+
 export function createApiClient({
   baseUrl,
   fetchFn = fetch,
+  requestTimeoutMs = DEFAULT_REQUEST_TIMEOUT_MS,
+  refreshTimeoutMs = DEFAULT_REFRESH_TIMEOUT_MS,
   getAccessToken,
   shouldRefreshAccessToken,
   refreshAccessToken,
@@ -36,14 +55,25 @@ export function createApiClient({
     path: string,
     body?: unknown,
     accessToken?: string | null,
+    options: RequestOptions = {},
   ) {
     const url = `${normalizedBase}${path.startsWith('/') ? '' : '/'}${path}`;
+    const timeoutMs = options.timeoutMs ?? requestTimeoutMs;
+    const abortController = new AbortController();
 
-    return fetchFn(url, {
+    const fetchPromise = fetchFn(url, {
       method,
       credentials: 'include',
       headers: requestHeaders(method, body, accessToken),
       body: requestBody(body),
+      signal: abortController.signal,
+    });
+
+    return withTimeout(fetchPromise, {
+      timeoutMs,
+      onTimeout: () => {
+        abortController.abort();
+      },
     });
   }
 
@@ -81,7 +111,9 @@ export function createApiClient({
     if (!refreshAccessToken) return null;
 
     if (!refreshPromise) {
-      refreshPromise = refreshAccessToken().finally(() => {
+      refreshPromise = withTimeout(refreshAccessToken(), {
+        timeoutMs: refreshTimeoutMs,
+      }).finally(() => {
         refreshPromise = null;
       });
     }
@@ -126,15 +158,16 @@ export function createApiClient({
     body?: unknown,
     accessTokenOverride?: string | null,
     hasRetried = false,
+    options: RequestOptions = {},
   ): Promise<T> {
     const accessToken = accessTokenOverride ?? (await accessTokenForRequest());
-    const res = await fetchResponse(method, path, body, accessToken);
+    const res = await fetchResponse(method, path, body, accessToken, options);
 
     if (res.status === 401 && refreshAccessToken && !hasRetried) {
       const newAccessToken = await refreshAccessTokenOrFail();
 
       if (newAccessToken) {
-        return request<T>(method, path, body, newAccessToken, true);
+        return request<T>(method, path, body, newAccessToken, true, options);
       }
 
       onAuthFailed?.();
@@ -148,26 +181,87 @@ export function createApiClient({
   }
 
   return {
-    get<T>(path: string): Promise<T> {
-      return request<T>('GET', path);
+    get<T>(path: string, options?: RequestOptions): Promise<T> {
+      return request<T>('GET', path, undefined, undefined, false, options);
     },
 
-    post<T>(path: string, body?: unknown): Promise<T> {
-      return request<T>('POST', path, body);
+    post<T>(
+      path: string,
+      body?: unknown,
+      options?: RequestOptions,
+    ): Promise<T> {
+      return request<T>('POST', path, body, undefined, false, options);
     },
 
-    put<T>(path: string, body?: unknown): Promise<T> {
-      return request<T>('PUT', path, body);
+    put<T>(
+      path: string,
+      body?: unknown,
+      options?: RequestOptions,
+    ): Promise<T> {
+      return request<T>('PUT', path, body, undefined, false, options);
     },
 
-    patch<T>(path: string, body?: unknown): Promise<T> {
-      return request<T>('PATCH', path, body);
+    patch<T>(
+      path: string,
+      body?: unknown,
+      options?: RequestOptions,
+    ): Promise<T> {
+      return request<T>('PATCH', path, body, undefined, false, options);
     },
 
-    delete<T>(path: string, body?: unknown): Promise<T> {
-      return request<T>('DELETE', path, body);
+    delete<T>(
+      path: string,
+      body?: unknown,
+      options?: RequestOptions,
+    ): Promise<T> {
+      return request<T>('DELETE', path, body, undefined, false, options);
     },
   };
+}
+
+function withTimeout<T>(
+  promise: Promise<T>,
+  {
+    timeoutMs,
+    onTimeout,
+  }: {
+    timeoutMs: number;
+    onTimeout?: () => void;
+  },
+) {
+  if (!Number.isFinite(timeoutMs) || timeoutMs <= 0) return promise;
+
+  let timeoutId: ReturnType<typeof setTimeout> | null = null;
+
+  const timeoutPromise = new Promise<T>((_resolve, reject) => {
+    timeoutId = setTimeout(() => {
+      onTimeout?.();
+      reject(requestTimeoutError(timeoutMs));
+    }, timeoutMs);
+  });
+
+  return Promise.race([promise, timeoutPromise]).finally(() => {
+    if (timeoutId) {
+      clearTimeout(timeoutId);
+    }
+  });
+}
+
+function requestTimeoutError(timeoutMs: number): ApiError {
+  return {
+    error: {
+      code: 'request_timeout',
+      message: `Request timed out after ${formatTimeoutDuration(timeoutMs)}`,
+      details: { timeout_ms: timeoutMs },
+    },
+  };
+}
+
+function formatTimeoutDuration(timeoutMs: number) {
+  if (timeoutMs < 1000) return `${timeoutMs} milliseconds`;
+
+  const seconds = Math.round(timeoutMs / 1000);
+  return `${seconds} ${seconds === 1 ? 'second' : 'seconds'}`;
 }
 
 function isFormDataBody(body: unknown): body is FormData {

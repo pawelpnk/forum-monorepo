@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   createApiClient,
   isApiError,
@@ -18,6 +18,10 @@ function jsonResponse(body: unknown, init?: ResponseInit) {
 describe('createApiClient', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
   });
 
   it('sends Authorization header when token exists', async () => {
@@ -239,6 +243,93 @@ describe('createApiClient', () => {
       { url: '/api/one', authHeader: 'Bearer fresh-token' },
       { url: '/api/two', authHeader: 'Bearer fresh-token' },
     ]);
+  });
+
+  it('rejects with a timeout error when fetch does not settle', async () => {
+    vi.useFakeTimers();
+
+    const events: string[] = [];
+    const fetchFn = vi.fn<typeof fetch>().mockImplementation(
+      (_input, init) =>
+        new Promise<Response>(() => {
+          init?.signal?.addEventListener('abort', () => {
+            events.push('abort');
+          });
+        }),
+    );
+
+    const client = createApiClient({
+      baseUrl: '/api',
+      fetchFn,
+      requestTimeoutMs: 50,
+    });
+
+    const request = client.get('/slow').catch((error: unknown) => {
+      events.push('request-rejected');
+      throw error;
+    });
+    const requestExpectation = expect(request).rejects.toEqual<ApiError>({
+      error: {
+        code: 'request_timeout',
+        message: 'Request timed out after 50 milliseconds',
+        details: { timeout_ms: 50 },
+      },
+    });
+
+    await vi.advanceTimersByTimeAsync(0);
+    expect(fetchFn).toHaveBeenCalledOnce();
+
+    await vi.advanceTimersByTimeAsync(49);
+    expect(fetchFn.mock.calls[0]?.[1]?.signal?.aborted).toBe(false);
+
+    await vi.advanceTimersByTimeAsync(1);
+
+    await requestExpectation;
+    expect(fetchFn.mock.calls[0]?.[1]?.signal?.aborted).toBe(true);
+    expect(events).toEqual(['abort', 'request-rejected']);
+  });
+
+  it('clears the deduplicated refresh promise after refresh timeout', async () => {
+    vi.useFakeTimers();
+
+    const fetchFn = vi
+      .fn<typeof fetch>()
+      .mockResolvedValue(jsonResponse({ ok: true }));
+    const refreshAccessToken = vi
+      .fn<() => Promise<string | null>>()
+      .mockReturnValueOnce(new Promise<string | null>(() => undefined))
+      .mockResolvedValueOnce('fresh-token');
+
+    const client = createApiClient({
+      baseUrl: '/api',
+      fetchFn,
+      getAccessToken: () => 'old-token',
+      shouldRefreshAccessToken: () => true,
+      refreshAccessToken,
+      refreshTimeoutMs: 50,
+    });
+
+    const firstRequest = client.get('/me');
+    const firstRequestExpectation = expect(
+      firstRequest,
+    ).rejects.toEqual<ApiError>({
+      error: {
+        code: 'request_timeout',
+        message: 'Request timed out after 50 milliseconds',
+        details: { timeout_ms: 50 },
+      },
+    });
+
+    await vi.advanceTimersByTimeAsync(0);
+    await vi.advanceTimersByTimeAsync(50);
+
+    await firstRequestExpectation;
+
+    await expect(client.get<{ ok: boolean }>('/me')).resolves.toEqual({
+      ok: true,
+    });
+    expect(refreshAccessToken).toHaveBeenCalledTimes(2);
+    expect(fetchFn).toHaveBeenCalledOnce();
   });
 
   it('refreshes before an expired Tetris score submit and succeeds', async () => {
