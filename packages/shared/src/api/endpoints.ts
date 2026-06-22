@@ -898,7 +898,9 @@ export function signIn(api: ApiClient, body: SignInRequest) {
 }
 
 export function refreshSession(api: ApiClient) {
-  return api.post<RefreshResponse>('/refresh');
+  return api.post<RefreshResponse>('/refresh', undefined, {
+    timeoutMs: 10_000,
+  });
 }
 
 export function signOut(api: ApiClient) {

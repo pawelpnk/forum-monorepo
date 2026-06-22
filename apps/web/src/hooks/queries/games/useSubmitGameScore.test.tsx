@@ -1,6 +1,6 @@
 import { renderHook, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { submitGameScore } from '@forum/shared';
+import { submitGameScore, type ApiError } from '@forum/shared';
 import { createTestQueryClient, createTestWrapper } from '../testQueryClient';
 import {
   gameLeaderboardItem,
@@ -41,5 +41,32 @@ describe('useSubmitGameScore', () => {
     expect(invalidateSpy).toHaveBeenCalledWith({
       queryKey: ['games', 'snake', 'leaderboard'],
     });
+  });
+
+  it('settles when score submit rejects', async () => {
+    const error = {
+      error: {
+        code: 'request_timeout',
+        message: 'Request timed out after 30 seconds',
+        details: { timeout_ms: 30_000 },
+      },
+    } satisfies ApiError;
+
+    vi.mocked(submitGameScore).mockRejectedValue(error);
+    const queryClient = createTestQueryClient();
+
+    const { result } = renderHook(() => useSubmitGameScore(), {
+      wrapper: createTestWrapper(queryClient),
+    });
+
+    result.current.mutate({
+      gameKey: 'tetris',
+      payload: { score: { score: 1200 } },
+    });
+
+    await waitFor(() => expect(result.current.isError).toBe(true));
+
+    expect(result.current.isPending).toBe(false);
+    expect(result.current.error).toEqual(error);
   });
 });
