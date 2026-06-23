@@ -139,11 +139,22 @@ RSpec.describe 'Notifications', type: :request do
       it 'returns updated notification and unread_count' do
         patch "/notifications/#{notification.id}/read", headers: auth_headers
 
-        expect(response_json['notification']).to include(
-          'id' => notification.id,
-          'kind' => 'mention'
-        )
+        expect_notification_shape(response_json['notification'])
+        expect(response_json['notification']).to include('id' => notification.id, 'kind' => 'mention')
+        expect(response_json['notification']['actor']).to include('id' => actor.id, 'username' => actor.username)
         expect(response_json['unread_count']).to eq(0)
+      end
+
+      it 'preloads actor before serializing the read notification' do
+        rendered_notifications = []
+        allow(NotificationBlueprint).to receive(:render_as_hash).and_wrap_original do |method, rendered_notification, *args|
+          rendered_notifications << rendered_notification
+          method.call(rendered_notification, *args)
+        end
+
+        patch "/notifications/#{notification.id}/read", headers: auth_headers
+
+        expect(rendered_notifications.first.association(:actor)).to be_loaded
       end
 
       it 'is idempotent' do
@@ -285,5 +296,15 @@ RSpec.describe 'Notifications', type: :request do
         expect(response.headers['Last-Modified']).to be_blank
       end
     end
+  end
+
+  def expect_notification_shape(payload)
+    expect(payload.keys).to match_array(expected_notification_keys)
+  end
+
+  def expected_notification_keys
+    %w[
+      id kind read_at created_at metadata notifiable_type notifiable_id actor
+    ]
   end
 end
