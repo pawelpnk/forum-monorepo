@@ -31,7 +31,18 @@ module Polls
     end
 
     def find_user_vote
-      @user_vote = poll.vote_for(current_user)
+      @user_vote = current_user_vote
+    end
+
+    def current_user_vote
+      return nil if current_user.blank?
+      return loaded_user_vote if poll.poll_votes.loaded?
+
+      poll.vote_for(current_user)
+    end
+
+    def loaded_user_vote
+      poll.poll_votes.find { |vote| vote.user_id == current_user.id }
     end
 
     def build_payload

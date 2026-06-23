@@ -226,6 +226,20 @@ RSpec.describe 'Lounge posts', type: :request do
         { 'id' => mentioned_user.id, 'username' => 'alice' }
       ])
     end
+
+    it 'keeps the show response shape' do
+      get "/lounge_posts/#{lounge_post.id}", headers: viewer_headers
+
+      expect_lounge_post_shape(response_json['lounge_post'])
+    end
+
+    it 'uses index serialization context for the show payload' do
+      allow(LoungePosts::IndexSerializationContextBuilder).to receive(:new).and_call_original
+
+      get "/lounge_posts/#{lounge_post.id}", headers: viewer_headers
+
+      expect_index_serialization_context_for(lounge_post, viewer)
+    end
   end
 
   describe 'POST /lounge_posts' do
@@ -240,6 +254,20 @@ RSpec.describe 'Lounge posts', type: :request do
       expect(response).to have_http_status(:created)
       expect(response_json['lounge_post']).to include('body' => 'Hello from the lounge')
       expect(response_json['lounge_post']['author']).to include('id' => user.id, 'username' => user.username)
+    end
+
+    it 'keeps the create response shape' do
+      create_lounge_post(headers: auth_headers)
+
+      expect_lounge_post_shape(response_json['lounge_post'])
+    end
+
+    it 'uses index serialization context for the create payload' do
+      allow(LoungePosts::IndexSerializationContextBuilder).to receive(:new).and_call_original
+
+      create_lounge_post(headers: auth_headers)
+
+      expect_index_serialization_context_for(LoungePost.last, user)
     end
 
     it 'persists unicode emoji in lounge post body' do
@@ -305,6 +333,20 @@ RSpec.describe 'Lounge posts', type: :request do
 
       expect(response).to have_http_status(:ok)
       expect(lounge_post.reload.body).to eq('Updated body')
+    end
+
+    it 'keeps the update response shape' do
+      update_lounge_post(headers: owner_headers)
+
+      expect_lounge_post_shape(response_json['lounge_post'])
+    end
+
+    it 'uses index serialization context for the update payload' do
+      allow(LoungePosts::IndexSerializationContextBuilder).to receive(:new).and_call_original
+
+      update_lounge_post(headers: owner_headers)
+
+      expect_index_serialization_context_for(lounge_post, owner)
     end
 
     it 'does not allow the owner to edit after 15 minutes' do
@@ -837,6 +879,26 @@ RSpec.describe 'Lounge posts', type: :request do
 
   def lounge_post_payload(id)
     response_json['lounge_posts'].find { |post| post['id'] == id }
+  end
+
+  def expect_lounge_post_shape(payload)
+    expect(payload.keys).to match_array(expected_lounge_post_keys)
+    expect(payload['author'].keys).to match_array(%w[id username role avatar_url online])
+  end
+
+  def expected_lounge_post_keys
+    %w[
+      id body created_at author mentioned_users reaction_score my_reaction
+      can_react can_edit can_delete bookmarked can_bookmark subscribed
+      can_subscribe can_report replies_count images poll
+    ]
+  end
+
+  def expect_index_serialization_context_for(lounge_post, current_user)
+    expect(LoungePosts::IndexSerializationContextBuilder).to have_received(:new).with(
+      lounge_posts: [ lounge_post ],
+      current_user: current_user
+    )
   end
 
   def lounge_posts_with_viewer_state
