@@ -20,17 +20,25 @@ class Post < ApplicationRecord
   def editable_by?(user)
     return false unless user
     return true if user.admin?
-    return false unless user == self.user
+    return false unless user.id == user_id
 
     created_at >= 15.minutes.ago
   end
 
   def reaction_score
+    if reactions.loaded?
+      return reactions.count(&:like?) - reactions.count(&:dislike?)
+    end
+
     reactions.like.count - reactions.dislike.count
   end
 
   def reaction_for(user)
     return nil unless user
+
+    if reactions.loaded?
+      return reactions.find { |reaction| reaction.user_id == user.id }&.kind
+    end
 
     reactions.find_by(user: user)&.kind
   end
@@ -38,7 +46,7 @@ class Post < ApplicationRecord
   def reactable_by?(user)
     return false unless user
 
-    user != self.user
+    user.id != user_id
   end
 
   def mentioned_users
