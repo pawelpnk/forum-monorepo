@@ -16,10 +16,6 @@ RSpec.describe Games::PersonalBestQuery do
       GameScore.delete_all
     end
 
-    before do
-      GameScore.delete_all
-    end
-
     context 'without score' do
       it 'returns nil' do
         expect(result).to be_nil
