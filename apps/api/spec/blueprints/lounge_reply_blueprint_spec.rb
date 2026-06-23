@@ -3,11 +3,15 @@ RSpec.describe LoungeReplyBlueprint do
     subject(:result) do
       described_class.render_as_hash(
         lounge_reply,
-        current_user: current_user
+        current_user: current_user,
+        bookmarked_lounge_reply_ids_by_current_user: bookmarked_lounge_reply_ids_by_current_user,
+        mentioned_users_by_lounge_reply_id: mentioned_users_by_lounge_reply_id
       ).deep_symbolize_keys
     end
 
     let(:current_user) { instance_double(User, id: 10) }
+    let(:bookmarked_lounge_reply_ids_by_current_user) { nil }
+    let(:mentioned_users_by_lounge_reply_id) { nil }
     let(:author) { instance_double(User, id: 20) }
     let(:images) { instance_double(ActiveStorage::Attached::Many) }
     let(:created_at) { Time.zone.parse('2026-06-08 12:00:00') }
@@ -130,6 +134,14 @@ RSpec.describe LoungeReplyBlueprint do
       expect(result[:bookmarked]).to be(false)
     end
 
+    context 'with precomputed bookmark state' do
+      let(:bookmarked_lounge_reply_ids_by_current_user) { { 1 => true } }
+
+      it 'uses precomputed bookmark state' do
+        expect(result[:bookmarked]).to be(true)
+      end
+    end
+
     it 'renders mentioned users' do
       expect(result[:mentioned_users]).to contain_exactly(
         {
@@ -137,6 +149,28 @@ RSpec.describe LoungeReplyBlueprint do
           username: 'mentioned_user'
         }
       )
+    end
+
+    context 'with precomputed mentioned users' do
+      let(:mentioned_users_by_lounge_reply_id) do
+        {
+          1 => [
+            {
+              id: 40,
+              username: 'context_reply_user'
+            }
+          ]
+        }
+      end
+
+      it 'uses precomputed mentioned users' do
+        expect(result[:mentioned_users]).to contain_exactly(
+          {
+            id: 40,
+            username: 'context_reply_user'
+          }
+        )
+      end
     end
   end
 end

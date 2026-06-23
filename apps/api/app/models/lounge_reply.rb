@@ -19,7 +19,7 @@ class LoungeReply < ApplicationRecord
   def editable_by?(user)
     return false unless user
     return true if user.admin?
-    return false unless user == self.user
+    return false unless user.id == user_id
 
     created_at >= 15.minutes.ago
   end
@@ -49,7 +49,7 @@ class LoungeReply < ApplicationRecord
   def reactable_by?(user)
     return false unless user
 
-    user != self.user
+    user.id != user_id
   end
 
   def mentioned_users

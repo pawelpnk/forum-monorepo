@@ -535,6 +535,7 @@ RSpec.describe 'Lounge posts', type: :request do
     it 'includes author mentioned users and reaction capability fields' do # rubocop:disable RSpec/ExampleLength
       lounge_reply = create(:lounge_reply, lounge_post: lounge_post, user: reply_author, body: "Hi @#{mentioned_user.username}")
       create(:reaction, user: viewer, reactable: lounge_reply, kind: 'like')
+      create(:bookmark, user: viewer, bookmarkable: lounge_reply)
 
       get_lounge_replies(headers: viewer_headers)
 
@@ -549,7 +550,24 @@ RSpec.describe 'Lounge posts', type: :request do
       )
       expect(payload['mentioned_users']).to eq([ { 'id' => mentioned_user.id, 'username' => mentioned_user.username } ])
       expect(payload).to include('reaction_score' => 1, 'my_reaction' => 'like', 'can_react' => true, 'can_edit' => false, 'can_delete' => false)
-      expect(payload).to include('bookmarked' => false, 'can_bookmark' => true)
+      expect(payload).to include('bookmarked' => true, 'can_bookmark' => true)
+    end
+
+    it 'keeps the replies index response shape' do
+      create(:lounge_reply, lounge_post: lounge_post, user: reply_author)
+
+      get_lounge_replies(headers: viewer_headers)
+
+      expect_lounge_reply_shape(response_json['replies'].first)
+    end
+
+    it 'uses reply serialization context for the index payload' do
+      lounge_reply = create(:lounge_reply, lounge_post: lounge_post, user: reply_author)
+      allow(LoungePosts::RepliesSerializationContextBuilder).to receive(:new).and_call_original
+
+      get_lounge_replies(headers: viewer_headers)
+
+      expect_replies_serialization_context_for([ lounge_reply ], viewer)
     end
   end
 
@@ -566,6 +584,20 @@ RSpec.describe 'Lounge posts', type: :request do
       expect(response).to have_http_status(:created)
       expect(response_json['lounge_reply']).to include('body' => 'Reply from request spec', 'lounge_post_id' => lounge_post.id)
       expect(response_json['lounge_reply']['author']).to include('id' => reply_author.id, 'username' => reply_author.username)
+    end
+
+    it 'keeps the create response shape' do
+      create_lounge_reply(headers: reply_headers)
+
+      expect_lounge_reply_shape(response_json['lounge_reply'])
+    end
+
+    it 'uses reply serialization context for the create payload' do
+      allow(LoungePosts::RepliesSerializationContextBuilder).to receive(:new).and_call_original
+
+      create_lounge_reply(headers: reply_headers)
+
+      expect_replies_serialization_context_for([ LoungeReply.last ], reply_author)
     end
 
     it 'persists unicode emoji in lounge reply body' do
@@ -619,6 +651,20 @@ RSpec.describe 'Lounge posts', type: :request do
 
       expect(response).to have_http_status(:ok)
       expect(lounge_reply.reload.body).to eq('Updated reply')
+    end
+
+    it 'keeps the update response shape' do
+      update_lounge_reply(headers: owner_headers)
+
+      expect_lounge_reply_shape(response_json['lounge_reply'])
+    end
+
+    it 'uses reply serialization context for the update payload' do
+      allow(LoungePosts::RepliesSerializationContextBuilder).to receive(:new).and_call_original
+
+      update_lounge_reply(headers: owner_headers)
+
+      expect_replies_serialization_context_for([ lounge_reply ], owner)
     end
 
     it 'does not allow owner to edit after 15 minutes' do
@@ -897,6 +943,26 @@ RSpec.describe 'Lounge posts', type: :request do
   def expect_index_serialization_context_for(lounge_post, current_user)
     expect(LoungePosts::IndexSerializationContextBuilder).to have_received(:new).with(
       lounge_posts: [ lounge_post ],
+      current_user: current_user
+    )
+  end
+
+  def expect_lounge_reply_shape(payload)
+    expect(payload.keys).to match_array(expected_lounge_reply_keys)
+    expect(payload['author'].keys).to match_array(%w[id username role avatar_url online])
+  end
+
+  def expected_lounge_reply_keys
+    %w[
+      id lounge_post_id body created_at author images can_edit can_delete
+      reaction_score my_reaction can_react bookmarked can_bookmark can_report
+      mentioned_users
+    ]
+  end
+
+  def expect_replies_serialization_context_for(replies, current_user)
+    expect(LoungePosts::RepliesSerializationContextBuilder).to have_received(:new).with(
+      replies: replies,
       current_user: current_user
     )
   end

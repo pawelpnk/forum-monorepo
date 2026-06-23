@@ -4,14 +4,14 @@ module LoungePosts
     before_action -> { enforce_posting_allowed!(UserRestriction::LOUNGE_AREA) }, only: [ :create, :update ]
 
     def index
-      replies = LoungePosts::RepliesQuery.new(lounge_post: lounge_post).call
+      replies = LoungePosts::RepliesQuery.new(lounge_post: lounge_post).call.to_a
 
       render_payload(
         {
           replies: serialize_as_hash(
             blueprint: LoungeReplyBlueprint,
             value: replies,
-            options: serialization_options
+            options: replies_serialization_options(replies)
           )
         }
       )
@@ -30,7 +30,7 @@ module LoungePosts
           lounge_reply: serialize_as_hash(
             blueprint: LoungeReplyBlueprint,
             value: lounge_reply,
-            options: serialization_options
+            options: replies_serialization_options([ lounge_reply ])
           )
         },
         status: :created
@@ -47,7 +47,7 @@ module LoungePosts
           lounge_reply: serialize_as_hash(
             blueprint: LoungeReplyBlueprint,
             value: lounge_reply,
-            options: serialization_options
+            options: replies_serialization_options([ lounge_reply ])
           )
         }
       )
@@ -81,6 +81,15 @@ module LoungePosts
 
     def serialization_options
       { current_user: current_user }
+    end
+
+    def replies_serialization_options(replies)
+      serialization_options.merge(
+        LoungePosts::RepliesSerializationContextBuilder.new(
+          replies: replies,
+          current_user: current_user
+        ).call
+      )
     end
   end
 end
