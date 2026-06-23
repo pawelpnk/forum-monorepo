@@ -13,7 +13,7 @@ module Users
 
       render_payload(
         Users::PublicProfileBuilder.new(
-          user: profile_user.reload,
+          user: profile_user,
           current_user: current_user
         ).call
       )

@@ -162,10 +162,27 @@ RSpec.describe 'Users', type: :request do
       )
     end
 
+    it 'keeps public user payload shape unchanged after reacting' do
+      put "/users/#{profile_user.username}/reaction", params: reaction_params, headers: auth_headers
+
+      expect(response_json['user'].keys).to match_array(expected_public_user_keys)
+    end
+
+    it 'renders the reaction response without reloading the profile user' do
+      allow(User).to receive(:find_by!).and_call_original
+      allow(User).to receive(:find_by!).with(username: profile_user.username).and_return(profile_user)
+      allow(profile_user).to receive(:reload).and_raise('profile_user.reload should not be called')
+
+      put "/users/#{profile_user.username}/reaction", params: reaction_params, headers: auth_headers
+
+      expect(response_json['user']).to include('reaction_score' => 1, 'my_reaction' => 'like')
+    end
+
     it 'authenticated user can dislike another user' do
       put "/users/#{profile_user.username}/reaction", params: { reaction: { kind: 'dislike' } }, headers: auth_headers
 
       expect(profile_user.reload.reactions.last).to be_dislike
+      expect(response_json['user']).to include('reaction_score' => -1, 'my_reaction' => 'dislike')
     end
 
     it 'same reaction toggles off' do
@@ -194,5 +211,14 @@ RSpec.describe 'Users', type: :request do
       expect(response).to have_http_status(:forbidden)
       expect(response_json['error']).to include('code' => 'forbidden', 'message' => 'You cannot react to yourself')
     end
+  end
+
+  def expected_public_user_keys
+    %w[
+      id username role avatar_url online last_seen_at
+      reaction_score my_reaction can_react
+      followed_by_current_user can_follow
+      followers_count following_count
+    ]
   end
 end
