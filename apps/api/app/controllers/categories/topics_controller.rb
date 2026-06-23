@@ -35,7 +35,7 @@ module Categories
       end
 
       render_payload(
-        { topic: serialize_as_hash(blueprint: TopicBlueprint, value: topic, options: serialization_options) },
+        { topic: serialize_as_hash(blueprint: TopicBlueprint, value: topic, options: topic_serialization_options(topic)) },
         status: :created
       )
     end
@@ -93,6 +93,15 @@ module Categories
 
     def serialization_options
       { current_user: current_user }
+    end
+
+    def topic_serialization_options(topic)
+      serialization_options.merge(
+        ::Topics::IndexSerializationContextBuilder.new(
+          topics: [ topic ],
+          current_user: current_user
+        ).call
+      )
     end
   end
 end

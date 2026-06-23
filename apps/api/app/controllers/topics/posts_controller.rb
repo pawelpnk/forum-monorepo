@@ -57,7 +57,7 @@ module Topics
       ).call
 
       response_hash = {
-        topic: serialize_as_hash(blueprint: TopicBlueprint, value: topic, options: serialization_options),
+        topic: serialize_as_hash(blueprint: TopicBlueprint, value: topic, options: topic_serialization_options(topic)),
         posts: serialize_as_hash(
           blueprint: PostBlueprint,
           value: posts,
@@ -99,6 +99,15 @@ module Topics
       serialization_options.merge(
         ::Posts::IndexSerializationContextBuilder.new(
           posts: [ post ],
+          current_user: current_user
+        ).call
+      )
+    end
+
+    def topic_serialization_options(topic)
+      serialization_options.merge(
+        ::Topics::IndexSerializationContextBuilder.new(
+          topics: [ topic ],
           current_user: current_user
         ).call
       )

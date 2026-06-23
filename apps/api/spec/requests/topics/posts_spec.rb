@@ -575,6 +575,8 @@ RSpec.describe 'Topics::PostsController', type: :request do
     let(:topic_blueprinter) { create(:topic, category: category_backend, title: 'Blueprinter') }
     let(:category_frontend) { create(:category, name: 'Frontend') }
     let(:topic_tanstack_query) { create(:topic, category: category_frontend, title: 'TanStack Query') }
+    let(:viewer) { create(:user) }
+    let(:viewer_headers) { { 'Authorization' => "Bearer #{Auth::AccessTokenCreatorService.new(user: viewer).call}" } }
     let(:default_pagination) do
       {
         'page' => 1,
@@ -600,6 +602,32 @@ RSpec.describe 'Topics::PostsController', type: :request do
       expect(response_json['topic']['id']).to eq(topic_active_record.id)
       expect(response_json['topic']['category_id']).to eq(topic_active_record.category_id)
       expect(response_json['posts']).to be_an(Array)
+    end
+
+    it 'keeps the topic response shape unchanged' do
+      get "/topics/#{topic_active_record.id}/posts"
+
+      expect_topic_shape(response_json['topic'])
+    end
+
+    it 'returns topic bookmark and subscription fields' do
+      create(:bookmark, user: viewer, bookmarkable: topic_active_record)
+      create(:subscription, user: viewer, subscribable: topic_active_record)
+
+      get "/topics/#{topic_active_record.id}/posts", headers: viewer_headers
+
+      expect(response_json['topic']).to include(
+        'bookmarked' => true,
+        'subscribed' => true
+      )
+    end
+
+    it 'uses topic index serialization context for the topic payload' do
+      allow(::Topics::IndexSerializationContextBuilder).to receive(:new).and_call_original
+
+      get "/topics/#{topic_active_record.id}/posts", headers: viewer_headers
+
+      expect_topic_serialization_context_for(topic_active_record, viewer)
     end
 
     it 'returns default pagination metadata' do
@@ -782,9 +810,27 @@ RSpec.describe 'Topics::PostsController', type: :request do
     ]
   end
 
+  def expect_topic_shape(payload)
+    expect(payload.keys).to match_array(expected_topic_keys)
+  end
+
+  def expected_topic_keys
+    %w[
+      id title category_id can_delete bookmarked can_bookmark
+      subscribed can_subscribe
+    ]
+  end
+
   def expect_post_serialization_context_for(post, current_user)
     expect(::Posts::IndexSerializationContextBuilder).to have_received(:new).with(
       posts: [ post ],
+      current_user: current_user
+    )
+  end
+
+  def expect_topic_serialization_context_for(topic, current_user)
+    expect(::Topics::IndexSerializationContextBuilder).to have_received(:new).with(
+      topics: [ topic ],
       current_user: current_user
     )
   end
