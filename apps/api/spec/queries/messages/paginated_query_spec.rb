@@ -68,14 +68,39 @@ RSpec.describe Messages::PaginatedQuery do
 
     context 'with message reactions' do
       it 'preloads needed associations' do
+        attach_avatar(user)
+        attach_image(messages.first)
         reaction
 
         returned_message = result.first
-        expect(returned_message.association(:user)).to be_loaded
-        expect(returned_message.association(:message_reactions)).to be_loaded
-        expect(returned_message.association(:conversation)).to be_loaded
-        expect(returned_message.conversation.association(:conversation_memberships)).to be_loaded
+        expect(preloaded_message_associations(returned_message)).to all(be_loaded)
       end
+    end
+  end
+
+  def preloaded_message_associations(message)
+    [
+      message.association(:user),
+      message.user.association(:avatar_attachment),
+      message.user.avatar_attachment.association(:blob),
+      message.association(:message_reactions),
+      message.association(:images_attachments),
+      message.images_attachments.first.association(:blob),
+      message.association(:conversation),
+      message.conversation.association(:conversation_memberships),
+      message.conversation.conversation_memberships.first.association(:user)
+    ]
+  end
+
+  def attach_avatar(user)
+    Rails.root.join('spec/fixtures/files/avatar.jpg').open do |file|
+      user.avatar.attach(io: file, filename: 'avatar.jpg', content_type: 'image/jpeg')
+    end
+  end
+
+  def attach_image(message)
+    Rails.root.join('spec/fixtures/files/post-image.jpg').open do |file|
+      message.images.attach(io: file, filename: 'post-image.jpg', content_type: 'image/jpeg')
     end
   end
 end

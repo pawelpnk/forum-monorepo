@@ -16,7 +16,7 @@ module Topics
       end
 
       render_payload(
-        { post: serialize_as_hash(blueprint: PostBlueprint, value: post, options: serialization_options) },
+        { post: serialize_as_hash(blueprint: PostBlueprint, value: post, options: post_serialization_options(post)) },
         status: :created
       )
     end
@@ -27,7 +27,7 @@ module Topics
 
       post.update!(post_body_params)
 
-      render_payload({ post: serialize_as_hash(blueprint: PostBlueprint, value: post, options: serialization_options) })
+      render_payload({ post: serialize_as_hash(blueprint: PostBlueprint, value: post, options: post_serialization_options(post)) })
     end
 
     def destroy
@@ -57,7 +57,7 @@ module Topics
       ).call
 
       response_hash = {
-        topic: serialize_as_hash(blueprint: TopicBlueprint, value: topic, options: serialization_options),
+        topic: serialize_as_hash(blueprint: TopicBlueprint, value: topic, options: topic_serialization_options(topic)),
         posts: serialize_as_hash(
           blueprint: PostBlueprint,
           value: posts,
@@ -93,6 +93,24 @@ module Topics
 
     def serialization_options
       { current_user: current_user }
+    end
+
+    def post_serialization_options(post)
+      serialization_options.merge(
+        ::Posts::IndexSerializationContextBuilder.new(
+          posts: [ post ],
+          current_user: current_user
+        ).call
+      )
+    end
+
+    def topic_serialization_options(topic)
+      serialization_options.merge(
+        ::Topics::IndexSerializationContextBuilder.new(
+          topics: [ topic ],
+          current_user: current_user
+        ).call
+      )
     end
   end
 end

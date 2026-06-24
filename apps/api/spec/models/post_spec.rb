@@ -10,6 +10,14 @@ RSpec.describe Post, type: :model do
 
       expect(post_record.reaction_score).to eq(1)
     end
+
+    it 'uses loaded reactions when available' do
+      like_reactions
+      dislike_reaction
+      post_record.reactions.load
+
+      expect(post_record.reaction_score).to eq(1)
+    end
   end
 
   describe '#reaction_for' do
@@ -23,8 +31,46 @@ RSpec.describe Post, type: :model do
       expect(post_record.reaction_for(user)).to eq('dislike')
     end
 
+    it 'uses loaded reactions when available' do
+      reaction
+      post_record.reactions.load
+
+      expect(post_record.reaction_for(user)).to eq('dislike')
+    end
+
     it 'returns nil when the user has not reacted' do
       expect(post_record.reaction_for(user)).to be_nil
+    end
+  end
+
+  describe '#editable_by?' do
+    let(:owner) { create(:user) }
+    let(:other_user) { create(:user) }
+    let(:admin) { create(:user, :admin) }
+    let(:post_record) { create(:post, user: owner) }
+
+    it 'returns false for guests' do
+      expect(post_record.editable_by?(nil)).to be(false)
+    end
+
+    it 'returns true for owner within 15 minutes' do
+      expect(post_record.editable_by?(owner)).to be(true)
+    end
+
+    it 'returns false for owner after 15 minutes' do
+      post_record.update!(created_at: 16.minutes.ago)
+
+      expect(post_record.editable_by?(owner)).to be(false)
+    end
+
+    it 'returns false for non-owner' do
+      expect(post_record.editable_by?(other_user)).to be(false)
+    end
+
+    it 'returns true for admin' do
+      post_record.update!(created_at: 16.minutes.ago)
+
+      expect(post_record.editable_by?(admin)).to be(true)
     end
   end
 

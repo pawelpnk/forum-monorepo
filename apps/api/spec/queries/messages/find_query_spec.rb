@@ -18,6 +18,14 @@ RSpec.describe Messages::FindQuery do
       it 'returns message in conversation' do
         expect(result).to eq(message)
       end
+
+      it 'preloads associations used by message serialization' do
+        attach_avatar(user)
+        attach_image(message)
+        create(:message_reaction, message: message, user: other_user)
+
+        expect(preloaded_message_associations(result)).to all(be_loaded)
+      end
     end
 
     context 'when message belongs to another conversation' do
@@ -26,6 +34,32 @@ RSpec.describe Messages::FindQuery do
       it 'raises ActiveRecord::RecordNotFound' do
         expect { result }.to raise_error(ActiveRecord::RecordNotFound)
       end
+    end
+  end
+
+  def preloaded_message_associations(message)
+    [
+      message.association(:user),
+      message.user.association(:avatar_attachment),
+      message.user.avatar_attachment.association(:blob),
+      message.association(:message_reactions),
+      message.association(:images_attachments),
+      message.images_attachments.first.association(:blob),
+      message.association(:conversation),
+      message.conversation.association(:conversation_memberships),
+      message.conversation.conversation_memberships.first.association(:user)
+    ]
+  end
+
+  def attach_avatar(user)
+    Rails.root.join('spec/fixtures/files/avatar.jpg').open do |file|
+      user.avatar.attach(io: file, filename: 'avatar.jpg', content_type: 'image/jpeg')
+    end
+  end
+
+  def attach_image(message)
+    Rails.root.join('spec/fixtures/files/post-image.jpg').open do |file|
+      message.images.attach(io: file, filename: 'post-image.jpg', content_type: 'image/jpeg')
     end
   end
 end

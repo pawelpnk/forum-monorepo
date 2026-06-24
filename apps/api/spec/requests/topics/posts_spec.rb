@@ -83,6 +83,20 @@ RSpec.describe 'Topics::PostsController', type: :request do
         expect(post_payload).to include('reaction_score' => 0, 'my_reaction' => nil)
       end
 
+      it 'keeps the create response shape' do
+        create_post(headers: auth_headers)
+
+        expect_post_shape(response_json['post'])
+      end
+
+      it 'uses index serialization context for the create payload' do
+        allow(::Posts::IndexSerializationContextBuilder).to receive(:new).and_call_original
+
+        create_post(headers: auth_headers)
+
+        expect_post_serialization_context_for(Post.last, user)
+      end
+
       it 'assigns the created post to current_user' do
         create_post(headers: auth_headers)
 
@@ -219,6 +233,20 @@ RSpec.describe 'Topics::PostsController', type: :request do
 
         expect(post_payload).to include('can_edit' => true, 'can_delete' => false, 'can_react' => false)
         expect(post_payload).to include('reaction_score' => 0, 'my_reaction' => nil)
+      end
+
+      it 'keeps the update response shape' do
+        update_post(headers: auth_headers)
+
+        expect_post_shape(response_json['post'])
+      end
+
+      it 'uses index serialization context for the update payload' do
+        allow(::Posts::IndexSerializationContextBuilder).to receive(:new).and_call_original
+
+        update_post(headers: auth_headers)
+
+        expect_post_serialization_context_for(post_record, user)
       end
 
       it 'returns updated post author data' do
@@ -427,6 +455,20 @@ RSpec.describe 'Topics::PostsController', type: :request do
         )
       end
 
+      it 'keeps the reaction update response shape' do
+        update_reaction(headers: auth_headers)
+
+        expect_post_shape(response_json['post'])
+      end
+
+      it 'uses index serialization context for the reaction update payload' do
+        allow(::Posts::IndexSerializationContextBuilder).to receive(:new).and_call_original
+
+        update_reaction(headers: auth_headers)
+
+        expect_post_serialization_context_for(post_record, other_user)
+      end
+
       it 'includes author username and role in post payload' do
         update_reaction(headers: auth_headers)
 
@@ -533,6 +575,8 @@ RSpec.describe 'Topics::PostsController', type: :request do
     let(:topic_blueprinter) { create(:topic, category: category_backend, title: 'Blueprinter') }
     let(:category_frontend) { create(:category, name: 'Frontend') }
     let(:topic_tanstack_query) { create(:topic, category: category_frontend, title: 'TanStack Query') }
+    let(:viewer) { create(:user) }
+    let(:viewer_headers) { { 'Authorization' => "Bearer #{Auth::AccessTokenCreatorService.new(user: viewer).call}" } }
     let(:default_pagination) do
       {
         'page' => 1,
@@ -558,6 +602,32 @@ RSpec.describe 'Topics::PostsController', type: :request do
       expect(response_json['topic']['id']).to eq(topic_active_record.id)
       expect(response_json['topic']['category_id']).to eq(topic_active_record.category_id)
       expect(response_json['posts']).to be_an(Array)
+    end
+
+    it 'keeps the topic response shape unchanged' do
+      get "/topics/#{topic_active_record.id}/posts"
+
+      expect_topic_shape(response_json['topic'])
+    end
+
+    it 'returns topic bookmark and subscription fields' do
+      create(:bookmark, user: viewer, bookmarkable: topic_active_record)
+      create(:subscription, user: viewer, subscribable: topic_active_record)
+
+      get "/topics/#{topic_active_record.id}/posts", headers: viewer_headers
+
+      expect(response_json['topic']).to include(
+        'bookmarked' => true,
+        'subscribed' => true
+      )
+    end
+
+    it 'uses topic index serialization context for the topic payload' do
+      allow(::Topics::IndexSerializationContextBuilder).to receive(:new).and_call_original
+
+      get "/topics/#{topic_active_record.id}/posts", headers: viewer_headers
+
+      expect_topic_serialization_context_for(topic_active_record, viewer)
     end
 
     it 'returns default pagination metadata' do
@@ -725,6 +795,44 @@ RSpec.describe 'Topics::PostsController', type: :request do
 
   def update_reaction(params: reaction_params, headers: {})
     put "/topics/#{topic.id}/posts/#{post_record.id}/reaction", params: params, headers: headers
+  end
+
+  def expect_post_shape(payload)
+    expect(payload.keys).to match_array(expected_post_keys)
+    expect(payload['author'].keys).to match_array(%w[id username role avatar_url online])
+  end
+
+  def expected_post_keys
+    %w[
+      id body topic_id user_id created_at author images poll can_edit can_delete
+      reaction_score my_reaction can_react bookmarked can_bookmark can_report
+      mentioned_users
+    ]
+  end
+
+  def expect_topic_shape(payload)
+    expect(payload.keys).to match_array(expected_topic_keys)
+  end
+
+  def expected_topic_keys
+    %w[
+      id title category_id can_delete bookmarked can_bookmark
+      subscribed can_subscribe
+    ]
+  end
+
+  def expect_post_serialization_context_for(post, current_user)
+    expect(::Posts::IndexSerializationContextBuilder).to have_received(:new).with(
+      posts: [ post ],
+      current_user: current_user
+    )
+  end
+
+  def expect_topic_serialization_context_for(topic, current_user)
+    expect(::Topics::IndexSerializationContextBuilder).to have_received(:new).with(
+      topics: [ topic ],
+      current_user: current_user
+    )
   end
 
   def get_reaction_details

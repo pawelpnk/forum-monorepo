@@ -14,7 +14,11 @@ module Posts
 
     def scope
       topic.posts
-           .includes(:user, { poll: [ :poll_options, :poll_votes ] }, images_attachments: :blob)
+           .includes(
+             { user: { avatar_attachment: :blob } },
+             { poll: [ :poll_options, :poll_votes ] },
+             { images_attachments: :blob }
+           )
            .order(:id)
     end
 

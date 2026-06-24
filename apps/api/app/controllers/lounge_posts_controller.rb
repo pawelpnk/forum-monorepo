@@ -29,12 +29,14 @@ class LoungePostsController < ApplicationController
   end
 
   def show
+    lounge_post = lounge_post_for_show
+
     render_payload(
       {
         lounge_post: serialize_as_hash(
           blueprint: LoungePostBlueprint,
-          value: lounge_post_for_show,
-          options: serialization_options
+          value: lounge_post,
+          options: lounge_post_serialization_options(lounge_post)
         )
       }
     )
@@ -67,7 +69,7 @@ class LoungePostsController < ApplicationController
         lounge_post: serialize_as_hash(
           blueprint: LoungePostBlueprint,
           value: lounge_post,
-          options: serialization_options
+          options: lounge_post_serialization_options(lounge_post)
         )
       },
       status: :created
@@ -84,7 +86,7 @@ class LoungePostsController < ApplicationController
         lounge_post: serialize_as_hash(
           blueprint: LoungePostBlueprint,
           value: lounge_post,
-          options: serialization_options
+          options: lounge_post_serialization_options(lounge_post)
         )
       }
     )
@@ -129,6 +131,10 @@ class LoungePostsController < ApplicationController
 
   def serialization_options
     { current_user: current_user }
+  end
+
+  def lounge_post_serialization_options(lounge_post)
+    index_serialization_options([ lounge_post ])
   end
 
   def index_serialization_options(lounge_posts)

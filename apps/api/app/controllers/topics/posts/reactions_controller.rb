@@ -22,7 +22,7 @@ module Topics
         ).call
 
         render_payload(
-          { post: serialize_as_hash(blueprint: PostBlueprint, value: post.reload, options: serialization_options) }
+          { post: serialize_as_hash(blueprint: PostBlueprint, value: post, options: post_serialization_options(post)) }
         )
       end
 
@@ -42,6 +42,15 @@ module Topics
 
       def serialization_options
         { current_user: current_user }
+      end
+
+      def post_serialization_options(post)
+        serialization_options.merge(
+          ::Posts::IndexSerializationContextBuilder.new(
+            posts: [ post ],
+            current_user: current_user
+          ).call
+        )
       end
 
       def post_id_param

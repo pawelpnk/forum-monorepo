@@ -5,11 +5,7 @@ module Admin
     def index
       reports = Admin::Reports::ListQuery.new(status: params[:status]).call
 
-      render_payload(
-        {
-          reports: serialize_reports(reports)
-        }
-      )
+      render_payload({ reports: serialize_reports(reports) })
     end
 
     def show

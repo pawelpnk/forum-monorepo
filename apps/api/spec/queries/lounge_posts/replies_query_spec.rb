@@ -52,5 +52,39 @@ RSpec.describe LoungePosts::RepliesQuery do
         expect(results).to be_empty
       end
     end
+
+    it 'preloads associations used by reply serialization' do
+      reply = create(:lounge_reply, lounge_post: lounge_post, user: author)
+      attach_avatar(author)
+      attach_image(reply)
+      create(:reaction, reactable: reply, user: create(:user))
+
+      result = results.first
+
+      expect(preloaded_reply_associations(result)).to all(be_loaded)
+    end
+  end
+
+  def preloaded_reply_associations(reply)
+    [
+      reply.association(:user),
+      reply.user.association(:avatar_attachment),
+      reply.user.avatar_attachment.association(:blob),
+      reply.association(:reactions),
+      reply.association(:images_attachments),
+      reply.images_attachments.first.association(:blob)
+    ]
+  end
+
+  def attach_avatar(user)
+    Rails.root.join('spec/fixtures/files/avatar.jpg').open do |file|
+      user.avatar.attach(io: file, filename: 'avatar.jpg', content_type: 'image/jpeg')
+    end
+  end
+
+  def attach_image(reply)
+    Rails.root.join('spec/fixtures/files/post-image.jpg').open do |file|
+      reply.images.attach(io: file, filename: 'post-image.jpg', content_type: 'image/jpeg')
+    end
   end
 end

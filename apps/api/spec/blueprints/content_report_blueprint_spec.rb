@@ -62,7 +62,7 @@ RSpec.describe ContentReportBlueprint do
     before do
       allow(Users::IdentityPayloadBuilder)
         .to receive(:new)
-        .with(user: reporter)
+        .with(user: reporter, include_avatar: false)
         .and_return(
           instance_double(
             Users::IdentityPayloadBuilder,

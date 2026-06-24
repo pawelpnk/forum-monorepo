@@ -13,6 +13,8 @@ module Notifications
     end
 
     def publish_created(notification)
+      notification = Notification.includes(:actor, :recipient).find(notification.id)
+
       payload = {
         type: 'notification.created',
         notification: NotificationBlueprint.render_as_hash(notification),

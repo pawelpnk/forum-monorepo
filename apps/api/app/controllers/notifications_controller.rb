@@ -32,7 +32,10 @@ class NotificationsController < ApplicationController
   end
 
   def read
-    notification = current_user.received_notifications.find(params[:id])
+    notification = current_user
+                   .received_notifications
+                   .includes(:actor)
+                   .find(params[:id])
     notification.update!(read_at: Time.current) if notification.read_at.nil?
 
     render_payload(
