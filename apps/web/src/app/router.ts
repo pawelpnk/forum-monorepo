@@ -24,6 +24,7 @@ import { GamesPage } from '../components/games/GamesPage';
 import { SnakePage } from '../components/games/SnakePage';
 import { TetrisPage } from '../components/games/TetrisPage';
 import { DemoMailboxPage } from '../components/demoMailbox/DemoMailboxPage';
+import { FilePackagesPage } from '../components/filePackages/FilePackagesPage';
 
 const rootRoute = createRootRoute({
   component: RootLayout,
@@ -109,6 +110,12 @@ const demoMailboxRoute = createRoute({
   component: DemoMailboxPage,
 });
 
+const filePackagesRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/files',
+  component: FilePackagesPage,
+});
+
 const conversationMessagesRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/messages/$conversationId',
@@ -173,6 +180,7 @@ const routeTree = rootRoute.addChildren([
   notificationsRoute,
   messagesRoute,
   demoMailboxRoute,
+  filePackagesRoute,
   conversationMessagesRoute,
   signInRoute,
   signUpRoute,

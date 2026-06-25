@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_06_14_120000) do
+ActiveRecord::Schema[8.1].define(version: 2026_06_25_160000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -139,6 +139,24 @@ ActiveRecord::Schema[8.1].define(version: 2026_06_14_120000) do
     t.index ["challenge_token_digest"], name: "index_email_two_factor_challenges_on_challenge_token_digest", unique: true
     t.index ["expires_at"], name: "index_email_two_factor_challenges_on_expires_at"
     t.index ["user_id"], name: "index_email_two_factor_challenges_on_user_id"
+  end
+
+  create_table "file_packages", force: :cascade do |t|
+    t.datetime "created_at", null: false
+    t.integer "download_count", default: 0, null: false
+    t.string "download_token", null: false
+    t.text "failure_message"
+    t.datetime "last_downloaded_at"
+    t.string "name", null: false
+    t.boolean "public_access", default: true, null: false
+    t.bigint "source_files_byte_size", default: 0, null: false
+    t.string "status", default: "pending", null: false
+    t.datetime "updated_at", null: false
+    t.bigint "user_id", null: false
+    t.index ["download_token"], name: "index_file_packages_on_download_token", unique: true
+    t.index ["status"], name: "index_file_packages_on_status"
+    t.index ["user_id", "created_at"], name: "index_file_packages_on_user_id_and_created_at"
+    t.index ["user_id"], name: "index_file_packages_on_user_id"
   end
 
   create_table "game_scores", force: :cascade do |t|
@@ -359,6 +377,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_06_14_120000) do
   add_foreign_key "conversations", "messages", column: "last_message_id"
   add_foreign_key "conversations", "users", column: "created_by_id"
   add_foreign_key "email_two_factor_challenges", "users"
+  add_foreign_key "file_packages", "users"
   add_foreign_key "game_scores", "users"
   add_foreign_key "lounge_posts", "users"
   add_foreign_key "lounge_replies", "lounge_posts"

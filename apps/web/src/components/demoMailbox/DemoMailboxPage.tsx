@@ -1,14 +1,14 @@
 import type { DemoEmail } from '@forum/shared';
 import { useMemo, useState } from 'react';
+import { DemoEmailDetail } from '../demoEmails/DemoEmailDetail';
+import { DemoEmailList } from '../demoEmails/DemoEmailList';
 import { AuthenticatedOnly } from '../../ui/auth/AuthenticatedOnly';
 import { EmptyState } from '../../ui/feedback/EmptyState';
 import { ErrorState } from '../../ui/feedback/ErrorState';
-import { Button } from '../../ui/primitives/button/Button';
-import { Card } from '../../ui/primitives/card/Card';
 import { useDemoEmails } from '../../hooks/queries/demoEmails/useDemoEmails';
 import { useDemoEmail } from '../../hooks/queries/demoEmails/useDemoEmail';
 import { useMarkDemoEmailRead } from '../../hooks/queries/demoEmails/useMarkDemoEmailRead';
-import { joinClasses } from '../../helpers/joinClasses';
+import { getSelectedDemoEmail } from '../../utils/demoEmails/getSelectedDemoEmail';
 
 const pageClass = 'mx-auto w-full max-w-5xl space-y-6';
 const headerClass = 'space-y-2';
@@ -18,28 +18,6 @@ const subtitleClass = 'text-sm text-zinc-600 dark:text-zinc-400';
 const securityNoteClass = 'text-sm text-amber-700 dark:text-amber-300';
 const layoutClass =
   'grid gap-6 lg:grid-cols-[minmax(0,0.95fr)_minmax(0,1.05fr)]';
-const listClass = 'space-y-3';
-const listButtonClass =
-  'w-full rounded-lg border p-4 text-left transition hover:border-zinc-400 dark:hover:border-zinc-600';
-const selectedListButtonClass =
-  'border-sky-400 bg-sky-50 dark:border-sky-700 dark:bg-sky-950/40';
-const readListButtonClass =
-  'border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-950';
-const unreadListButtonClass =
-  'border-zinc-300 bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900';
-const listItemHeaderClass = 'flex items-start justify-between gap-3';
-const subjectClass = 'text-sm font-semibold text-zinc-950 dark:text-zinc-50';
-const metaClass = 'mt-1 text-xs text-zinc-500 dark:text-zinc-400';
-const badgeClass =
-  'rounded-full bg-sky-100 px-2 py-0.5 text-xs font-medium text-sky-800 dark:bg-sky-950 dark:text-sky-200';
-const detailClass = 'space-y-4 p-5';
-const detailTitleClass =
-  'text-lg font-semibold text-zinc-950 dark:text-zinc-50';
-const detailMetaClass = 'space-y-1 text-sm text-zinc-600 dark:text-zinc-400';
-const bodyClass =
-  'whitespace-pre-wrap rounded-lg border border-zinc-200 bg-zinc-50 p-4 text-sm text-zinc-800 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-200';
-const htmlBodyClass =
-  'max-h-64 overflow-auto rounded-lg border border-zinc-200 bg-zinc-50 p-4 text-xs text-zinc-700 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-300';
 const loadingClass = 'text-sm text-zinc-600 dark:text-zinc-400';
 
 export function DemoMailboxPage() {
@@ -58,13 +36,11 @@ function DemoMailboxPageContent() {
   const error = demoEmails.error ?? selectedEmailQuery.error ?? markRead.error;
   const selectedEmail = useMemo(
     () =>
-      selectedEmailId === null
-        ? null
-        : (selectedEmailQuery.data?.demo_email ??
-          demoEmails.data?.demo_emails.find(
-            (email) => email.id === selectedEmailId,
-          ) ??
-          null),
+      getSelectedDemoEmail({
+        selectedEmailId,
+        selectedEmail: selectedEmailQuery.data?.demo_email,
+        emails: demoEmails.data?.demo_emails,
+      }),
     [demoEmails.data?.demo_emails, selectedEmailId, selectedEmailQuery.data],
   );
 
@@ -103,36 +79,13 @@ function DemoMailboxPageContent() {
 
       {!error && demoEmails.data && demoEmails.data.demo_emails.length > 0 && (
         <div className={layoutClass}>
-          <ul className={listClass}>
-            {demoEmails.data.demo_emails.map((email) => (
-              <li key={email.id}>
-                <button
-                  type="button"
-                  className={joinClasses(
-                    listButtonClass,
-                    email.read_at === null
-                      ? unreadListButtonClass
-                      : readListButtonClass,
-                    selectedEmailId === email.id ? selectedListButtonClass : '',
-                  )}
-                  onClick={() => void openEmail(email)}
-                >
-                  <span className={listItemHeaderClass}>
-                    <span className={subjectClass}>{email.subject}</span>
-                    {email.read_at === null && (
-                      <span className={badgeClass}>Unread</span>
-                    )}
-                  </span>
-                  <span className={metaClass}>
-                    {email.recipient_email} - {email.kind} -{' '}
-                    {formatTimestamp(email.created_at)}
-                  </span>
-                </button>
-              </li>
-            ))}
-          </ul>
+          <DemoEmailList
+            emails={demoEmails.data.demo_emails}
+            selectedEmailId={selectedEmailId}
+            onOpenEmail={(email) => void openEmail(email)}
+          />
 
-          <EmailDetail
+          <DemoEmailDetail
             email={selectedEmail}
             isLoading={selectedEmailQuery.isLoading}
             isMarkingRead={markRead.isPending}
@@ -141,61 +94,4 @@ function DemoMailboxPageContent() {
       )}
     </section>
   );
-}
-
-type EmailDetailProps = {
-  email: DemoEmail | null;
-  isLoading: boolean;
-  isMarkingRead: boolean;
-};
-
-function EmailDetail({ email, isLoading, isMarkingRead }: EmailDetailProps) {
-  if (isLoading) {
-    return (
-      <Card>
-        <div className={detailClass}>
-          <p className={loadingClass}>Loading email...</p>
-        </div>
-      </Card>
-    );
-  }
-
-  if (!email) {
-    return <EmptyState title="Select an email" />;
-  }
-
-  return (
-    <Card>
-      <article className={detailClass}>
-        <div>
-          <h2 className={detailTitleClass}>{email.subject}</h2>
-          <div className={detailMetaClass}>
-            <div>To: {email.recipient_email}</div>
-            <div>Kind: {email.kind}</div>
-            <div>Created: {formatTimestamp(email.created_at)}</div>
-            <div>Status: {email.read_at === null ? 'Unread' : 'Read'}</div>
-          </div>
-        </div>
-
-        {email.read_at === null && (
-          <Button type="button" variant="secondary" size="sm" disabled>
-            {isMarkingRead ? 'Marking read...' : 'Unread'}
-          </Button>
-        )}
-
-        <pre className={bodyClass}>{email.body_text}</pre>
-
-        {email.body_html && (
-          <pre className={htmlBodyClass}>{email.body_html}</pre>
-        )}
-      </article>
-    </Card>
-  );
-}
-
-function formatTimestamp(value: string) {
-  return new Intl.DateTimeFormat(undefined, {
-    dateStyle: 'medium',
-    timeStyle: 'short',
-  }).format(new Date(value));
 }

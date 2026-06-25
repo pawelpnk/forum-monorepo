@@ -187,6 +187,10 @@ describe('Header', () => {
       'href',
       '/messages',
     );
+    expect(screen.getByRole('link', { name: 'Files' })).toHaveAttribute(
+      'href',
+      '/files',
+    );
     expect(screen.getByRole('link', { name: 'Demo Mailbox' })).toHaveAttribute(
       'href',
       '/demo-mailbox',
