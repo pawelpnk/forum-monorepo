@@ -63,7 +63,9 @@ Rails.application.routes.draw do
   resources :demo_emails, only: [ :index, :show ] do
     post :read, on: :member
   end
-  get '/file_packages/:download_token/download', to: 'file_package_downloads#show'
+  get 'file_packages/:download_token/download',
+      to: 'file_packages/downloads#show',
+      as: :file_package_download
   resources :file_packages, only: [ :index, :create, :destroy ] do
     patch :visibility, on: :member, action: :toggle_visibility
   end
