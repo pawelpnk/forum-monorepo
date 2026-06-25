@@ -16,6 +16,8 @@ class FilePackageBlueprint < Blueprinter::Base
   end
 
   field :download_url do |file_package, _options|
-    "/file_packages/#{file_package.download_token}/download"
+    public_api_url = Rails.configuration.x.public_api_url.to_s.delete_suffix('/')
+
+    "#{public_api_url}/file_packages/#{file_package.download_token}/download"
   end
 end

@@ -23,7 +23,6 @@ import { useCreateFilePackage } from '../../hooks/queries/filePackages/useCreate
 import { useDeleteFilePackage } from '../../hooks/queries/filePackages/useDeleteFilePackage';
 import { useFilePackages } from '../../hooks/queries/filePackages/useFilePackages';
 import { useToggleFilePackageVisibility } from '../../hooks/queries/filePackages/useToggleFilePackageVisibility';
-import { toAbsoluteDownloadUrl } from '../../utils/filePackages/downloadUrl';
 
 type ActivePanel = 'upload' | 'list';
 
@@ -479,9 +478,7 @@ function PackageList({
   return (
     <ul className={listClass}>
       {filePackages.map((filePackage) => {
-        const absoluteDownloadUrl = filePackage.download_url
-          ? toAbsoluteDownloadUrl(filePackage.download_url)
-          : '';
+        const downloadUrl = filePackage.download_url;
 
         return (
           <li key={filePackage.id}>
@@ -534,11 +531,11 @@ function PackageList({
               <div className={actionsClass}>
                 {filePackage.status === 'ready' && (
                   <a
-                    href={absoluteDownloadUrl}
+                    href={downloadUrl}
                     download={filePackage.zip_filename}
                     className={downloadLinkClass}
                     onClick={(event) =>
-                      onDownload(event, filePackage, absoluteDownloadUrl)
+                      onDownload(event, filePackage, downloadUrl)
                     }
                   >
                     Download
@@ -553,9 +550,7 @@ function PackageList({
                         type="button"
                         variant="secondary"
                         size="sm"
-                        onClick={() =>
-                          onCopyLink(filePackage, absoluteDownloadUrl)
-                        }
+                        onClick={() => onCopyLink(filePackage, downloadUrl)}
                       >
                         Copy link
                       </Button>

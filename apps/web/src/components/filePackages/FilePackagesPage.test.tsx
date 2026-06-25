@@ -268,7 +268,7 @@ describe('FilePackagesPage', () => {
     expect(screen.getByText('Private')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Download' })).toHaveAttribute(
       'href',
-      `${window.location.origin}/api/file_packages/download-token-123/download`,
+      filePackage.download_url,
     );
     expect(
       screen.getByRole('button', { name: 'Copy link' }),
@@ -291,7 +291,8 @@ describe('FilePackagesPage', () => {
       name: 'Private ready',
       public_access: false,
       download_token: 'private-ready-token',
-      download_url: '/file_packages/private-ready-token/download',
+      download_url:
+        'https://files.example.test/api/file_packages/private-ready-token/download',
       zip_filename: 'Private ready.zip',
     };
 
@@ -314,9 +315,7 @@ describe('FilePackagesPage', () => {
 
     await user.click(screen.getByRole('button', { name: 'Copy link' }));
 
-    expect(writeTextMock).toHaveBeenCalledWith(
-      `${window.location.origin}/api/file_packages/download-token-123/download`,
-    );
+    expect(writeTextMock).toHaveBeenCalledWith(filePackage.download_url);
     expect(await screen.findByText('Copied!')).toBeInTheDocument();
   });
 

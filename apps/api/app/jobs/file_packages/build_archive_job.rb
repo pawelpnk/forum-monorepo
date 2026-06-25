@@ -49,7 +49,9 @@ module FilePackages
     end
 
     def download_url(file_package)
-      "#{Rails.application.config.x.public_api_url}/file_packages/#{file_package.download_token}/download"
+      public_api_url = Rails.configuration.x.public_api_url.to_s.delete_suffix('/')
+
+      "#{public_api_url}/file_packages/#{file_package.download_token}/download"
     end
 
     def mark_failed(file_package, error)

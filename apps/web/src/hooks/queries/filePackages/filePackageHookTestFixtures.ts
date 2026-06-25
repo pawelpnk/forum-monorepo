@@ -10,7 +10,8 @@ export const filePackage: FilePackage = {
   status: 'ready',
   public_access: true,
   download_token: 'download-token-123',
-  download_url: '/file_packages/download-token-123/download',
+  download_url:
+    'https://files.example.test/api/file_packages/download-token-123/download',
   zip_filename: 'Launch files.zip',
   download_count: 2,
   last_downloaded_at: '2026-06-24T10:00:00.000Z',
@@ -26,7 +27,8 @@ export const processingFilePackage: FilePackage = {
   status: 'processing',
   public_access: false,
   download_token: 'processing-token-123',
-  download_url: '/file_packages/processing-token-123/download',
+  download_url:
+    'https://files.example.test/api/file_packages/processing-token-123/download',
   zip_filename: 'Processing files.zip',
   download_count: 0,
   last_downloaded_at: null,

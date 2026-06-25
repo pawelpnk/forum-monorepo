@@ -9,6 +9,14 @@ RSpec.describe FilePackages::BuildArchiveJob do
   let(:password) { 'custom-password-123' }
   let(:encrypted_password) { FilePackages::PasswordPayloadEncryptor.encrypt(password) }
 
+  around do |example|
+    original_public_api_url = Rails.configuration.x.public_api_url
+    Rails.configuration.x.public_api_url = 'https://files.example.test/api/'
+    example.run
+  ensure
+    Rails.configuration.x.public_api_url = original_public_api_url
+  end
+
   before do
     file_package.source_files.attach(
       io: StringIO.new('alpha content'),
@@ -47,6 +55,10 @@ RSpec.describe FilePackages::BuildArchiveJob do
       kind: 'file_package_password'
     )
     expect(email.body_text).to include("Password: #{password}")
+    expect(email.body_text).to include(
+      "Download: https://files.example.test/api/file_packages/#{file_package.download_token}/download"
+    )
+    expect(email.body_text).not_to include('/api//file_packages')
     expect(email.metadata).to include(
       'file_package_id' => file_package.id,
       'download_token' => file_package.download_token

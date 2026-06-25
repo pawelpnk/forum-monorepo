@@ -50,7 +50,7 @@ RSpec.describe 'File packages', type: :request do
       expect(response_json['file_package']).not_to have_key('password')
       expect(response_json['file_package']).not_to have_key('password_digest')
       expect(response_json['file_package']).not_to have_key('password_hash')
-      expect(response_json['file_package']['download_url']).to eq("/file_packages/#{package.download_token}/download")
+      expect(response_json['file_package']['download_url']).to eq(download_url_for(package))
     end
 
     it 'validates name, files, and public_access' do
@@ -98,7 +98,7 @@ RSpec.describe 'File packages', type: :request do
       expect(response_json['file_packages'].pluck('id')).to eq([ own_package.id ])
       expect(response_json['file_packages'].first).to include(
         'name' => 'Mine',
-        'download_url' => "/file_packages/#{own_package.download_token}/download"
+        'download_url' => download_url_for(own_package)
       )
     end
   end
@@ -230,6 +230,12 @@ RSpec.describe 'File packages', type: :request do
       filename: package.archive_filename,
       content_type: 'application/zip'
     )
+  end
+
+  def download_url_for(package)
+    public_api_url = Rails.configuration.x.public_api_url.to_s.delete_suffix('/')
+
+    "#{public_api_url}/file_packages/#{package.download_token}/download"
   end
 end
 # rubocop:enable RSpec/ExampleLength, RSpec/MultipleExpectations
