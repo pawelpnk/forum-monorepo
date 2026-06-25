@@ -30,6 +30,7 @@ export function useCreateFilePackage() {
           };
         },
       );
+      void queryClient.invalidateQueries({ queryKey: ['filePackages'] });
     },
   });
 }

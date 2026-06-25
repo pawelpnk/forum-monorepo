@@ -1,9 +1,12 @@
 import { renderHook, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { getFilePackages } from '@forum/shared';
-import { useFilePackages } from './useFilePackages';
+import { hasRefreshingFilePackages, useFilePackages } from './useFilePackages';
 import { createTestQueryClient, createTestWrapper } from '../testQueryClient';
-import { filePackagesResponse } from './filePackageHookTestFixtures';
+import {
+  filePackage,
+  filePackagesResponse,
+} from './filePackageHookTestFixtures';
 
 vi.mock('@forum/shared', () => ({
   getFilePackages: vi.fn(),
@@ -32,5 +35,13 @@ describe('useFilePackages', () => {
     });
 
     expect(getFilePackages).toHaveBeenCalledWith({});
+  });
+
+  it('polls only while packages are pending or processing', () => {
+    expect(hasRefreshingFilePackages(filePackagesResponse)).toBe(true);
+    expect(hasRefreshingFilePackages({ file_packages: [filePackage] })).toBe(
+      false,
+    );
+    expect(hasRefreshingFilePackages()).toBe(false);
   });
 });

@@ -25,6 +25,7 @@ type UseDeleteFilePackageReturn = ReturnType<typeof useDeleteFilePackage>;
 const createMutateMock = vi.fn();
 const toggleMutateMock = vi.fn();
 const deleteMutateMock = vi.fn();
+const writeTextMock = vi.fn();
 
 vi.mock('../../ui/auth/AuthenticatedOnly', () => ({
   AuthenticatedOnly: ({ children }: { children: ReactNode }) => children,
@@ -115,6 +116,13 @@ function createMutationMock<T>(
 describe('FilePackagesPage', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    Object.defineProperty(navigator, 'clipboard', {
+      value: {
+        writeText: writeTextMock,
+      },
+      configurable: true,
+    });
+    writeTextMock.mockResolvedValue(undefined);
     vi.mocked(useAuth).mockReturnValue(createUseAuthMock());
     vi.mocked(useFilePackages).mockReturnValue(createFilePackagesQueryMock());
     vi.mocked(useCreateFilePackage).mockReturnValue(
@@ -195,7 +203,7 @@ describe('FilePackagesPage', () => {
     ).toBeInTheDocument();
   });
 
-  it('renders package statuses, actions, and token download URL', async () => {
+  it('renders package statuses, actions, token download URL, and public copy link', async () => {
     const user = userEvent.setup();
 
     render(<FilePackagesPage />);
@@ -210,10 +218,56 @@ describe('FilePackagesPage', () => {
     expect(screen.getByText('Private')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Download' })).toHaveAttribute(
       'href',
-      '/api/file_packages/download-token-123/download',
+      `${window.location.origin}/api/file_packages/download-token-123/download`,
     );
+    expect(
+      screen.getByRole('button', { name: 'Copy link' }),
+    ).toBeInTheDocument();
     expect(screen.getAllByRole('button', { name: /Make/ })).toHaveLength(2);
     expect(screen.getAllByRole('button', { name: 'Delete' })).toHaveLength(2);
+  });
+
+  it('copies only public ready package links', async () => {
+    const user = userEvent.setup();
+    Object.defineProperty(navigator, 'clipboard', {
+      value: {
+        writeText: writeTextMock,
+      },
+      configurable: true,
+    });
+    const privateReadyPackage = {
+      ...filePackage,
+      id: 31,
+      name: 'Private ready',
+      public_access: false,
+      download_token: 'private-ready-token',
+      download_url: '/file_packages/private-ready-token/download',
+      zip_filename: 'Private ready.zip',
+    };
+
+    vi.mocked(useFilePackages).mockReturnValue(
+      createFilePackagesQueryMock({
+        data: {
+          file_packages: [filePackage, privateReadyPackage],
+        },
+      }),
+    );
+
+    render(<FilePackagesPage />);
+
+    await user.click(screen.getByRole('button', { name: 'My packages list' }));
+
+    expect(screen.getAllByRole('link', { name: 'Download' })).toHaveLength(2);
+    expect(screen.getAllByRole('button', { name: 'Copy link' })).toHaveLength(
+      1,
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Copy link' }));
+
+    expect(writeTextMock).toHaveBeenCalledWith(
+      `${window.location.origin}/api/file_packages/download-token-123/download`,
+    );
+    expect(await screen.findByText('Copied!')).toBeInTheDocument();
   });
 
   it('toggles package visibility', async () => {

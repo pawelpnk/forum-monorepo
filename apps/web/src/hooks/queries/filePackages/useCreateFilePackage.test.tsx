@@ -23,6 +23,7 @@ describe('useCreateFilePackage', () => {
 
   it('creates a package and prepends it to the package cache', async () => {
     const queryClient = createTestQueryClient();
+    const invalidateQueries = vi.spyOn(queryClient, 'invalidateQueries');
     const file = new File(['alpha'], 'alpha.txt', { type: 'text/plain' });
     const input = {
       name: 'Launch files',
@@ -48,5 +49,8 @@ describe('useCreateFilePackage', () => {
     expect(queryClient.getQueryData(['filePackages'])).toEqual(
       filePackagesResponse,
     );
+    expect(invalidateQueries).toHaveBeenCalledWith({
+      queryKey: ['filePackages'],
+    });
   });
 });

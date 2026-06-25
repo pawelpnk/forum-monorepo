@@ -3,7 +3,6 @@ import type {
   FilePackageStatus,
   CreateFilePackageInput,
 } from '@forum/shared';
-import { filePackageDownloadPath } from '@forum/shared';
 import {
   type ChangeEvent,
   type FormEvent,
@@ -24,6 +23,7 @@ import { useCreateFilePackage } from '../../hooks/queries/filePackages/useCreate
 import { useDeleteFilePackage } from '../../hooks/queries/filePackages/useDeleteFilePackage';
 import { useFilePackages } from '../../hooks/queries/filePackages/useFilePackages';
 import { useToggleFilePackageVisibility } from '../../hooks/queries/filePackages/useToggleFilePackageVisibility';
+import { toAbsoluteDownloadUrl } from '../../utils/filePackages/downloadUrl';
 
 type ActivePanel = 'upload' | 'list';
 
@@ -80,6 +80,8 @@ const statusClasses: Record<FilePackageStatus, string> = {
 };
 const visibilityBadgeClass =
   'inline-flex rounded-full bg-zinc-200 px-2.5 py-1 text-xs font-medium text-zinc-700 dark:bg-zinc-800 dark:text-zinc-200';
+const copiedTextClass =
+  'self-center text-sm font-medium text-emerald-700 dark:text-emerald-300';
 
 export function FilePackagesPage() {
   return (
@@ -99,6 +101,7 @@ function FilePackagesPageContent() {
   const [formErrors, setFormErrors] = useState<FormErrors>({});
   const [notice, setNotice] = useState<string | null>(null);
   const [downloadError, setDownloadError] = useState<string | null>(null);
+  const [copiedPackageId, setCopiedPackageId] = useState<number | null>(null);
   const isAuthenticated = status === 'authenticated';
   const filePackages = useFilePackages(isAuthenticated);
   const createPackage = useCreateFilePackage();
@@ -183,15 +186,34 @@ function FilePackagesPageContent() {
     deletePackage.mutate(filePackage.id);
   }
 
+  async function copyDownloadLink(
+    filePackage: FilePackage,
+    downloadUrl: string,
+  ) {
+    try {
+      setDownloadError(null);
+      await navigator.clipboard.writeText(downloadUrl);
+      setCopiedPackageId(filePackage.id);
+      window.setTimeout(() => {
+        setCopiedPackageId((current) =>
+          current === filePackage.id ? null : current,
+        );
+      }, 2000);
+    } catch {
+      setDownloadError('Could not copy the download link.');
+    }
+  }
+
   async function downloadPackage(
     event: MouseEvent<HTMLAnchorElement>,
     filePackage: FilePackage,
+    downloadUrl: string,
   ) {
     event.preventDefault();
     setDownloadError(null);
 
     try {
-      await downloadArchive(filePackage);
+      await downloadArchive(filePackage, downloadUrl);
     } catch (error) {
       setDownloadError(
         error instanceof Error ? error.message : 'Download failed.',
@@ -262,7 +284,11 @@ function FilePackagesPageContent() {
           togglePending={toggleVisibility.isPending}
           onDelete={deleteFilePackageRecord}
           onDownload={downloadPackage}
+          onCopyLink={(filePackage, downloadUrl) =>
+            void copyDownloadLink(filePackage, downloadUrl)
+          }
           onToggleVisibility={togglePackageVisibility}
+          copiedPackageId={copiedPackageId}
         />
       )}
     </section>
@@ -400,23 +426,28 @@ function UploadPanel({
 }
 
 type PackageListProps = {
+  copiedPackageId: number | null;
   deletePending: boolean;
   filePackages: FilePackage[];
   isLoading: boolean;
   togglePending: boolean;
+  onCopyLink: (filePackage: FilePackage, downloadUrl: string) => void;
   onDelete: (filePackage: FilePackage) => void;
   onDownload: (
     event: MouseEvent<HTMLAnchorElement>,
     filePackage: FilePackage,
+    downloadUrl: string,
   ) => void;
   onToggleVisibility: (filePackage: FilePackage) => void;
 };
 
 function PackageList({
+  copiedPackageId,
   deletePending,
   filePackages,
   isLoading,
   togglePending,
+  onCopyLink,
   onDelete,
   onDownload,
   onToggleVisibility,
@@ -435,102 +466,127 @@ function PackageList({
 
   return (
     <ul className={listClass}>
-      {filePackages.map((filePackage) => (
-        <li key={filePackage.id}>
-          <Card className={cardClass}>
-            <div className={packageHeaderClass}>
-              <div>
-                <h2 className={packageNameClass}>{filePackage.name}</h2>
-                {filePackage.failure_message && (
-                  <p className={errorClass}>{filePackage.failure_message}</p>
-                )}
-              </div>
-              <div className="flex flex-wrap gap-2">
-                <span
-                  className={joinClasses(
-                    statusBadgeBaseClass,
-                    statusClasses[filePackage.status],
+      {filePackages.map((filePackage) => {
+        const absoluteDownloadUrl = filePackage.download_url
+          ? toAbsoluteDownloadUrl(filePackage.download_url)
+          : '';
+
+        return (
+          <li key={filePackage.id}>
+            <Card className={cardClass}>
+              <div className={packageHeaderClass}>
+                <div>
+                  <h2 className={packageNameClass}>{filePackage.name}</h2>
+                  {filePackage.failure_message && (
+                    <p className={errorClass}>{filePackage.failure_message}</p>
                   )}
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  <span
+                    className={joinClasses(
+                      statusBadgeBaseClass,
+                      statusClasses[filePackage.status],
+                    )}
+                  >
+                    {filePackage.status}
+                  </span>
+                  <span className={visibilityBadgeClass}>
+                    {filePackage.public_access ? 'Public' : 'Private'}
+                  </span>
+                </div>
+              </div>
+
+              <dl className={metadataGridClass}>
+                <div>
+                  <dt className={metadataLabelClass}>Created</dt>
+                  <dd>{formatTimestamp(filePackage.created_at)}</dd>
+                </div>
+                <div>
+                  <dt className={metadataLabelClass}>Downloads</dt>
+                  <dd>{filePackage.download_count}</dd>
+                </div>
+                <div>
+                  <dt className={metadataLabelClass}>Last downloaded</dt>
+                  <dd>
+                    {filePackage.last_downloaded_at
+                      ? formatTimestamp(filePackage.last_downloaded_at)
+                      : 'Never'}
+                  </dd>
+                </div>
+                <div>
+                  <dt className={metadataLabelClass}>Archive</dt>
+                  <dd>{filePackage.zip_filename}</dd>
+                </div>
+              </dl>
+
+              <div className={actionsClass}>
+                {filePackage.status === 'ready' && (
+                  <a
+                    href={absoluteDownloadUrl}
+                    download={filePackage.zip_filename}
+                    className={downloadLinkClass}
+                    onClick={(event) =>
+                      onDownload(event, filePackage, absoluteDownloadUrl)
+                    }
+                  >
+                    Download
+                  </a>
+                )}
+
+                {filePackage.status === 'ready' &&
+                  filePackage.public_access &&
+                  filePackage.download_url && (
+                    <>
+                      <Button
+                        type="button"
+                        variant="secondary"
+                        size="sm"
+                        onClick={() =>
+                          onCopyLink(filePackage, absoluteDownloadUrl)
+                        }
+                      >
+                        Copy link
+                      </Button>
+                      {copiedPackageId === filePackage.id && (
+                        <span className={copiedTextClass}>Copied!</span>
+                      )}
+                    </>
+                  )}
+
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  disabled={togglePending}
+                  onClick={() => onToggleVisibility(filePackage)}
                 >
-                  {filePackage.status}
-                </span>
-                <span className={visibilityBadgeClass}>
-                  {filePackage.public_access ? 'Public' : 'Private'}
-                </span>
-              </div>
-            </div>
+                  {filePackage.public_access ? 'Make private' : 'Make public'}
+                </Button>
 
-            <dl className={metadataGridClass}>
-              <div>
-                <dt className={metadataLabelClass}>Created</dt>
-                <dd>{formatTimestamp(filePackage.created_at)}</dd>
-              </div>
-              <div>
-                <dt className={metadataLabelClass}>Downloads</dt>
-                <dd>{filePackage.download_count}</dd>
-              </div>
-              <div>
-                <dt className={metadataLabelClass}>Last downloaded</dt>
-                <dd>
-                  {filePackage.last_downloaded_at
-                    ? formatTimestamp(filePackage.last_downloaded_at)
-                    : 'Never'}
-                </dd>
-              </div>
-              <div>
-                <dt className={metadataLabelClass}>Archive</dt>
-                <dd>{filePackage.zip_filename}</dd>
-              </div>
-            </dl>
-
-            <div className={actionsClass}>
-              {filePackage.status === 'ready' && (
-                <a
-                  href={`/api${filePackageDownloadPath(filePackage.download_token)}`}
-                  download={filePackage.zip_filename}
-                  className={downloadLinkClass}
-                  onClick={(event) => onDownload(event, filePackage)}
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  disabled={deletePending}
+                  onClick={() => onDelete(filePackage)}
                 >
-                  Download
-                </a>
-              )}
-
-              <Button
-                type="button"
-                variant="secondary"
-                size="sm"
-                disabled={togglePending}
-                onClick={() => onToggleVisibility(filePackage)}
-              >
-                {filePackage.public_access ? 'Make private' : 'Make public'}
-              </Button>
-
-              <Button
-                type="button"
-                variant="secondary"
-                size="sm"
-                disabled={deletePending}
-                onClick={() => onDelete(filePackage)}
-              >
-                Delete
-              </Button>
-            </div>
-          </Card>
-        </li>
-      ))}
+                  Delete
+                </Button>
+              </div>
+            </Card>
+          </li>
+        );
+      })}
     </ul>
   );
 }
 
-async function downloadArchive(filePackage: FilePackage) {
+async function downloadArchive(filePackage: FilePackage, downloadUrl: string) {
   const accessToken = getAccessToken();
-  const response = await fetch(
-    `/api${filePackageDownloadPath(filePackage.download_token)}`,
-    {
-      credentials: 'include',
-      headers: accessToken ? { Authorization: `Bearer ${accessToken}` } : {},
-    },
-  );
+  const response = await fetch(downloadUrl, {
+    credentials: 'include',
+    headers: accessToken ? { Authorization: `Bearer ${accessToken}` } : {},
+  });
 
   if (!response.ok) {
     throw new Error('Download failed.');

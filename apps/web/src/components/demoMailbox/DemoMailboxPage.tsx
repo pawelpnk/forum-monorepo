@@ -37,9 +37,11 @@ const detailTitleClass =
   'text-lg font-semibold text-zinc-950 dark:text-zinc-50';
 const detailMetaClass = 'space-y-1 text-sm text-zinc-600 dark:text-zinc-400';
 const bodyClass =
-  'whitespace-pre-wrap rounded-lg border border-zinc-200 bg-zinc-50 p-4 text-sm text-zinc-800 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-200';
+  'max-w-full space-y-1 rounded-lg border border-zinc-200 bg-zinc-50 p-4 text-sm text-zinc-800 [overflow-wrap:anywhere] break-words dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-200';
 const htmlBodyClass =
-  'max-h-64 overflow-auto rounded-lg border border-zinc-200 bg-zinc-50 p-4 text-xs text-zinc-700 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-300';
+  'max-h-64 max-w-full overflow-auto rounded-lg border border-zinc-200 bg-zinc-50 p-4 text-xs text-zinc-700 [overflow-wrap:anywhere] break-words dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-300';
+const downloadLinkClass =
+  'font-medium text-blue-600 underline-offset-2 hover:underline dark:text-blue-400';
 const loadingClass = 'text-sm text-zinc-600 dark:text-zinc-400';
 
 export function DemoMailboxPage() {
@@ -183,13 +185,44 @@ function EmailDetail({ email, isLoading, isMarkingRead }: EmailDetailProps) {
           </Button>
         )}
 
-        <pre className={bodyClass}>{email.body_text}</pre>
+        <EmailBodyText body={email.body_text} />
 
         {email.body_html && (
           <pre className={htmlBodyClass}>{email.body_html}</pre>
         )}
       </article>
     </Card>
+  );
+}
+
+function EmailBodyText({ body }: { body: string }) {
+  return (
+    <div className={bodyClass}>
+      {body.split('\n').map((line, index) => (
+        <p key={`${line}-${index}`}>{renderBodyLine(line)}</p>
+      ))}
+    </div>
+  );
+}
+
+function renderBodyLine(line: string) {
+  const downloadUrl = line.match(/^Download:\s+(?<url>https?:\/\/\S+)\s*$/)
+    ?.groups?.url;
+
+  if (!downloadUrl) return line;
+
+  return (
+    <>
+      Download:{' '}
+      <a
+        href={downloadUrl}
+        className={downloadLinkClass}
+        target="_blank"
+        rel="noreferrer"
+      >
+        Download package
+      </a>
+    </>
   );
 }
 
