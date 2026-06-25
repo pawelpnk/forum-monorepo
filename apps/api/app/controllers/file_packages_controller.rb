@@ -2,7 +2,7 @@ class FilePackagesController < ApplicationController
   before_action :authenticate_user!
 
   def index
-    file_packages = current_user.file_packages.with_attached_archive.latest
+    file_packages = FilePackages::ListQuery.new(user: current_user).call
 
     render_payload(
       {
@@ -23,20 +23,39 @@ class FilePackagesController < ApplicationController
       public_access: file_package_params[:public_access]
     ).call
 
-    render_file_package(file_package, status: :created)
+    render_payload(
+      {
+        file_package: serialize_as_hash(
+          blueprint: FilePackageBlueprint,
+          value: file_package
+        )
+      },
+      status: :created
+    )
   end
 
   def toggle_visibility
-    file_package = FilePackages::UpdateVisibilityService.new(
-      file_package: owned_file_package,
+    file_package = FilePackages::ToggleVisibilityService.new(
+      user: current_user,
+      id: params[:id],
       public_access: visibility_params[:public_access]
     ).call
 
-    render_file_package(file_package)
+    render_payload(
+      {
+        file_package: serialize_as_hash(
+          blueprint: FilePackageBlueprint,
+          value: file_package
+        )
+      }
+    )
   end
 
   def destroy
-    FilePackages::DestroyService.new(file_package: owned_file_package).call
+    FilePackages::DestroyService.new(
+      user: current_user,
+      id: params[:id]
+    ).call
 
     render_no_content
   end
@@ -49,23 +68,5 @@ class FilePackagesController < ApplicationController
 
   def visibility_params
     params.require(:file_package).permit(:public_access)
-  end
-
-  def owned_file_package
-    @owned_file_package ||= FilePackage.find(params[:id]).tap do |file_package|
-      raise ForbiddenError, 'You can only manage your own packages' unless file_package.user_id == current_user.id
-    end
-  end
-
-  def render_file_package(file_package, status: :ok)
-    render_payload(
-      {
-        file_package: serialize_as_hash(
-          blueprint: FilePackageBlueprint,
-          value: file_package
-        )
-      },
-      status: status
-    )
   end
 end
