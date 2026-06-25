@@ -10,7 +10,6 @@ module FilePackages
       ArchiveBuilderService.new(file_package: file_package, password: password).call
       file_package.update!(
         status: FilePackage::READY_STATUS,
-        password_digest: BCrypt::Password.create(password),
         failure_message: nil
       )
       deliver_password_email(file_package, password)

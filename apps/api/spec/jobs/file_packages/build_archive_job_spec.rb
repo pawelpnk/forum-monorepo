@@ -22,15 +22,14 @@ RSpec.describe FilePackages::BuildArchiveJob do
     )
   end
 
-  it 'creates an encrypted ZIP attachment, stores only a password digest, and sends a demo email' do
+  it 'creates an encrypted ZIP attachment without storing a password and sends a demo email' do
     expect { perform_job }.to change(DemoEmail, :count).by(1)
 
     file_package.reload
     expect(file_package).to be_ready
     expect(file_package.archive).to be_attached
     expect(file_package.archive.filename.to_s).to eq('Secret docs.zip')
-    expect(file_package.password_digest).to be_present
-    expect(BCrypt::Password.new(file_package.password_digest)).to eq(password)
+    expect(file_package.attributes.keys).not_to include('password_digest', 'password_hash')
     expect(file_package.attributes.values).not_to include(password)
 
     expect(read_zip_entries(file_package.archive.download, password)).to eq(
@@ -63,7 +62,8 @@ RSpec.describe FilePackages::BuildArchiveJob do
       generated_password = DemoEmail.latest.first.body_text.match(/Password: (?<password>.+)$/)[:password]
 
       expect(generated_password.length).to be >= 24
-      expect(BCrypt::Password.new(file_package.reload.password_digest)).to eq(generated_password)
+      expect(file_package.reload.attributes.keys).not_to include('password_digest', 'password_hash')
+      expect(file_package.attributes.values).not_to include(generated_password)
       expect(read_zip_entries(file_package.archive.download, generated_password)).to include('alpha.txt' => 'alpha content')
     end
   end

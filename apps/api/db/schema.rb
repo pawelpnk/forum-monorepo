@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_06_24_120000) do
+ActiveRecord::Schema[8.1].define(version: 2026_06_25_160000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -148,7 +148,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_06_24_120000) do
     t.text "failure_message"
     t.datetime "last_downloaded_at"
     t.string "name", null: false
-    t.string "password_digest"
     t.boolean "public_access", default: true, null: false
     t.bigint "source_files_byte_size", default: 0, null: false
     t.string "status", default: "pending", null: false

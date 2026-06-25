@@ -49,6 +49,7 @@ RSpec.describe 'File packages', type: :request do
       expect(package.source_files.first.filename.to_s).to eq('secret note.txt')
       expect(response_json['file_package']).not_to have_key('password')
       expect(response_json['file_package']).not_to have_key('password_digest')
+      expect(response_json['file_package']).not_to have_key('password_hash')
       expect(response_json['file_package']['download_url']).to eq("/file_packages/#{package.download_token}/download")
     end
 
