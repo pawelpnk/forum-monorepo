@@ -203,6 +203,56 @@ describe('FilePackagesPage', () => {
     ).toBeInTheDocument();
   });
 
+  it('appends, removes, re-adds, and deduplicates selected files before submit', async () => {
+    const user = userEvent.setup();
+    const fileA = new File(['alpha'], 'alpha.txt', {
+      type: 'text/plain',
+      lastModified: 100,
+    });
+    const fileB = new File(['beta'], 'beta.txt', {
+      type: 'text/plain',
+      lastModified: 200,
+    });
+
+    createMutateMock.mockImplementation((_input, options) => {
+      options.onSuccess(filePackageResponse);
+    });
+
+    render(<FilePackagesPage />);
+
+    const fileInput = screen.getByLabelText('Files');
+
+    await user.type(screen.getByLabelText('Package name'), 'Launch files');
+    await user.upload(fileInput, fileA);
+
+    expect(screen.getByText('alpha.txt - 5 B')).toBeInTheDocument();
+
+    await user.upload(fileInput, fileB);
+
+    expect(screen.getByText('alpha.txt - 5 B')).toBeInTheDocument();
+    expect(screen.getByText('beta.txt - 4 B')).toBeInTheDocument();
+
+    await user.click(screen.getAllByRole('button', { name: 'Remove' })[0]);
+
+    expect(screen.queryByText('alpha.txt - 5 B')).not.toBeInTheDocument();
+    expect(screen.getByText('beta.txt - 4 B')).toBeInTheDocument();
+
+    await user.upload(fileInput, fileA);
+    await user.upload(fileInput, fileA);
+
+    expect(screen.getAllByText('alpha.txt - 5 B')).toHaveLength(1);
+    expect(screen.getByText('beta.txt - 4 B')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Create package' }));
+
+    expect(createMutateMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        files: [fileB, fileA],
+      }),
+      expect.any(Object),
+    );
+  });
+
   it('renders package statuses, actions, token download URL, and public copy link', async () => {
     const user = userEvent.setup();
 

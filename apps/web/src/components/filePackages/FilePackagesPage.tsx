@@ -51,7 +51,7 @@ const errorClass = 'text-sm text-rose-600 dark:text-rose-400';
 const noticeClass =
   'rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800 dark:border-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-200';
 const fileInputClass =
-  'block w-full text-sm text-zinc-700 file:mr-3 file:rounded-md file:border-0 file:bg-zinc-950 file:px-3 file:py-2 file:text-sm file:font-medium file:text-zinc-100 dark:text-zinc-300 dark:file:bg-zinc-100 dark:file:text-zinc-950';
+  'block w-full cursor-pointer text-sm text-zinc-700 file:mr-3 file:cursor-pointer file:rounded-md file:border-0 file:bg-zinc-950 file:px-3 file:py-2 file:text-sm file:font-medium file:text-zinc-100 dark:text-zinc-300 dark:file:bg-zinc-100 dark:file:text-zinc-950';
 const selectedFilesClass =
   'space-y-2 rounded-lg bg-zinc-50 p-3 dark:bg-zinc-950';
 const selectedFileClass =
@@ -165,12 +165,27 @@ function FilePackagesPageContent() {
   }
 
   function selectFiles(event: ChangeEvent<HTMLInputElement>) {
-    setFiles(Array.from(event.target.files ?? []));
-    event.target.value = '';
+    const nextFiles = Array.from(event.currentTarget.files ?? []);
+
+    setFiles((currentFiles) => {
+      const filesByKey = new Map(
+        currentFiles.map((file) => [fileKey(file), file]),
+      );
+
+      nextFiles.forEach((file) => {
+        filesByKey.set(fileKey(file), file);
+      });
+
+      return Array.from(filesByKey.values());
+    });
+
+    event.currentTarget.value = '';
   }
 
   function removeFile(fileToRemove: File) {
-    setFiles((current) => current.filter((file) => file !== fileToRemove));
+    setFiles((current) =>
+      current.filter((file) => fileKey(file) !== fileKey(fileToRemove)),
+    );
   }
 
   function togglePackageVisibility(filePackage: FilePackage) {
@@ -361,10 +376,7 @@ function UploadPanel({
           {files.length > 0 && (
             <ul className={selectedFilesClass}>
               {files.map((file) => (
-                <li
-                  key={`${file.name}-${file.size}`}
-                  className={selectedFileClass}
-                >
+                <li key={fileKey(file)} className={selectedFileClass}>
                   <span>
                     {file.name} - {formatBytes(file.size)}
                   </span>
@@ -616,4 +628,8 @@ function formatBytes(value: number) {
   if (value < 1024 * 1024) return `${(value / 1024).toFixed(1)} KB`;
 
   return `${(value / (1024 * 1024)).toFixed(1)} MB`;
+}
+
+function fileKey(file: File) {
+  return `${file.name}:${file.size}:${file.lastModified}`;
 }
