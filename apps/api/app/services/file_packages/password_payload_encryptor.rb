@@ -1,6 +1,6 @@
 module FilePackages
   class PasswordPayloadEncryptor
-    KEY_DERIVATION_SALT = "file package password payload".freeze
+    KEY_DERIVATION_SALT = 'file package password payload'.freeze
 
     def self.encrypt(password)
       return nil if password.blank?
