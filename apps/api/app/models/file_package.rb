@@ -74,7 +74,7 @@ class FilePackage < ApplicationRecord
 
     self.class.where(id: id).update_all(
       [
-        "download_count = download_count + 1, last_downloaded_at = ?, updated_at = ?",
+        'download_count = download_count + 1, last_downloaded_at = ?, updated_at = ?',
         now,
         now
       ]
