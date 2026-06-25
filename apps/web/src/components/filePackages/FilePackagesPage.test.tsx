@@ -54,8 +54,8 @@ vi.mock('../../hooks/queries/filePackages/useDeleteFilePackage', () => ({
   useDeleteFilePackage: vi.fn(),
 }));
 
-vi.mock('../../app/auth/authSession', () => ({
-  getAccessToken: vi.fn(() => 'access-token'),
+vi.mock('../../utils/filePackages/downloadFilePackageArchive', () => ({
+  downloadFilePackageArchive: vi.fn(),
 }));
 
 function createUseAuthMock(

@@ -3,22 +3,16 @@ import { isApiError } from './errors';
 
 export type ApiClient = {
   get<T>(path: string, options?: RequestOptions): Promise<T>;
-  post<T>(
-    path: string,
-    body?: unknown,
-    options?: RequestOptions,
-  ): Promise<T>;
+  getBlob(path: string, options?: RequestOptions): Promise<Blob>;
+  post<T>(path: string, body?: unknown, options?: RequestOptions): Promise<T>;
   put<T>(path: string, body?: unknown, options?: RequestOptions): Promise<T>;
   patch<T>(path: string, body?: unknown, options?: RequestOptions): Promise<T>;
-  delete<T>(
-    path: string,
-    body?: unknown,
-    options?: RequestOptions,
-  ): Promise<T>;
+  delete<T>(path: string, body?: unknown, options?: RequestOptions): Promise<T>;
 };
 
 type RequestOptions = {
   timeoutMs?: number;
+  accept?: string;
 };
 
 type CreateApiClientArgs = {
@@ -57,14 +51,14 @@ export function createApiClient({
     accessToken?: string | null,
     options: RequestOptions = {},
   ) {
-    const url = `${normalizedBase}${path.startsWith('/') ? '' : '/'}${path}`;
+    const url = requestUrl(path);
     const timeoutMs = options.timeoutMs ?? requestTimeoutMs;
     const abortController = new AbortController();
 
     const fetchPromise = fetchFn(url, {
       method,
       credentials: 'include',
-      headers: requestHeaders(method, body, accessToken),
+      headers: requestHeaders(method, body, accessToken, options),
       body: requestBody(body),
       signal: abortController.signal,
     });
@@ -75,6 +69,12 @@ export function createApiClient({
         abortController.abort();
       },
     });
+  }
+
+  function requestUrl(path: string) {
+    if (/^https?:\/\//i.test(path)) return path;
+
+    return `${normalizedBase}${path.startsWith('/') ? '' : '/'}${path}`;
   }
 
   async function parseResponse<T>(res: Response): Promise<T> {
@@ -152,14 +152,14 @@ export function createApiClient({
     throw error;
   }
 
-  async function request<T>(
+  async function requestResponse(
     method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE',
     path: string,
     body?: unknown,
     accessTokenOverride?: string | null,
     hasRetried = false,
     options: RequestOptions = {},
-  ): Promise<T> {
+  ): Promise<Response> {
     const accessToken = accessTokenOverride ?? (await accessTokenForRequest());
     const res = await fetchResponse(method, path, body, accessToken, options);
 
@@ -167,7 +167,14 @@ export function createApiClient({
       const newAccessToken = await refreshAccessTokenOrFail();
 
       if (newAccessToken) {
-        return request<T>(method, path, body, newAccessToken, true, options);
+        return requestResponse(
+          method,
+          path,
+          body,
+          newAccessToken,
+          true,
+          options,
+        );
       }
 
       onAuthFailed?.();
@@ -177,12 +184,59 @@ export function createApiClient({
       onAuthFailed?.();
     }
 
+    return res;
+  }
+
+  async function request<T>(
+    method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE',
+    path: string,
+    body?: unknown,
+    accessTokenOverride?: string | null,
+    hasRetried = false,
+    options: RequestOptions = {},
+  ): Promise<T> {
+    const res = await requestResponse(
+      method,
+      path,
+      body,
+      accessTokenOverride,
+      hasRetried,
+      options,
+    );
+
     return parseResponse<T>(res);
+  }
+
+  async function requestBlob(
+    path: string,
+    options: RequestOptions = {},
+  ): Promise<Blob> {
+    const res = await requestResponse(
+      'GET',
+      path,
+      undefined,
+      undefined,
+      false,
+      {
+        ...options,
+        accept: options.accept ?? 'application/octet-stream',
+      },
+    );
+
+    if (!res.ok) {
+      await parseResponse<never>(res);
+    }
+
+    return res.blob();
   }
 
   return {
     get<T>(path: string, options?: RequestOptions): Promise<T> {
       return request<T>('GET', path, undefined, undefined, false, options);
+    },
+
+    getBlob(path: string, options?: RequestOptions): Promise<Blob> {
+      return requestBlob(path, options);
     },
 
     post<T>(
@@ -193,11 +247,7 @@ export function createApiClient({
       return request<T>('POST', path, body, undefined, false, options);
     },
 
-    put<T>(
-      path: string,
-      body?: unknown,
-      options?: RequestOptions,
-    ): Promise<T> {
+    put<T>(path: string, body?: unknown, options?: RequestOptions): Promise<T> {
       return request<T>('PUT', path, body, undefined, false, options);
     },
 
@@ -272,9 +322,10 @@ function requestHeaders(
   method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE',
   body: unknown,
   accessToken?: string | null,
+  options: RequestOptions = {},
 ): HeadersInit {
   return {
-    Accept: 'application/json',
+    Accept: options.accept ?? 'application/json',
     ...(method !== 'GET' && !isFormDataBody(body)
       ? { 'Content-Type': 'application/json' }
       : {}),

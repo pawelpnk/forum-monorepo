@@ -1,13 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { filePackage } from '../../hooks/queries/filePackages/filePackageHookTestFixtures';
-import { getAccessToken } from '../../app/auth/authSession';
+import { api } from '../../app/api';
 import { downloadFilePackageArchive } from './downloadFilePackageArchive';
 
-vi.mock('../../app/auth/authSession', () => ({
-  getAccessToken: vi.fn(),
+vi.mock('../../app/api', () => ({
+  api: {
+    getBlob: vi.fn(),
+  },
 }));
 
-const fetchMock = vi.fn();
 const createObjectURLMock = vi.fn();
 const revokeObjectURLMock = vi.fn();
 const originalCreateObjectURL = URL.createObjectURL;
@@ -16,10 +17,8 @@ const originalRevokeObjectURL = URL.revokeObjectURL;
 describe('downloadFilePackageArchive', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    fetchMock.mockReset();
     createObjectURLMock.mockReset();
     revokeObjectURLMock.mockReset();
-    vi.stubGlobal('fetch', fetchMock);
     Object.defineProperty(URL, 'createObjectURL', {
       configurable: true,
       value: createObjectURLMock,
@@ -32,7 +31,6 @@ describe('downloadFilePackageArchive', () => {
   });
 
   afterEach(() => {
-    vi.unstubAllGlobals();
     vi.restoreAllMocks();
     Object.defineProperty(URL, 'createObjectURL', {
       configurable: true,
@@ -44,7 +42,7 @@ describe('downloadFilePackageArchive', () => {
     });
   });
 
-  it('fetches the archive with bearer auth and triggers a browser download', async () => {
+  it('downloads the archive blob through the API client and triggers a browser download', async () => {
     const blob = new Blob(['archive'], { type: 'application/zip' });
     const clickSpy = vi
       .spyOn(HTMLAnchorElement.prototype, 'click')
@@ -54,17 +52,12 @@ describe('downloadFilePackageArchive', () => {
       .mockImplementation(() => undefined);
     const appendChildSpy = vi.spyOn(document.body, 'appendChild');
 
-    vi.mocked(getAccessToken).mockReturnValue('access-token');
-    fetchMock.mockResolvedValue({
-      ok: true,
-      blob: vi.fn().mockResolvedValue(blob),
-    });
+    vi.mocked(api.getBlob).mockResolvedValue(blob);
 
     await downloadFilePackageArchive(filePackage, filePackage.download_url);
 
-    expect(fetchMock).toHaveBeenCalledWith(filePackage.download_url, {
-      credentials: 'include',
-      headers: { Authorization: 'Bearer access-token' },
+    expect(api.getBlob).toHaveBeenCalledWith(filePackage.download_url, {
+      accept: 'application/zip',
     });
     expect(createObjectURLMock).toHaveBeenCalledWith(blob);
     expect(appendChildSpy).toHaveBeenCalled();
@@ -76,34 +69,8 @@ describe('downloadFilePackageArchive', () => {
     expect(revokeObjectURLMock).toHaveBeenCalledWith('blob:archive');
   });
 
-  it('uses an empty headers object when there is no access token', async () => {
-    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(
-      () => undefined,
-    );
-    vi.spyOn(HTMLAnchorElement.prototype, 'remove').mockImplementation(
-      () => undefined,
-    );
-
-    vi.mocked(getAccessToken).mockReturnValue(null);
-    fetchMock.mockResolvedValue({
-      ok: true,
-      blob: vi.fn().mockResolvedValue(new Blob(['archive'])),
-    });
-
-    await downloadFilePackageArchive(filePackage, filePackage.download_url);
-
-    expect(fetchMock).toHaveBeenCalledWith(filePackage.download_url, {
-      credentials: 'include',
-      headers: {},
-    });
-  });
-
-  it('throws when the download response is not ok', async () => {
-    vi.mocked(getAccessToken).mockReturnValue('access-token');
-    fetchMock.mockResolvedValue({
-      ok: false,
-      blob: vi.fn(),
-    });
+  it('propagates API client download errors', async () => {
+    vi.mocked(api.getBlob).mockRejectedValue(new Error('Download failed.'));
 
     await expect(
       downloadFilePackageArchive(filePackage, filePackage.download_url),
