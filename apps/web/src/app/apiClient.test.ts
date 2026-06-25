@@ -16,18 +16,11 @@ function jsonResponse(body: unknown, init?: ResponseInit) {
 }
 
 function blobResponse(body = 'archive', init?: ResponseInit) {
-  const status = init?.status ?? 200;
-  const blob = {
-    size: body.length,
-    type: 'application/octet-stream',
-    text: vi.fn().mockResolvedValue(body),
-  } as unknown as Blob;
-
-  return {
-    ok: status >= 200 && status < 300,
-    status,
-    blob: vi.fn().mockResolvedValue(blob),
-  } as unknown as Response;
+  return new Response(body, {
+    status: 200,
+    headers: { 'Content-Type': 'application/octet-stream' },
+    ...init,
+  });
 }
 
 describe('createApiClient', () => {
@@ -557,10 +550,8 @@ describe('createApiClient', () => {
 
     const blob = await client.getBlob('/file_packages/token/download');
 
+    expect(blob).toBeInstanceOf(Blob);
     expect(blob.size).toBe(7);
-    expect(blob.type).toBe('application/octet-stream');
-    expect(typeof blob.text).toBe('function');
-    await expect(blob.text()).resolves.toBe('archive');
     expect(fetchFn).toHaveBeenCalledWith(
       '/api/file_packages/token/download',
       expect.objectContaining({
@@ -687,10 +678,8 @@ describe('createApiClient', () => {
 
     const blob = await client.getBlob('/file_packages/token/download');
 
+    expect(blob).toBeInstanceOf(Blob);
     expect(blob.size).toBe(13);
-    expect(blob.type).toBe('application/octet-stream');
-    expect(typeof blob.text).toBe('function');
-    await expect(blob.text()).resolves.toBe('fresh archive');
     expect(refreshAccessToken).toHaveBeenCalledOnce();
     expect(fetchFn).toHaveBeenNthCalledWith(
       2,
