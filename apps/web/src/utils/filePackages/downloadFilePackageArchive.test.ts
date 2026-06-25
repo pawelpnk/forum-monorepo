@@ -1,7 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { filePackage } from '../../hooks/queries/filePackages/filePackageHookTestFixtures';
 import { getAccessToken } from '../../app/auth/authSession';
-import { downloadFilePackageArchive } from './downloadFilePackageArchive';
+import {
+  downloadFilePackageArchive,
+  filePackageDownloadRequestUrl,
+} from './downloadFilePackageArchive';
 
 vi.mock('../../app/auth/authSession', () => ({
   getAccessToken: vi.fn(),
@@ -62,10 +65,13 @@ describe('downloadFilePackageArchive', () => {
 
     await downloadFilePackageArchive(filePackage, filePackage.download_url);
 
-    expect(fetchMock).toHaveBeenCalledWith(filePackage.download_url, {
-      credentials: 'include',
-      headers: { Authorization: 'Bearer access-token' },
-    });
+    expect(fetchMock).toHaveBeenCalledWith(
+      '/api/file_packages/download-token-123/download',
+      {
+        credentials: 'include',
+        headers: { Authorization: 'Bearer access-token' },
+      },
+    );
     expect(createObjectURLMock).toHaveBeenCalledWith(blob);
     expect(appendChildSpy).toHaveBeenCalled();
     const link = appendChildSpy.mock.calls[0]?.[0] as HTMLAnchorElement;
@@ -92,10 +98,13 @@ describe('downloadFilePackageArchive', () => {
 
     await downloadFilePackageArchive(filePackage, filePackage.download_url);
 
-    expect(fetchMock).toHaveBeenCalledWith(filePackage.download_url, {
-      credentials: 'include',
-      headers: {},
-    });
+    expect(fetchMock).toHaveBeenCalledWith(
+      '/api/file_packages/download-token-123/download',
+      {
+        credentials: 'include',
+        headers: {},
+      },
+    );
   });
 
   it('throws when the download response is not ok', async () => {
@@ -109,5 +118,35 @@ describe('downloadFilePackageArchive', () => {
       downloadFilePackageArchive(filePackage, filePackage.download_url),
     ).rejects.toThrow('Download failed.');
     expect(createObjectURLMock).not.toHaveBeenCalled();
+  });
+});
+
+describe('filePackageDownloadRequestUrl', () => {
+  it('normalizes absolute backend URLs to the frontend API proxy path', () => {
+    expect(
+      filePackageDownloadRequestUrl(
+        'http://localhost:3000/file_packages/abc/download',
+      ),
+    ).toBe('/api/file_packages/abc/download');
+  });
+
+  it('keeps already proxied API paths proxied only once', () => {
+    expect(
+      filePackageDownloadRequestUrl('/api/file_packages/abc/download?x=1'),
+    ).toBe('/api/file_packages/abc/download?x=1');
+  });
+
+  it('adds the API proxy prefix to relative backend paths', () => {
+    expect(filePackageDownloadRequestUrl('/file_packages/abc/download')).toBe(
+      '/api/file_packages/abc/download',
+    );
+  });
+
+  it('preserves query strings from absolute API URLs', () => {
+    expect(
+      filePackageDownloadRequestUrl(
+        'https://files.example.test/api/file_packages/abc/download?download=1',
+      ),
+    ).toBe('/api/file_packages/abc/download?download=1');
   });
 });
