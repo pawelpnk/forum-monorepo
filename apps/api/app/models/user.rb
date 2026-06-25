@@ -52,6 +52,7 @@ class User < ApplicationRecord
            dependent: :nullify,
            inverse_of: :reviewed_by
   has_many :game_scores, dependent: :destroy
+  has_many :file_packages, dependent: :destroy
 
   enum :role, {
     member: 'member',

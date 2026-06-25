@@ -505,6 +505,44 @@ export type DemoEmailResponse = {
   demo_email: DemoEmail;
 };
 
+export type FilePackageStatus = 'pending' | 'processing' | 'ready' | 'failed';
+
+export type FilePackage = {
+  id: number;
+  name: string;
+  status: FilePackageStatus;
+  public_access: boolean;
+  download_token: string;
+  download_url: string;
+  zip_filename: string;
+  download_count: number;
+  last_downloaded_at: string | null;
+  failure_message: string | null;
+  created_at: string;
+  updated_at: string;
+};
+
+export type FilePackagesResponse = {
+  file_packages: FilePackage[];
+};
+
+export type FilePackageResponse = {
+  file_package: FilePackage;
+};
+
+export type CreateFilePackageInput = {
+  name: string;
+  files: File[];
+  password?: string;
+  public_access: boolean;
+};
+
+export type UpdateFilePackageVisibilityRequest = {
+  file_package: {
+    public_access: boolean;
+  };
+};
+
 export type ContentReportStatus = 'pending' | 'reviewed';
 
 export type ReportableType = 'Post' | 'LoungePost' | 'LoungeReply';

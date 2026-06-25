@@ -8,6 +8,7 @@ module ErrorHandling
     rescue_from ValidationError, with: :render_unprocessable_entity
     rescue_from UnauthorizedError, with: :render_unauthorized_error
     rescue_from ForbiddenError, with: :render_forbidden_error
+    rescue_from ConflictError, with: :render_conflict_error
     rescue_from UnavailableError, with: :render_unavailable
   end
 
@@ -67,6 +68,16 @@ module ErrorHandling
       message: exception.message,
       details: exception.details
     )
+  end
+
+  def render_conflict_error(exception)
+    render json: {
+      error: error_schema(
+        code: exception.code,
+        message: exception.message,
+        details: exception.details
+      )
+    }, status: :conflict
   end
 
   def render_not_found(exception)

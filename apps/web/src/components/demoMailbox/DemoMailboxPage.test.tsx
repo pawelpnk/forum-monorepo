@@ -133,6 +133,36 @@ describe('DemoMailboxPage', () => {
     expect(screen.getByText('<p>Application: Forum</p>')).toBeInTheDocument();
   });
 
+  it('renders package download URLs as wrapped download links', async () => {
+    const user = userEvent.setup();
+    const downloadUrl =
+      'http://localhost:3000/file_packages/a-very-long-public-download-token-that-should-not-stretch-the-mailbox/download';
+
+    vi.mocked(useDemoEmail).mockReturnValue(
+      createDemoEmailQueryMock({
+        data: {
+          demo_email: {
+            ...demoEmail,
+            body_text: `Package: Launch files\nPassword: secret\nDownload: ${downloadUrl}`,
+          },
+        },
+      }),
+    );
+
+    render(<DemoMailboxPage />);
+
+    await user.click(
+      screen.getByRole('button', { name: /Forum email delivery test/ }),
+    );
+
+    expect(screen.getByText('Package: Launch files')).toBeInTheDocument();
+    expect(screen.getByText('Password: secret')).toBeInTheDocument();
+    expect(
+      screen.getByRole('link', { name: 'Download package' }),
+    ).toHaveAttribute('href', downloadUrl);
+    expect(screen.queryByText(downloadUrl)).not.toBeInTheDocument();
+  });
+
   it('renders API error state', () => {
     const error: ApiError = {
       error: {

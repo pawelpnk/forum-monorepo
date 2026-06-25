@@ -22,9 +22,12 @@ import type {
   CreateCategoryResponse,
   CreateReportRequest,
   CreateReportResponse,
+  CreateFilePackageInput,
   CreateUserRestrictionRequest,
   DemoEmailResponse,
   DemoEmailsResponse,
+  FilePackageResponse,
+  FilePackagesResponse,
   AddConversationMembersRequest,
   ConversationResponse,
   ConversationsResponse,
@@ -78,6 +81,7 @@ import type {
   TopicCreationLimit,
   UpdateCategoryRequest,
   UpdateCategoryResponse,
+  UpdateFilePackageVisibilityRequest,
   UpdateLoungePostRequest,
   UpdateLoungeReplyRequest,
   UserFollowRequest,
@@ -166,6 +170,22 @@ function avatarFormData(file: File, crop?: UploadAvatarCrop) {
     formData.append('avatar[crop_width]', String(crop.crop_width));
     formData.append('avatar[crop_height]', String(crop.crop_height));
   }
+
+  return formData;
+}
+
+function filePackageFormData(input: CreateFilePackageInput) {
+  const formData = new FormData();
+  formData.append('file_package[name]', input.name);
+  formData.append('file_package[public_access]', String(input.public_access));
+
+  if (input.password) {
+    formData.append('file_package[password]', input.password);
+  }
+
+  input.files.forEach((file) => {
+    formData.append('file_package[files][]', file);
+  });
 
   return formData;
 }
@@ -385,6 +405,45 @@ export function getDemoEmail(api: ApiClient, demoEmailId: number) {
 
 export function markDemoEmailRead(api: ApiClient, demoEmailId: number) {
   return api.post<DemoEmailResponse>(`/demo_emails/${demoEmailId}/read`);
+}
+
+export function getFilePackages(api: ApiClient) {
+  return api.get<FilePackagesResponse>('/file_packages');
+}
+
+export function createFilePackage(
+  api: ApiClient,
+  input: CreateFilePackageInput,
+) {
+  return api.post<FilePackageResponse>(
+    '/file_packages',
+    filePackageFormData(input),
+  );
+}
+
+export function toggleFilePackageVisibility(
+  api: ApiClient,
+  filePackageId: number,
+  publicAccess: boolean,
+) {
+  const requestBody: UpdateFilePackageVisibilityRequest = {
+    file_package: {
+      public_access: publicAccess,
+    },
+  };
+
+  return api.patch<FilePackageResponse>(
+    `/file_packages/${filePackageId}/visibility`,
+    requestBody,
+  );
+}
+
+export function deleteFilePackage(api: ApiClient, filePackageId: number) {
+  return api.delete<void>(`/file_packages/${filePackageId}`);
+}
+
+export function filePackageDownloadPath(downloadToken: string) {
+  return `/file_packages/${encodeURIComponent(downloadToken)}/download`;
 }
 
 export function getTwoFactorDemoEmails(
