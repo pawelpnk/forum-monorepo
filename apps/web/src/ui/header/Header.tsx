@@ -114,9 +114,14 @@ export function Header() {
         Search
       </Link>
       {isAuthenticated && (
-        <Link to="/demo-mailbox" className={navLinkClass}>
-          Demo Mailbox
-        </Link>
+        <>
+          <Link to="/files" className={navLinkClass}>
+            Files
+          </Link>
+          <Link to="/demo-mailbox" className={navLinkClass}>
+            Demo Mailbox
+          </Link>
+        </>
       )}
       {isAdmin && (
         <>
@@ -173,13 +178,22 @@ export function Header() {
         Search
       </Link>
       {isAuthenticated && (
-        <Link
-          to="/demo-mailbox"
-          className={navLinkClass}
-          onClick={() => setIsMobileMenuOpen(false)}
-        >
-          Demo Mailbox
-        </Link>
+        <>
+          <Link
+            to="/files"
+            className={navLinkClass}
+            onClick={() => setIsMobileMenuOpen(false)}
+          >
+            Files
+          </Link>
+          <Link
+            to="/demo-mailbox"
+            className={navLinkClass}
+            onClick={() => setIsMobileMenuOpen(false)}
+          >
+            Demo Mailbox
+          </Link>
+        </>
       )}
       {isAdmin && (
         <>

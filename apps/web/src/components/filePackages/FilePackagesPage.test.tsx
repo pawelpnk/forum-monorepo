@@ -1,0 +1,247 @@
+import type { ReactNode } from 'react';
+import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { FilePackagesPage } from './FilePackagesPage';
+import { useAuth } from '../../ui/auth/useAuth';
+import { useCreateFilePackage } from '../../hooks/queries/filePackages/useCreateFilePackage';
+import { useDeleteFilePackage } from '../../hooks/queries/filePackages/useDeleteFilePackage';
+import { useFilePackages } from '../../hooks/queries/filePackages/useFilePackages';
+import { useToggleFilePackageVisibility } from '../../hooks/queries/filePackages/useToggleFilePackageVisibility';
+import {
+  filePackage,
+  filePackageResponse,
+  filePackagesResponse,
+} from '../../hooks/queries/filePackages/filePackageHookTestFixtures';
+
+type UseAuthReturn = ReturnType<typeof useAuth>;
+type UseFilePackagesReturn = ReturnType<typeof useFilePackages>;
+type UseCreateFilePackageReturn = ReturnType<typeof useCreateFilePackage>;
+type UseToggleFilePackageVisibilityReturn = ReturnType<
+  typeof useToggleFilePackageVisibility
+>;
+type UseDeleteFilePackageReturn = ReturnType<typeof useDeleteFilePackage>;
+
+const createMutateMock = vi.fn();
+const toggleMutateMock = vi.fn();
+const deleteMutateMock = vi.fn();
+
+vi.mock('../../ui/auth/AuthenticatedOnly', () => ({
+  AuthenticatedOnly: ({ children }: { children: ReactNode }) => children,
+}));
+
+vi.mock('../../ui/auth/useAuth', () => ({
+  useAuth: vi.fn(),
+}));
+
+vi.mock('../../hooks/queries/filePackages/useFilePackages', () => ({
+  useFilePackages: vi.fn(),
+}));
+
+vi.mock('../../hooks/queries/filePackages/useCreateFilePackage', () => ({
+  useCreateFilePackage: vi.fn(),
+}));
+
+vi.mock(
+  '../../hooks/queries/filePackages/useToggleFilePackageVisibility',
+  () => ({
+    useToggleFilePackageVisibility: vi.fn(),
+  }),
+);
+
+vi.mock('../../hooks/queries/filePackages/useDeleteFilePackage', () => ({
+  useDeleteFilePackage: vi.fn(),
+}));
+
+vi.mock('../../app/auth/authSession', () => ({
+  getAccessToken: vi.fn(() => 'access-token'),
+}));
+
+function createUseAuthMock(
+  overrides: Partial<UseAuthReturn> = {},
+): UseAuthReturn {
+  return {
+    user: {
+      id: 1,
+      email: 'member@example.com',
+      username: 'member',
+      role: 'member',
+    },
+    status: 'authenticated',
+    setSession: vi.fn(),
+    setUser: vi.fn(),
+    setStatus: vi.fn(),
+    clearSession: vi.fn(),
+    ...overrides,
+  };
+}
+
+function createFilePackagesQueryMock(
+  overrides: Partial<UseFilePackagesReturn> = {},
+) {
+  return {
+    data: filePackagesResponse,
+    error: null,
+    isLoading: false,
+    ...overrides,
+  } as UseFilePackagesReturn;
+}
+
+function createMutationMock<T>(
+  mutate: ReturnType<typeof vi.fn>,
+  overrides: Partial<T> = {},
+) {
+  return {
+    mutate,
+    mutateAsync: vi.fn(),
+    reset: vi.fn(),
+    data: undefined,
+    error: null,
+    variables: undefined,
+    isError: false,
+    isIdle: true,
+    isPaused: false,
+    isPending: false,
+    isSuccess: false,
+    status: 'idle',
+    failureCount: 0,
+    failureReason: null,
+    submittedAt: 0,
+    context: undefined,
+    ...overrides,
+  } as T;
+}
+
+describe('FilePackagesPage', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.mocked(useAuth).mockReturnValue(createUseAuthMock());
+    vi.mocked(useFilePackages).mockReturnValue(createFilePackagesQueryMock());
+    vi.mocked(useCreateFilePackage).mockReturnValue(
+      createMutationMock<UseCreateFilePackageReturn>(createMutateMock),
+    );
+    vi.mocked(useToggleFilePackageVisibility).mockReturnValue(
+      createMutationMock<UseToggleFilePackageVisibilityReturn>(
+        toggleMutateMock,
+      ),
+    );
+    vi.mocked(useDeleteFilePackage).mockReturnValue(
+      createMutationMock<UseDeleteFilePackageReturn>(deleteMutateMock),
+    );
+  });
+
+  it('validates required name and files', async () => {
+    const user = userEvent.setup();
+
+    render(<FilePackagesPage />);
+
+    await user.click(screen.getByRole('button', { name: 'Create package' }));
+
+    expect(screen.getByText('Name is required.')).toBeInTheDocument();
+    expect(screen.getByText('Select at least one file.')).toBeInTheDocument();
+    expect(createMutateMock).not.toHaveBeenCalled();
+  });
+
+  it('validates selected file total size', async () => {
+    const user = userEvent.setup();
+    const largeFile = new File(['x'], 'large.bin', {
+      type: 'application/octet-stream',
+    });
+
+    Object.defineProperty(largeFile, 'size', {
+      value: 31 * 1024 * 1024,
+    });
+
+    render(<FilePackagesPage />);
+
+    await user.type(screen.getByLabelText('Package name'), 'Large files');
+    await user.upload(screen.getByLabelText('Files'), largeFile);
+    await user.click(screen.getByRole('button', { name: 'Create package' }));
+
+    expect(
+      screen.getByText('Selected files must be 30 MB or less in total.'),
+    ).toBeInTheDocument();
+    expect(createMutateMock).not.toHaveBeenCalled();
+  });
+
+  it('submits selected files and shows the preparation notice', async () => {
+    const user = userEvent.setup();
+    const file = new File(['alpha'], 'alpha.txt', { type: 'text/plain' });
+
+    createMutateMock.mockImplementation((_input, options) => {
+      options.onSuccess(filePackageResponse);
+    });
+
+    render(<FilePackagesPage />);
+
+    await user.type(screen.getByLabelText('Package name'), 'Launch files');
+    await user.type(screen.getByLabelText('Password'), 'secret-password');
+    await user.upload(screen.getByLabelText('Files'), file);
+    await user.click(screen.getByRole('button', { name: 'Create package' }));
+
+    expect(createMutateMock).toHaveBeenCalledWith(
+      {
+        name: 'Launch files',
+        files: [file],
+        password: 'secret-password',
+        public_access: true,
+      },
+      expect.any(Object),
+    );
+    expect(
+      screen.getByText(
+        'Your ZIP is being prepared. The password will be sent to your demo mailbox.',
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it('renders package statuses, actions, and token download URL', async () => {
+    const user = userEvent.setup();
+
+    render(<FilePackagesPage />);
+
+    await user.click(screen.getByRole('button', { name: 'My packages list' }));
+
+    expect(screen.getByText('Launch files')).toBeInTheDocument();
+    expect(screen.getByText('Processing files')).toBeInTheDocument();
+    expect(screen.getByText('ready')).toBeInTheDocument();
+    expect(screen.getByText('processing')).toBeInTheDocument();
+    expect(screen.getByText('Public')).toBeInTheDocument();
+    expect(screen.getByText('Private')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Download' })).toHaveAttribute(
+      'href',
+      '/api/file_packages/download-token-123/download',
+    );
+    expect(screen.getAllByRole('button', { name: /Make/ })).toHaveLength(2);
+    expect(screen.getAllByRole('button', { name: 'Delete' })).toHaveLength(2);
+  });
+
+  it('toggles package visibility', async () => {
+    const user = userEvent.setup();
+
+    render(<FilePackagesPage />);
+
+    await user.click(screen.getByRole('button', { name: 'My packages list' }));
+    await user.click(screen.getByRole('button', { name: 'Make private' }));
+
+    expect(toggleMutateMock).toHaveBeenCalledWith({
+      filePackageId: filePackage.id,
+      publicAccess: false,
+    });
+  });
+
+  it('deletes a package after confirmation', async () => {
+    const user = userEvent.setup();
+    const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(true);
+
+    render(<FilePackagesPage />);
+
+    await user.click(screen.getByRole('button', { name: 'My packages list' }));
+    await user.click(screen.getAllByRole('button', { name: 'Delete' })[0]);
+
+    expect(confirmSpy).toHaveBeenCalledWith('Delete Launch files?');
+    expect(deleteMutateMock).toHaveBeenCalledWith(filePackage.id);
+
+    confirmSpy.mockRestore();
+  });
+});

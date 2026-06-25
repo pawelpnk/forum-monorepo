@@ -338,6 +338,7 @@ GEM
     ruby-vips (2.3.0)
       ffi (~> 1.12)
       logger
+    rubyzip (3.4.0)
     securerandom (0.4.1)
     sidekiq (8.1.3)
       connection_pool (>= 3.0.0)
@@ -405,6 +406,7 @@ DEPENDENCIES
   rubocop
   rubocop-rails-omakase
   rubocop-rspec
+  rubyzip (~> 3.4)
   sidekiq
   thruster
   tzinfo-data
