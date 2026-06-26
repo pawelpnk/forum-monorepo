@@ -8,6 +8,7 @@ import { useCreateFilePackage } from '../../hooks/queries/filePackages/useCreate
 import { useDeleteFilePackage } from '../../hooks/queries/filePackages/useDeleteFilePackage';
 import { useFilePackages } from '../../hooks/queries/filePackages/useFilePackages';
 import { useToggleFilePackageVisibility } from '../../hooks/queries/filePackages/useToggleFilePackageVisibility';
+import * as downloadArchiveUtils from '../../utils/filePackages/downloadFilePackageArchive';
 import {
   filePackage,
   filePackageResponse,
@@ -116,6 +117,10 @@ function createMutationMock<T>(
 describe('FilePackagesPage', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    Object.defineProperty(window, 'isSecureContext', {
+      value: true,
+      configurable: true,
+    });
     Object.defineProperty(navigator, 'clipboard', {
       value: {
         writeText: writeTextMock,
@@ -279,6 +284,20 @@ describe('FilePackagesPage', () => {
 
   it('copies only public ready package links', async () => {
     const user = userEvent.setup();
+    const fetchMock = vi.fn();
+    const requestUrlSpy = vi.spyOn(
+      downloadArchiveUtils,
+      'filePackageDownloadRequestUrl',
+    );
+    const downloadSpy = vi.spyOn(
+      downloadArchiveUtils,
+      'downloadFilePackageArchive',
+    );
+    const anchorClickSpy = vi
+      .spyOn(HTMLAnchorElement.prototype, 'click')
+      .mockImplementation(() => undefined);
+
+    vi.stubGlobal('fetch', fetchMock);
     Object.defineProperty(navigator, 'clipboard', {
       value: {
         writeText: writeTextMock,
@@ -304,19 +323,65 @@ describe('FilePackagesPage', () => {
       }),
     );
 
-    render(<FilePackagesPage />);
+    try {
+      render(<FilePackagesPage />);
 
-    await user.click(screen.getByRole('button', { name: 'My packages list' }));
+      await user.click(
+        screen.getByRole('button', { name: 'My packages list' }),
+      );
 
-    expect(screen.getAllByRole('link', { name: 'Download' })).toHaveLength(2);
-    expect(screen.getAllByRole('button', { name: 'Copy link' })).toHaveLength(
-      1,
-    );
+      expect(screen.getAllByRole('link', { name: 'Download' })).toHaveLength(2);
+      expect(screen.getAllByRole('button', { name: 'Copy link' })).toHaveLength(
+        1,
+      );
 
-    await user.click(screen.getByRole('button', { name: 'Copy link' }));
+      await user.click(screen.getByRole('button', { name: 'Copy link' }));
 
-    expect(writeTextMock).toHaveBeenCalledWith(filePackage.download_url);
-    expect(await screen.findByText('Copied!')).toBeInTheDocument();
+      expect(writeTextMock).toHaveBeenCalledWith(filePackage.download_url);
+      expect(requestUrlSpy).not.toHaveBeenCalled();
+      expect(downloadSpy).not.toHaveBeenCalled();
+      expect(fetchMock).not.toHaveBeenCalled();
+      expect(anchorClickSpy).not.toHaveBeenCalled();
+      expect(await screen.findByText('Copied!')).toBeInTheDocument();
+    } finally {
+      requestUrlSpy.mockRestore();
+      downloadSpy.mockRestore();
+      anchorClickSpy.mockRestore();
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('uses textarea copy fallback on insecure contexts', async () => {
+    const user = userEvent.setup();
+    const execCommandMock = vi.fn().mockReturnValue(true);
+    const originalExecCommand = document.execCommand;
+
+    Object.defineProperty(window, 'isSecureContext', {
+      value: false,
+      configurable: true,
+    });
+    Object.defineProperty(document, 'execCommand', {
+      value: execCommandMock,
+      configurable: true,
+    });
+
+    try {
+      render(<FilePackagesPage />);
+
+      await user.click(
+        screen.getByRole('button', { name: 'My packages list' }),
+      );
+      await user.click(screen.getByRole('button', { name: 'Copy link' }));
+
+      expect(writeTextMock).not.toHaveBeenCalled();
+      expect(execCommandMock).toHaveBeenCalledWith('copy');
+      expect(await screen.findByText('Copied!')).toBeInTheDocument();
+    } finally {
+      Object.defineProperty(document, 'execCommand', {
+        value: originalExecCommand,
+        configurable: true,
+      });
+    }
   });
 
   it('toggles package visibility', async () => {

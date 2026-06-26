@@ -1,10 +1,11 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import type {
   Notification,
   NotificationStreamEvent,
   NotificationsResponse,
 } from '@forum/shared';
 import { type InfiniteData, useQueryClient } from '@tanstack/react-query';
+import { refreshAuthSession } from '../../app/api';
 import { getAccessToken } from '../../app/auth/authSession';
 import { useAuth } from '../auth/useAuth';
 
@@ -20,6 +21,20 @@ export function useNotificationsStream() {
   const queryClient = useQueryClient();
   const { status } = useAuth();
   const isAuthenticated = status === 'authenticated';
+  const abortControllerRef = useRef<AbortController | null>(null);
+  const closedRef = useRef(true);
+  const handlingUnauthorizedStreamRef = useRef(false);
+  const isAuthenticatedRef = useRef(isAuthenticated);
+  const queryClientRef = useRef(queryClient);
+  const retryAttemptRef = useRef(0);
+  const retryTimerRef = useRef<ReturnType<typeof window.setTimeout> | null>(
+    null,
+  );
+  const streamVersionRef = useRef(0);
+  const unauthorizedRefreshAttemptedRef = useRef(false);
+
+  isAuthenticatedRef.current = isAuthenticated;
+  queryClientRef.current = queryClient;
 
   useEffect(() => {
     if (!isAuthenticated || !getAccessToken()) return undefined;
@@ -27,59 +42,153 @@ export function useNotificationsStream() {
 
     const streamOwner = Symbol('notifications-stream');
     activeStreamOwner = streamOwner;
-    let closed = false;
-    let retryAttempt = 0;
-    let retryTimer: ReturnType<typeof window.setTimeout> | null = null;
-    let abortController: AbortController | null = null;
+    closedRef.current = false;
+    handlingUnauthorizedStreamRef.current = false;
+    retryAttemptRef.current = 0;
+    unauthorizedRefreshAttemptedRef.current = false;
 
     function pageIsHidden() {
       return document.visibilityState === 'hidden';
     }
 
     function clearRetryTimer() {
-      if (!retryTimer) return;
+      if (!retryTimerRef.current) return;
 
-      window.clearTimeout(retryTimer);
-      retryTimer = null;
+      window.clearTimeout(retryTimerRef.current);
+      retryTimerRef.current = null;
     }
 
-    function closeActiveStream() {
-      const currentAbortController = abortController;
-      abortController = null;
+    function abortActiveStream() {
+      const currentAbortController = abortControllerRef.current;
+      abortControllerRef.current = null;
       currentAbortController?.abort();
     }
 
-    function scheduleReconnect(reason: 'normal-close' | 'error') {
-      if (closed || retryTimer || pageIsHidden()) return;
+    function stopActiveStream() {
+      streamVersionRef.current += 1;
+      abortActiveStream();
+    }
+
+    function ownsCurrentStream() {
+      return activeStreamOwner === streamOwner;
+    }
+
+    function canUseStreamVersion(version: number) {
+      return (
+        !closedRef.current &&
+        isAuthenticatedRef.current &&
+        ownsCurrentStream() &&
+        streamVersionRef.current === version
+      );
+    }
+
+    function streamIsCurrent(
+      version: number,
+      currentAbortController: AbortController,
+    ) {
+      return (
+        canUseStreamVersion(version) &&
+        abortControllerRef.current === currentAbortController &&
+        !currentAbortController.signal.aborted
+      );
+    }
+
+    function scheduleReconnect(
+      reason: 'normal-close' | 'error',
+      version: number,
+    ) {
+      if (
+        !canUseStreamVersion(version) ||
+        retryTimerRef.current ||
+        pageIsHidden()
+      ) {
+        return;
+      }
 
       const delay =
         reason === 'normal-close'
           ? normalReconnectDelayMs
-          : errorReconnectDelayMs(retryAttempt);
+          : errorReconnectDelayMs(retryAttemptRef.current);
 
       if (reason === 'error') {
-        retryAttempt += 1;
+        retryAttemptRef.current += 1;
       }
 
-      retryTimer = window.setTimeout(() => {
-        retryTimer = null;
-        void connect();
+      retryTimerRef.current = window.setTimeout(() => {
+        retryTimerRef.current = null;
+        if (!canUseStreamVersion(version)) return;
+
+        void openStream();
       }, delay);
     }
 
     function reconnectFresh() {
-      if (closed || pageIsHidden()) return;
+      if (
+        closedRef.current ||
+        !isAuthenticatedRef.current ||
+        !ownsCurrentStream() ||
+        pageIsHidden()
+      ) {
+        return;
+      }
 
-      retryAttempt = 0;
+      retryAttemptRef.current = 0;
+      void openStream();
+    }
+
+    async function handleUnauthorizedStream(
+      version: number,
+      currentAbortController: AbortController,
+      unauthorizedAccessToken: string,
+    ) {
+      if (
+        !streamIsCurrent(version, currentAbortController) ||
+        handlingUnauthorizedStreamRef.current
+      ) {
+        return;
+      }
+
       clearRetryTimer();
-      closeActiveStream();
-      void connect();
+      stopActiveStream();
+
+      const latestAccessToken = getAccessToken();
+      if (latestAccessToken && latestAccessToken !== unauthorizedAccessToken) {
+        retryAttemptRef.current = 0;
+        void openStream();
+        return;
+      }
+
+      if (unauthorizedRefreshAttemptedRef.current) return;
+
+      unauthorizedRefreshAttemptedRef.current = true;
+      handlingUnauthorizedStreamRef.current = true;
+
+      try {
+        await refreshAuthSession();
+      } catch {
+        return;
+      } finally {
+        handlingUnauthorizedStreamRef.current = false;
+      }
+
+      if (
+        closedRef.current ||
+        !isAuthenticatedRef.current ||
+        !ownsCurrentStream() ||
+        pageIsHidden()
+      ) {
+        return;
+      }
+      if (!getAccessToken()) return;
+
+      retryAttemptRef.current = 0;
+      void openStream();
     }
 
     function handleVisibilityChange() {
       if (pageIsHidden()) {
         clearRetryTimer();
-        closeActiveStream();
+        stopActiveStream();
         return;
       }
 
@@ -88,17 +197,30 @@ export function useNotificationsStream() {
 
     function handlePageHidden() {
       clearRetryTimer();
-      closeActiveStream();
+      stopActiveStream();
     }
 
-    async function connect() {
-      if (closed || abortController || pageIsHidden()) return;
+    async function openStream() {
+      if (
+        closedRef.current ||
+        !isAuthenticatedRef.current ||
+        !ownsCurrentStream() ||
+        handlingUnauthorizedStreamRef.current ||
+        pageIsHidden()
+      ) {
+        return;
+      }
+
+      clearRetryTimer();
+      streamVersionRef.current += 1;
+      const currentVersion = streamVersionRef.current;
+      abortActiveStream();
 
       const currentAccessToken = getAccessToken();
       if (!currentAccessToken) return;
 
       const currentAbortController = new AbortController();
-      abortController = currentAbortController;
+      abortControllerRef.current = currentAbortController;
 
       try {
         const response = await fetch(notificationStreamUrl(), {
@@ -109,42 +231,51 @@ export function useNotificationsStream() {
           signal: currentAbortController.signal,
         });
 
-        if (closed || currentAbortController.signal.aborted) return;
+        if (!streamIsCurrent(currentVersion, currentAbortController)) return;
         if (response.status === 401) {
-          scheduleReconnect('error');
+          void handleUnauthorizedStream(
+            currentVersion,
+            currentAbortController,
+            currentAccessToken,
+          );
           return;
         }
         if (!response.ok || !response.body) {
-          scheduleReconnect('error');
+          scheduleReconnect('error', currentVersion);
           return;
         }
 
-        retryAttempt = 0;
+        retryAttemptRef.current = 0;
+        unauthorizedRefreshAttemptedRef.current = false;
 
         await readNotificationStream({
           stream: response.body,
           signal: currentAbortController.signal,
           onEvent: (event) => {
-            handleNotificationStreamEvent(event, queryClient);
+            if (!streamIsCurrent(currentVersion, currentAbortController)) {
+              return;
+            }
+
+            handleNotificationStreamEvent(event, queryClientRef.current);
           },
         });
 
-        if (!closed && !currentAbortController.signal.aborted) {
-          scheduleReconnect('normal-close');
+        if (streamIsCurrent(currentVersion, currentAbortController)) {
+          scheduleReconnect('normal-close', currentVersion);
         }
       } catch (error) {
         if (
-          closed ||
+          !canUseStreamVersion(currentVersion) ||
           currentAbortController.signal.aborted ||
           isAbortError(error)
         ) {
           return;
         }
 
-        scheduleReconnect('error');
+        scheduleReconnect('error', currentVersion);
       } finally {
-        if (abortController === currentAbortController) {
-          abortController = null;
+        if (abortControllerRef.current === currentAbortController) {
+          abortControllerRef.current = null;
         }
       }
     }
@@ -152,12 +283,13 @@ export function useNotificationsStream() {
     document.addEventListener('visibilitychange', handleVisibilityChange);
     window.addEventListener('pagehide', handlePageHidden);
     window.addEventListener('beforeunload', handlePageHidden);
-    void connect();
+    void openStream();
 
     return () => {
-      closed = true;
+      closedRef.current = true;
       clearRetryTimer();
-      closeActiveStream();
+      stopActiveStream();
+      handlingUnauthorizedStreamRef.current = false;
       document.removeEventListener('visibilitychange', handleVisibilityChange);
       window.removeEventListener('pagehide', handlePageHidden);
       window.removeEventListener('beforeunload', handlePageHidden);
@@ -166,7 +298,7 @@ export function useNotificationsStream() {
         activeStreamOwner = null;
       }
     };
-  }, [isAuthenticated, queryClient]);
+  }, [isAuthenticated]);
 }
 
 function errorReconnectDelayMs(attempt: number) {
