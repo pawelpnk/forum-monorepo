@@ -5,6 +5,7 @@ import type {
   NotificationsResponse,
 } from '@forum/shared';
 import { type InfiniteData, useQueryClient } from '@tanstack/react-query';
+import { refreshAuthSession } from '../../app/api';
 import { getAccessToken } from '../../app/auth/authSession';
 import { useAuth } from '../auth/useAuth';
 
@@ -31,6 +32,8 @@ export function useNotificationsStream() {
     let retryAttempt = 0;
     let retryTimer: ReturnType<typeof window.setTimeout> | null = null;
     let abortController: AbortController | null = null;
+    let handlingUnauthorizedStream = false;
+    let unauthorizedRefreshAttempted = false;
 
     function pageIsHidden() {
       return document.visibilityState === 'hidden';
@@ -76,6 +79,32 @@ export function useNotificationsStream() {
       void connect();
     }
 
+    async function handleUnauthorizedStream() {
+      if (closed || handlingUnauthorizedStream) return;
+
+      clearRetryTimer();
+      closeActiveStream();
+
+      if (unauthorizedRefreshAttempted) return;
+
+      unauthorizedRefreshAttempted = true;
+      handlingUnauthorizedStream = true;
+
+      try {
+        await refreshAuthSession();
+      } catch {
+        return;
+      } finally {
+        handlingUnauthorizedStream = false;
+      }
+
+      if (closed || pageIsHidden()) return;
+      if (!getAccessToken()) return;
+
+      retryAttempt = 0;
+      void connect();
+    }
+
     function handleVisibilityChange() {
       if (pageIsHidden()) {
         clearRetryTimer();
@@ -92,7 +121,14 @@ export function useNotificationsStream() {
     }
 
     async function connect() {
-      if (closed || abortController || pageIsHidden()) return;
+      if (
+        closed ||
+        abortController ||
+        handlingUnauthorizedStream ||
+        pageIsHidden()
+      ) {
+        return;
+      }
 
       const currentAccessToken = getAccessToken();
       if (!currentAccessToken) return;
@@ -111,7 +147,7 @@ export function useNotificationsStream() {
 
         if (closed || currentAbortController.signal.aborted) return;
         if (response.status === 401) {
-          scheduleReconnect('error');
+          void handleUnauthorizedStream();
           return;
         }
         if (!response.ok || !response.body) {
@@ -120,6 +156,7 @@ export function useNotificationsStream() {
         }
 
         retryAttempt = 0;
+        unauthorizedRefreshAttempted = false;
 
         await readNotificationStream({
           stream: response.body,
