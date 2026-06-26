@@ -289,6 +289,61 @@ describe('createApiClient', () => {
     expect(events).toEqual(['abort', 'request-rejected']);
   });
 
+  it('keeps request timeout aborts isolated per request', async () => {
+    vi.useFakeTimers();
+
+    const fetchFn = vi.fn<typeof fetch>().mockImplementation((input) => {
+      if (String(input).endsWith('/slow')) {
+        return new Promise<Response>(() => undefined);
+      }
+
+      return Promise.resolve(jsonResponse({ ok: true }));
+    });
+
+    const client = createApiClient({
+      baseUrl: '/api',
+      fetchFn,
+      requestTimeoutMs: 50,
+    });
+
+    const timedOutRequest = client.get('/slow');
+    const timedOutRequestExpectation = expect(
+      timedOutRequest,
+    ).rejects.toEqual<ApiError>({
+      error: {
+        code: 'request_timeout',
+        message: 'Request timed out after 50 milliseconds',
+        details: { timeout_ms: 50 },
+      },
+    });
+
+    await vi.advanceTimersByTimeAsync(50);
+
+    await timedOutRequestExpectation;
+    expect(fetchFn.mock.calls[0]?.[1]?.signal?.aborted).toBe(true);
+
+    await expect(client.get('/lounge_posts')).resolves.toEqual({ ok: true });
+    expect(fetchFn.mock.calls[1]?.[1]?.signal?.aborted).toBe(false);
+  });
+
+  it('clears the timeout timer after a successful request', async () => {
+    vi.useFakeTimers();
+
+    const fetchFn = vi
+      .fn<typeof fetch>()
+      .mockResolvedValue(jsonResponse({ ok: true }));
+
+    const client = createApiClient({
+      baseUrl: '/api',
+      fetchFn,
+      requestTimeoutMs: 50,
+    });
+
+    await expect(client.get('/fast')).resolves.toEqual({ ok: true });
+
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
   it('clears the deduplicated refresh promise after refresh timeout', async () => {
     vi.useFakeTimers();
 

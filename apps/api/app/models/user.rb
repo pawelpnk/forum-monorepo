@@ -59,6 +59,7 @@ class User < ApplicationRecord
   has_many :user_restrictions_newest_first,
            -> { newest_first },
            class_name: 'UserRestriction'
+  has_many :file_packages, dependent: :destroy
 
   enum :role, {
     member: 'member',
