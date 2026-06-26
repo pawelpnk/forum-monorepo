@@ -139,6 +139,7 @@ export function useNotificationsStream() {
     async function handleUnauthorizedStream(
       version: number,
       currentAbortController: AbortController,
+      unauthorizedAccessToken: string,
     ) {
       if (
         !streamIsCurrent(version, currentAbortController) ||
@@ -149,6 +150,13 @@ export function useNotificationsStream() {
 
       clearRetryTimer();
       stopActiveStream();
+
+      const latestAccessToken = getAccessToken();
+      if (latestAccessToken && latestAccessToken !== unauthorizedAccessToken) {
+        retryAttemptRef.current = 0;
+        void openStream();
+        return;
+      }
 
       if (unauthorizedRefreshAttemptedRef.current) return;
 
@@ -228,6 +236,7 @@ export function useNotificationsStream() {
           void handleUnauthorizedStream(
             currentVersion,
             currentAbortController,
+            currentAccessToken,
           );
           return;
         }
