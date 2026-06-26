@@ -17,9 +17,14 @@ import { NotificationsStreamProvider } from './NotificationsStreamProvider';
 import { useAuth } from '../auth/useAuth';
 
 const getAccessTokenMock = vi.hoisted(() => vi.fn());
+const refreshAuthSessionMock = vi.hoisted(() => vi.fn());
 
 vi.mock('../auth/useAuth', () => ({
   useAuth: vi.fn(),
+}));
+
+vi.mock('../../app/api', () => ({
+  refreshAuthSession: refreshAuthSessionMock,
 }));
 
 vi.mock('../../app/auth/authSession', () => ({
@@ -235,6 +240,7 @@ describe('NotificationsStreamProvider', () => {
     fetchMock = vi.fn<FetchMock>();
     vi.stubGlobal('fetch', fetchMock);
     getAccessTokenMock.mockReturnValue('access-token');
+    refreshAuthSessionMock.mockResolvedValue(undefined);
     vi.mocked(useAuth).mockReturnValue(createUseAuthMock());
   });
 
@@ -482,11 +488,15 @@ describe('NotificationsStreamProvider', () => {
     expect(signal?.aborted).toBe(true);
   });
 
-  it('reconnects with backoff after a 401 response', async () => {
+  it('refreshes auth once after a 401 response', async () => {
     vi.useFakeTimers();
 
     const queryClient = createQueryClient();
 
+    getAccessTokenMock.mockReturnValue('expired-token');
+    refreshAuthSessionMock.mockImplementation(async () => {
+      getAccessTokenMock.mockReturnValue('fresh-token');
+    });
     fetchMock
       .mockResolvedValueOnce(new Response(null, { status: 401 }))
       .mockResolvedValueOnce(createSseStreamResponse().response);
@@ -497,11 +507,141 @@ describe('NotificationsStreamProvider', () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
     await vi.advanceTimersByTimeAsync(0);
 
-    await vi.advanceTimersByTimeAsync(999);
+    expect(refreshAuthSessionMock).toHaveBeenCalledOnce();
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it('does not schedule error reconnects after a 401 response', async () => {
+    vi.useFakeTimers();
+
+    const queryClient = createQueryClient();
+
+    refreshAuthSessionMock.mockRejectedValue(new Error('refresh failed'));
+    fetchMock.mockResolvedValueOnce(new Response(null, { status: 401 }));
+    authenticatedUser();
+
+    renderProvider(queryClient);
 
     expect(fetchMock).toHaveBeenCalledTimes(1);
+    await vi.advanceTimersByTimeAsync(0);
+    await vi.advanceTimersByTimeAsync(60_000);
 
-    await vi.advanceTimersByTimeAsync(1);
+    expect(refreshAuthSessionMock).toHaveBeenCalledOnce();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('reconnects with the latest access token after refresh succeeds', async () => {
+    vi.useFakeTimers();
+
+    const queryClient = createQueryClient();
+
+    getAccessTokenMock.mockReturnValue('expired-token');
+    refreshAuthSessionMock.mockImplementation(async () => {
+      getAccessTokenMock.mockReturnValue('fresh-token');
+    });
+    fetchMock
+      .mockResolvedValueOnce(new Response(null, { status: 401 }))
+      .mockResolvedValueOnce(createSseStreamResponse().response);
+    authenticatedUser();
+
+    renderProvider(queryClient);
+
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    await vi.advanceTimersByTimeAsync(0);
+
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(authorizationHeaderAt(0)).toBe('Bearer expired-token');
+    expect(authorizationHeaderAt(1)).toBe('Bearer fresh-token');
+  });
+
+  it('stops after refresh fails for a 401 response', async () => {
+    vi.useFakeTimers();
+
+    const queryClient = createQueryClient();
+
+    refreshAuthSessionMock.mockRejectedValue(new Error('refresh failed'));
+    fetchMock.mockResolvedValueOnce(new Response(null, { status: 401 }));
+    authenticatedUser();
+
+    renderProvider(queryClient);
+
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    await vi.advanceTimersByTimeAsync(0);
+
+    expect(fetchSignalAt(0)?.aborted).toBe(true);
+
+    await vi.advanceTimersByTimeAsync(60_000);
+
+    expect(refreshAuthSessionMock).toHaveBeenCalledOnce();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not keep refreshing when the refreshed stream is still unauthorized', async () => {
+    vi.useFakeTimers();
+
+    const queryClient = createQueryClient();
+
+    getAccessTokenMock.mockReturnValue('expired-token');
+    refreshAuthSessionMock.mockImplementation(async () => {
+      getAccessTokenMock.mockReturnValue('fresh-token');
+    });
+    fetchMock
+      .mockResolvedValueOnce(new Response(null, { status: 401 }))
+      .mockResolvedValueOnce(new Response(null, { status: 401 }));
+    authenticatedUser();
+
+    renderProvider(queryClient);
+
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    await vi.advanceTimersByTimeAsync(0);
+
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(refreshAuthSessionMock).toHaveBeenCalledOnce();
+
+    await vi.advanceTimersByTimeAsync(60_000);
+
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(refreshAuthSessionMock).toHaveBeenCalledOnce();
+  });
+
+  it('does not create duplicate streams after refresh reconnects', async () => {
+    let resolveRefresh: (() => void) | undefined;
+    const queryClient = createQueryClient();
+
+    getAccessTokenMock.mockReturnValue('expired-token');
+    refreshAuthSessionMock.mockReturnValue(
+      new Promise<void>((resolve) => {
+        resolveRefresh = resolve;
+      }),
+    );
+    fetchMock
+      .mockResolvedValueOnce(new Response(null, { status: 401 }))
+      .mockResolvedValueOnce(createSseStreamResponse().response);
+    authenticatedUser();
+
+    const { rerender } = renderProvider(queryClient);
+
+    await waitFor(() => {
+      expect(refreshAuthSessionMock).toHaveBeenCalledOnce();
+    });
+
+    document.dispatchEvent(new Event('visibilitychange'));
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+
+    getAccessTokenMock.mockReturnValue('fresh-token');
+    resolveRefresh?.();
+
+    await waitFor(() => {
+      expect(fetchMock).toHaveBeenCalledTimes(2);
+    });
+
+    rerender(
+      <QueryClientProvider client={queryClient}>
+        <NotificationsStreamProvider>
+          <div>child</div>
+        </NotificationsStreamProvider>
+      </QueryClientProvider>,
+    );
 
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
