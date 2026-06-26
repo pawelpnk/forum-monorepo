@@ -1,10 +1,7 @@
 import React, { type ReactNode } from 'react';
+import { createApiClient } from '@forum/shared';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import {
-  cleanup,
-  renderHook,
-  waitFor,
-} from '@testing-library/react';
+import { cleanup, renderHook, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useNotificationsStream } from './useNotificationsStream';
 import { useAuth } from '../auth/useAuth';
@@ -116,6 +113,14 @@ function createSseStreamResponse() {
   };
 }
 
+function jsonResponse(body: unknown, init?: ResponseInit) {
+  return new Response(JSON.stringify(body), {
+    status: 200,
+    headers: { 'Content-Type': 'application/json' },
+    ...init,
+  });
+}
+
 function mockNextStreamResponse() {
   const stream = createSseStreamResponse();
   fetchMock.mockResolvedValueOnce(stream.response);
@@ -125,6 +130,12 @@ function mockNextStreamResponse() {
 
 function fetchSignalAt(index: number) {
   return fetchMock.mock.calls[index]?.[1]?.signal;
+}
+
+function authorizationHeaderAt(index: number) {
+  return new Headers(fetchMock.mock.calls[index]?.[1]?.headers).get(
+    'Authorization',
+  );
 }
 
 function setDocumentVisibilityState(visibilityState: DocumentVisibilityState) {
@@ -237,5 +248,137 @@ describe('useNotificationsStream', () => {
     await vi.advanceTimersByTimeAsync(750);
 
     expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it('does not overlap streams during 401 refresh reconnect', async () => {
+    let resolveRefresh: (() => void) | undefined;
+    const secondStream = createSseStreamResponse();
+
+    refreshAuthSessionMock.mockReturnValue(
+      new Promise<void>((resolve) => {
+        resolveRefresh = resolve;
+      }),
+    );
+    fetchMock
+      .mockResolvedValueOnce(new Response(null, { status: 401 }))
+      .mockResolvedValueOnce(secondStream.response);
+    authenticatedUser();
+
+    renderStreamHook(createQueryClient());
+
+    await waitFor(() => {
+      expect(refreshAuthSessionMock).toHaveBeenCalledOnce();
+    });
+
+    const firstSignal = fetchSignalAt(0);
+
+    expect(firstSignal?.aborted).toBe(true);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+
+    resolveRefresh?.();
+
+    await waitFor(() => {
+      expect(fetchMock).toHaveBeenCalledTimes(2);
+    });
+    expect(firstSignal?.aborted).toBe(true);
+    expect(fetchSignalAt(1)?.aborted).toBe(false);
+  });
+
+  it('reconnects with the latest token when stream 401 follows another refresh', async () => {
+    let resolveUnauthorizedResponse: (() => void) | undefined;
+    const secondStream = createSseStreamResponse();
+
+    getAccessTokenMock.mockReturnValue('expired-token');
+    fetchMock
+      .mockReturnValueOnce(
+        new Promise<Response>((resolve) => {
+          resolveUnauthorizedResponse = () => {
+            resolve(new Response(null, { status: 401 }));
+          };
+        }),
+      )
+      .mockResolvedValueOnce(secondStream.response);
+    authenticatedUser();
+
+    renderStreamHook(createQueryClient());
+
+    await waitFor(() => {
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+    });
+
+    getAccessTokenMock.mockReturnValue('fresh-token');
+    resolveUnauthorizedResponse?.();
+
+    await waitFor(() => {
+      expect(fetchMock).toHaveBeenCalledTimes(2);
+    });
+
+    expect(refreshAuthSessionMock).not.toHaveBeenCalled();
+    expect(authorizationHeaderAt(0)).toBe('Bearer expired-token');
+    expect(authorizationHeaderAt(1)).toBe('Bearer fresh-token');
+    expect(fetchSignalAt(0)?.aborted).toBe(true);
+    expect(fetchSignalAt(1)?.aborted).toBe(false);
+  });
+
+  it('does not abort lounge post requests while reconnecting the stream', async () => {
+    vi.useFakeTimers();
+
+    let loungeSignal: AbortSignal | undefined;
+    let resolveLoungeResponse: (() => void) | undefined;
+    const firstStream = createSseStreamResponse();
+    const secondStream = createSseStreamResponse();
+
+    fetchMock.mockImplementation((input, init) => {
+      const url = String(input);
+
+      if (url.startsWith('/api/notifications/stream')) {
+        if (fetchMock.mock.calls.length === 1) {
+          return Promise.resolve(firstStream.response);
+        }
+
+        return Promise.resolve(secondStream.response);
+      }
+
+      if (url === '/api/lounge_posts') {
+        loungeSignal = init?.signal ?? undefined;
+
+        return new Promise<Response>((resolve) => {
+          resolveLoungeResponse = () => {
+            resolve(jsonResponse({ lounge_posts: [] }));
+          };
+        });
+      }
+
+      return Promise.reject(new Error(`Unexpected request: ${url}`));
+    });
+    authenticatedUser();
+
+    renderStreamHook(createQueryClient());
+
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    await firstStream.waitUntilReading();
+
+    const client = createApiClient({
+      baseUrl: '/api',
+      fetchFn: fetch,
+    });
+    const loungeRequest = client.get('/lounge_posts');
+
+    await vi.advanceTimersByTimeAsync(0);
+
+    expect(loungeSignal).toBeDefined();
+    expect(loungeSignal?.aborted).toBe(false);
+
+    firstStream.close();
+    await vi.advanceTimersByTimeAsync(0);
+    await vi.advanceTimersByTimeAsync(750);
+
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+    expect(loungeSignal?.aborted).toBe(false);
+
+    resolveLoungeResponse?.();
+
+    await expect(loungeRequest).resolves.toEqual({ lounge_posts: [] });
+    expect(loungeSignal?.aborted).toBe(false);
   });
 });
