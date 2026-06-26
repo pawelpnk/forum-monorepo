@@ -307,9 +307,9 @@ describe('createApiClient', () => {
     });
 
     const timedOutRequest = client.get('/slow');
-    const timedOutRequestExpectation = expect(timedOutRequest).rejects.toEqual<
-      ApiError
-    >({
+    const timedOutRequestExpectation = expect(
+      timedOutRequest,
+    ).rejects.toEqual<ApiError>({
       error: {
         code: 'request_timeout',
         message: 'Request timed out after 50 milliseconds',

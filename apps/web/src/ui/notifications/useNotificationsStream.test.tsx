@@ -1,11 +1,7 @@
 import React, { type ReactNode } from 'react';
 import { createApiClient } from '@forum/shared';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import {
-  cleanup,
-  renderHook,
-  waitFor,
-} from '@testing-library/react';
+import { cleanup, renderHook, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useNotificationsStream } from './useNotificationsStream';
 import { useAuth } from '../auth/useAuth';
