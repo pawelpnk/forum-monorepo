@@ -117,6 +117,10 @@ function createMutationMock<T>(
 describe('FilePackagesPage', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    Object.defineProperty(window, 'isSecureContext', {
+      value: true,
+      configurable: true,
+    });
     Object.defineProperty(navigator, 'clipboard', {
       value: {
         writeText: writeTextMock,
@@ -285,6 +289,10 @@ describe('FilePackagesPage', () => {
       downloadArchiveUtils,
       'filePackageDownloadRequestUrl',
     );
+    const downloadSpy = vi.spyOn(
+      downloadArchiveUtils,
+      'downloadFilePackageArchive',
+    );
     const anchorClickSpy = vi
       .spyOn(HTMLAnchorElement.prototype, 'click')
       .mockImplementation(() => undefined);
@@ -331,13 +339,48 @@ describe('FilePackagesPage', () => {
 
       expect(writeTextMock).toHaveBeenCalledWith(filePackage.download_url);
       expect(requestUrlSpy).not.toHaveBeenCalled();
+      expect(downloadSpy).not.toHaveBeenCalled();
       expect(fetchMock).not.toHaveBeenCalled();
       expect(anchorClickSpy).not.toHaveBeenCalled();
       expect(await screen.findByText('Copied!')).toBeInTheDocument();
     } finally {
       requestUrlSpy.mockRestore();
+      downloadSpy.mockRestore();
       anchorClickSpy.mockRestore();
       vi.unstubAllGlobals();
+    }
+  });
+
+  it('uses textarea copy fallback on insecure contexts', async () => {
+    const user = userEvent.setup();
+    const execCommandMock = vi.fn().mockReturnValue(true);
+    const originalExecCommand = document.execCommand;
+
+    Object.defineProperty(window, 'isSecureContext', {
+      value: false,
+      configurable: true,
+    });
+    Object.defineProperty(document, 'execCommand', {
+      value: execCommandMock,
+      configurable: true,
+    });
+
+    try {
+      render(<FilePackagesPage />);
+
+      await user.click(
+        screen.getByRole('button', { name: 'My packages list' }),
+      );
+      await user.click(screen.getByRole('button', { name: 'Copy link' }));
+
+      expect(writeTextMock).not.toHaveBeenCalled();
+      expect(execCommandMock).toHaveBeenCalledWith('copy');
+      expect(await screen.findByText('Copied!')).toBeInTheDocument();
+    } finally {
+      Object.defineProperty(document, 'execCommand', {
+        value: originalExecCommand,
+        configurable: true,
+      });
     }
   });
 
