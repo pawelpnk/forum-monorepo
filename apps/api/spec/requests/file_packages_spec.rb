@@ -233,9 +233,9 @@ RSpec.describe 'File packages', type: :request do
   end
 
   def download_url_for(package)
-    public_api_url = Rails.configuration.x.public_api_url.to_s.delete_suffix('/')
-
-    "#{public_api_url}/file_packages/#{package.download_token}/download"
+    FilePackages::DownloadUrlBuilder.new(
+      download_token: package.download_token
+    ).call
   end
 end
 # rubocop:enable RSpec/ExampleLength, RSpec/MultipleExpectations
