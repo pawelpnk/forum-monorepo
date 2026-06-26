@@ -32,11 +32,9 @@ module FilePackages
     end
 
     def download_url
-      "#{public_api_url}/file_packages/#{file_package.download_token}/download"
-    end
-
-    def public_api_url
-      Rails.configuration.x.public_api_url.to_s.delete_suffix('/')
+      FilePackages::DownloadUrlBuilder.new(
+        download_token: file_package.download_token
+      ).call
     end
 
     def metadata

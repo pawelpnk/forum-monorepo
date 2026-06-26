@@ -46,6 +46,10 @@ describe('FilePackageCard', () => {
     expect(
       screen.getByRole('button', { name: 'Copy link' }),
     ).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Copy link' })).toHaveAttribute(
+      'type',
+      'button',
+    );
   });
 
   it('calls action callbacks', async () => {

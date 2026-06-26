@@ -25,13 +25,14 @@ RSpec.describe FilePackages::BuildArchiveService do
 
   around do |example|
     original_public_api_url = Rails.configuration.x.public_api_url
-    Rails.configuration.x.public_api_url = 'https://files.example.test/api/'
+    Rails.configuration.x.public_api_url = 'https://files.example.test/'
     example.run
   ensure
     Rails.configuration.x.public_api_url = original_public_api_url
   end
 
   before do
+    allow(Rails.env).to receive(:production?).and_return(false)
     attach_source_files(file_package)
   end
 
@@ -212,9 +213,9 @@ RSpec.describe FilePackages::BuildArchiveService do
     )
     expect(email.body_text).to include("Password: #{password}")
     expect(email.body_text).to include(
-      "Download: https://files.example.test/api/file_packages/#{file_package.download_token}/download"
+      "Download: #{download_url_for(file_package)}"
     )
-    expect(email.body_text).not_to include('/api//file_packages')
+    expect(email.body_text).not_to include('//file_packages')
     expect(email.metadata).to include(
       'file_package_id' => file_package.id,
       'download_token' => file_package.download_token
@@ -232,6 +233,12 @@ RSpec.describe FilePackages::BuildArchiveService do
     end
 
     entries
+  end
+
+  def download_url_for(package)
+    FilePackages::DownloadUrlBuilder.new(
+      download_token: package.download_token
+    ).call
   end
 end
 # rubocop:enable RSpec/ExampleLength, RSpec/MultipleExpectations
