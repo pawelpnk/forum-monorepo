@@ -1,7 +1,7 @@
 module LoungePosts
   class RepliesQuery
-    def initialize(lounge_post:)
-      @lounge_post = lounge_post
+    def initialize(lounge_post_id:)
+      @lounge_post_id = lounge_post_id
     end
 
     def call
@@ -17,6 +17,10 @@ module LoungePosts
 
     private
 
-    attr_reader :lounge_post
+    attr_reader :lounge_post_id
+
+    def lounge_post
+      LoungePost.find(lounge_post_id)
+    end
   end
 end

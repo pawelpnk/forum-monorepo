@@ -2,22 +2,17 @@ class BookmarksController < ApplicationController
   before_action :authenticate_user!
 
   def index
-    bookmarks = Bookmarks::ListQuery.new(user: current_user).call
-
-    render_payload(Bookmarks::GroupedResponseBuilder.new(bookmarks: bookmarks).call)
+    render_payload(Bookmarks::IndexResponseBuilder.new(user: current_user).call)
   end
 
   def create
-    result = Bookmarks::CreateService.new(
+    response = Bookmarks::CreateResponseService.new(
       user: current_user,
       bookmarkable_type: bookmark_params[:bookmarkable_type],
       bookmarkable_id: bookmark_params[:bookmarkable_id]
     ).call
 
-    render_payload(
-      { bookmark: Bookmarks::ItemBuilder.new(bookmark: result.bookmark).call },
-      status: result.status
-    )
+    render_payload(response[:payload], status: response[:status])
   end
 
   def destroy

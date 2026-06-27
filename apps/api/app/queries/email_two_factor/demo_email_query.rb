@@ -1,16 +1,18 @@
 module EmailTwoFactor
   class DemoEmailQuery
-    def initialize(challenge_token:, id:)
-      @challenge_token = challenge_token
+    def initialize(challenge:, id:)
+      @challenge = challenge
       @id = id
     end
 
     def call
-      EmailTwoFactor::DemoEmailsQuery.new(challenge_token: challenge_token).call.find(id)
+      DemoEmail.where(recipient_email: challenge.user.email)
+               .where("metadata ->> 'email_two_factor_challenge_id' = ?", challenge.id.to_s)
+               .find(id)
     end
 
     private
 
-    attr_reader :challenge_token, :id
+    attr_reader :challenge, :id
   end
 end

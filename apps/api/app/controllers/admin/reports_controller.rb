@@ -9,6 +9,8 @@ module Admin
     end
 
     def show
+      report = Admin::Reports::FindQuery.new(id: params[:id]).call
+
       render_report(report)
     end
 
@@ -37,10 +39,6 @@ module Admin
     end
 
     private
-
-    def report
-      @report ||= Admin::Reports::FindQuery.new(id: params[:id]).call
-    end
 
     def review_params
       params.fetch(:report, {}).permit(:resolution_note)

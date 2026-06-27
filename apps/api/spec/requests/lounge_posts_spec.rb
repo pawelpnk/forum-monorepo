@@ -10,6 +10,16 @@ RSpec.describe 'Lounge posts', type: :request do
     let(:viewer_headers) { { 'Authorization' => "Bearer #{Auth::AccessTokenCreatorService.new(user: viewer).call}" } }
     let(:admin_headers) { { 'Authorization' => "Bearer #{Auth::AccessTokenCreatorService.new(user: admin).call}" } }
 
+    it 'renders serialized lounge posts using index payload builder result' do
+      stub_lounge_posts_index_payload_builder([ newer_post ])
+
+      get '/lounge_posts', params: { limit: 2 }
+
+      expect_lounge_posts_index_payload_builder_with('2')
+      expect_lounge_post_blueprint_with([ newer_post ], nil)
+      expect_index_response_for(newer_post)
+    end
+
     it 'allows guests to list lounge posts newest first' do
       older_post
       newer_post
@@ -182,6 +192,16 @@ RSpec.describe 'Lounge posts', type: :request do
     let(:lounge_post) { create(:lounge_post, user: owner, body: "Single lounge post for @#{mentioned_user.username}") }
     let(:viewer_headers) { { 'Authorization' => "Bearer #{Auth::AccessTokenCreatorService.new(user: viewer).call}" } }
 
+    it 'renders serialized lounge post from show query' do
+      stub_lounge_post_show_query(lounge_post)
+
+      get "/lounge_posts/#{lounge_post.id}"
+
+      expect(LoungePosts::ShowQuery).to have_received(:new).with(id: lounge_post.id.to_s)
+      expect_lounge_post_blueprint_with(lounge_post, nil)
+      expect(response_json).to eq('lounge_post' => { 'id' => lounge_post.id })
+    end
+
     it 'allows guests to view one lounge post without reply payloads' do # rubocop:disable RSpec/ExampleLength
       create(:lounge_reply, lounge_post: lounge_post, user: viewer, body: 'Reply hidden from show payload')
 
@@ -247,6 +267,18 @@ RSpec.describe 'Lounge posts', type: :request do
     let(:other_user) { create(:user) }
     let(:auth_headers) { { 'Authorization' => "Bearer #{Auth::AccessTokenCreatorService.new(user: user).call}" } }
     let(:post_params) { { lounge_post: { body: 'Hello from the lounge' } } }
+
+    it 'renders serialized lounge post from create service with created status' do
+      lounge_post = create(:lounge_post, user: user)
+      stub_lounge_post_create_service(lounge_post)
+
+      create_lounge_post(headers: auth_headers)
+
+      expect_lounge_post_create_service_with(user)
+      expect_lounge_post_blueprint_with(lounge_post, user)
+      expect(response).to have_http_status(:created)
+      expect(response_json).to eq('lounge_post' => { 'id' => lounge_post.id })
+    end
 
     it 'allows authenticated users to create lounge posts' do
       expect { create_lounge_post(headers: auth_headers) }.to change(LoungePost, :count).by(1)
@@ -328,6 +360,16 @@ RSpec.describe 'Lounge posts', type: :request do
     let(:admin_headers) { { 'Authorization' => "Bearer #{Auth::AccessTokenCreatorService.new(user: admin).call}" } }
     let(:update_params) { { lounge_post: { body: 'Updated body' } } }
 
+    it 'renders serialized lounge post from update service' do
+      stub_lounge_post_update_service
+
+      update_lounge_post(headers: owner_headers)
+
+      expect_lounge_post_update_service_with(owner, lounge_post.id)
+      expect_lounge_post_blueprint_with(lounge_post, owner)
+      expect(response_json).to eq('lounge_post' => { 'id' => lounge_post.id, 'body' => 'Updated body' })
+    end
+
     it 'allows the owner to edit within 15 minutes' do
       update_lounge_post(headers: owner_headers)
 
@@ -383,6 +425,15 @@ RSpec.describe 'Lounge posts', type: :request do
     let(:lounge_post) { create(:lounge_post, user: owner) }
     let(:owner_headers) { { 'Authorization' => "Bearer #{Auth::AccessTokenCreatorService.new(user: owner).call}" } }
     let(:admin_headers) { { 'Authorization' => "Bearer #{Auth::AccessTokenCreatorService.new(user: admin).call}" } }
+
+    it 'calls destroy service and renders no content' do
+      stub_lounge_post_destroy_service
+
+      delete_lounge_post(headers: admin_headers)
+
+      expect(LoungePosts::DestroyService).to have_received(:new).with(current_user: admin, id: lounge_post.id.to_s)
+      expect(response).to have_http_status(:no_content)
+    end
 
     it 'allows admin to delete' do
       lounge_post
@@ -965,6 +1016,105 @@ RSpec.describe 'Lounge posts', type: :request do
       replies: replies,
       current_user: current_user
     )
+  end
+
+  def stub_lounge_posts_index_payload_builder(lounge_posts)
+    payload = {
+      lounge_posts: lounge_posts,
+      serialization_context: lounge_post_serialization_context,
+      pagination: { has_more: false }
+    }
+    index_payload_builder = instance_double(LoungePosts::IndexPayloadBuilder, call: payload)
+
+    allow(LoungePosts::IndexPayloadBuilder).to receive(:new).and_return(index_payload_builder)
+    allow(LoungePostBlueprint).to receive(:render_as_hash).and_return(
+      lounge_posts.map { |lounge_post| { id: lounge_post.id } }
+    )
+  end
+
+  def expect_lounge_posts_index_payload_builder_with(limit)
+    expect(LoungePosts::IndexPayloadBuilder).to have_received(:new).with(
+      current_user: nil,
+      params: request_params_including(limit: limit)
+    )
+  end
+
+  def expect_index_response_for(lounge_post)
+    expect(response_json).to eq(
+      'lounge_posts' => [ { 'id' => lounge_post.id } ],
+      'pagination' => { 'has_more' => false }
+    )
+  end
+
+  def stub_lounge_post_show_query(lounge_post)
+    show_query = instance_double(LoungePosts::ShowQuery, call: lounge_post)
+
+    allow(LoungePosts::ShowQuery).to receive(:new).and_return(show_query)
+    allow(LoungePostBlueprint).to receive(:render_as_hash).and_return(id: lounge_post.id)
+  end
+
+  def stub_lounge_post_create_service(lounge_post)
+    create_service = instance_double(LoungePosts::CreateService, call: lounge_post)
+
+    allow(LoungePosts::CreateService).to receive(:new).and_return(create_service)
+    allow(LoungePostBlueprint).to receive(:render_as_hash).and_return(id: lounge_post.id)
+  end
+
+  def expect_lounge_post_create_service_with(user)
+    expect(LoungePosts::CreateService).to have_received(:new).with(
+      current_user: user,
+      attributes: permitted_lounge_post_attributes('Hello from the lounge'),
+      poll_params: nil,
+      image_files: nil
+    )
+  end
+
+  def stub_lounge_post_update_service
+    update_service = instance_double(LoungePosts::UpdateService, call: lounge_post)
+
+    allow(LoungePosts::UpdateService).to receive(:new).and_return(update_service)
+    allow(LoungePostBlueprint).to receive(:render_as_hash).and_return(id: lounge_post.id, body: 'Updated body')
+  end
+
+  def expect_lounge_post_update_service_with(user, id)
+    expect(LoungePosts::UpdateService).to have_received(:new).with(
+      current_user: user,
+      id: id.to_s,
+      attributes: permitted_lounge_post_attributes('Updated body')
+    )
+  end
+
+  def stub_lounge_post_destroy_service
+    destroy_service = instance_double(LoungePosts::DestroyService, call: nil)
+
+    allow(LoungePosts::DestroyService).to receive(:new).and_return(destroy_service)
+  end
+
+  def permitted_lounge_post_attributes(body)
+    satisfy do |attributes|
+      attributes.permitted? && attributes.to_h == { 'body' => body }
+    end
+  end
+
+  def lounge_post_serialization_context
+    {
+      bookmarked_lounge_post_ids_by_current_user: {},
+      subscribed_lounge_post_ids_by_current_user: {},
+      mentioned_users_by_lounge_post_id: {}
+    }
+  end
+
+  def expect_lounge_post_blueprint_with(value, current_user)
+    expect(LoungePostBlueprint).to have_received(:render_as_hash).with(
+      value,
+      hash_including(current_user: current_user)
+    )
+  end
+
+  def request_params_including(expected_params)
+    satisfy do |request_params|
+      expected_params.all? { |key, value| request_params[key] == value }
+    end
   end
 
   def lounge_posts_with_viewer_state

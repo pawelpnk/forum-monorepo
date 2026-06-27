@@ -3,9 +3,9 @@ module Topics
     before_action :authenticate_user!
 
     def show
-      payload = Topics::CreationLimitsBuilder.new(current_user).call
+      response_payload = Topics::CreationLimits::ShowResponseBuilder.new(current_user: current_user).call
 
-      render_payload(payload)
+      render_payload(response_payload)
     end
   end
 end

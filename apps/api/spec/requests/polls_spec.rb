@@ -133,6 +133,8 @@ RSpec.describe 'Polls', type: :request do
     let(:poll_option) { create(:poll_option, poll: poll) }
     let(:request_headers) { headers }
     let(:params) { { vote: { poll_option_id: poll_option.id } } }
+    let(:updated_poll) { poll }
+    let(:vote_service) { instance_double(Polls::VoteService, call: updated_poll) }
 
     it 'creates vote and returns updated poll payload' do
       expect { perform_request }.to change(PollVote, :count).by(1)
@@ -149,6 +151,17 @@ RSpec.describe 'Polls', type: :request do
       perform_request
 
       expect(response_json['poll']['options'].first['percentage']).to eq(100)
+    end
+
+    it 'delegates voting with poll id and renders the returned poll without reloading it' do
+      stub_vote_service_response
+      spy_on_old_controller_poll_lookup_and_reload
+
+      perform_request
+
+      expect_vote_service_to_have_received_poll_id
+      expect_old_controller_poll_lookup_and_reload_not_to_have_happened
+      expect(response).to have_http_status(:created)
     end
 
     context 'when requester is a guest' do
@@ -193,5 +206,28 @@ RSpec.describe 'Polls', type: :request do
         expect(response).to have_http_status(:not_found)
       end
     end
+  end
+
+  def stub_vote_service_response
+    allow(Polls::VoteService).to receive(:new).and_return(vote_service)
+  end
+
+  def spy_on_old_controller_poll_lookup_and_reload
+    allow(Poll).to receive(:includes).and_call_original
+    allow(updated_poll).to receive(:reload).and_call_original
+  end
+
+  def expect_vote_service_to_have_received_poll_id
+    expect(Polls::VoteService).to have_received(:new).with(
+      poll_id: poll.id.to_s,
+      user: user,
+      poll_option_id: poll_option.id.to_s
+    )
+    expect(vote_service).to have_received(:call)
+  end
+
+  def expect_old_controller_poll_lookup_and_reload_not_to_have_happened
+    expect(Poll).not_to have_received(:includes)
+    expect(updated_poll).not_to have_received(:reload)
   end
 end

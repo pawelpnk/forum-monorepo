@@ -4,79 +4,58 @@ module Categories
     before_action -> { enforce_posting_allowed!(UserRestriction::FORUM_AREA) }, only: :create
 
     def create
-      return render_forbidden(message: 'Daily topic limit reached') unless current_user.can_create_topic_today?
-      if Subscription.limit_reached?(current_user, 'Topic')
-        return render_forbidden(
-          message: 'Subscription limit reached. Unfollow something before creating a new thread.'
-        )
-      end
+      topic = ::Topics::CreateService.new(
+        category: category,
+        user: current_user,
+        title: topic_params[:title],
+        body: topic_params[:body],
+        poll_params: topic_params[:poll]
+      ).call
 
-      topic = nil
-
-      Topic.transaction do
-        topic = category.topics.create!(
-          title: topic_params[:title],
-          user: current_user
-        )
-
-        post = topic.posts.create!(
-          body: topic_params[:body],
-          user: current_user
-        )
-        Polls::CreateForPollableService.new(
-          pollable: post,
-          poll_params: topic_params[:poll]
+      serialization_context = ::Topics::IndexSerializationContextBuilder.new(
+          topics: [ topic ],
+          current_user: current_user
         ).call
 
-        current_user.subscriptions.create!(
-          subscribable: topic,
-          last_seen_at: Time.current
-        )
-      end
+      options = serialization_options.merge(serialization_context)
 
       render_payload(
-        { topic: serialize_as_hash(blueprint: TopicBlueprint, value: topic, options: topic_serialization_options(topic)) },
+        {
+          topic: serialize_as_hash(
+            blueprint: TopicBlueprint,
+            value: topic,
+            options: options
+          )
+        },
         status: :created
       )
     end
 
     def destroy
-      topic = category.topics.find(params[:id])
-      return render_forbidden(message: 'You cannot delete this topic') unless current_user.admin?
-
-      topic.destroy!
+      ::Topics::DestroyService.new(
+        category: category,
+        user: current_user,
+        id: params[:id]
+      ).call
 
       render_no_content
     end
 
     def index
-      pagination_params = Pagination::Params.new(
-        params: params,
-        default_per_page: 20
-      ).call
-      query = ::Topics::PaginatedListQuery.new(
+      index_payload = ::Topics::IndexPayloadBuilder.new(
         category: category,
-        page: pagination_params[:page],
-        per_page: pagination_params[:per_page]
-      )
-      topics = query.call
-      serialization_context = ::Topics::IndexSerializationContextBuilder.new(
-        topics: topics,
-        current_user: current_user
+        current_user: current_user,
+        params: params,
       ).call
 
       render_payload(
         {
           topics: serialize_as_hash(
             blueprint: TopicBlueprint,
-            value: topics,
-            options: serialization_options.merge(serialization_context)
+            value: index_payload[:topics],
+            options: serialization_options.merge(index_payload[:serialization_context])
           ),
-          pagination: Pagination::MetadataBuilder.new(
-            scope: query.scope,
-            page: pagination_params[:page],
-            per_page: pagination_params[:per_page]
-          ).call
+          pagination: index_payload[:pagination]
         }
       )
     end
@@ -89,19 +68,6 @@ module Categories
 
     def topic_params
       params.require(:topic).permit(:title, :body, poll: [ :question, :duration, { options: [] } ])
-    end
-
-    def serialization_options
-      { current_user: current_user }
-    end
-
-    def topic_serialization_options(topic)
-      serialization_options.merge(
-        ::Topics::IndexSerializationContextBuilder.new(
-          topics: [ topic ],
-          current_user: current_user
-        ).call
-      )
     end
   end
 end

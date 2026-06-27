@@ -1,14 +1,27 @@
 RSpec.describe Posts::PaginatedListQuery do
   describe '#call' do
-    subject(:result) { described_class.new(topic: topic, page: page, per_page: per_page).call.to_a }
+    subject(:result) { query.call.to_a }
 
     let(:topic) { create(:topic) }
     let(:other_topic) { create(:topic) }
     let(:page) { 1 }
     let(:per_page) { described_class::DEFAULT_PER_PAGE }
+    let(:query) { described_class.new(topic_id: topic.id, page: page, per_page: per_page) }
 
     context 'when topic has no posts' do
       it { expect(result).to be_empty }
+    end
+
+    it 'finds the topic by topic id' do
+      allow(Topic).to receive(:find).and_call_original
+
+      result
+
+      expect(Topic).to have_received(:find).with(topic.id)
+    end
+
+    it 'exposes the found topic' do
+      expect(query.topic).to eq(topic)
     end
 
     context 'with posts from multiple topics' do

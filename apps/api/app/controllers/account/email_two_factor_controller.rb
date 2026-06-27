@@ -3,17 +3,9 @@ module Account
     before_action :authenticate_user!
 
     def create
-      challenge_response = EmailTwoFactor::CreateChallengeService.new(
-        user: current_user,
-        kind: EmailTwoFactor::CreateChallengeService::ENABLE_KIND
-      ).call
+      challenge_response = EmailTwoFactor::CreateEnableChallengeResponseService.new(user: current_user).call
 
-      render_payload(
-        {
-          challenge_token: challenge_response[:challenge_token],
-          expires_at: challenge_response[:challenge].expires_at
-        }
-      )
+      render_payload(challenge_response)
     end
 
     def confirm

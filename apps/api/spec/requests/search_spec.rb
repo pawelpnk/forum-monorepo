@@ -27,6 +27,18 @@ RSpec.describe 'Search', type: :request do
       )
     end
 
+    it 'renders index response builder payload' do
+      payload = { query: 'rails', results: results }
+      index_response_builder = instance_double(Search::IndexResponseBuilder, call: payload)
+
+      allow(Search::IndexResponseBuilder).to receive(:new).and_return(index_response_builder)
+
+      get '/search', params: { q: 'rails', limit: 5 }
+
+      expect(Search::IndexResponseBuilder).to have_received(:new).with(query: 'rails', limit: '5')
+      expect(response_json).to eq(JSON.parse(payload.to_json))
+    end
+
     it 'returns empty results for blank query' do
       get '/search', params: { q: '' }
 

@@ -24,6 +24,7 @@ RSpec.describe SearchableRecord, type: :model do
     UserRestriction.delete_all
     GameScore.delete_all
     EmailTwoFactorChallenge.delete_all
+    FilePackage.delete_all
     User.delete_all
     Sidekiq::Worker.clear_all
   end
@@ -53,6 +54,7 @@ RSpec.describe SearchableRecord, type: :model do
     UserRestriction.delete_all
     GameScore.delete_all
     EmailTwoFactorChallenge.delete_all
+    FilePackage.delete_all
     User.delete_all
     Sidekiq::Worker.clear_all
   end

@@ -17,6 +17,16 @@ RSpec.describe 'SubscriptionsController', type: :request do
   end
 
   describe 'POST /subscriptions' do
+    it 'calls create response service and renders its response' do
+      stub_create_response_service(status: :created)
+
+      post '/subscriptions', params: subscription_params('Topic', topic.id), headers: headers
+
+      expect_create_response_service_with('Topic', topic.id.to_s)
+      expect(response).to have_http_status(:created)
+      expect(response_json).to eq('subscription' => { 'id' => topic.id })
+    end
+
     it 'user can subscribe Topic' do
       expect do
         post '/subscriptions', params: subscription_params('Topic', topic.id), headers: headers
@@ -67,6 +77,14 @@ RSpec.describe 'SubscriptionsController', type: :request do
 
       expect_api_error(code: 'not_found', status: :not_found)
     end
+
+    it 'accepts top-level params' do
+      expect do
+        post '/subscriptions', params: top_level_subscription_params('Topic', topic.id), headers: headers
+      end.to change(Subscription, :count).by(1)
+
+      expect(response).to have_http_status(:created)
+    end
   end
 
   describe 'DELETE /subscriptions' do
@@ -79,6 +97,16 @@ RSpec.describe 'SubscriptionsController', type: :request do
 
       expect(response).to have_http_status(:no_content)
     end
+
+    it 'accepts top-level params' do
+      subscription
+
+      expect do
+        delete '/subscriptions', params: top_level_subscription_params('Topic', topic.id), headers: headers
+      end.to change(Subscription, :count).by(-1)
+
+      expect(response).to have_http_status(:no_content)
+    end
   end
 
   describe 'GET /subscriptions' do
@@ -86,6 +114,18 @@ RSpec.describe 'SubscriptionsController', type: :request do
     let(:old_post) { create(:post, topic: topic, created_at: 2.hours.ago) }
     let(:latest_post) { create(:post, topic: topic, created_at: 5.minutes.ago) }
     let(:latest_reply) { create(:lounge_reply, lounge_post: lounge_post, created_at: 5.minutes.ago) }
+
+    it 'calls index response builder and renders its response' do
+      stub_index_response_builder
+
+      get '/subscriptions', headers: headers
+
+      expect(Subscriptions::IndexResponseBuilder).to have_received(:new).with(user: user)
+      expect(response_json).to eq(
+        'topics' => [ { 'id' => topic.id } ],
+        'lounge_posts' => []
+      )
+    end
 
     it 'groups followed items with unread count and last target url' do
       subscription
@@ -131,6 +171,20 @@ RSpec.describe 'SubscriptionsController', type: :request do
       expect(subscription.reload.last_seen_at).to be > 1.minute.ago
       expect(subscription.last_seen_record_id).to eq(post_record.id)
     end
+
+    it 'accepts top-level params' do
+      subscription
+      post_record
+
+      patch(
+        '/subscriptions/seen',
+        params: top_level_subscription_params('Topic', topic.id, post_record.id),
+        headers: headers
+      )
+
+      expect(response).to have_http_status(:no_content)
+      expect(subscription.reload.last_seen_record_id).to eq(post_record.id)
+    end
   end
 
   describe 'payload flags' do
@@ -156,6 +210,41 @@ RSpec.describe 'SubscriptionsController', type: :request do
     }
     payload[:subscription][:last_seen_record_id] = last_seen_record_id if last_seen_record_id
     payload
+  end
+
+  def top_level_subscription_params(type, id, last_seen_record_id = nil)
+    payload = {
+      subscribable_type: type,
+      subscribable_id: id
+    }
+    payload[:last_seen_record_id] = last_seen_record_id if last_seen_record_id
+    payload
+  end
+
+  def stub_create_response_service(status:)
+    response_service = instance_double(
+      Subscriptions::CreateResponseService,
+      call: { payload: { subscription: { id: topic.id } }, status: status }
+    )
+
+    allow(Subscriptions::CreateResponseService).to receive(:new).and_return(response_service)
+  end
+
+  def expect_create_response_service_with(type, id)
+    expect(Subscriptions::CreateResponseService).to have_received(:new).with(
+      user: user,
+      subscribable_type: type,
+      subscribable_id: id
+    )
+  end
+
+  def stub_index_response_builder
+    response_builder = instance_double(
+      Subscriptions::IndexResponseBuilder,
+      call: { topics: [ { id: topic.id } ], lounge_posts: [] }
+    )
+
+    allow(Subscriptions::IndexResponseBuilder).to receive(:new).and_return(response_builder)
   end
 end
 # rubocop:enable RSpec/ExampleLength, RSpec/MultipleExpectations

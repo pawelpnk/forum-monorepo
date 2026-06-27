@@ -11,6 +11,16 @@ RSpec.describe 'UserFollowsController', type: :request do
   end
 
   describe 'POST /user_follows' do
+    it 'calls create response service and renders its response' do
+      stub_create_response_service(status: :created)
+
+      post '/user_follows', params: user_follow_params(followed_user.id), headers: headers
+
+      expect_create_response_service_with(followed_user.id.to_s)
+      expect(response).to have_http_status(:created)
+      expect(response_json).to eq('user' => { 'id' => followed_user.id })
+    end
+
     it 'user can follow another user' do
       expect do
         post '/user_follows', params: user_follow_params(followed_user.id), headers: headers
@@ -64,6 +74,14 @@ RSpec.describe 'UserFollowsController', type: :request do
       expect(response).to have_http_status(:forbidden)
       expect(response_json['error']).to include('message' => 'User follow limit reached')
     end
+
+    it 'accepts top-level params' do
+      expect do
+        post '/user_follows', params: top_level_user_follow_params(followed_user.id), headers: headers
+      end.to change(UserFollow, :count).by(1)
+
+      expect(response).to have_http_status(:created)
+    end
   end
 
   describe 'DELETE /user_follows' do
@@ -76,9 +94,28 @@ RSpec.describe 'UserFollowsController', type: :request do
 
       expect(response).to have_http_status(:no_content)
     end
+
+    it 'accepts top-level params' do
+      user_follow
+
+      expect do
+        delete '/user_follows', params: top_level_user_follow_params(followed_user.id), headers: headers
+      end.to change(UserFollow, :count).by(-1)
+
+      expect(response).to have_http_status(:no_content)
+    end
   end
 
   describe 'GET /user_follows' do
+    it 'calls index response builder and renders its response' do
+      stub_index_response_builder
+
+      get '/user_follows', headers: headers
+
+      expect(UserFollows::IndexResponseBuilder).to have_received(:new).with(user: user)
+      expect(response_json).to eq('users' => [ { 'id' => followed_user.id } ])
+    end
+
     it 'lists followed users without exposing email' do
       user_follow
 
@@ -104,6 +141,35 @@ RSpec.describe 'UserFollowsController', type: :request do
         followed_id: followed_id
       }
     }
+  end
+
+  def top_level_user_follow_params(followed_id)
+    { followed_id: followed_id }
+  end
+
+  def stub_create_response_service(status:)
+    response_service = instance_double(
+      UserFollows::CreateResponseService,
+      call: { payload: { user: { id: followed_user.id } }, status: status }
+    )
+
+    allow(UserFollows::CreateResponseService).to receive(:new).and_return(response_service)
+  end
+
+  def expect_create_response_service_with(followed_id)
+    expect(UserFollows::CreateResponseService).to have_received(:new).with(
+      user: user,
+      followed_id: followed_id
+    )
+  end
+
+  def stub_index_response_builder
+    response_builder = instance_double(
+      UserFollows::IndexResponseBuilder,
+      call: { users: [ { id: followed_user.id } ] }
+    )
+
+    allow(UserFollows::IndexResponseBuilder).to receive(:new).and_return(response_builder)
   end
 end
 # rubocop:enable RSpec/ExampleLength, RSpec/MultipleExpectations
