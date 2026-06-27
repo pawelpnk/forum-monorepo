@@ -1,4 +1,4 @@
-RSpec.describe Bookmarks::CreateService do
+RSpec.describe Bookmarks::CreateResponseService do
   describe '#call' do
     subject(:create_bookmark) do
       described_class.new(
@@ -10,7 +10,7 @@ RSpec.describe Bookmarks::CreateService do
 
     let(:user) { create(:user) }
     let(:category) { create(:category) }
-    let(:topic) { create(:topic, category: category) }
+    let(:topic) { create(:topic, category: category, title: 'Saved topic') }
     let(:bookmarkable_type) { 'Topic' }
     let(:bookmarkable_id) { topic.id }
     let(:bookmark) { create(:bookmark, user: user, bookmarkable: topic) }
@@ -21,25 +21,33 @@ RSpec.describe Bookmarks::CreateService do
     end
 
     it 'creates bookmark and returns created status' do
-      result = nil
+      response = nil
 
       expect do
-        result = create_bookmark
+        response = create_bookmark
       end.to change(Bookmark, :count).by(1)
 
-      expect(result.bookmark).to eq(user.bookmarks.find_by!(bookmarkable: topic))
-      expect(result.status).to eq(:created)
+      expect(response[:status]).to eq(:created)
+      expect(response[:payload][:bookmark]).to include(type: 'Topic', id: topic.id, title: 'Saved topic')
     end
 
     it 'returns ok status for existing bookmark without duplicating' do
       bookmark
 
       expect do
-        result = create_bookmark
-
-        expect(result.bookmark).to eq(bookmark)
-        expect(result.status).to eq(:ok)
+        expect(create_bookmark).to include(status: :ok)
       end.not_to change(Bookmark, :count)
+    end
+
+    it 'builds bookmark payload with the item builder' do
+      item_payload = { type: 'Topic', id: topic.id }
+      item_builder = instance_double(Bookmarks::ItemBuilder, call: item_payload)
+
+      allow(Bookmarks::ItemBuilder).to receive(:new).and_return(item_builder)
+
+      expect(create_bookmark[:payload]).to eq(bookmark: item_payload)
+      expect(Bookmarks::ItemBuilder).to have_received(:new).with(bookmark: user.bookmarks.find_by!(bookmarkable: topic))
+      expect(item_builder).to have_received(:call)
     end
 
     it 'enforces bookmark limit' do

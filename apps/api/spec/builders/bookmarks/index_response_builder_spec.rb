@@ -1,6 +1,6 @@
-RSpec.describe Bookmarks::GroupedResponseBuilder do
+RSpec.describe Bookmarks::IndexResponseBuilder do
   describe '#call' do
-    subject(:result) { described_class.new(bookmarks: bookmarks).call }
+    subject(:result) { described_class.new(user: user).call }
 
     let(:user) { create(:user) }
     let(:topic) { create(:topic, title: 'Saved topic') }
@@ -11,14 +11,6 @@ RSpec.describe Bookmarks::GroupedResponseBuilder do
     let(:post_bookmark) { create(:bookmark, user: user, bookmarkable: post_record) }
     let(:lounge_post_bookmark) { create(:bookmark, user: user, bookmarkable: lounge_post) }
     let(:lounge_reply_bookmark) { create(:bookmark, user: user, bookmarkable: lounge_reply) }
-    let(:bookmarks) do
-      topic_bookmark
-      post_bookmark
-      lounge_post_bookmark
-      lounge_reply_bookmark
-
-      user.bookmarks.includes(:bookmarkable)
-    end
     let(:expected_topic_item) do
       {
         type: 'Topic',
@@ -28,6 +20,21 @@ RSpec.describe Bookmarks::GroupedResponseBuilder do
         url: "/topics/#{topic.id}/posts",
         bookmarked_at: topic_bookmark.created_at
       }
+    end
+
+    before do
+      topic_bookmark
+      post_bookmark
+      lounge_post_bookmark
+      lounge_reply_bookmark
+    end
+
+    it 'calls the bookmarks list query with user' do
+      allow(Bookmarks::ListQuery).to receive(:new).and_call_original
+
+      result
+
+      expect(Bookmarks::ListQuery).to have_received(:new).with(user: user)
     end
 
     it 'groups bookmarks by bookmarkable type with item response shape' do

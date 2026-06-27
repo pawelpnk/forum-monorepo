@@ -1,7 +1,5 @@
 module Bookmarks
-  class CreateService
-    Result = Struct.new(:bookmark, :status, keyword_init: true)
-
+  class CreateResponseService
     def initialize(user:, bookmarkable_type:, bookmarkable_id:)
       @user = user
       @bookmarkable_type = bookmarkable_type
@@ -13,10 +11,9 @@ module Bookmarks
       find_bookmark
       set_status
       raise_forbidden_error! if new_record_and_limit_reached?
-
       bookmark_save!
 
-      Result.new(bookmark: bookmark, status: status)
+      response
     end
 
     private
@@ -45,6 +42,15 @@ module Bookmarks
 
     def bookmark_save!
       bookmark.save!
+    end
+
+    def response
+      {
+        payload: {
+          bookmark: Bookmarks::ItemBuilder.new(bookmark: bookmark).call
+        },
+        status: status
+      }
     end
   end
 end
