@@ -1,5 +1,5 @@
-RSpec.describe Topics::CreationLimitsBuilder do
-  subject(:payload) { described_class.new(user).call }
+RSpec.describe Topics::CreationLimits::ShowResponseBuilder do
+  subject(:payload) { described_class.new(current_user: user).call }
 
   context 'when user is admin' do
     let(:user) { create(:user, :admin) }
