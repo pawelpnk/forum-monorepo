@@ -2,27 +2,17 @@ class SubscriptionsController < ApplicationController
   before_action :authenticate_user!
 
   def index
-    subscriptions = Subscriptions::ListQuery.new(user: current_user).call
-
-    render_payload(
-      Subscriptions::GroupedResponseBuilder.new(
-        subscriptions: subscriptions,
-        current_user: current_user
-      ).call
-    )
+    render_payload(Subscriptions::IndexResponseBuilder.new(user: current_user).call)
   end
 
   def create
-    result = Subscriptions::CreateService.new(
+    response = Subscriptions::CreateResponseService.new(
       user: current_user,
       subscribable_type: subscription_params[:subscribable_type],
       subscribable_id: subscription_params[:subscribable_id]
     ).call
 
-    render_payload(
-      { subscription: Subscriptions::ItemBuilder.new(subscription: result.subscription).call },
-      status: result.status
-    )
+    render_payload(response[:payload], status: response[:status])
   end
 
   def destroy
