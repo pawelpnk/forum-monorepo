@@ -1,7 +1,7 @@
 module Polls
   class VoteService
-    def initialize(poll:, user:, poll_option_id:)
-      @poll = poll
+    def initialize(poll_id:, user:, poll_option_id:)
+      @poll_id = poll_id
       @user = user
       @poll_option_id = poll_option_id
     end
@@ -13,12 +13,16 @@ module Polls
       validate_option_belongs_to_poll!
       create_vote!
 
-      poll
+      poll.reload
     end
 
     private
 
-    attr_reader :poll, :user, :poll_option_id, :poll_option
+    attr_reader :poll_id, :user, :poll_option_id, :poll_option
+
+    def poll
+      @poll ||= Poll.find(poll_id)
+    end
 
     def raise_if_poll_closed!
       return if poll.active?
