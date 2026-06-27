@@ -5,19 +5,18 @@ module Topics
 
       def index
         render_payload(
-          {
-            likes: Reactions::UsersByKindQuery.new(reactable: post, kind: 'like').call,
-            dislikes: Reactions::UsersByKindQuery.new(reactable: post, kind: 'dislike').call
-          }
+          ::Posts::Reactions::IndexPayloadResponseBuilder.new(
+            topic_id: params[:topic_id],
+            post_id: params[:post_id] || params[:id]
+          ).call
         )
       end
 
       def update
-        return render_forbidden(message: 'You cannot react to your own post') unless post.reactable_by?(current_user)
-
-        Reactions::ToggleService.new(
+        post = ::Posts::Reactions::UpdateService.new(
           user: current_user,
-          reactable: post,
+          topic_id: params[:topic_id],
+          post_id: params[:post_id] || params[:id],
           kind: reaction_params[:kind]
         ).call
 
@@ -28,20 +27,8 @@ module Topics
 
       private
 
-      def topic
-        @topic ||= Topic.find(params[:topic_id])
-      end
-
-      def post
-        @post ||= topic.posts.find(post_id_param)
-      end
-
       def reaction_params
         params.require(:reaction).permit(:kind)
-      end
-
-      def serialization_options
-        { current_user: current_user }
       end
 
       def post_serialization_options(post)
@@ -51,10 +38,6 @@ module Topics
             current_user: current_user
           ).call
         )
-      end
-
-      def post_id_param
-        params[:post_id] || params[:id]
       end
     end
   end
