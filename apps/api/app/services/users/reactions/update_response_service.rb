@@ -37,10 +37,14 @@ module Users
       end
 
       def response_payload
-        Users::PublicProfileBuilder.new(
-          user: profile_user,
-          current_user: current_user
-        ).call
+        show_payload = Users::ShowPayloadBuilder.new(username: username, current_user: current_user).call
+
+        {
+          user: PublicUserBlueprint.render_as_hash(show_payload[:user], current_user: current_user),
+          stats: show_payload[:stats],
+          recent_topics: show_payload[:recent_topics],
+          recent_posts: show_payload[:recent_posts]
+        }
       end
     end
   end

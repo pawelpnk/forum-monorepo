@@ -55,6 +55,38 @@ RSpec.describe 'Users', type: :request do
       expect(response).to have_http_status(:ok)
     end
 
+    it 'builds show payload with username and current user' do
+      stub_show_payload_builder_response(profile_user)
+
+      get "/users/#{profile_user.username}"
+
+      expect(Users::ShowPayloadBuilder).to have_received(:new).with(
+        username: profile_user.username,
+        current_user: nil
+      )
+    end
+
+    it 'serializes the user returned by the show payload builder' do
+      stub_show_payload_builder_response(profile_user)
+
+      get "/users/#{profile_user.username}"
+
+      expect(PublicUserBlueprint).to have_received(:render_as_hash).with(profile_user, current_user: nil)
+      expect(response_json['user']).to eq('id' => profile_user.id, 'username' => profile_user.username)
+    end
+
+    it 'renders stats, recent topics, and recent posts from the show payload' do
+      stub_show_payload_builder_response(profile_user)
+
+      get "/users/#{profile_user.username}"
+
+      expect(response_json).to include(
+        'stats' => { 'topics_count' => 1, 'posts_count' => 2, 'posts_reaction_score' => 3 },
+        'recent_topics' => [ { 'id' => 1, 'title' => 'Recent topic' } ],
+        'recent_posts' => [ { 'id' => 2, 'excerpt' => 'Recent post' } ]
+      )
+    end
+
     it 'returns public user reaction data' do
       get "/users/#{profile_user.username}", headers: auth_headers
 
@@ -220,5 +252,24 @@ RSpec.describe 'Users', type: :request do
       followed_by_current_user can_follow
       followers_count following_count
     ]
+  end
+
+  def stub_show_payload_builder_response(profile_user)
+    show_payload_builder = instance_double(Users::ShowPayloadBuilder, call: show_payload(profile_user))
+
+    allow(Users::ShowPayloadBuilder).to receive(:new).and_return(show_payload_builder)
+    allow(PublicUserBlueprint).to receive(:render_as_hash).and_return(
+      id: profile_user.id,
+      username: profile_user.username
+    )
+  end
+
+  def show_payload(profile_user)
+    {
+      user: profile_user,
+      stats: { topics_count: 1, posts_count: 2, posts_reaction_score: 3 },
+      recent_topics: [ { id: 1, title: 'Recent topic' } ],
+      recent_posts: [ { id: 2, excerpt: 'Recent post' } ]
+    }
   end
 end
