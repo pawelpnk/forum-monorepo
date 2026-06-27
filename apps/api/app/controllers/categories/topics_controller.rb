@@ -4,35 +4,13 @@ module Categories
     before_action -> { enforce_posting_allowed!(UserRestriction::FORUM_AREA) }, only: :create
 
     def create
-      return render_forbidden(message: 'Daily topic limit reached') unless current_user.can_create_topic_today?
-      if Subscription.limit_reached?(current_user, 'Topic')
-        return render_forbidden(
-          message: 'Subscription limit reached. Unfollow something before creating a new thread.'
-        )
-      end
-
-      topic = nil
-
-      Topic.transaction do
-        topic = category.topics.create!(
-          title: topic_params[:title],
-          user: current_user
-        )
-
-        post = topic.posts.create!(
-          body: topic_params[:body],
-          user: current_user
-        )
-        Polls::CreateForPollableService.new(
-          pollable: post,
-          poll_params: topic_params[:poll]
-        ).call
-
-        current_user.subscriptions.create!(
-          subscribable: topic,
-          last_seen_at: Time.current
-        )
-      end
+      topic = ::Topics::CreateService.new(
+        category: category,
+        user: current_user,
+        title: topic_params[:title],
+        body: topic_params[:body],
+        poll_params: topic_params[:poll]
+      ).call
 
       render_payload(
         { topic: serialize_as_hash(blueprint: TopicBlueprint, value: topic, options: topic_serialization_options(topic)) },
@@ -41,10 +19,11 @@ module Categories
     end
 
     def destroy
-      topic = category.topics.find(params[:id])
-      return render_forbidden(message: 'You cannot delete this topic') unless current_user.admin?
-
-      topic.destroy!
+      ::Topics::DestroyService.new(
+        category: category,
+        user: current_user,
+        id: params[:id]
+      ).call
 
       render_no_content
     end
@@ -54,12 +33,15 @@ module Categories
         params: params,
         default_per_page: 20
       ).call
+
       query = ::Topics::PaginatedListQuery.new(
         category: category,
         page: pagination_params[:page],
         per_page: pagination_params[:per_page]
       )
+
       topics = query.call
+
       serialization_context = ::Topics::IndexSerializationContextBuilder.new(
         topics: topics,
         current_user: current_user
@@ -89,10 +71,6 @@ module Categories
 
     def topic_params
       params.require(:topic).permit(:title, :body, poll: [ :question, :duration, { options: [] } ])
-    end
-
-    def serialization_options
-      { current_user: current_user }
     end
 
     def topic_serialization_options(topic)
