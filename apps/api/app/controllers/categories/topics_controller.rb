@@ -17,12 +17,14 @@ module Categories
           current_user: current_user
         ).call
 
+      options = serialization_options.merge(serialization_context)
+
       render_payload(
         {
           topic: serialize_as_hash(
             blueprint: TopicBlueprint,
             value: topic,
-            options: serialization_options.merge(serialization_context)
+            options: options
           )
         },
         status: :created
@@ -40,36 +42,20 @@ module Categories
     end
 
     def index
-      pagination_params = Pagination::Params.new(
-        params: params,
-        default_per_page: 20
-      ).call
-
-      query = ::Topics::PaginatedListQuery.new(
+      index_payload = ::Topics::IndexPayloadBuilder.new(
         category: category,
-        page: pagination_params[:page],
-        per_page: pagination_params[:per_page]
-      )
-
-      topics = query.call
-
-      serialization_context = ::Topics::IndexSerializationContextBuilder.new(
-        topics: topics,
-        current_user: current_user
+        current_user: current_user,
+        params: params,
       ).call
 
       render_payload(
         {
           topics: serialize_as_hash(
             blueprint: TopicBlueprint,
-            value: topics,
-            options: serialization_options.merge(serialization_context)
+            value: index_payload[:topics],
+            options: serialization_options.merge(index_payload[:serialization_context])
           ),
-          pagination: Pagination::MetadataBuilder.new(
-            scope: query.scope,
-            page: pagination_params[:page],
-            per_page: pagination_params[:per_page]
-          ).call
+          pagination: index_payload[:pagination]
         }
       )
     end
