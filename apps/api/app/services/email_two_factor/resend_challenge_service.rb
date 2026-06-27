@@ -12,7 +12,7 @@ module EmailTwoFactor
       update_challenge
       deliver_code_email
 
-      challenge
+      response_payload
     end
 
     private
@@ -59,10 +59,7 @@ module EmailTwoFactor
         subject: subject,
         body_text: email_body,
         kind: kind,
-        metadata: {
-          challenge_id: challenge.id,
-          expires_at: challenge.expires_at.iso8601
-        }
+        metadata: email_metadata
       ).call
     end
 
@@ -73,12 +70,26 @@ module EmailTwoFactor
       ].join("\n")
     end
 
+    def email_metadata
+      {
+        challenge_id: challenge.id,
+        expires_at: challenge.expires_at.iso8601
+      }
+    end
+
     def kind
       challenge.user.email_two_factor_enabled? ? 'email_two_factor_login' : 'email_two_factor_enable'
     end
 
     def subject
       challenge.user.email_two_factor_enabled? ? 'Email 2FA Login Code' : 'Email 2FA Verification Code'
+    end
+
+    def response_payload
+      {
+        challenge_token: challenge_token,
+        expires_at: challenge.expires_at
+      }
     end
   end
 end
