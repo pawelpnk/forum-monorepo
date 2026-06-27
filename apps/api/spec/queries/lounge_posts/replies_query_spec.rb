@@ -1,10 +1,18 @@
 RSpec.describe LoungePosts::RepliesQuery do
   describe '#call' do
-    subject(:results) { described_class.new(lounge_post: lounge_post).call }
+    subject(:results) { described_class.new(lounge_post_id: lounge_post.id).call }
 
     let(:lounge_post) { create(:lounge_post) }
     let(:other_lounge_post) { create(:lounge_post) }
     let(:author) { create(:user) }
+
+    it 'finds the lounge post internally by id' do
+      allow(LoungePost).to receive(:find).and_call_original
+
+      results
+
+      expect(LoungePost).to have_received(:find).with(lounge_post.id)
+    end
 
     context 'when replies exist for multiple lounge posts' do
       let(:selected_reply) { create(:lounge_reply, lounge_post: lounge_post, user: author) }

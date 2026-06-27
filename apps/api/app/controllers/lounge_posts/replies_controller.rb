@@ -4,7 +4,9 @@ module LoungePosts
     before_action -> { enforce_posting_allowed!(UserRestriction::LOUNGE_AREA) }, only: [ :create, :update ]
 
     def index
-      replies = LoungePosts::RepliesQuery.new(lounge_post: lounge_post).call.to_a
+      replies = LoungePosts::RepliesQuery.new(
+        lounge_post_id: params[:lounge_post_id]
+      ).call.to_a
 
       render_payload(
         {
@@ -18,12 +20,12 @@ module LoungePosts
     end
 
     def create
-      lounge_reply = nil
-
-      LoungeReply.transaction do
-        lounge_reply = lounge_post.lounge_replies.create!(lounge_reply_body_params.merge(user: current_user))
-        Media::AttachImagesService.new(record: lounge_reply, files: image_files).call
-      end
+      lounge_reply = LoungePosts::Replies::CreateService.new(
+        user: current_user,
+        lounge_post_id: params[:lounge_post_id],
+        attributes: lounge_reply_body_params,
+        image_files: image_files
+      ).call
 
       render_payload(
         {
@@ -38,9 +40,12 @@ module LoungePosts
     end
 
     def update
-      return render_forbidden(message: 'You cannot edit this lounge reply') unless lounge_reply.editable_by?(current_user)
-
-      lounge_reply.update!(lounge_reply_body_params)
+      lounge_reply = LoungePosts::Replies::UpdateService.new(
+        user: current_user,
+        lounge_post_id: params[:lounge_post_id],
+        id: params[:id],
+        attributes: lounge_reply_body_params
+      ).call
 
       render_payload(
         {
@@ -54,22 +59,16 @@ module LoungePosts
     end
 
     def destroy
-      return render_forbidden(message: 'You cannot delete this lounge reply') unless lounge_reply.deletable_by?(current_user)
-
-      lounge_reply.destroy!
+      LoungePosts::Replies::DestroyService.new(
+        user: current_user,
+        lounge_post_id: params[:lounge_post_id],
+        id: params[:id]
+      ).call
 
       render_no_content
     end
 
     private
-
-    def lounge_post
-      @lounge_post ||= LoungePost.find(params[:lounge_post_id])
-    end
-
-    def lounge_reply
-      @lounge_reply ||= lounge_post.lounge_replies.find(params[:id])
-    end
 
     def lounge_reply_body_params
       params.require(:lounge_reply).permit(:body)
@@ -77,10 +76,6 @@ module LoungePosts
 
     def image_files
       params.require(:lounge_reply).permit(images: [])[:images]
-    end
-
-    def serialization_options
-      { current_user: current_user }
     end
 
     def replies_serialization_options(replies)
