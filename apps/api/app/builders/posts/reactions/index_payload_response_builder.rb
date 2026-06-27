@@ -7,22 +7,37 @@ module Posts
       end
 
       def call
-        {
-          likes: users_by_kind('like'),
-          dislikes: users_by_kind('dislike')
-        }
+        find_post
+        load_likes
+        load_dislikes
+
+        response_payload
       end
 
       private
 
-      attr_reader :topic_id, :post_id
+      attr_reader :topic_id, :post_id, :post, :likes, :dislikes
 
-      def users_by_kind(kind)
-        ::Reactions::UsersByKindQuery.new(reactable: post, kind: kind).call
+      def find_post
+        @post = Post.find_by!(
+          id: post_id,
+          topic_id: topic_id
+        )
       end
 
-      def post
-        Post.find_by!(id: post_id, topic_id: topic_id)
+      def load_likes
+        @likes = ::Reactions::UsersByKindQuery.new(reactable: post, kind: 'like').call
+      end
+
+      def load_dislikes
+        @dislikes = ::Reactions::UsersByKindQuery.new(reactable: post, kind: 'dislike').call
+      end
+
+      def response_payload
+        {
+          likes: likes,
+          dislikes: dislikes
+        }
       end
     end
   end
