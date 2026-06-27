@@ -12,8 +12,19 @@ module Categories
         poll_params: topic_params[:poll]
       ).call
 
+      serialization_context = ::Topics::IndexSerializationContextBuilder.new(
+          topics: [ topic ],
+          current_user: current_user
+        ).call
+
       render_payload(
-        { topic: serialize_as_hash(blueprint: TopicBlueprint, value: topic, options: topic_serialization_options(topic)) },
+        {
+          topic: serialize_as_hash(
+            blueprint: TopicBlueprint,
+            value: topic,
+            options: serialization_options.merge(serialization_context)
+          )
+        },
         status: :created
       )
     end
@@ -71,15 +82,6 @@ module Categories
 
     def topic_params
       params.require(:topic).permit(:title, :body, poll: [ :question, :duration, { options: [] } ])
-    end
-
-    def topic_serialization_options(topic)
-      serialization_options.merge(
-        ::Topics::IndexSerializationContextBuilder.new(
-          topics: [ topic ],
-          current_user: current_user
-        ).call
-      )
     end
   end
 end
