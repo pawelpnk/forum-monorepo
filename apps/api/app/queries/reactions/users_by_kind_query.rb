@@ -11,7 +11,6 @@ module Reactions
                .joins(:user)
                .order('users.username ASC')
                .pluck('users.id', 'users.username')
-               .map { |id, username| { id: id, username: username } }
     end
 
     private

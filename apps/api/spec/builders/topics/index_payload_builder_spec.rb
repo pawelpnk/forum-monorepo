@@ -14,10 +14,11 @@ RSpec.describe Topics::IndexPayloadBuilder do
     let(:pagination_params) { { page: 2, per_page: 10 } }
     let(:topics) { [ create(:topic, category: category) ] }
     let(:query_scope) { Topic.where(category: category) }
+    let(:query_result) { { records: topics, pagination_scope: query_scope } }
     let(:serialization_context) { { subscribed_topic_ids_by_current_user: Set[topics.first.id] } }
     let(:pagination) { { page: 2, per_page: 10, total_pages: 1, total_count: 1 } }
     let(:pagination_params_builder) { instance_double(Pagination::Params, call: pagination_params) }
-    let(:query) { instance_double(Topics::PaginatedListQuery, call: topics, scope: query_scope) }
+    let(:query) { instance_double(Topics::PaginatedListQuery, call: query_result) }
     let(:serialization_context_builder) do
       instance_double(Topics::IndexSerializationContextBuilder, call: serialization_context)
     end
@@ -64,7 +65,7 @@ RSpec.describe Topics::IndexPayloadBuilder do
       )
     end
 
-    it 'builds pagination metadata with query scope and pagination params' do
+    it 'builds pagination metadata with query result pagination scope and pagination params' do
       call_builder
 
       expect(Pagination::MetadataBuilder).to have_received(:new).with(

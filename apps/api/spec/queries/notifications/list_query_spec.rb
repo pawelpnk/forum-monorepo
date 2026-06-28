@@ -1,13 +1,12 @@
 RSpec.describe Notifications::ListQuery do
   describe '#call' do
-    subject(:result) { query.call.to_a }
+    subject(:query_result) { query.call }
 
     let(:query) do
       described_class.new(
         user: user,
         before_id: before_id,
-        limit: limit,
-        include_chat: include_chat
+        limit: limit
       )
     end
     let(:user) { create(:user) }
@@ -15,7 +14,16 @@ RSpec.describe Notifications::ListQuery do
     let(:actor) { create(:user) }
     let(:before_id) { nil }
     let(:limit) { 20 }
-    let(:include_chat) { false }
+    let(:records) { query_result[:records].to_a }
+    let(:pagination_records) { query_result[:pagination_scope].to_a }
+
+    it 'exposes only call publicly' do
+      expect(query.public_methods(false)).to contain_exactly(:call)
+    end
+
+    it 'returns records and pagination scope' do
+      expect(query_result.keys).to contain_exactly(:records, :pagination_scope)
+    end
 
     context 'with regular and chat notifications' do
       let(:regular_notification) { create(:notification, recipient: user, actor: actor) }
@@ -36,32 +44,17 @@ RSpec.describe Notifications::ListQuery do
         other_user_notification
       end
 
-      it { expect(result).to contain_exactly(regular_notification) }
+      it { expect(records).to contain_exactly(regular_notification) }
 
-      it { expect(result).not_to include(message_notification) }
+      it { expect(records).not_to include(message_notification) }
 
-      it { expect(result).not_to include(content_report_notification) }
+      it { expect(records).not_to include(content_report_notification) }
 
-      it { expect(result).not_to include(admin_report_notification) }
+      it { expect(records).not_to include(admin_report_notification) }
 
-      it { expect(result).not_to include(other_user_notification) }
-    end
+      it { expect(records).not_to include(other_user_notification) }
 
-    context 'when chat notifications are included' do
-      let(:include_chat) { true }
-      let(:regular_notification) { create(:notification, recipient: user, actor: actor) }
-      let(:message_notification) { create(:notification, :message, recipient: user, actor: actor) }
-      let(:content_report_notification) do
-        create(:notification, recipient: user, actor: actor, kind: 'content_report')
-      end
-
-      before do
-        regular_notification
-        message_notification
-        content_report_notification
-      end
-
-      it { expect(result).to contain_exactly(regular_notification, message_notification, content_report_notification) }
+      it { expect(pagination_records).to contain_exactly(regular_notification) }
     end
 
     context 'with notifications created at different times' do
@@ -73,7 +66,7 @@ RSpec.describe Notifications::ListQuery do
         newer_notification
       end
 
-      it { expect(result).to eq([ newer_notification, older_notification ]) }
+      it { expect(records).to eq([ newer_notification, older_notification ]) }
     end
 
     context 'with notifications created at the same time' do
@@ -86,7 +79,7 @@ RSpec.describe Notifications::ListQuery do
         second_notification
       end
 
-      it { expect(result).to eq([ second_notification, first_notification ]) }
+      it { expect(records).to eq([ second_notification, first_notification ]) }
     end
 
     context 'with limit' do
@@ -99,9 +92,11 @@ RSpec.describe Notifications::ListQuery do
         newer_notification
       end
 
-      it { expect(result).to eq([ newer_notification ]) }
+      it { expect(records).to eq([ newer_notification ]) }
 
-      it { expect(result).not_to include(older_notification) }
+      it { expect(records).not_to include(older_notification) }
+
+      it { expect(pagination_records).to eq([ newer_notification, older_notification ]) }
     end
 
     context 'with before_id' do
@@ -116,9 +111,11 @@ RSpec.describe Notifications::ListQuery do
         newest_notification
       end
 
-      it { expect(result).to eq([ oldest_notification ]) }
+      it { expect(records).to eq([ oldest_notification ]) }
 
-      it { expect(result).not_to include(newest_notification) }
+      it { expect(records).not_to include(newest_notification) }
+
+      it { expect(pagination_records).to eq([ oldest_notification ]) }
     end
 
     context 'with actor associations' do
@@ -126,9 +123,9 @@ RSpec.describe Notifications::ListQuery do
 
       before { notification }
 
-      it { expect(result).to eq([ notification ]) }
+      it { expect(records).to eq([ notification ]) }
 
-      it { expect(result.first.association(:actor)).to be_loaded }
+      it { expect(records.first.association(:actor)).to be_loaded }
     end
   end
 end

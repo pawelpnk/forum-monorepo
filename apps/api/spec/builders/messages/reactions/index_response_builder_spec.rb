@@ -12,9 +12,11 @@ RSpec.describe Messages::Reactions::IndexResponseBuilder do
     let(:conversation_id) { '10' }
     let(:message_id) { '20' }
     let(:message) { instance_double(Message) }
+    let(:heart_user) { instance_double(User, id: 1, username: 'alice') }
+    let(:heart_users) { [ heart_user ] }
     let(:hearts) { [ { id: 1, username: 'alice' } ] }
     let(:find_query) { instance_double(Messages::FindForConversationQuery, call: message) }
-    let(:heart_users_query) { instance_double(Messages::HeartReactionUsersQuery, call: hearts) }
+    let(:heart_users_query) { instance_double(Messages::HeartReactionUsersQuery, call: heart_users) }
 
     before do
       allow(Messages::FindForConversationQuery).to receive(:new).and_return(find_query)

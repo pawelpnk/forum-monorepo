@@ -12,6 +12,18 @@ RSpec.describe 'Search', type: :request do
         }
       ]
     end
+    let(:raw_hit) do
+      {
+        '_source' => {
+          'type' => 'lounge_post',
+          'record_id' => 1,
+          'title' => 'Lounge post by alice',
+          'body' => 'A useful Rails lounge note',
+          'url' => '/lounge#lounge-post-1',
+          'created_at' => '2026-05-10T12:00:00Z'
+        }
+      }
+    end
     let(:search_query) { instance_double(Search::GlobalQuery) }
     let(:unavailable_error) do
       {
@@ -54,7 +66,7 @@ RSpec.describe 'Search', type: :request do
     end
 
     it 'returns normalized search results' do
-      allow(Search::GlobalQuery).to receive(:new).and_return(instance_double(Search::GlobalQuery, call: results))
+      allow(Search::GlobalQuery).to receive(:new).and_return(instance_double(Search::GlobalQuery, call: [ raw_hit ]))
 
       get '/search', params: { q: 'rails' }
 

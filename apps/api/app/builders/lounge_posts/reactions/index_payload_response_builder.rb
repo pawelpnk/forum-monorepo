@@ -21,7 +21,7 @@ module LoungePosts
       end
 
       def users_by_kind(kind)
-        ::Reactions::UsersByKindQuery.new(
+        ::Reactions::UsersByKindPayloadBuilder.new(
           reactable: lounge_post,
           kind: kind
         ).call

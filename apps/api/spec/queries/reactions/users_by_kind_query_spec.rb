@@ -13,10 +13,10 @@ RSpec.describe Reactions::UsersByKindQuery do
     context 'with a matching reaction' do
       let(:reaction) { create(:reaction, user: alice, reactable: post_record, kind: 'like') }
 
-      it 'returns users for the selected kind' do
+      it 'returns raw user rows for the selected kind' do
         reaction
 
-        expect(results).to eq([ { id: alice.id, username: 'alice' } ])
+        expect(results).to eq([ [ alice.id, 'alice' ] ])
       end
     end
 
@@ -28,7 +28,7 @@ RSpec.describe Reactions::UsersByKindQuery do
         like_reaction
         dislike_reaction
 
-        expect(results).to eq([ { id: alice.id, username: 'alice' } ])
+        expect(results).to eq([ [ alice.id, 'alice' ] ])
       end
     end
 
@@ -41,8 +41,8 @@ RSpec.describe Reactions::UsersByKindQuery do
         alice_reaction
 
         expect(results).to eq([
-          { id: alice.id, username: 'alice' },
-          { id: zoe.id, username: 'zoe' }
+          [ alice.id, 'alice' ],
+          [ zoe.id, 'zoe' ]
         ])
       end
     end
@@ -50,11 +50,17 @@ RSpec.describe Reactions::UsersByKindQuery do
     context 'with a user that has private fields' do
       let(:reaction) { create(:reaction, user: alice, reactable: post_record, kind: 'like') }
 
-      it 'returns only id and username' do
+      it 'does not return hashes' do
         reaction
 
-        expect(results.first.keys).to eq([ :id, :username ])
-        expect(results.first).not_to have_key(:email)
+        expect(results).to eq([ [ alice.id, 'alice' ] ])
+        expect(results.first).not_to be_a(Hash)
+      end
+
+      it 'does not build response payload' do
+        reaction
+
+        expect(results).not_to include(hash_including(id: alice.id, username: 'alice'))
       end
     end
 
@@ -65,7 +71,7 @@ RSpec.describe Reactions::UsersByKindQuery do
       it 'returns users for that reactable' do
         reaction
 
-        expect(results).to eq([ { id: bob.id, username: 'bob' } ])
+        expect(results).to eq([ [ bob.id, 'bob' ] ])
       end
     end
   end

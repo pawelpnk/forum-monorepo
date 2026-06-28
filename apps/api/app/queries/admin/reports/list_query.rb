@@ -18,9 +18,7 @@ module Admin
       attr_reader :status
 
       def base_scope
-        @base_scope ||= ContentReport
-                          .includes(:reporter, :reviewed_by, reportable: :user)
-                          .order(created_at: :desc, id: :desc)
+        ContentReport.includes(:reporter, :reviewed_by, reportable: :user).order(created_at: :desc, id: :desc)
       end
     end
   end

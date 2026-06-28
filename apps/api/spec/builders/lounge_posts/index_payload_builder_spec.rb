@@ -7,9 +7,9 @@ RSpec.describe LoungePosts::IndexPayloadBuilder do
     let(:pagination_params) { { before_id: '9', limit: 2 } }
     let(:pagination_params_builder) { instance_double(Pagination::CursorParams, call: pagination_params) }
     let(:lounge_posts) { [ instance_double(LoungePost) ] }
-    let(:query_result) { instance_double(ActiveRecord::Relation, to_a: lounge_posts) }
-    let(:query_scope) { instance_double(ActiveRecord::Relation) }
-    let(:query) { instance_double(LoungePosts::ListQuery, call: query_result, scope: query_scope) }
+    let(:pagination_scope) { instance_double(ActiveRecord::Relation) }
+    let(:query_result) { { records: lounge_posts, pagination_scope: pagination_scope } }
+    let(:query) { instance_double(LoungePosts::ListQuery, call: query_result) }
     let(:serialization_context) { { mentioned_users_by_lounge_post_id: {} } }
     let(:context_builder) { instance_double(LoungePosts::IndexSerializationContextBuilder, call: serialization_context) }
     let(:pagination) { { next_cursor: 9, has_more: true } }
@@ -36,11 +36,14 @@ RSpec.describe LoungePosts::IndexPayloadBuilder do
       expect(LoungePosts::ListQuery).to have_received(:new).with(before_id: '9', limit: 2)
     end
 
-    it 'loads lounge posts with query.call.to_a' do
+    it 'loads lounge posts with query.call' do
       build_payload
 
       expect(query).to have_received(:call)
-      expect(query_result).to have_received(:to_a)
+    end
+
+    it 'uses query result records as lounge posts' do
+      expect(build_payload[:lounge_posts]).to eq(lounge_posts)
     end
 
     it 'builds the serialization context with lounge posts and current user' do
@@ -56,7 +59,7 @@ RSpec.describe LoungePosts::IndexPayloadBuilder do
       build_payload
 
       expect(Pagination::InfiniteMetadataBuilder).to have_received(:new).with(
-        scope: query_scope,
+        scope: pagination_scope,
         records: lounge_posts
       )
     end

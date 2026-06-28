@@ -5,24 +5,15 @@ module Messages
     end
 
     def call
-      heart_reactions.map do |reaction|
-        user_payload(reaction.user)
-      end
+      message
+        .message_reactions
+        .heart
+        .includes(:user)
+        .map(&:user)
     end
 
     private
 
     attr_reader :message
-
-    def heart_reactions
-      message.message_reactions.heart.includes(:user)
-    end
-
-    def user_payload(user)
-      {
-        id: user.id,
-        username: user.username
-      }
-    end
   end
 end
