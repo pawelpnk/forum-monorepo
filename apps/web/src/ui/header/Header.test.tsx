@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { Header } from './Header';
@@ -163,6 +163,9 @@ describe('Header', () => {
       'href',
       '/sign_up',
     );
+    expect(
+      screen.queryByRole('link', { name: 'Profile' }),
+    ).not.toBeInTheDocument();
   });
 
   it('renders authenticated navigation', async () => {
@@ -183,6 +186,10 @@ describe('Header', () => {
     render(<Header />);
 
     expect(screen.getByText('tester')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Profile' })).toHaveAttribute(
+      'href',
+      '/profile',
+    );
     expect(screen.getByRole('link', { name: 'Messages' })).toHaveAttribute(
       'href',
       '/messages',
@@ -205,9 +212,57 @@ describe('Header', () => {
       screen.getByRole('button', { name: 'Toggle navigation menu' }),
     );
 
-    expect(screen.getByRole('link', { name: 'Profile' })).toHaveAttribute(
-      'href',
-      '/profile',
+    const mobileNavigation = screen.getByRole('navigation', {
+      name: 'Mobile navigation',
+    });
+
+    const mobileProfileLink = within(mobileNavigation).getByRole('link', {
+      name: 'Profile',
+    });
+
+    expect(mobileProfileLink).toHaveAttribute('href', '/profile');
+    expect(mobileProfileLink).toHaveClass(
+      'inline-flex',
+      'items-center',
+      'justify-center',
+      'text-center',
+    );
+  });
+
+  it('shows authenticated desktop profile access to the current user profile', () => {
+    vi.mocked(useAuth).mockReturnValue(
+      createUseAuthMock({
+        status: 'authenticated',
+        user: {
+          id: 1,
+          email: 'test@example.com',
+          username: 'tester',
+          role: 'member',
+        },
+      }),
+    );
+
+    render(<Header />);
+
+    const profileLink = screen.getByRole('link', { name: 'Profile' });
+
+    expect(profileLink).toHaveAttribute('href', '/profile');
+    expect(profileLink).toHaveClass(
+      'items-center',
+      'justify-center',
+      'h-[38px]',
+      'box-border',
+      'rounded-xl',
+      'px-3',
+      'py-2',
+      'text-sm',
+      'leading-5',
+      'min-[1095px]:inline-flex',
+    );
+    expect(profileLink.querySelector('[aria-hidden="true"]')).toHaveClass(
+      'h-5',
+      'w-5',
+      'overflow-hidden',
     );
   });
 
