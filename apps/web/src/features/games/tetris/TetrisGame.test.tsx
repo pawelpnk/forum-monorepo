@@ -76,6 +76,19 @@ describe('TetrisGame', () => {
     ).toBeInTheDocument();
   });
 
+  it('keeps desktop action controls in one row', () => {
+    render(<TetrisGame onGameOver={vi.fn()} onScoreChange={vi.fn()} />);
+
+    const controls = screen.getByRole('button', {
+      name: 'Start',
+    }).parentElement;
+
+    expect(controls).toHaveClass('grid', 'grid-cols-3', 'gap-1');
+    expect(controls?.className).toContain('[&_button]:w-full');
+    expect(controls?.className).toContain('[&_button]:px-1.5');
+    expect(controls).not.toHaveClass('flex-wrap');
+  });
+
   it('moves piece with touch left and right controls', () => {
     render(<TetrisGame onGameOver={vi.fn()} onScoreChange={vi.fn()} />);
 
