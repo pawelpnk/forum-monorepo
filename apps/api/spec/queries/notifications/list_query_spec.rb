@@ -6,8 +6,7 @@ RSpec.describe Notifications::ListQuery do
       described_class.new(
         user: user,
         before_id: before_id,
-        limit: limit,
-        include_chat: include_chat
+        limit: limit
       )
     end
     let(:user) { create(:user) }
@@ -15,7 +14,6 @@ RSpec.describe Notifications::ListQuery do
     let(:actor) { create(:user) }
     let(:before_id) { nil }
     let(:limit) { 20 }
-    let(:include_chat) { false }
     let(:records) { query_result[:records].to_a }
     let(:pagination_records) { query_result[:pagination_scope].to_a }
 
@@ -57,25 +55,6 @@ RSpec.describe Notifications::ListQuery do
       it { expect(records).not_to include(other_user_notification) }
 
       it { expect(pagination_records).to contain_exactly(regular_notification) }
-    end
-
-    context 'when chat notifications are included' do
-      let(:include_chat) { true }
-      let(:regular_notification) { create(:notification, recipient: user, actor: actor) }
-      let(:message_notification) { create(:notification, :message, recipient: user, actor: actor) }
-      let(:content_report_notification) do
-        create(:notification, recipient: user, actor: actor, kind: 'content_report')
-      end
-
-      before do
-        regular_notification
-        message_notification
-        content_report_notification
-      end
-
-      it { expect(records).to contain_exactly(regular_notification, message_notification, content_report_notification) }
-
-      it { expect(pagination_records).to contain_exactly(regular_notification, message_notification, content_report_notification) }
     end
 
     context 'with notifications created at different times' do
