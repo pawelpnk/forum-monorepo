@@ -12,13 +12,14 @@ module Games
       find_personal_best
       return nil unless personal_best
 
-      find_rank
+      count_better_scores
+      calculate_rank
       build_payload
     end
 
     private
 
-    attr_reader :user, :game_key, :personal_best, :rank
+    attr_reader :user, :game_key, :personal_best, :better_scores_count, :rank
 
     def validate_game_key
       return if GameScore.valid_game_key?(game_key)
@@ -27,18 +28,21 @@ module Games
     end
 
     def find_personal_best
-      @personal_best = user.game_scores
-                           .where(game_key: game_key)
-                           .order(score: :desc, created_at: :asc, id: :asc)
-                           .first
+      @personal_best = user
+                       .game_scores
+                       .where(game_key: game_key)
+                       .order(score: :desc, created_at: :asc, id: :asc)
+                       .first
     end
 
-    def find_rank
-      better_scores_count = GameScore
-                            .from(best_scores_relation, :game_scores)
-                            .where(better_score_condition, better_score_params)
-                            .count
+    def count_better_scores
+      @better_scores_count = GameScore
+                             .from(best_scores_relation, :game_scores)
+                             .where(better_score_condition, better_score_params)
+                             .count
+    end
 
+    def calculate_rank
       @rank = better_scores_count + 1
     end
 
