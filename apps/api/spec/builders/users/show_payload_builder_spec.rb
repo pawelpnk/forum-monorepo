@@ -36,12 +36,12 @@ RSpec.describe Users::ShowPayloadBuilder do
         recent_posts: recent_posts
       }
     end
-    let(:recent_topics_query) { instance_double(Users::RecentTopicsQuery, call: recent_topics) }
+    let(:recent_topics_payload_builder) { instance_double(Users::RecentTopicsPayloadBuilder, call: recent_topics) }
     let(:recent_posts_payload_builder) { instance_double(Users::RecentPostsPayloadBuilder, call: recent_posts) }
 
     before do
       allow(User).to receive(:find_by!).with(username: username).and_return(profile_user)
-      allow(Users::RecentTopicsQuery).to receive(:new).and_return(recent_topics_query)
+      allow(Users::RecentTopicsPayloadBuilder).to receive(:new).and_return(recent_topics_payload_builder)
       allow(Users::RecentPostsPayloadBuilder).to receive(:new).and_return(recent_posts_payload_builder)
     end
 
@@ -65,14 +65,14 @@ RSpec.describe Users::ShowPayloadBuilder do
       expect(call_builder[:stats]).to eq(expected_stats)
     end
 
-    it 'loads recent topics with the profile user and recent limit' do
+    it 'loads recent topics payload with the profile user and recent limit' do
       call_builder
 
-      expect(Users::RecentTopicsQuery).to have_received(:new).with(
+      expect(Users::RecentTopicsPayloadBuilder).to have_received(:new).with(
         user: profile_user,
         limit: described_class::RECENT_LIMIT
       )
-      expect(recent_topics_query).to have_received(:call)
+      expect(recent_topics_payload_builder).to have_received(:call)
     end
 
     it 'loads recent posts payload with the profile user, recent limit, and excerpt length' do

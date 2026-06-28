@@ -39,7 +39,7 @@ module Users
     end
 
     def load_recent_topics
-      @recent_topics = Users::RecentTopicsQuery.new(user: profile_user, limit: RECENT_LIMIT).call
+      @recent_topics = Users::RecentTopicsPayloadBuilder.new(user: profile_user, limit: RECENT_LIMIT).call
     end
 
     def load_recent_posts

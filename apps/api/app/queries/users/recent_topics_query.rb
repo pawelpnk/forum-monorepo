@@ -6,19 +6,11 @@ module Users
     end
 
     def call
-      user.topics
+      user
+        .topics
         .includes(:category)
-        .order(created_at: :desc)
+        .order(created_at: :desc, id: :desc)
         .limit(limit)
-        .map do |topic|
-          {
-            id: topic.id,
-            title: topic.title,
-            category_id: topic.category_id,
-            category_name: topic.category.name,
-            created_at: topic.created_at
-          }
-        end
     end
 
     private
