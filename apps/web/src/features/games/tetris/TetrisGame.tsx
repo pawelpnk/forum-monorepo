@@ -21,7 +21,8 @@ const wrapperClass = 'space-y-4';
 const gameLayoutClass =
   'space-y-3 lg:grid lg:grid-cols-[auto_minmax(12rem,16rem)] lg:items-start lg:gap-4 lg:space-y-0';
 const playAreaClass = 'flex flex-col items-center gap-3 lg:block';
-const controlsClass = 'flex flex-wrap items-center gap-2';
+const controlsClass =
+  'grid grid-cols-3 gap-1 [&_button]:min-w-0 [&_button]:w-full [&_button]:px-1.5';
 const boardClass =
   'grid w-fit rounded-lg border-2 border-zinc-400 bg-zinc-100 p-1.5 shadow-sm dark:border-zinc-600 dark:bg-zinc-950 sm:p-2';
 const cellClass =

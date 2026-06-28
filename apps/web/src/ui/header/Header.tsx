@@ -7,6 +7,7 @@ import { useAdminReportsPendingCount } from '../../hooks/queries/reports/useAdmi
 import { useConversationsSocket } from '../../hooks/ui/messages/useConversationsSocket';
 import { useTheme } from '../theme/useTheme';
 import { MessageIcon, ThemeIcon } from '../icons';
+import { Avatar } from '../media/Avatar';
 import { Button } from '../primitives/button/Button';
 import { NotificationBell } from './NotificationBell';
 
@@ -56,8 +57,17 @@ const compactBadgeClass =
 
 const notificationWrapperClass = 'shrink-0';
 
-const secondaryButtonClass = `rounded-md border border-zinc-300 bg-white px-3 py-2 text-zinc-900 transition 
+const secondaryButtonClass = `inline-flex items-center justify-center rounded-md border border-zinc-300 bg-white px-3 py-2 text-center text-zinc-900 transition 
   hover:bg-zinc-50 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-100 dark:hover:bg-zinc-800`;
+
+const desktopProfileLinkClass = `box-border hidden h-[38px] cursor-pointer items-center justify-center gap-2 rounded-xl border border-zinc-300 bg-white px-3 py-2 text-sm 
+  font-medium leading-5 text-zinc-900 transition hover:bg-zinc-50 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-100 dark:hover:bg-zinc-800 
+  min-[1095px]:inline-flex`;
+
+const desktopProfileAvatarWrapperClass =
+  'flex h-5 w-5 shrink-0 items-center justify-center overflow-hidden leading-none';
+
+const desktopProfileAvatarClass = 'max-h-full max-w-full';
 
 const subtleLinkClass = `rounded-md px-3 py-2 text-zinc-700 transition hover:bg-zinc-200 hover:text-zinc-950 
   dark:text-zinc-300 dark:hover:bg-zinc-900 dark:hover:text-zinc-100`;
@@ -257,6 +267,21 @@ export function Header() {
       </span>
 
       <div className={compactAuthenticatedActionsClass}>
+        <Link
+          to="/profile"
+          className={desktopProfileLinkClass}
+          aria-label="Profile"
+        >
+          <span aria-hidden="true" className={desktopProfileAvatarWrapperClass}>
+            <Avatar
+              user={user}
+              size="xs"
+              className={desktopProfileAvatarClass}
+            />
+          </span>
+          Profile
+        </Link>
+
         {compactMessagesLink}
 
         <span className={notificationWrapperClass}>
