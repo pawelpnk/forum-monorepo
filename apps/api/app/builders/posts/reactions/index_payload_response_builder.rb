@@ -26,11 +26,11 @@ module Posts
       end
 
       def load_likes
-        @likes = ::Reactions::UsersByKindQuery.new(reactable: post, kind: 'like').call
+        @likes = ::Reactions::UsersByKindPayloadBuilder.new(reactable: post, kind: 'like').call
       end
 
       def load_dislikes
-        @dislikes = ::Reactions::UsersByKindQuery.new(reactable: post, kind: 'dislike').call
+        @dislikes = ::Reactions::UsersByKindPayloadBuilder.new(reactable: post, kind: 'dislike').call
       end
 
       def response_payload
