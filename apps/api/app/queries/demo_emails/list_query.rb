@@ -67,7 +67,7 @@ module DemoEmails
       requested_limit = limit.to_i
       requested_limit = DEFAULT_LIMIT if requested_limit <= 0
 
-      [requested_limit, MAX_LIMIT].min
+      [ requested_limit, MAX_LIMIT ].min
     end
   end
 end

@@ -46,7 +46,7 @@ module Games
     end
 
     def cap_normalized_limit
-      @normalized_limit = [normalized_limit, MAX_LIMIT].min
+      @normalized_limit = [ normalized_limit, MAX_LIMIT ].min
     end
 
     def build_best_scores_relation
