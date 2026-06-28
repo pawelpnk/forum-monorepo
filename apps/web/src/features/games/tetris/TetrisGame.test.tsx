@@ -79,8 +79,9 @@ describe('TetrisGame', () => {
   it('keeps desktop action controls in one row', () => {
     render(<TetrisGame onGameOver={vi.fn()} onScoreChange={vi.fn()} />);
 
-    const controls = screen.getByRole('button', { name: 'Start' })
-      .parentElement;
+    const controls = screen.getByRole('button', {
+      name: 'Start',
+    }).parentElement;
 
     expect(controls).toHaveClass('grid', 'grid-cols-3', 'gap-1');
     expect(controls?.className).toContain('[&_button]:w-full');
