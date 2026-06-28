@@ -9,19 +9,20 @@ module Notifications
 
     def call
       build_pagination_params
-      build_query
       load_notifications
       build_pagination
 
-      {
-        notifications: notifications,
-        pagination: pagination
-      }
+      response_payload
     end
 
     private
 
-    attr_reader :user, :params, :pagination_params, :query, :notifications, :pagination
+    attr_reader :user,
+                :params,
+                :pagination_params,
+                :query_result,
+                :notifications,
+                :pagination
 
     def build_pagination_params
       @pagination_params = Pagination::CursorParams.new(
@@ -30,23 +31,28 @@ module Notifications
       ).call
     end
 
-    def build_query
-      @query = Notifications::ListQuery.new(
+    def load_notifications
+      @query_result = Notifications::ListQuery.new(
         user: user,
         before_id: pagination_params[:before_id],
         limit: pagination_params[:limit]
-      )
-    end
+      ).call
 
-    def load_notifications
-      @notifications = query.call
+      @notifications = query_result[:records]
     end
 
     def build_pagination
       @pagination = Pagination::InfiniteMetadataBuilder.new(
-        scope: query.filtered_scope,
+        scope: query_result[:pagination_scope],
         records: notifications
       ).call
+    end
+
+    def response_payload
+      {
+        notifications: notifications,
+        pagination: pagination
+      }
     end
   end
 end

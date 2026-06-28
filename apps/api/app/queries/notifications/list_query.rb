@@ -11,22 +11,29 @@ module Notifications
     end
 
     def call
-      filtered_scope.limit(limit)
-    end
-
-    def scope
-      @scope ||= filtered_by_cursor_scope
-    end
-
-    def filtered_scope
-      return scope if include_chat
-
-      without_chat_notifications
+      {
+        records: limited_scope,
+        pagination_scope: filtered_scope
+      }
     end
 
     private
 
     attr_reader :user, :before_id, :limit, :include_chat
+
+    def limited_scope
+      filtered_scope.limit(limit)
+    end
+
+    def filtered_scope
+      return cursor_scope if include_chat
+
+      without_chat_notifications
+    end
+
+    def cursor_scope
+      @cursor_scope ||= filtered_by_cursor_scope
+    end
 
     def filtered_by_cursor_scope
       return base_scope if before_id.blank?
@@ -42,7 +49,7 @@ module Notifications
     end
 
     def without_chat_notifications
-      scope
+      cursor_scope
         .where.not(kind: EXCLUDED_KINDS)
         .where(
           "metadata ->> 'target_type' IS NULL OR metadata ->> 'target_type' NOT IN (?)",
