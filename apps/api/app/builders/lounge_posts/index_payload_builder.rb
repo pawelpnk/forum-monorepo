@@ -9,16 +9,11 @@ module LoungePosts
 
     def call
       build_pagination_params
-      build_query
       load_lounge_posts
       build_serialization_context
       build_pagination
 
-      {
-        lounge_posts: lounge_posts,
-        serialization_context: serialization_context,
-        pagination: pagination
-      }
+      response_payload
     end
 
     private
@@ -26,7 +21,7 @@ module LoungePosts
     attr_reader :current_user,
                 :params,
                 :pagination_params,
-                :query,
+                :query_result,
                 :lounge_posts,
                 :serialization_context,
                 :pagination
@@ -38,15 +33,13 @@ module LoungePosts
       ).call
     end
 
-    def build_query
-      @query = LoungePosts::ListQuery.new(
+    def load_lounge_posts
+      @query_result = LoungePosts::ListQuery.new(
         before_id: pagination_params[:before_id],
         limit: pagination_params[:limit]
-      )
-    end
+      ).call
 
-    def load_lounge_posts
-      @lounge_posts = query.call.to_a
+      @lounge_posts = query_result[:records]
     end
 
     def build_serialization_context
@@ -58,9 +51,17 @@ module LoungePosts
 
     def build_pagination
       @pagination = Pagination::InfiniteMetadataBuilder.new(
-        scope: query.scope,
+        scope: query_result[:pagination_scope],
         records: lounge_posts
       ).call
+    end
+
+    def response_payload
+      {
+        lounge_posts: lounge_posts,
+        serialization_context: serialization_context,
+        pagination: pagination
+      }
     end
   end
 end

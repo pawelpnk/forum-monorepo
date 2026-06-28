@@ -1,9 +1,21 @@
 RSpec.describe LoungePosts::ListQuery do
   describe '#call' do
-    subject(:results) { described_class.new(before_id: before_id, limit: limit).call }
+    subject(:query_result) { query.call }
 
+    let(:query) { described_class.new(before_id: before_id, limit: limit) }
     let(:before_id) { nil }
     let(:limit) { 20 }
+    let(:author) { create(:user) }
+    let(:records) { query_result[:records].to_a }
+    let(:pagination_records) { query_result[:pagination_scope].to_a }
+
+    it 'exposes only call publicly' do
+      expect(query.public_methods(false)).to contain_exactly(:call)
+    end
+
+    it 'returns records and pagination scope' do
+      expect(query_result.keys).to contain_exactly(:records, :pagination_scope)
+    end
 
     context 'when posts have different timestamps' do
       let(:older_post) { create(:lounge_post, created_at: 1.day.from_now) }
@@ -13,7 +25,7 @@ RSpec.describe LoungePosts::ListQuery do
         older_post
         newer_post
 
-        expect(results.first(2)).to eq([ newer_post, older_post ])
+        expect(records.first(2)).to eq([ newer_post, older_post ])
       end
     end
 
@@ -26,7 +38,7 @@ RSpec.describe LoungePosts::ListQuery do
         first_post
         second_post
 
-        expect(results.first(2)).to eq([ second_post, first_post ])
+        expect(records.first(2)).to eq([ second_post, first_post ])
       end
     end
 
@@ -38,9 +50,9 @@ RSpec.describe LoungePosts::ListQuery do
         lounge_post
         forum_post
 
-        expect(results).to include(lounge_post)
-        expect(results).not_to include(forum_post)
-        expect(results).to all(be_a(LoungePost))
+        expect(records).to include(lounge_post)
+        expect(records).not_to include(forum_post)
+        expect(records).to all(be_a(LoungePost))
       end
     end
 
@@ -53,38 +65,85 @@ RSpec.describe LoungePosts::ListQuery do
         older_post
         newer_post
 
-        expect(results).to eq([ newer_post ])
+        expect(records).to eq([ newer_post ])
+        expect(pagination_records.first(2)).to eq([ newer_post, older_post ])
+        expect(pagination_records.size).to be > records.size
       end
     end
 
     context 'with before_id' do
-      let(:oldest_post) { create(:lounge_post) }
-      let(:older_post) { create(:lounge_post) }
-      let(:newer_post) { create(:lounge_post) }
-      let(:before_id) { older_post.id }
+      let(:oldest_post) { create(:lounge_post, created_at: 4.hours.ago) }
+      let(:older_post) { create(:lounge_post, created_at: 3.hours.ago) }
+      let(:cursor_post) { create(:lounge_post, created_at: 2.hours.ago) }
+      let(:newer_post) { create(:lounge_post, created_at: 1.hour.ago) }
+      let(:before_id) { cursor_post.id }
       let(:limit) { 1 }
 
-      it 'returns records older than the cursor' do
+      before do
         oldest_post
         older_post
+        cursor_post
         newer_post
+      end
 
-        expect(results).to eq([ oldest_post ])
+      it 'returns records older than the cursor' do
+        expect(records).to eq([ older_post ])
+        expect(records).not_to include(cursor_post, newer_post)
+      end
+
+      it 'returns cursor-filtered pagination scope without the limit' do
+        expect(pagination_records.first(2)).to eq([ older_post, oldest_post ])
+        expect(pagination_records).not_to include(cursor_post, newer_post)
+        expect(pagination_records.size).to be > records.size
       end
     end
 
     it 'preloads associations used by index serialization' do
-      lounge_post
+      lounge_post_with_preloaded_associations
 
-      result = results.first
+      result = records.first
 
-      expect(result.association(:user)).to be_loaded
-      expect(result.association(:images_attachments)).to be_loaded
-      expect(result.association(:poll)).to be_loaded
+      expect(preloaded_lounge_post_associations(result)).to all(be_loaded)
     end
 
-    def lounge_post
-      @lounge_post ||= create(:lounge_post)
+    def preloaded_lounge_post_associations(lounge_post)
+      [
+        lounge_post.association(:reactions),
+        lounge_post.association(:user),
+        lounge_post.user.association(:avatar_attachment),
+        lounge_post.user.avatar_attachment.association(:blob),
+        lounge_post.association(:poll),
+        lounge_post.poll.association(:poll_options),
+        lounge_post.poll.association(:poll_votes),
+        lounge_post.association(:images_attachments),
+        lounge_post.images_attachments.first.association(:blob)
+      ]
+    end
+
+    def lounge_post_with_preloaded_associations
+      lounge_post = create(:lounge_post, user: author)
+      attach_avatar(author)
+      attach_image(lounge_post)
+      create(:reaction, reactable: lounge_post, user: create(:user))
+      create_poll_with_vote(lounge_post)
+    end
+
+    def create_poll_with_vote(lounge_post)
+      poll = create(:poll, pollable: lounge_post)
+      poll_option = create(:poll_option, poll: poll)
+      create(:poll_vote, poll: poll, poll_option: poll_option, user: create(:user))
+    end
+
+    def attach_avatar(user)
+      Rails.root.join('spec/fixtures/files/avatar.jpg').open do |file|
+        user.avatar.attach(io: file, filename: 'avatar.jpg', content_type: 'image/jpeg')
+      end
+    end
+
+    def attach_image(lounge_post)
+      Rails.root.join('spec/fixtures/files/post-image.jpg').open do |file|
+        lounge_post.images.attach(io: file, filename: 'post-image.jpg', content_type: 'image/jpeg')
+      end
     end
   end
 end
