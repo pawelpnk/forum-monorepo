@@ -43,7 +43,7 @@ module Users
     end
 
     def load_recent_posts
-      @recent_posts = Users::RecentPostsQuery.new(
+      @recent_posts = Users::RecentPostsPayloadBuilder.new(
         user: profile_user,
         limit: RECENT_LIMIT,
         excerpt_length: EXCERPT_LENGTH
