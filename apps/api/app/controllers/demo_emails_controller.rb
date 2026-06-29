@@ -20,7 +20,16 @@ class DemoEmailsController < ApplicationController
   end
 
   def show
-    render_payload(DemoEmails::ShowResponseBuilder.new(user: current_user, id: params[:id]).call)
+    demo_email = DemoEmails::FindQuery.new(user: current_user, id: params[:id]).call
+
+    render_payload(
+      {
+        demo_email: serialize_as_hash(
+          blueprint: DemoEmailBlueprint,
+          value: demo_email
+        )
+      }
+    )
   end
 
   def read

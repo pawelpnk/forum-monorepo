@@ -67,16 +67,14 @@ RSpec.describe 'Demo emails', type: :request do
     let(:headers) { user_headers }
     let(:demo_email) { own_email }
 
-    it 'renders show response builder payload' do
-      payload = { demo_email: { id: own_email.id } }
-      show_response_builder = instance_double(DemoEmails::ShowResponseBuilder, call: payload)
-
-      allow(DemoEmails::ShowResponseBuilder).to receive(:new).and_return(show_response_builder)
+    it 'queries and serializes demo email' do
+      stub_find_query
 
       perform_request
 
-      expect(DemoEmails::ShowResponseBuilder).to have_received(:new).with(user: user, id: own_email.id.to_s)
-      expect(response_json).to eq('demo_email' => { 'id' => own_email.id })
+      expect_find_query
+      expect(response_json['demo_email']).to be_a(Hash)
+      expect(response_json['demo_email']).to include('id' => own_email.id)
     end
 
     it 'shows own demo email' do
@@ -164,5 +162,15 @@ RSpec.describe 'Demo emails', type: :request do
       kind: 'email_2fa',
       limit: '2'
     )
+  end
+
+  def stub_find_query
+    find_query = instance_double(DemoEmails::FindQuery, call: own_email)
+
+    allow(DemoEmails::FindQuery).to receive(:new).and_return(find_query)
+  end
+
+  def expect_find_query
+    expect(DemoEmails::FindQuery).to have_received(:new).with(user: user, id: own_email.id.to_s)
   end
 end
