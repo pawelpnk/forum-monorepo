@@ -19,8 +19,7 @@ module Subscriptions
 
     def build_response
       Subscriptions::GroupedResponseBuilder.new(
-        subscriptions: subscriptions,
-        current_user: user
+        subscriptions: subscriptions
       ).call
     end
   end

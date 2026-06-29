@@ -2,12 +2,10 @@ RSpec.describe Subscriptions::IndexSerializationContextBuilder do
   describe '#call' do
     subject(:result) do
       described_class.new(
-        subscriptions: subscriptions,
-        current_user: current_user
+        subscriptions: subscriptions
       ).call
     end
 
-    let(:current_user) { instance_double(User) }
     let(:subscription) { instance_double(Subscription) }
     let(:subscriptions) { [ subscription ] }
     let(:unread_counts) { { subscription => 2 } }

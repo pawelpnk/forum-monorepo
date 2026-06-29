@@ -20,12 +20,11 @@ RSpec.describe Subscriptions::IndexResponseBuilder do
       expect(list_query).to have_received(:call)
     end
 
-    it 'builds grouped response with subscriptions and current user' do
+    it 'builds grouped response with subscriptions' do
       build_response
 
       expect(Subscriptions::GroupedResponseBuilder).to have_received(:new).with(
-        subscriptions: subscriptions,
-        current_user: user
+        subscriptions: subscriptions
       )
       expect(grouped_response_builder).to have_received(:call)
     end

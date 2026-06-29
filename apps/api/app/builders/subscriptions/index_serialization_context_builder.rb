@@ -1,8 +1,7 @@
 module Subscriptions
   class IndexSerializationContextBuilder
-    def initialize(subscriptions:, current_user:)
+    def initialize(subscriptions:)
       @subscriptions = subscriptions
-      @current_user = current_user
     end
 
     def call
@@ -14,7 +13,7 @@ module Subscriptions
 
     private
 
-    attr_reader :subscriptions, :current_user
+    attr_reader :subscriptions
 
     def unread_counts_by_subscription_id
       Subscriptions::UnreadCountsContextBuilder.new(
