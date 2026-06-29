@@ -2,13 +2,20 @@ class DemoEmailsController < ApplicationController
   before_action :authenticate_user!
 
   def index
+    demo_emails = DemoEmails::ListQuery.new(
+      user: current_user,
+      recipient_email: params[:recipient_email],
+      kind: params[:kind],
+      limit: params[:limit]
+    ).call
+
     render_payload(
-      DemoEmails::IndexResponseBuilder.new(
-        user: current_user,
-        recipient_email: params[:recipient_email],
-        kind: params[:kind],
-        limit: params[:limit]
-      ).call
+      {
+        demo_emails: serialize_as_hash(
+          blueprint: DemoEmailBlueprint,
+          value: demo_emails
+        )
+      }
     )
   end
 

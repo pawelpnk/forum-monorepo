@@ -13,13 +13,14 @@ RSpec.describe 'Demo emails', type: :request do
     let(:headers) { user_headers }
     let(:request_params) { {} }
 
-    it 'renders index response builder payload' do
-      stub_index_response_builder
+    it 'queries and serializes demo emails with filters' do
+      stub_list_query
 
       get '/demo_emails', params: index_request_params, headers: user_headers
 
-      expect_index_response_builder_with_filters
-      expect(response_json).to eq('demo_emails' => [ { 'id' => 123 } ])
+      expect_list_query_with_filters
+      expect(response_json['demo_emails']).to be_an(Array)
+      expect(response_json['demo_emails'].pluck('id')).to eq([ own_email.id ])
     end
 
     it 'lists only emails for current user' do
@@ -150,15 +151,14 @@ RSpec.describe 'Demo emails', type: :request do
     { recipient_email: user.email, kind: 'email_2fa', limit: 2 }
   end
 
-  def stub_index_response_builder
-    payload = { demo_emails: [ { id: 123 } ] }
-    index_response_builder = instance_double(DemoEmails::IndexResponseBuilder, call: payload)
+  def stub_list_query
+    list_query = instance_double(DemoEmails::ListQuery, call: [ own_email ])
 
-    allow(DemoEmails::IndexResponseBuilder).to receive(:new).and_return(index_response_builder)
+    allow(DemoEmails::ListQuery).to receive(:new).and_return(list_query)
   end
 
-  def expect_index_response_builder_with_filters
-    expect(DemoEmails::IndexResponseBuilder).to have_received(:new).with(
+  def expect_list_query_with_filters
+    expect(DemoEmails::ListQuery).to have_received(:new).with(
       user: user,
       recipient_email: user.email,
       kind: 'email_2fa',
