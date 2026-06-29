@@ -5,19 +5,15 @@ module Posts
     end
 
     def call
-      build_url
+      "/topics/#{post.topic_id}/posts?page=#{page}#post-#{post.id}"
     end
 
     private
 
     attr_reader :post
 
-    def build_url
-      "/topics/#{post.topic_id}/posts?page=#{page}#post-#{post.id}"
-    end
-
     def page
-      @page ||= Posts::PageForPostQuery.new(post: post).call
+      Posts::PageForPostQuery.new(post: post).call
     end
   end
 end
