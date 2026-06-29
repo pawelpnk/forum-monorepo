@@ -22,9 +22,7 @@ module Games
     end
 
     def build_payload
-      {
-        games: game_summaries
-      }
+      { games: game_summaries }
     end
 
     def game_summary(game_key)
