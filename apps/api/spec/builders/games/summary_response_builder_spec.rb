@@ -2,10 +2,8 @@ RSpec.describe Games::SummaryResponseBuilder do
   describe '#call' do
     subject(:result) { builder.call }
 
-    let(:builder) { described_class.new(user: user, game_keys: game_keys, limit: limit) }
+    let(:builder) { described_class.new(user: user) }
     let(:user) { create(:user) }
-    let(:game_keys) { GameScore::GAME_KEYS }
-    let(:limit) { 5 }
     let(:snake_score) { create(:game_score, user: user, game_key: 'snake', score: 1200) }
     let(:tetris_score) { create(:game_score, :tetris, user: user, score: 900) }
 
@@ -39,19 +37,15 @@ RSpec.describe Games::SummaryResponseBuilder do
       expect(tetris_summary[:personal_best]).to include(score: 900, rank: 1)
     end
 
-    context 'with limit' do
-      let(:limit) { 1 }
-      let(:other_user) { create(:user) }
-      let(:lower_score) { create(:game_score, user: other_user, game_key: 'snake', score: 800) }
-
-      it 'respects summary limit' do
-        snake_score
-        lower_score
-
-        snake_summary = result[:games].find { |summary| summary[:game_key] == 'snake' }
-
-        expect(snake_summary[:leaderboard].pluck(:score)).to eq([ 1200 ])
+    it 'uses the summary default leaderboard limit' do
+      expected_scores = [ 1200, 1199, 1198, 1197, 1196 ]
+      (expected_scores + [ 1195 ]).each do |score|
+        create(:game_score, user: create(:user), game_key: 'snake', score: score)
       end
+
+      snake_summary = result[:games].find { |summary| summary[:game_key] == 'snake' }
+
+      expect(snake_summary[:leaderboard].pluck(:score)).to eq(expected_scores)
     end
   end
 end

@@ -2,10 +2,8 @@ module Games
   class SummaryResponseBuilder
     DEFAULT_LIMIT = 5
 
-    def initialize(user:, game_keys: GameScore::GAME_KEYS, limit: DEFAULT_LIMIT)
+    def initialize(user:)
       @user = user
-      @game_keys = game_keys
-      @limit = limit
     end
 
     def call
@@ -15,10 +13,10 @@ module Games
 
     private
 
-    attr_reader :user, :game_keys, :limit, :game_summaries
+    attr_reader :user, :game_summaries
 
     def build_game_summaries
-      @game_summaries = game_keys.map do |game_key|
+      @game_summaries = GameScore::GAME_KEYS.map do |game_key|
         game_summary(game_key)
       end
     end
@@ -33,7 +31,7 @@ module Games
       Games::LeaderboardResponseBuilder.new(
         game_key: game_key,
         user: user,
-        limit: limit
+        limit: DEFAULT_LIMIT
       ).call
     end
   end
