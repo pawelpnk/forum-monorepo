@@ -9,19 +9,15 @@ module Messages
 
     def call
       find_conversation
-      build_query
       load_messages
       build_metadata
 
-      {
-        messages: messages,
-        metadata: metadata
-      }
+      { messages: messages, metadata: metadata }
     end
 
     private
 
-    attr_reader :current_user, :conversation_id, :before_id, :limit, :conversation, :query, :messages, :metadata
+    attr_reader :current_user, :conversation_id, :before_id, :limit, :conversation, :messages, :metadata
 
     def find_conversation
       @conversation = Conversations::FindWithMembershipsQuery.new(
@@ -30,16 +26,12 @@ module Messages
       ).call
     end
 
-    def build_query
-      @query = Messages::PaginatedQuery.new(
+    def load_messages
+      @messages = Messages::PaginatedQuery.new(
         conversation: conversation,
         before_id: before_id,
         limit: limit
-      )
-    end
-
-    def load_messages
-      @messages = query.call
+      ).call
     end
 
     def build_metadata
