@@ -36,7 +36,7 @@ module LoungePosts
     end
 
     def mentioned_users_by_lounge_post_id
-      LoungePosts::MentionedUsersContextBuilder.new(lounge_posts: lounge_posts).call
+      Mentions::MentionedUsersContextBuilder.new(records: lounge_posts).call
     end
   end
 end

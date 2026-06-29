@@ -1,12 +1,12 @@
-RSpec.describe LoungePosts::MentionedUsersContextBuilder do
+RSpec.describe Mentions::MentionedUsersContextBuilder do
   describe '#call' do
-    subject(:result) { described_class.new(lounge_posts: lounge_posts).call }
+    subject(:result) { described_class.new(records: records).call }
 
     let(:author) { create(:user, username: 'author') }
     let(:alice) { create(:user, username: 'alice') }
     let(:bob) { create(:user, username: 'bob') }
-    let(:lounge_post) { create(:lounge_post, user: author, body: body) }
-    let(:lounge_posts) { [ lounge_post ] }
+    let(:record) { create(:lounge_post, user: author, body: body) }
+    let(:records) { [ record ] }
     let(:body) { 'Hello @alice and @bob' }
 
     before do
@@ -14,15 +14,15 @@ RSpec.describe LoungePosts::MentionedUsersContextBuilder do
       bob
     end
 
-    it 'returns mentioned users grouped by lounge post id' do
-      expect(result).to eq(lounge_post.id => [ user_payload(alice), user_payload(bob) ])
+    it 'returns mentioned users grouped by record id' do
+      expect(result).to eq(record.id => [ user_payload(alice), user_payload(bob) ])
     end
 
     context 'with repeated usernames' do
       let(:body) { '@alice again @alice and @bob' }
 
-      it 'extracts usernames using current behavior' do
-        expect(result).to eq(lounge_post.id => [ user_payload(alice), user_payload(bob) ])
+      it 'de-duplicates duplicate usernames per record' do
+        expect(result).to eq(record.id => [ user_payload(alice), user_payload(bob) ])
       end
     end
 
@@ -30,7 +30,7 @@ RSpec.describe LoungePosts::MentionedUsersContextBuilder do
       let(:body) { 'Hello @author and @alice' }
 
       it 'excludes self mentions' do
-        expect(result).to eq(lounge_post.id => [ user_payload(alice) ])
+        expect(result).to eq(record.id => [ user_payload(alice) ])
       end
     end
 
@@ -48,7 +48,7 @@ RSpec.describe LoungePosts::MentionedUsersContextBuilder do
       end
 
       it 'limits mentioned users' do
-        expect(result).to eq(lounge_post.id => mentioned_users.first(10).map { |user| user_payload(user) })
+        expect(result).to eq(record.id => mentioned_users.first(10).map { |user| user_payload(user) })
       end
     end
 
@@ -56,12 +56,12 @@ RSpec.describe LoungePosts::MentionedUsersContextBuilder do
       let(:body) { 'Hello @missing_user' }
 
       it 'returns an empty array' do
-        expect(result).to eq(lounge_post.id => [])
+        expect(result).to eq(record.id => [])
       end
     end
 
     context 'with nil body' do
-      let(:lounge_post) do
+      let(:record) do
         instance_double(
           LoungePost,
           id: 123,
@@ -78,8 +78,16 @@ RSpec.describe LoungePosts::MentionedUsersContextBuilder do
     context 'with unknown usernames' do
       let(:body) { 'Hello @alice and @missing_user' }
 
-      it 'does not include unknown usernames' do
-        expect(result).to eq(lounge_post.id => [ user_payload(alice) ])
+      it 'ignores unknown usernames' do
+        expect(result).to eq(record.id => [ user_payload(alice) ])
+      end
+    end
+
+    context 'with mention-like text outside the current username pattern' do
+      let(:body) { 'Hello @alice@example.com and @bob' }
+
+      it 'extracts usernames using current behavior' do
+        expect(result).to eq(record.id => [ user_payload(alice), user_payload(bob) ])
       end
     end
   end

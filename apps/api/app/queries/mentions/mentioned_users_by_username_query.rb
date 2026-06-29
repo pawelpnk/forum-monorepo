@@ -1,4 +1,4 @@
-module LoungePosts
+module Mentions
   class MentionedUsersByUsernameQuery
     def initialize(usernames:)
       @usernames = usernames

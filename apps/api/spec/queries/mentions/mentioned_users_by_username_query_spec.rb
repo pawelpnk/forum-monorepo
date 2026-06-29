@@ -1,4 +1,4 @@
-RSpec.describe LoungePosts::MentionedUsersByUsernameQuery do
+RSpec.describe Mentions::MentionedUsersByUsernameQuery do
   describe '#call' do
     subject(:result) { described_class.new(usernames: usernames).call }
 
