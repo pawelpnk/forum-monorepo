@@ -6,19 +6,26 @@ module Subscriptions
     end
 
     def call
-      case subscribable
-      when Topic
-        topic_url
-      when LoungePost
-        lounge_post_url
-      else
-        raise ArgumentError, "Unsupported subscribable: #{subscribable.class.name}"
-      end
+      ensure_supported!
+      target_url
     end
 
     private
 
     attr_reader :subscription, :subscribable
+
+    def ensure_supported!
+      Subscriptions::SupportedSubscribableValidator.new(record: subscribable).call
+    end
+
+    def target_url
+      case subscribable
+      when Topic
+        topic_url
+      when LoungePost
+        lounge_post_url
+      end
+    end
 
     def topic_url
       return "/topics/#{subscribable.id}/posts" unless latest_post
