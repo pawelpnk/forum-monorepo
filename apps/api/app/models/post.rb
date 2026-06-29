@@ -68,7 +68,7 @@ class Post < ApplicationRecord
   def enqueue_mention_notifications
     return if mentioned_users.empty?
 
-    Notifications::CreateMentionNotificationsJob.perform_async(id)
+    Notifications::CreateMentionNotificationsJob.perform_async(self.class.name, id)
   end
 
   def enqueue_topic_subscription_notifications

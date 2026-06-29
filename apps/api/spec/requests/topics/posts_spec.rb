@@ -108,7 +108,7 @@ RSpec.describe 'Topics::PostsController', type: :request do
 
         create_post(params: mention_post_params, headers: auth_headers)
 
-        expect(Notifications::CreateMentionNotificationsJob).to have_received(:perform_async).with(kind_of(Integer))
+        expect(Notifications::CreateMentionNotificationsJob).to have_received(:perform_async).with(Post.name, kind_of(Integer))
       end
 
       it 'creates post with mention without raising an error' do
@@ -153,7 +153,7 @@ RSpec.describe 'Topics::PostsController', type: :request do
 
         create_post(params: { post: { body: many_mentions_body } }, headers: auth_headers)
 
-        expect(Notifications::CreateMentionNotificationsJob).to have_received(:perform_async).with(kind_of(Integer))
+        expect(Notifications::CreateMentionNotificationsJob).to have_received(:perform_async).with(Post.name, kind_of(Integer))
       end
 
       it 'ignores user_id from params if sent' do
