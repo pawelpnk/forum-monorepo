@@ -12,9 +12,10 @@ RSpec.describe Posts::IndexPayloadBuilder do
     let(:pagination_params) { { page: 2, per_page: 10 } }
     let(:posts) { [ create(:post, topic: topic) ] }
     let(:query_scope) { Post.where(topic: topic) }
+    let(:query_result) { { topic: topic, records: posts, pagination_scope: query_scope } }
     let(:pagination) { { page: 2, per_page: 10, total_pages: 1, total_count: 1 } }
     let(:pagination_params_builder) { instance_double(Pagination::Params, call: pagination_params) }
-    let(:query) { instance_double(Posts::PaginatedListQuery, call: posts, scope: query_scope, topic: topic) }
+    let(:query) { instance_double(Posts::PaginatedListQuery, call: query_result) }
     let(:pagination_builder) { instance_double(Pagination::MetadataBuilder, call: pagination) }
 
     before do

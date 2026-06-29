@@ -64,9 +64,7 @@ module Reports
       case reportable
       when Post
         Posts::TargetUrlBuilder.new(post: reportable).call
-      when LoungePost
-        LoungePosts::TargetUrlBuilder.new(record: reportable).call
-      when LoungeReply
+      when LoungePost, LoungeReply
         LoungePosts::TargetUrlBuilder.new(record: reportable).call
       end
     end

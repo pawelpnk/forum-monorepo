@@ -3,16 +3,13 @@ module Games
     before_action :authenticate_user!
 
     def create
-      score = Games::SubmitScoreService.new(
+      response_payload = Games::Scores::CreateResponseService.new(
         user: current_user,
         game_key: params[:game_key],
         attributes: score_params.to_h.symbolize_keys
       ).call
 
-      render_payload(
-        Games::ScoreSubmissionResponseBuilder.new(score: score, user: current_user).call,
-        status: :created
-      )
+      render_payload(response_payload, status: :created)
     end
 
     private

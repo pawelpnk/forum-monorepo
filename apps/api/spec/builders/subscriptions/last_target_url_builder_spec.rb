@@ -65,4 +65,15 @@ RSpec.describe Subscriptions::LastTargetUrlBuilder do
       )
     end
   end
+
+  context 'with nil subscribable' do
+    let(:subscription) { Subscription.new(user: user) }
+
+    it 'raises a clear error' do
+      expect { result }.to raise_error(
+        ArgumentError,
+        'Unsupported subscribable: NilClass'
+      )
+    end
+  end
 end

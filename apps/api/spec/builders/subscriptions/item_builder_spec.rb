@@ -1,10 +1,11 @@
 RSpec.describe Subscriptions::ItemBuilder do
   describe '#call' do
-    subject(:result) { described_class.new(subscription: subscription).call }
+    subject(:result) { described_class.new(subscription: subscription, context: context).call }
 
     let(:user) { create(:user, username: 'alice', email: 'alice@example.com') }
     let(:category) { create(:category) }
     let(:topic) { create(:topic, category: category, title: 'Followed topic') }
+    let(:context) { {} }
     let(:subscription) do
       create(:subscription, user: user, subscribable: subscribable, last_seen_at: 1.hour.ago)
     end
@@ -54,6 +55,23 @@ RSpec.describe Subscriptions::ItemBuilder do
 
         expect(result).to include(expected_item)
         expect(result.values).not_to include('alice@example.com')
+      end
+    end
+
+    context 'with serialization context' do
+      let(:subscribable) { topic }
+      let(:context) do
+        {
+          unread_counts_by_subscription_id: { subscription => 7 },
+          last_target_urls_by_subscription_id: { subscription => "/topics/#{topic.id}/posts?page=3#post-99" }
+        }
+      end
+
+      it 'uses context values for unread count and last target url' do
+        expect(result).to include(
+          unread_count: 7,
+          last_target_url: "/topics/#{topic.id}/posts?page=3#post-99"
+        )
       end
     end
 
