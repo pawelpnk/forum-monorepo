@@ -1,27 +1,38 @@
 RSpec.describe Posts::PaginatedListQuery do
   describe '#call' do
-    subject(:result) { query.call.to_a }
+    subject(:query_result) { query.call }
 
     let(:topic) { create(:topic) }
     let(:other_topic) { create(:topic) }
     let(:page) { 1 }
     let(:per_page) { described_class::DEFAULT_PER_PAGE }
     let(:query) { described_class.new(topic_id: topic.id, page: page, per_page: per_page) }
+    let(:records) { query_result[:records].to_a }
+    let(:pagination_records) { query_result[:pagination_scope].to_a }
+
+    it 'exposes only call publicly' do
+      expect(query.public_methods(false)).to contain_exactly(:call)
+    end
 
     context 'when topic has no posts' do
-      it { expect(result).to be_empty }
+      it 'returns topic, empty records, and empty pagination scope' do
+        expect(query_result.keys).to contain_exactly(:topic, :records, :pagination_scope)
+        expect(query_result[:topic]).to eq(topic)
+        expect(records).to be_empty
+        expect(pagination_records).to be_empty
+      end
     end
 
     it 'finds the topic by topic id' do
       allow(Topic).to receive(:find).and_call_original
 
-      result
+      query_result
 
       expect(Topic).to have_received(:find).with(topic.id)
     end
 
-    it 'exposes the found topic' do
-      expect(query.topic).to eq(topic)
+    it 'returns the found topic' do
+      expect(query_result[:topic]).to eq(topic)
     end
 
     context 'with posts from multiple topics' do
@@ -35,9 +46,11 @@ RSpec.describe Posts::PaginatedListQuery do
         other_topic_post
       end
 
-      it { expect(result).to eq([ first_post, second_post ]) }
+      it { expect(records).to eq([ first_post, second_post ]) }
 
-      it { expect(result).not_to include(other_topic_post) }
+      it { expect(records).not_to include(other_topic_post) }
+
+      it { expect(pagination_records).to eq([ first_post, second_post ]) }
     end
 
     context 'with a later page' do
@@ -47,7 +60,13 @@ RSpec.describe Posts::PaginatedListQuery do
 
       before { posts }
 
-      it { expect(result).to eq([ posts.third ]) }
+      it 'paginates records with offset and limit' do
+        expect(records).to eq([ posts.third ])
+      end
+
+      it 'keeps pagination scope unpaginated' do
+        expect(pagination_records).to eq(posts)
+      end
     end
 
     context 'with serializer associations' do
@@ -63,12 +82,14 @@ RSpec.describe Posts::PaginatedListQuery do
       end
 
       it 'preloads associations used by post serialization' do
-        expect(preloaded_post_associations(result.first)).to all(be_loaded)
+        post = pagination_records.first
+
+        expect(preloaded_post_associations(post)).to all(be_loaded)
       end
 
-      it { expect(result.first.poll.poll_options).to include(poll_option) }
+      it { expect(pagination_records.first.poll.poll_options).to include(poll_option) }
 
-      it { expect(result.first.poll.poll_votes).to include(poll_vote) }
+      it { expect(pagination_records.first.poll.poll_votes).to include(poll_vote) }
     end
   end
 
