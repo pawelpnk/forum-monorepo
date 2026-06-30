@@ -7,7 +7,7 @@ RSpec.describe EmailTwoFactor::ResendChallengeService do
     let(:challenge_token) { 'pending-challenge-token' }
     let(:user) { create(:user, email_two_factor_enabled: true) }
     let(:challenge) { create(:email_two_factor_challenge, user: user, attempts_count: 3) }
-    let(:challenge_finder) { instance_double(EmailTwoFactor::ChallengeFinder, call: challenge) }
+    let(:challenge_finder) { instance_double(EmailTwoFactor::ChallengeFinderService, call: challenge) }
     let(:delivery_service) { instance_double(MailDelivery::DeliverEmailService, call: true) }
     let(:current_time) { Time.zone.local(2026, 6, 27, 12, 0, 0) }
     let(:expected_subject) { 'Email 2FA Login Code' }
@@ -19,7 +19,7 @@ RSpec.describe EmailTwoFactor::ResendChallengeService do
 
     before do
       challenge.update_column(:updated_at, 31.seconds.ago)
-      allow(EmailTwoFactor::ChallengeFinder).to receive(:new).and_return(challenge_finder)
+      allow(EmailTwoFactor::ChallengeFinderService).to receive(:new).and_return(challenge_finder)
       allow(SecureRandom).to receive(:random_number).with(1_000_000).and_return(123_456)
       allow(MailDelivery::DeliverEmailService).to receive(:new).and_return(delivery_service)
     end
@@ -27,7 +27,7 @@ RSpec.describe EmailTwoFactor::ResendChallengeService do
     it 'finds challenge with the challenge finder' do
       call_service
 
-      expect(EmailTwoFactor::ChallengeFinder).to have_received(:new).with(challenge_token: challenge_token)
+      expect(EmailTwoFactor::ChallengeFinderService).to have_received(:new).with(challenge_token: challenge_token)
       expect(challenge_finder).to have_received(:call)
     end
 

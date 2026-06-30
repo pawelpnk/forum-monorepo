@@ -1,11 +1,11 @@
 module EmailTwoFactor
-  class ChallengeFinder
+  class ChallengeFinderService
     def initialize(challenge_token:)
       @challenge_token = challenge_token
     end
 
     def call
-      validate_token
+      validate_challenge_token
       find_challenge
     end
 
@@ -13,10 +13,10 @@ module EmailTwoFactor
 
     attr_reader :challenge_token
 
-    def validate_token
-      return if challenge_token.to_s.present?
-
-      raise invalid_challenge_error
+    def validate_challenge_token
+      EmailTwoFactor::ChallengeTokenValidator.new(
+        challenge_token: challenge_token
+      ).call
     end
 
     def find_challenge
@@ -24,14 +24,7 @@ module EmailTwoFactor
         challenge_token_digest: EmailTwoFactorChallenge.digest_token(challenge_token)
       )
     rescue ActiveRecord::RecordNotFound
-      raise invalid_challenge_error
-    end
-
-    def invalid_challenge_error
-      UnauthorizedError.new(
-        'Invalid or expired verification challenge',
-        code: 'two_factor_challenge_invalid'
-      )
+      raise EmailTwoFactor::InvalidChallengeError.new
     end
   end
 end

@@ -50,11 +50,11 @@ RSpec.describe EmailTwoFactor::DemoEmailsQuery do
     end
 
     it 'does not call the challenge finder' do
-      allow(EmailTwoFactor::ChallengeFinder).to receive(:new).and_call_original
+      allow(EmailTwoFactor::ChallengeFinderService).to receive(:new).and_call_original
 
       result
 
-      expect(EmailTwoFactor::ChallengeFinder).not_to have_received(:new)
+      expect(EmailTwoFactor::ChallengeFinderService).not_to have_received(:new)
     end
 
     context 'with limit' do

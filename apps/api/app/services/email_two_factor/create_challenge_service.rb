@@ -52,10 +52,7 @@ module EmailTwoFactor
     def validate_login_challenge
       return if user.email_two_factor_enabled?
 
-      raise UnauthorizedError.new(
-        'Invalid or expired verification challenge',
-        code: 'two_factor_challenge_invalid'
-      )
+      raise EmailTwoFactor::InvalidChallengeError.new
     end
 
     def generate_challenge_token
