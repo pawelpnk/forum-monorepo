@@ -215,6 +215,7 @@ RSpec.describe 'Email two factor authentication', type: :request do
       expect { perform_request }.to change(DemoEmail, :count).by(1)
 
       expect_resend_response(previous_digest)
+      expect_latest_demo_email_to_belong_to_challenge_mailbox
     end
 
     context 'when inside the cooldown window' do
@@ -424,6 +425,14 @@ RSpec.describe 'Email two factor authentication', type: :request do
       recipient_email: user.email,
       kind: 'email_two_factor_login'
     )
+  end
+
+  def expect_latest_demo_email_to_belong_to_challenge_mailbox
+    resent_email = DemoEmail.latest.first
+
+    get '/two_factor/demo_emails', params: { challenge_token: challenge_token }
+
+    expect(response_json['demo_emails'].pluck('id')).to include(resent_email.id)
   end
 
   def create_older_two_factor_demo_email

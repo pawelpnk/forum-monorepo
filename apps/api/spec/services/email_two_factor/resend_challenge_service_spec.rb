@@ -112,6 +112,7 @@ RSpec.describe EmailTwoFactor::ResendChallengeService do
   def expected_email_metadata
     {
       challenge_id: challenge.id,
+      email_two_factor_challenge_id: challenge.id,
       expires_at: challenge.expires_at.iso8601
     }
   end
