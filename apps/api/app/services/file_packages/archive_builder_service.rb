@@ -9,16 +9,24 @@ module FilePackages
 
     def call
       validate_source_files
+      build_archive
       attach_archive
     end
 
     private
 
-    attr_reader :file_package, :password
+    attr_reader :file_package, :password, :archive_buffer
 
     def validate_source_files
       FilePackages::ArchiveSourceFilesValidator.new(
         file_package: file_package
+      ).call
+    end
+
+    def build_archive
+      @archive_buffer = FilePackages::ZipArchiveBuilder.new(
+        file_package: file_package,
+        password: password
       ).call
     end
 
@@ -30,13 +38,6 @@ module FilePackages
         filename: file_package.archive_filename,
         content_type: ZIP_CONTENT_TYPE
       )
-    end
-
-    def archive_buffer
-      @archive_buffer ||= FilePackages::ZipArchiveBuilder.new(
-        file_package: file_package,
-        password: password
-      ).call
     end
   end
 end
