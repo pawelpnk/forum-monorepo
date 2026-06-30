@@ -5,14 +5,26 @@ module EmailTwoFactor
     end
 
     def call
-      challenge = EmailTwoFactor::ChallengeFinderService.new(challenge_token: challenge_token).call
-      return challenge if challenge.usable?
+      find_challenge
+      validate_challenge_usable
 
-      raise EmailTwoFactor::InvalidChallengeError.new
+      challenge
     end
 
     private
 
-    attr_reader :challenge_token
+    attr_reader :challenge_token, :challenge
+
+    def find_challenge
+      @challenge = EmailTwoFactor::ChallengeFinderService.new(
+        challenge_token: challenge_token
+      ).call
+    end
+
+    def validate_challenge_usable
+      return if challenge.usable?
+
+      raise EmailTwoFactor::InvalidChallengeError.new
+    end
   end
 end
