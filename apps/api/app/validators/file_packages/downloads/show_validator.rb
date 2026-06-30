@@ -1,6 +1,6 @@
 module FilePackages
   module Downloads
-    class Validator
+    class ShowValidator
       def initialize(file_package:, current_user:)
         @file_package = file_package
         @current_user = current_user

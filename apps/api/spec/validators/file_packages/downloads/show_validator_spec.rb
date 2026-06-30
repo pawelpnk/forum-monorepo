@@ -1,5 +1,5 @@
-RSpec.describe FilePackages::Downloads::Validator do
-  subject(:call_service) do
+RSpec.describe FilePackages::Downloads::ShowValidator do
+  subject(:call_validator) do
     described_class.new(
       file_package: file_package,
       current_user: current_user
@@ -16,7 +16,7 @@ RSpec.describe FilePackages::Downloads::Validator do
   end
 
   it 'allows a ready public package for a guest' do
-    expect(call_service).to be_nil
+    expect(call_validator).to be_nil
   end
 
   context 'when the package is private and requested by its owner' do
@@ -27,7 +27,7 @@ RSpec.describe FilePackages::Downloads::Validator do
     end
 
     it 'allows the download' do
-      expect(call_service).to be_nil
+      expect(call_validator).to be_nil
     end
   end
 
@@ -37,7 +37,7 @@ RSpec.describe FilePackages::Downloads::Validator do
     end
 
     it 'raises a file_package_not_ready conflict' do
-      expect { call_service }.to raise_error(ConflictError) { |error|
+      expect { call_validator }.to raise_error(ConflictError) { |error|
         expect(error.message).to eq('File package is not ready for download')
         expect(error.code).to eq('file_package_not_ready')
         expect(error.details).to eq(status: FilePackage::PROCESSING_STATUS)
@@ -51,7 +51,7 @@ RSpec.describe FilePackages::Downloads::Validator do
     end
 
     it 'raises forbidden' do
-      expect { call_service }.to raise_error(ForbiddenError, 'You cannot download this private package')
+      expect { call_validator }.to raise_error(ForbiddenError, 'You cannot download this private package')
     end
   end
 
