@@ -80,4 +80,24 @@ RSpec.describe EmailTwoFactorChallenge, type: :model do
       end
     end
   end
+
+  describe '#record_failed_attempt!' do
+    let(:challenge) { create(:email_two_factor_challenge, attempts_count: 2) }
+
+    it 'increments attempts_count by one' do
+      expect { challenge.record_failed_attempt! }.to change(challenge, :attempts_count).from(2).to(3)
+    end
+
+    it 'persists the updated attempts_count' do
+      challenge.record_failed_attempt!
+
+      expect(challenge.reload.attempts_count).to eq(3)
+    end
+
+    it 'leaves the instance with the updated attempts_count' do
+      challenge.record_failed_attempt!
+
+      expect(challenge.attempts_count).to eq(3)
+    end
+  end
 end

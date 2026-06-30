@@ -131,8 +131,9 @@ class User < ApplicationRecord
 
   def followable_by?(user)
     return false unless user
-    return false if UserFollow.limit_reached?(user) && !followed_by?(user)
+    return false if user == self
+    return true if followed_by?(user)
 
-    user != self
+    !UserFollow.limit_reached?(user)
   end
 end

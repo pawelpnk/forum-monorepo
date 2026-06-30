@@ -1,6 +1,7 @@
 class LoungeReply < ApplicationRecord
   include Reportable
   include SearchableRecord
+  include MentionableRecord
 
   belongs_to :user
   belongs_to :lounge_post, counter_cache: true
@@ -12,7 +13,6 @@ class LoungeReply < ApplicationRecord
 
   validates :body, presence: true, length: { minimum: 1, maximum: 10_000 }
 
-  after_create_commit :enqueue_mention_notifications
   after_create_commit :enqueue_lounge_reply_notification
   after_create_commit :enqueue_lounge_post_subscription_notifications
 
@@ -52,10 +52,6 @@ class LoungeReply < ApplicationRecord
     user.id != user_id
   end
 
-  def mentioned_users
-    Mentions::MentionExtractor.new(body: body, author: user).call
-  end
-
   def bookmarked_by?(user)
     return false unless user
 
@@ -68,14 +64,8 @@ class LoungeReply < ApplicationRecord
 
   private
 
-  def enqueue_mention_notifications
-    return if mentioned_users.empty?
-
-    Notifications::CreateMentionNotificationsJob.perform_async(self.class.name, id)
-  end
-
   def enqueue_lounge_reply_notification
-    return if user == lounge_post.user
+    return if user_id == lounge_post.user_id
 
     Notifications::CreateLoungeReplyNotificationJob.perform_async(id)
   end
