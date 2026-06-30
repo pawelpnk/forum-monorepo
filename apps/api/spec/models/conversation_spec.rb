@@ -28,13 +28,21 @@ RSpec.describe Conversation, type: :model do
 
   describe 'member count validations' do
     context 'with a direct conversation' do
-      let(:conversation) do
+      let(:conversation_with_no_members) { described_class.new(kind: 'direct', created_by: creator) }
+      let(:conversation_with_too_many_members) do
         build(:conversation, created_by: creator, participant_users: [ creator, second_user, third_user ])
       end
 
+      it 'rejects conversations without memberships' do
+        expect(conversation_with_no_members).not_to be_valid
+        expect(conversation_with_no_members.errors[:conversation_memberships]).to include(
+          'must include exactly 2 members for direct conversations'
+        )
+      end
+
       it 'requires exactly two members' do
-        expect(conversation).not_to be_valid
-        expect(conversation.errors[:conversation_memberships]).to include(
+        expect(conversation_with_too_many_members).not_to be_valid
+        expect(conversation_with_too_many_members.errors[:conversation_memberships]).to include(
           'must include exactly 2 members for direct conversations'
         )
       end
@@ -42,15 +50,50 @@ RSpec.describe Conversation, type: :model do
 
     context 'with a room conversation' do
       let(:extra_users) { create_list(:user, 10) }
-      let(:conversation) do
+      let(:conversation_with_no_members) { described_class.new(kind: 'room', created_by: creator) }
+      let(:conversation_with_one_member) do
+        described_class.new(kind: 'room', created_by: creator).tap do |conversation|
+          conversation.conversation_memberships.build(user: creator)
+        end
+      end
+      let(:conversation_with_too_many_members) do
         build(:conversation, :room, created_by: creator, participant_users: [ creator ] + extra_users)
       end
 
-      it 'allows at most ten members' do
-        expect(conversation).not_to be_valid
-        expect(conversation.errors[:conversation_memberships]).to include(
+      it 'rejects conversations without memberships' do
+        expect(conversation_with_no_members).not_to be_valid
+        expect(conversation_with_no_members.errors[:conversation_memberships]).to include(
           'must include 2 to 10 members for room conversations'
         )
+      end
+
+      it 'requires at least two members' do
+        expect(conversation_with_one_member).not_to be_valid
+        expect(conversation_with_one_member.errors[:conversation_memberships]).to include(
+          'must include 2 to 10 members for room conversations'
+        )
+      end
+
+      it 'allows at most ten members' do
+        expect(conversation_with_too_many_members).not_to be_valid
+        expect(conversation_with_too_many_members.errors[:conversation_memberships]).to include(
+          'must include 2 to 10 members for room conversations'
+        )
+      end
+    end
+
+    context 'with duplicate built memberships' do
+      let(:conversation) do
+        described_class.new(kind: 'room', created_by: creator).tap do |room|
+          room.conversation_memberships.build(user: creator)
+          room.conversation_memberships.build(user: creator)
+          room.conversation_memberships.build(user: second_user)
+        end
+      end
+
+      it 'rejects duplicate users' do
+        expect(conversation).not_to be_valid
+        expect(conversation.errors[:conversation_memberships]).to include('cannot include duplicate users')
       end
     end
   end
