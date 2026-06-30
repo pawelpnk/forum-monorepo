@@ -1,4 +1,4 @@
-RSpec.describe Mentions::PostMentionExtractor do
+RSpec.describe Mentions::MentionExtractor do
   describe '#call' do
     subject(:mentioned_users) { described_class.new(body: body, author: author).call }
 

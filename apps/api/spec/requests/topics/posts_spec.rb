@@ -120,14 +120,15 @@ RSpec.describe 'Topics::PostsController', type: :request do
       end
 
       it 'does not notify the author for self mention' do
-        allow(Notifications::CreateMentionNotificationsJob).to receive(:perform_async)
         params = { post: { body: "Hello @#{user.username}" } }
 
         expect {
           create_post(params: params, headers: auth_headers)
         }.to change(Post, :count).by(1)
 
-        expect(Notifications::CreateMentionNotificationsJob).not_to have_received(:perform_async)
+        expect {
+          Notifications::CreateMentionNotificationsJob.drain
+        }.not_to change(Notification, :count)
       end
 
       it 'includes only the first 10 active mentioned_users in the payload' do

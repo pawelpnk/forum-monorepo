@@ -1,6 +1,7 @@
 class Post < ApplicationRecord
   include Reportable
   include SearchableRecord
+  include MentionableRecord
 
   belongs_to :topic
   belongs_to :user
@@ -13,7 +14,6 @@ class Post < ApplicationRecord
 
   validates :body, presence: true, length: { minimum: 1, maximum: 10_000 }
 
-  after_create_commit :enqueue_mention_notifications
   after_create_commit :enqueue_topic_subscription_notifications
   after_create_commit :enqueue_followed_user_notifications
 
@@ -49,10 +49,6 @@ class Post < ApplicationRecord
     user.id != user_id
   end
 
-  def mentioned_users
-    Mentions::PostMentionExtractor.new(body: body, author: user).call
-  end
-
   def bookmarked_by?(user)
     return false unless user
 
@@ -64,12 +60,6 @@ class Post < ApplicationRecord
   end
 
   private
-
-  def enqueue_mention_notifications
-    return if mentioned_users.empty?
-
-    Notifications::CreateMentionNotificationsJob.perform_async(self.class.name, id)
-  end
 
   def enqueue_topic_subscription_notifications
     Notifications::CreateSubscriptionNotificationsJob.perform_async(self.class.name, id)

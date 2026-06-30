@@ -124,6 +124,18 @@ RSpec.describe LoungePost, type: :model do
     end
   end
 
+  describe '#mentioned_users' do
+    let(:author) { create(:user, username: 'author', email: 'author@example.com') }
+    let(:alice) { create(:user, username: 'alice', email: 'alice@example.com') }
+    let(:lounge_post) { build(:lounge_post, user: author, body: 'Hi @alice @author @ghost') }
+
+    it 'returns active mentioned users from the shared extractor' do
+      alice
+
+      expect(lounge_post.mentioned_users).to eq([ alice ])
+    end
+  end
+
   describe 'mention notification callback' do
     before do
       allow(Notifications::CreateMentionNotificationsJob).to receive(:perform_async)
