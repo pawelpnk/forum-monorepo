@@ -80,7 +80,7 @@ class LoungePost < ApplicationRecord
   private
 
   def enqueue_mention_notifications
-    return if mentioned_users.empty?
+    return unless body.to_s.match?(Mentions::MentionExtractor::USERNAME_PATTERN)
 
     Notifications::CreateMentionNotificationsJob.perform_async(self.class.name, id)
   end

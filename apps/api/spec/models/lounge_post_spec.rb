@@ -123,4 +123,25 @@ RSpec.describe LoungePost, type: :model do
       end
     end
   end
+
+  describe 'mention notification callback' do
+    before do
+      allow(Notifications::CreateMentionNotificationsJob).to receive(:perform_async)
+    end
+
+    it 'does not enqueue the mention job for plain text' do
+      create(:lounge_post, body: 'Plain lounge post body')
+
+      expect(Notifications::CreateMentionNotificationsJob).not_to have_received(:perform_async)
+    end
+
+    it 'enqueues the mention job for mention-like text' do
+      lounge_post = create(:lounge_post, body: 'Hi @ghost')
+
+      expect(Notifications::CreateMentionNotificationsJob).to have_received(:perform_async).with(
+        described_class.name,
+        lounge_post.id
+      )
+    end
+  end
 end
