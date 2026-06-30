@@ -12,8 +12,7 @@ module Admin
       def call
         find_report
         find_reportable
-        destroy_reportable
-        mark_reviewed!
+        delete_reportable_and_mark_reviewed
 
         report
       end
@@ -28,6 +27,13 @@ module Admin
 
       def find_reportable
         @reportable = report.reportable
+      end
+
+      def delete_reportable_and_mark_reviewed
+        ActiveRecord::Base.transaction do
+          destroy_reportable
+          mark_reviewed!
+        end
       end
 
       def destroy_reportable
