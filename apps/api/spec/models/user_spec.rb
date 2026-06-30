@@ -118,6 +118,16 @@ RSpec.describe User, type: :model do
       expect(profile_user.followable_by?(profile_user)).to be(false)
     end
 
+    it 'returns false for self even when the user has reached the follow limit' do
+      UserFollow::MAX_FOLLOWING.times do |index|
+        target = create(:user, username: "self_followable_#{index}", email: "self-followable-#{index}@example.com")
+
+        create(:user_follow, follower: profile_user, followed: target)
+      end
+
+      expect(profile_user.followable_by?(profile_user)).to be(false)
+    end
+
     it 'returns false when the viewer has reached the follow limit' do
       follow_limit_relationships
 
