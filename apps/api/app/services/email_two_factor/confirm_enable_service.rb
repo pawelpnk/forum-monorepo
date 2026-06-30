@@ -8,8 +8,7 @@ module EmailTwoFactor
 
     def call
       find_challenge
-      validate_challenge_owner
-      validate_two_factor_disabled
+      validate_confirmation
       verify_code
       complete_challenge
       enable_two_factor
@@ -25,19 +24,11 @@ module EmailTwoFactor
       @challenge = EmailTwoFactor::ChallengeFinderService.new(challenge_token: challenge_token).call
     end
 
-    def validate_challenge_owner
-      return if challenge.user_id == user.id
-
-      raise EmailTwoFactor::InvalidChallengeError.new
-    end
-
-    def validate_two_factor_disabled
-      return unless user.email_two_factor_enabled?
-
-      raise ValidationError.new(
-        'Email 2FA is already enabled',
-        details: { email_two_factor_enabled: [ 'is already enabled' ] }
-      )
+    def validate_confirmation
+      EmailTwoFactor::ConfirmEnableValidator.new(
+        user: user,
+        challenge: challenge
+      ).call
     end
 
     def verify_code
