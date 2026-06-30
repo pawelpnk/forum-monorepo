@@ -14,8 +14,7 @@ module EmailTwoFactor
     end
 
     def call
-      validate_kind
-      validate_user_state
+      validate_challenge_request
       generate_challenge_token
       generate_code
       build_challenge
@@ -28,31 +27,11 @@ module EmailTwoFactor
 
     attr_reader :user, :kind, :challenge_token, :code, :challenge
 
-    def validate_kind
-      return if SUBJECTS.key?(kind)
-
-      raise ValidationError.new('Email 2FA challenge is invalid', details: { kind: [ 'is not supported' ] })
-    end
-
-    def validate_user_state
-      return validate_enable_challenge if kind == ENABLE_KIND
-
-      validate_login_challenge
-    end
-
-    def validate_enable_challenge
-      return unless user.email_two_factor_enabled?
-
-      raise ValidationError.new(
-        'Email 2FA is already enabled',
-        details: { email_two_factor_enabled: [ 'is already enabled' ] }
-      )
-    end
-
-    def validate_login_challenge
-      return if user.email_two_factor_enabled?
-
-      raise EmailTwoFactor::InvalidChallengeError.new
+    def validate_challenge_request
+      EmailTwoFactor::CreateChallengeValidator.new(
+        user: user,
+        kind: kind
+      ).call
     end
 
     def generate_challenge_token
