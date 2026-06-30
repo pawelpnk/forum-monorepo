@@ -20,14 +20,16 @@ module Admin
         @moderator = moderator
         @user_id = user_id
         @attributes = attributes
+        @metadata = {}
       end
 
       def call
         find_user
-        raise_if_restricting_self!
+        validate_restriction
         normalize_metadata
         build_restriction
         save_restriction!
+        clear_login_cache
 
         restriction
       end
@@ -40,14 +42,15 @@ module Admin
         @user = User.find(user_id)
       end
 
-      def raise_if_restricting_self!
-        return unless user == moderator
-
-        raise ForbiddenError, 'You cannot restrict yourself'
+      def validate_restriction
+        Admin::UserRestrictions::CreateValidator.new(
+          moderator: moderator,
+          user: user,
+          duration: duration
+        ).call
       end
 
       def normalize_metadata
-        @metadata = {}
         return unless restriction_kind == ::UserRestriction::POSTING_BAN
 
         @metadata = ::UserRestriction::POSTING_AREAS.index_with do |area|
@@ -81,9 +84,9 @@ module Admin
       def expires_at
         return nil if duration == 'permanent'
         return Time.zone.parse(attributes[:expires_at].to_s) if attributes[:expires_at].present?
+        return nil if duration.blank?
 
-        duration_value = DURATION_OPTIONS.fetch(duration) if duration.present?
-        duration_value ? Time.current + duration_value : nil
+        Time.current + DURATION_OPTIONS[duration]
       end
 
       def duration
@@ -92,6 +95,9 @@ module Admin
 
       def save_restriction!
         restriction.save!
+      end
+
+      def clear_login_cache
         ::UserRestrictions::LoginGuardCache.clear(user)
       end
     end
