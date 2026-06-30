@@ -33,6 +33,15 @@ class DemoEmailsController < ApplicationController
   end
 
   def read
-    render_payload(DemoEmails::ReadResponseService.new(user: current_user, id: params[:id]).call)
+    demo_email = DemoEmails::MarkReadService.new(user: current_user, id: params[:id]).call
+
+    render_payload(
+      {
+        demo_email: serialize_as_hash(
+          blueprint: DemoEmailBlueprint,
+          value: demo_email
+        )
+      }
+    )
   end
 end

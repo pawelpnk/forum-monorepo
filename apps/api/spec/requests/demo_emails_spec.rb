@@ -117,16 +117,15 @@ RSpec.describe 'Demo emails', type: :request do
     let(:headers) { user_headers }
     let(:demo_email) { own_email }
 
-    it 'renders read response service payload' do
-      payload = { demo_email: { id: own_email.id } }
-      read_response_service = instance_double(DemoEmails::ReadResponseService, call: payload)
+    it 'marks and serializes the demo email' do
+      mark_read_service = instance_double(DemoEmails::MarkReadService, call: own_email)
 
-      allow(DemoEmails::ReadResponseService).to receive(:new).and_return(read_response_service)
+      allow(DemoEmails::MarkReadService).to receive(:new).and_return(mark_read_service)
 
       perform_request
 
-      expect(DemoEmails::ReadResponseService).to have_received(:new).with(user: user, id: own_email.id.to_s)
-      expect(response_json).to eq('demo_email' => { 'id' => own_email.id })
+      expect(DemoEmails::MarkReadService).to have_received(:new).with(user: user, id: own_email.id.to_s)
+      expect(response_json['demo_email']).to include('id' => own_email.id)
     end
 
     it 'marks own email as read' do
