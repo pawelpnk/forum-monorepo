@@ -1,5 +1,5 @@
 module FilePackages
-  class SourceBlobsCreator
+  class CreateSourceBlobsService
     DEFAULT_CONTENT_TYPE = 'application/octet-stream'.freeze
 
     def initialize(files:)

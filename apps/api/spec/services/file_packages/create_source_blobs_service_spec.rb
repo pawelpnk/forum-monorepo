@@ -1,4 +1,4 @@
-RSpec.describe FilePackages::SourceBlobsCreator do
+RSpec.describe FilePackages::CreateSourceBlobsService do
   subject(:call_service) { described_class.new(files: files).call }
 
   let(:files) do

@@ -32,7 +32,7 @@ module FilePackages
     end
 
     def create_source_blobs
-      @source_blobs = FilePackages::SourceBlobsCreator.new(
+      @source_blobs = FilePackages::CreateSourceBlobsService.new(
         files: form.files
       ).call
     end
