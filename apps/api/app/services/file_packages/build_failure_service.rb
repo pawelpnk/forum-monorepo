@@ -1,5 +1,5 @@
 module FilePackages
-  class BuildFailureHandler
+  class BuildFailureService
     def initialize(file_package:, error:)
       @file_package = file_package
       @error = error

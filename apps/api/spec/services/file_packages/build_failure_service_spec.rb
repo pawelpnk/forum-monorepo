@@ -1,4 +1,4 @@
-RSpec.describe FilePackages::BuildFailureHandler do
+RSpec.describe FilePackages::BuildFailureService do
   subject(:call_service) do
     described_class.new(
       file_package: file_package,
