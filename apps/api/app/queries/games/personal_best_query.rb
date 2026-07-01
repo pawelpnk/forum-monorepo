@@ -22,9 +22,7 @@ module Games
     attr_reader :user, :game_key, :personal_best, :better_scores_count, :rank
 
     def validate_game_key
-      return if GameScore.valid_game_key?(game_key)
-
-      raise ActiveRecord::RecordNotFound.new('Game not found', 'Game')
+      Games::GameKeyValidator.new(game_key: game_key).call
     end
 
     def find_personal_best

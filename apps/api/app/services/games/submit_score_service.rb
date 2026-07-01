@@ -8,10 +8,13 @@ module Games
 
     def call
       validate_game_key
-      normalize_score
-      normalize_duration
+      parse_score
+      validate_score
+      parse_duration
+      validate_duration
       normalize_metadata
-      validate_game_metadata
+      validate_snake_metadata
+      validate_tetris_metadata
       build_score
       save_score!
 
@@ -23,18 +26,24 @@ module Games
     attr_reader :user, :game_key, :attributes, :score_value, :duration_ms, :metadata, :score
 
     def validate_game_key
-      return if GameScore.valid_game_key?(game_key)
-
-      raise ActiveRecord::RecordNotFound.new('Game not found', 'Game')
+      Games::GameKeyValidator.new(game_key: game_key).call
     end
 
-    def normalize_score
+    def parse_score
       @score_value = integer_attribute(:score, required: true)
-      raise_validation_error(:score, 'must be greater than or equal to 0') if score_value.negative?
     end
 
-    def normalize_duration
+    def validate_score
+      return unless score_value.negative?
+
+      raise_validation_error(:score, 'must be greater than or equal to 0')
+    end
+
+    def parse_duration
       @duration_ms = integer_attribute(:duration_ms, required: false)
+    end
+
+    def validate_duration
       return if duration_ms.nil? || duration_ms >= 0
 
       raise_validation_error(:duration_ms, 'must be greater than or equal to 0')
@@ -47,19 +56,17 @@ module Games
       raise_validation_error(:metadata, 'must be an object')
     end
 
-    def validate_game_metadata
-      return validate_snake_metadata if game_key == 'snake'
-
-      validate_tetris_metadata if game_key == 'tetris'
-    end
-
     def validate_snake_metadata
+      return unless game_key == 'snake'
+
       validate_non_negative_metadata_integer(:length)
       validate_positive_metadata_integer(:board_width)
       validate_positive_metadata_integer(:board_height)
     end
 
     def validate_tetris_metadata
+      return unless game_key == 'tetris'
+
       validate_non_negative_metadata_integer(:lines)
       validate_non_negative_metadata_integer(:level)
     end
@@ -68,20 +75,36 @@ module Games
       value = metadata_value(key)
       return if value.nil?
 
-      integer = integer_value(value)
-      return if integer && integer >= 0
+      integer = metadata_integer(value)
+      return if non_negative_integer?(integer)
 
-      raise_validation_error("metadata.#{key}", 'must be greater than or equal to 0')
+      raise_metadata_validation_error(key, 'must be greater than or equal to 0')
     end
 
     def validate_positive_metadata_integer(key)
       value = metadata_value(key)
       return if value.nil?
 
-      integer = integer_value(value)
-      return if integer&.positive?
+      integer = metadata_integer(value)
+      return if positive_integer?(integer)
 
-      raise_validation_error("metadata.#{key}", 'must be greater than 0')
+      raise_metadata_validation_error(key, 'must be greater than 0')
+    end
+
+    def metadata_integer(value)
+      integer_value(value)
+    end
+
+    def non_negative_integer?(integer)
+      integer && integer >= 0
+    end
+
+    def positive_integer?(integer)
+      integer&.positive?
+    end
+
+    def raise_metadata_validation_error(key, message)
+      raise_validation_error("metadata.#{key}", message)
     end
 
     def build_score
@@ -99,9 +122,19 @@ module Games
 
     def integer_attribute(key, required:)
       value = attributes[key]
-      raise_validation_error(key, 'is required') if required && value.nil?
+      validate_required_attribute(key, value) if required
       return nil if value.nil?
 
+      parse_integer_attribute(key, value)
+    end
+
+    def validate_required_attribute(key, value)
+      return unless value.nil?
+
+      raise_validation_error(key, 'is required')
+    end
+
+    def parse_integer_attribute(key, value)
       integer = integer_value(value)
       raise_validation_error(key, 'must be an integer') if integer.nil?
 
