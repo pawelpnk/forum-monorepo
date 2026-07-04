@@ -24,7 +24,18 @@ RSpec.describe Polls::CreateForPollableService do
       .and change(PollOption, :count).by(2)
 
     expect(created_poll.poll_options.map(&:body)).to eq([ 'Polls', 'Games' ])
+    expect(created_poll.poll_options.map(&:position)).to eq([ 0, 1 ])
+    expect(created_poll.question).to eq('Which feature next?')
     expect(created_poll.closes_at).to be_nil
+  end
+
+  context 'with a first topic post' do
+    let(:topic) { create(:topic) }
+    let(:pollable) { create(:post, topic: topic) }
+
+    it 'creates poll for the first post in a topic' do
+      expect { call_service }.to change(Poll, :count).by(1)
+    end
   end
 
   context 'with a duration' do
