@@ -126,6 +126,14 @@ RSpec.describe Messaging::MarkReadService do
       it 'raises ActiveRecord::RecordNotFound' do
         expect { call_service }.to raise_error(ActiveRecord::RecordNotFound)
       end
+
+      context 'with a missing message id' do
+        let(:message_id) { 999_999 }
+
+        it 'raises from membership lookup before message lookup' do
+          expect { call_service }.to raise_error(ActiveRecord::RecordNotFound, /ConversationMembership/)
+        end
+      end
     end
   end
 end
