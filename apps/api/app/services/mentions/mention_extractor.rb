@@ -26,9 +26,7 @@ module Mentions
     def usernames_in_order
       @usernames_in_order ||= body.scan(USERNAME_PATTERN)
                                   .flatten
-                                  .each_with_object([]) do |username, usernames|
-        usernames << username unless usernames.include?(username)
-      end
+                                  .uniq
     end
 
     def users_by_username
