@@ -41,6 +41,24 @@ RSpec.describe MailDelivery::DeliverEmailService do
     )
   end
 
+  it 'validates normalized attributes before delivery' do
+    validator = instance_double(MailDelivery::DeliverEmailValidator, call: nil)
+
+    allow(MailDelivery::DeliverEmailValidator).to receive(:new).and_return(validator)
+
+    call_service
+
+    expect(MailDelivery::DeliverEmailValidator).to have_received(:new).with(
+      delivery_mode: 'demo_mailbox',
+      recipient_email: 'recipient@example.com',
+      subject: 'Test subject',
+      body_text: 'Test body',
+      kind: 'test_email',
+      metadata: { source: 'spec' }
+    )
+    expect(validator).to have_received(:call)
+  end
+
   context 'with unsupported mode' do
     let(:mail_delivery_mode) { 'space_mail' }
 
@@ -99,6 +117,16 @@ RSpec.describe MailDelivery::DeliverEmailService do
 
       expect(message_delivery).to have_received(:deliver_now)
     end
+
+    it 'validates smtp configuration before sending' do
+      validator = instance_double(MailDelivery::SmtpConfigurationValidator)
+
+      allow(MailDelivery::SmtpConfigurationValidator).to receive(:new).and_return(validator)
+      expect(validator).to receive(:call).ordered
+      expect(MailDeliveryMailer).to receive(:generic_email).with(smtp_attributes).ordered.and_return(message_delivery)
+
+      call_service
+    end
   end
 
   context 'with smtp mode missing configuration' do
@@ -110,6 +138,14 @@ RSpec.describe MailDelivery::DeliverEmailService do
         /Missing SMTP configuration/
       )
     end
+  end
+
+  it 'does not validate smtp configuration in demo mailbox mode' do
+    allow(MailDelivery::SmtpConfigurationValidator).to receive(:new)
+
+    call_service
+
+    expect(MailDelivery::SmtpConfigurationValidator).not_to have_received(:new)
   end
 
   def with_env(values)
