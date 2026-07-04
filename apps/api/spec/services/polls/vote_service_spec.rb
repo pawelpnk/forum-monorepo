@@ -53,6 +53,34 @@ RSpec.describe Polls::VoteService do
     expect(poll).to have_received(:reload)
   end
 
+  context 'when poll does not exist' do
+    let(:service) do
+      described_class.new(
+        poll_id: 999_999,
+        user: user,
+        poll_option_id: poll_option.id
+      )
+    end
+
+    it 'raises record not found' do
+      expect { call_service }.to raise_error(ActiveRecord::RecordNotFound)
+    end
+  end
+
+  context 'when poll option does not exist' do
+    let(:service) do
+      described_class.new(
+        poll_id: poll.id,
+        user: user,
+        poll_option_id: 999_999
+      )
+    end
+
+    it 'raises record not found' do
+      expect { call_service }.to raise_error(ActiveRecord::RecordNotFound)
+    end
+  end
+
   context 'when user already voted' do
     let(:other_option) { create(:poll_option, poll: poll) }
 
@@ -61,6 +89,14 @@ RSpec.describe Polls::VoteService do
 
       expect { call_service }.to raise_error(ForbiddenError, 'You have already voted in this poll')
       expect(poll.poll_votes.find_by(user: user).poll_option).to eq(other_option)
+    end
+
+    it 'does not attempt vote creation' do
+      create(:poll_vote, poll: poll, poll_option: other_option, user: user)
+      allow(poll.poll_votes).to receive(:create!)
+
+      expect { call_service }.to raise_error(ForbiddenError)
+      expect(poll.poll_votes).not_to have_received(:create!)
     end
   end
 
