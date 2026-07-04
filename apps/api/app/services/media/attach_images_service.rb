@@ -16,6 +16,7 @@ module Media
       record
     rescue StandardError
       purge_processed_blobs
+
       raise
     end
 
