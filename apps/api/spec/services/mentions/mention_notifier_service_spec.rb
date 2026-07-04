@@ -33,6 +33,23 @@ RSpec.describe Mentions::MentionNotifierService do
       expect(publisher).to have_received(:publish_created).with(notification)
     end
 
+    context 'with multiple mentioned users' do
+      let(:bob) { create(:user, username: 'bob', email: 'bob@example.com') }
+      let(:post_record) { create(:post, topic: topic, user: author, body: 'Hi @alice and @bob') }
+
+      before do
+        bob
+      end
+
+      it 'builds mention metadata once' do
+        notify_mentions
+
+        expect(Notification.where(kind: 'mention', notifiable: post_record).count).to eq(2)
+        expect(Notifications::MentionMetadataBuilder).to have_received(:new).once.with(notifiable: post_record)
+        expect(metadata_builder).to have_received(:call).once
+      end
+    end
+
     it 'stays idempotent' do
       service.call
 
