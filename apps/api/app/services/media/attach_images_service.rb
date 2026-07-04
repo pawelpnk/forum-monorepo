@@ -1,12 +1,5 @@
 module Media
   class AttachImagesService
-    LIMITS = {
-      Post => 5,
-      LoungePost => 5,
-      LoungeReply => 5,
-      Message => 3
-    }.freeze
-
     def initialize(record:, files:)
       @record = record
       @files = Array(files).compact
@@ -16,7 +9,7 @@ module Media
     def call
       return record if files.empty?
 
-      validate_image_count
+      validate_images
       process_images
       attach_images
 
@@ -30,17 +23,11 @@ module Media
 
     attr_reader :record, :files, :blobs
 
-    def validate_image_count
-      return if files.size <= max_images
-
-      raise ValidationError.new(
-        'Validation failed',
-        details: { images: [ "can include at most #{max_images} images" ] }
-      )
-    end
-
-    def max_images
-      LIMITS.fetch(record.class)
+    def validate_images
+      Media::AttachImagesValidator.new(
+        record: record,
+        files: files
+      ).call
     end
 
     def process_images
