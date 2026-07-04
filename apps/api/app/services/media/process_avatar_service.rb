@@ -5,7 +5,6 @@ module Media
     MAX_SIZE = 5.megabytes
     AVATAR_SIZE = 256
     JPEG_QUALITY = 84
-    CROP_KEYS = %i[crop_x crop_y crop_width crop_height].freeze
 
     def initialize(user:, file:, crop_params: {})
       @user = user
@@ -16,18 +15,19 @@ module Media
     def call
       validate_file
       load_source_image
-      normalize_crop
       validate_crop
+      normalize_crop
       process_image
       create_blob
       attach_avatar
-      cleanup_processed_file
 
       user
     rescue StandardError
-      blob&.purge
-      cleanup_processed_file_if_needed
+      purge_blob
+
       raise
+    ensure
+      cleanup_processed_file
     end
 
     private
@@ -48,9 +48,7 @@ module Media
 
     def normalize_crop
       @crop = nil
-      return if CROP_KEYS.none? { |key| crop_params[key].present? }
-
-      raise_invalid_crop unless CROP_KEYS.all? { |key| crop_params[key].present? }
+      return unless Media::AvatarCropValidator::CROP_KEYS.any? { |key| crop_params[key].present? }
 
       @crop = {
         x: crop_params[:crop_x].to_f,
@@ -61,19 +59,10 @@ module Media
     end
 
     def validate_crop
-      return if crop.blank?
-      return if crop_in_bounds?
-
-      raise_invalid_crop
-    end
-
-    def crop_in_bounds?
-      crop[:x] >= 0 &&
-        crop[:y] >= 0 &&
-        crop[:width] > 0 &&
-        crop[:height] > 0 &&
-        crop[:x] + crop[:width] <= source_image.width &&
-        crop[:y] + crop[:height] <= source_image.height
+      Media::AvatarCropValidator.new(
+        crop_params: crop_params,
+        source_image: source_image
+      ).call
     end
 
     def process_image
@@ -112,21 +101,18 @@ module Media
     end
 
     def cleanup_processed_file
-      processed_file.close
-      processed_file.unlink
-    end
-
-    def cleanup_processed_file_if_needed
       return unless processed_file
 
-      cleanup_processed_file
+      processed_file.close unless processed_file.closed?
+      processed_file.unlink
+    rescue StandardError
+      nil
     end
 
-    def raise_invalid_crop
-      raise ValidationError.new(
-        'Validation failed',
-        details: { crop: [ 'is outside the image bounds' ] }
-      )
+    def purge_blob
+      blob&.purge
+    rescue StandardError
+      nil
     end
   end
 end
