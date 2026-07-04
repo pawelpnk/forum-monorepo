@@ -1,4 +1,4 @@
-RSpec.describe Notifications::RedisPubsub do
+RSpec.describe Notifications::RedisPubsubAdapter do
   describe '#subscribe' do
     let(:redis_config) { instance_double(RedisClient::Config) }
     let(:redis_client) { instance_double(RedisClient) }

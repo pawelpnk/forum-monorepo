@@ -1,5 +1,5 @@
 module Notifications
-  class RedisPubsub
+  class RedisPubsubAdapter
     REDIS_URL = ENV.fetch('REDIS_URL', 'redis://redis:6379/0')
 
     def subscribe(channel, timeout: 15, on_timeout: nil, stop_when: nil, &block)

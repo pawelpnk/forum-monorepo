@@ -6,7 +6,7 @@ module Notifications
     def initialize(
       stream:,
       recipient_id:,
-      pubsub: Notifications::RedisPubsub.new,
+      pubsub: Notifications::RedisPubsubAdapter.new,
       stream_lifetime: DEFAULT_STREAM_LIFETIME,
       heartbeat_interval: DEFAULT_HEARTBEAT_INTERVAL,
       monotonic_clock: -> { Process.clock_gettime(Process::CLOCK_MONOTONIC) }
