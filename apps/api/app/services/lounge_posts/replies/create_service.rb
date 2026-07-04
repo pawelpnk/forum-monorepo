@@ -9,6 +9,7 @@ module LoungePosts
       end
 
       def call
+        find_lounge_post
         create_reply_with_images
 
         lounge_reply
@@ -16,10 +17,10 @@ module LoungePosts
 
       private
 
-      attr_reader :user, :lounge_post_id, :attributes, :image_files, :lounge_reply
+      attr_reader :user, :lounge_post_id, :attributes, :image_files, :lounge_post, :lounge_reply
 
-      def lounge_post
-        @lounge_post ||= LoungePost.find(lounge_post_id)
+      def find_lounge_post
+        @lounge_post = LoungePost.find(lounge_post_id)
       end
 
       def create_reply_with_images
