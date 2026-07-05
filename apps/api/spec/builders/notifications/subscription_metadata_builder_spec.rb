@@ -12,18 +12,29 @@ RSpec.describe Notifications::SubscriptionMetadataBuilder do
     let(:lounge_reply) { create(:lounge_reply, lounge_post: lounge_post, user: actor) }
     let(:subscription) { create(:subscription, user: subscriber, subscribable: topic, last_seen_at: 1.hour.ago) }
     let(:notifiable) { post_record }
+    let(:forum_post_metadata) do
+      {
+        topic_id: topic.id,
+        post_id: post_record.id,
+        post_page: 1,
+        target_url: "/topics/#{topic.id}/posts?page=1#post-#{post_record.id}",
+        unread_count: 1,
+        actor_username: 'actor',
+        target_type: 'forum_post'
+      }
+    end
+    let(:read_subscription) do
+      create(
+        :subscription,
+        user: create(:user),
+        subscribable: topic,
+        last_seen_at: 1.hour.from_now
+      )
+    end
 
     context 'with a forum post' do
       it 'builds Post metadata' do
-        expect(metadata).to eq(
-          topic_id: topic.id,
-          post_id: post_record.id,
-          post_page: 1,
-          target_url: "/topics/#{topic.id}/posts?page=1#post-#{post_record.id}",
-          unread_count: 1,
-          actor_username: 'actor',
-          target_type: 'forum_post'
-        )
+        expect(metadata).to eq(forum_post_metadata)
       end
     end
 
@@ -71,15 +82,11 @@ RSpec.describe Notifications::SubscriptionMetadataBuilder do
       expect(metadata[:unread_count]).to eq(subscription.unread_count)
     end
 
-    it 'keeps unread_count subscription-specific' do
-      read_subscription = create(
-        :subscription,
-        user: create(:user),
-        subscribable: topic,
-        last_seen_at: 1.hour.from_now
-      )
-
+    it 'uses unread_count from an unread subscription' do
       expect(builder.call(subscription: subscription)[:unread_count]).to eq(1)
+    end
+
+    it 'uses unread_count from a read subscription' do
       expect(builder.call(subscription: read_subscription)[:unread_count]).to eq(0)
     end
   end

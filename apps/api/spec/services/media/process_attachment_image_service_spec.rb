@@ -67,7 +67,7 @@ RSpec.describe Media::ProcessAttachmentImageService do
   end
 
   def stub_image_processing(processed_file)
-    processor = double(:image_processor)
+    processor = object_double(image_processor_object)
 
     allow(ImageProcessing::MiniMagick).to receive(:source).with(file.tempfile.path).and_return(processor)
     allow(processor).to receive(:resize_to_limit)
@@ -81,6 +81,14 @@ RSpec.describe Media::ProcessAttachmentImageService do
       .with(strip: true, quality: Media::ProcessAttachmentImageService::JPEG_QUALITY)
       .and_return(processor)
     allow(processor).to receive(:call).and_return(processed_file)
+  end
+
+  def image_processor_object
+    Object.new.tap do |processor|
+      %i[resize_to_limit convert saver call].each do |method|
+        processor.define_singleton_method(method) { |*_args, **_kwargs| self }
+      end
+    end
   end
 
   def expect_original_error(original_error)

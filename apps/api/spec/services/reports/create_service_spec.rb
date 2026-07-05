@@ -129,8 +129,11 @@ RSpec.describe Reports::CreateService do
   end
 
   context 'when the database raises duplicate unique index error' do
+    let(:unsaved_report) { ContentReport.new }
+
     before do
-      allow_any_instance_of(ContentReport).to receive(:save!).and_raise(ActiveRecord::RecordNotUnique.new('duplicate'))
+      allow(ContentReport).to receive(:new).and_return(unsaved_report)
+      allow(unsaved_report).to receive(:save!).and_raise(ActiveRecord::RecordNotUnique.new('duplicate'))
     end
 
     it 'raises duplicate report error with fallback details' do
@@ -151,7 +154,8 @@ RSpec.describe Reports::CreateService do
     let(:record_invalid_error) { ActiveRecord::RecordInvalid.new(invalid_report) }
 
     before do
-      allow_any_instance_of(ContentReport).to receive(:save!).and_raise(record_invalid_error)
+      allow(ContentReport).to receive(:new).and_return(invalid_report)
+      allow(invalid_report).to receive(:save!).and_raise(record_invalid_error)
     end
 
     it 're-raises the original error' do

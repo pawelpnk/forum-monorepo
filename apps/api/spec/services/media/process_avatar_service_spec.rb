@@ -27,10 +27,7 @@ RSpec.describe Media::ProcessAvatarService do
 
     call_service
 
-    expect(Media::AvatarCropValidator).to have_received(:new).with(
-      crop_params: crop_params,
-      source_image: instance_of(MiniMagick::Image)
-    )
+    expect_avatar_crop_validator_created
     expect(validator).to have_received(:call)
   end
 
@@ -80,10 +77,9 @@ RSpec.describe Media::ProcessAvatarService do
     processed_file = processed_avatar_file
     blob = active_storage_blob
 
-    stub_image_processing(processed_file)
+    stub_image_processing_with_blob(processed_file, blob)
     allow(processed_file).to receive(:unlink).and_raise(StandardError)
     allow(blob).to receive(:purge).and_call_original
-    allow(ActiveStorage::Blob).to receive(:create_and_upload!).and_return(blob)
 
     expect(call_service).to eq(user)
     expect(blob).not_to have_received(:purge)
@@ -94,8 +90,7 @@ RSpec.describe Media::ProcessAvatarService do
     blob = instance_double(ActiveStorage::Blob, purge: true)
     original_error = StandardError.new('attach failed')
 
-    stub_image_processing(processed_file)
-    allow(ActiveStorage::Blob).to receive(:create_and_upload!).and_return(blob)
+    stub_image_processing_with_blob(processed_file, blob)
     allow(user.avatar).to receive(:attach).and_raise(original_error)
 
     expect_original_error(original_error)
@@ -173,7 +168,7 @@ RSpec.describe Media::ProcessAvatarService do
   end
 
   def stub_image_processing(processed_file)
-    processor = double(:avatar_processor)
+    processor = object_double(image_processor_object)
 
     allow(ImageProcessing::MiniMagick).to receive(:source).with(file.tempfile.path).and_return(processor)
     allow(processor).to receive(:resize_to_fill)
@@ -190,7 +185,7 @@ RSpec.describe Media::ProcessAvatarService do
   end
 
   def stub_crop_image_processing(processed_file)
-    processor = double(:avatar_processor)
+    processor = object_double(image_processor_object)
 
     allow(ImageProcessing::MiniMagick).to receive(:source).with(file.tempfile.path).and_return(processor)
     allow(processor).to receive(:crop).with('1x1+0+0').and_return(processor)
@@ -207,6 +202,26 @@ RSpec.describe Media::ProcessAvatarService do
     allow(processor).to receive(:call).and_return(processed_file)
 
     processor
+  end
+
+  def stub_image_processing_with_blob(processed_file, blob)
+    stub_image_processing(processed_file)
+    allow(ActiveStorage::Blob).to receive(:create_and_upload!).and_return(blob)
+  end
+
+  def image_processor_object
+    Object.new.tap do |processor|
+      %i[crop resize_to_fill convert saver call].each do |method|
+        processor.define_singleton_method(method) { |*_args, **_kwargs| self }
+      end
+    end
+  end
+
+  def expect_avatar_crop_validator_created
+    expect(Media::AvatarCropValidator).to have_received(:new).with(
+      crop_params: crop_params,
+      source_image: instance_of(MiniMagick::Image)
+    )
   end
 
   def active_storage_blob

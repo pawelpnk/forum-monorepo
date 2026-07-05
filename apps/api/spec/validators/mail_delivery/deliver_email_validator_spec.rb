@@ -3,7 +3,7 @@ RSpec.describe MailDelivery::DeliverEmailValidator do
     described_class.new(
       delivery_mode: delivery_mode,
       recipient_email: recipient_email,
-      subject: subject,
+      subject: email_subject,
       body_text: body_text,
       kind: kind,
       metadata: metadata
@@ -12,7 +12,7 @@ RSpec.describe MailDelivery::DeliverEmailValidator do
 
   let(:delivery_mode) { 'demo_mailbox' }
   let(:recipient_email) { 'recipient@example.com' }
-  let(:subject) { 'Test subject' }
+  let(:email_subject) { 'Test subject' }
   let(:body_text) { 'Test body' }
   let(:kind) { 'test_email' }
   let(:metadata) { { source: 'spec' } }
@@ -49,7 +49,7 @@ RSpec.describe MailDelivery::DeliverEmailValidator do
   end
 
   context 'with blank subject' do
-    let(:subject) { '' }
+    let(:email_subject) { '' }
 
     it 'adds subject error' do
       expect_validation_details(subject: [ "can't be blank" ])
@@ -82,7 +82,7 @@ RSpec.describe MailDelivery::DeliverEmailValidator do
 
   context 'with multiple invalid attributes' do
     let(:recipient_email) { '' }
-    let(:subject) { '' }
+    let(:email_subject) { '' }
     let(:body_text) { '' }
     let(:kind) { '' }
     let(:metadata) { [ 'invalid' ] }

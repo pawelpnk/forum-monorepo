@@ -20,6 +20,7 @@ RSpec.describe Admin::UserRestrictions::CreateService do
         attributes: attributes
       )
     end
+    let(:explicit_expires_at) { Time.zone.parse('2026-07-10 12:00:00') }
 
     context 'with posting ban attributes' do
       it 'creates a posting restriction' do
@@ -71,96 +72,92 @@ RSpec.describe Admin::UserRestrictions::CreateService do
       end
     end
 
-    describe 'expires_at precedence' do
-      let(:explicit_expires_at) { Time.zone.parse('2026-07-10 12:00:00') }
-
-      context 'with explicit expires_at and blank duration' do
-        let(:attributes) do
-          {
-            kind: UserRestriction::LOGIN_BAN,
-            duration: nil,
-            expires_at: explicit_expires_at.to_s,
-            reason: 'Temporary restriction'
-          }
-        end
-
-        it 'uses the explicit expires_at value' do
-          restriction = call_service
-
-          expect(restriction.expires_at).to eq(explicit_expires_at)
-        end
+    context 'with explicit expires_at and blank duration' do
+      let(:attributes) do
+        {
+          kind: UserRestriction::LOGIN_BAN,
+          duration: nil,
+          expires_at: explicit_expires_at.to_s,
+          reason: 'Temporary restriction'
+        }
       end
 
-      context 'with explicit expires_at and known duration' do
-        let(:attributes) do
-          {
-            kind: UserRestriction::LOGIN_BAN,
-            duration: '1_day',
-            expires_at: explicit_expires_at.to_s,
-            reason: 'Temporary restriction'
-          }
-        end
+      it 'uses the explicit expires_at value' do
+        restriction = call_service
 
-        it 'uses the explicit expires_at value' do
-          restriction = call_service
+        expect(restriction.expires_at).to eq(explicit_expires_at)
+      end
+    end
 
-          expect(restriction.expires_at).to eq(explicit_expires_at)
-        end
+    context 'with explicit expires_at and known duration' do
+      let(:attributes) do
+        {
+          kind: UserRestriction::LOGIN_BAN,
+          duration: '1_day',
+          expires_at: explicit_expires_at.to_s,
+          reason: 'Temporary restriction'
+        }
       end
 
-      context 'with permanent duration and explicit expires_at' do
-        let(:attributes) do
-          {
-            kind: UserRestriction::LOGIN_BAN,
-            duration: 'permanent',
-            expires_at: explicit_expires_at.to_s,
-            reason: 'Permanent restriction'
-          }
-        end
+      it 'uses the explicit expires_at value' do
+        restriction = call_service
 
-        it 'sets expires_at to nil' do
-          restriction = call_service
+        expect(restriction.expires_at).to eq(explicit_expires_at)
+      end
+    end
 
-          expect(restriction.expires_at).to be_nil
-        end
+    context 'with permanent duration and explicit expires_at' do
+      let(:attributes) do
+        {
+          kind: UserRestriction::LOGIN_BAN,
+          duration: 'permanent',
+          expires_at: explicit_expires_at.to_s,
+          reason: 'Permanent restriction'
+        }
       end
 
-      context 'with blank duration and blank expires_at' do
-        let(:attributes) do
-          {
-            kind: UserRestriction::LOGIN_BAN,
-            duration: nil,
-            expires_at: nil,
-            reason: 'Permanent by omission'
-          }
-        end
+      it 'sets expires_at to nil' do
+        restriction = call_service
 
-        it 'sets expires_at to nil' do
-          restriction = call_service
+        expect(restriction.expires_at).to be_nil
+      end
+    end
 
-          expect(restriction.expires_at).to be_nil
-        end
+    context 'with blank duration and blank expires_at' do
+      let(:attributes) do
+        {
+          kind: UserRestriction::LOGIN_BAN,
+          duration: nil,
+          expires_at: nil,
+          reason: 'Permanent by omission'
+        }
       end
 
-      context 'with known duration' do
-        let(:current_time) { Time.zone.parse('2026-06-30 12:00:00') }
-        let(:attributes) do
-          {
-            kind: UserRestriction::LOGIN_BAN,
-            duration: '1_day',
-            reason: 'Temporary restriction'
-          }
-        end
+      it 'sets expires_at to nil' do
+        restriction = call_service
 
-        before do
-          allow(Time).to receive(:current).and_return(current_time)
-        end
+        expect(restriction.expires_at).to be_nil
+      end
+    end
 
-        it 'calculates expires_at from the current time' do
-          restriction = call_service
+    context 'with known duration' do
+      let(:current_time) { Time.zone.parse('2026-06-30 12:00:00') }
+      let(:attributes) do
+        {
+          kind: UserRestriction::LOGIN_BAN,
+          duration: '1_day',
+          reason: 'Temporary restriction'
+        }
+      end
 
-          expect(restriction.expires_at).to eq(current_time + 1.day)
-        end
+      before do
+        allow(Time).to receive(:current).and_return(current_time)
+      end
+
+      it 'calculates expires_at from the current time' do
+        restriction = call_service
+
+        expect(restriction.expires_at).to eq(current_time + 1.day)
       end
     end
 

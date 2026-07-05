@@ -53,10 +53,7 @@ RSpec.describe Users::Reactions::UpdateService do
 
       call_service
 
-      expect(Users::Reactions::UpdateValidator).to have_received(:new).with(
-        current_user: current_user,
-        profile_user: profile_user
-      )
+      expect_update_validator_created
       expect(validator).to have_received(:call)
     end
 
@@ -107,6 +104,13 @@ RSpec.describe Users::Reactions::UpdateService do
       call_service
 
       expect(profile_user).not_to have_received(:reload)
+    end
+
+    def expect_update_validator_created
+      expect(Users::Reactions::UpdateValidator).to have_received(:new).with(
+        current_user: current_user,
+        profile_user: profile_user
+      )
     end
   end
 end

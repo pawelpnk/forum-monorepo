@@ -13,10 +13,14 @@ RSpec.describe Admin::Reports::DeleteReportableService do
     )
   end
 
-  it 'deletes the reportable and marks report reviewed' do
+  it 'deletes the reportable' do
     report
 
     expect { call_service }.to change(LoungeReply, :count).by(-1)
+  end
+
+  it 'marks the report reviewed' do
+    call_service
 
     expect(report.reload).to have_attributes(
       status: 'reviewed',

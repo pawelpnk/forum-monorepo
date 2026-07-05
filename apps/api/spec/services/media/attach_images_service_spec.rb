@@ -21,10 +21,7 @@ RSpec.describe Media::AttachImagesService do
 
     call_service
 
-    expect(Media::AttachImagesValidator).to have_received(:new).with(
-      record: record,
-      files: files
-    )
+    expect(Media::AttachImagesValidator).to have_received(:new).with(record: record, files: files)
     expect(validator).to have_received(:call)
   end
 

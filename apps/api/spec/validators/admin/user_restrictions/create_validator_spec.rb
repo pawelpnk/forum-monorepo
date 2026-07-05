@@ -27,13 +27,7 @@ RSpec.describe Admin::UserRestrictions::CreateValidator do
     context 'with known duration options' do
       it 'does not raise' do
         Admin::UserRestrictions::CreateService::DURATION_OPTIONS.each_key do |known_duration|
-          expect do
-            described_class.new(
-              moderator: moderator,
-              user: user,
-              duration: known_duration
-            ).call
-          end.not_to raise_error
+          expect_known_duration_to_be_valid(known_duration)
         end
       end
     end
@@ -57,6 +51,16 @@ RSpec.describe Admin::UserRestrictions::CreateValidator do
           expect(error.details).to eq(duration: [ 'is invalid' ])
         end
       end
+    end
+
+    def expect_known_duration_to_be_valid(known_duration)
+      expect do
+        described_class.new(
+          moderator: moderator,
+          user: user,
+          duration: known_duration
+        ).call
+      end.not_to raise_error
     end
   end
 end

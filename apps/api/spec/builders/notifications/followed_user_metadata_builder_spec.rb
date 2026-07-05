@@ -8,17 +8,20 @@ RSpec.describe Notifications::FollowedUserMetadataBuilder do
     let(:post_record) { create(:post, topic: topic, user: actor) }
     let(:lounge_post) { create(:lounge_post, user: actor) }
     let(:notifiable) { post_record }
+    let(:forum_post_metadata) do
+      {
+        post_id: post_record.id,
+        topic_id: topic.id,
+        post_page: 1,
+        target_url: "/topics/#{topic.id}/posts?page=1#post-#{post_record.id}",
+        actor_username: 'actor',
+        target_type: 'forum_post'
+      }
+    end
 
     context 'with a forum post' do
       it 'builds Post metadata' do
-        expect(metadata).to eq(
-          post_id: post_record.id,
-          topic_id: topic.id,
-          post_page: 1,
-          target_url: "/topics/#{topic.id}/posts?page=1#post-#{post_record.id}",
-          actor_username: 'actor',
-          target_type: 'forum_post'
-        )
+        expect(metadata).to eq(forum_post_metadata)
       end
     end
 

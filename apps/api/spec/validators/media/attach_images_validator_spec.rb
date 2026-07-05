@@ -7,7 +7,7 @@ RSpec.describe Media::AttachImagesValidator do
   end
 
   let(:record) { create(:post) }
-  let(:files) { Array.new(file_count) { double(:file) } }
+  let(:files) { Array.new(file_count) { instance_double(Rack::Test::UploadedFile) } }
   let(:file_count) { 5 }
 
   it 'allows 5 images for posts' do

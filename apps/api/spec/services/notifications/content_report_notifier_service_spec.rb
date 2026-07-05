@@ -9,6 +9,14 @@ RSpec.describe Notifications::ContentReportNotifierService do
     let(:member) { create(:user) }
     let(:reportable) { create(:post) }
     let(:report) { create(:content_report, reporter: reporter, reportable: reportable) }
+    let(:content_report_metadata) do
+      {
+        'report_id' => report.id,
+        'reportable_type' => report.reportable_type,
+        'reportable_id' => report.reportable_id,
+        'target_type' => 'admin_report'
+      }
+    end
 
     before do
       allow(Notifications::Publisher).to receive(:publish_created)
@@ -51,12 +59,7 @@ RSpec.describe Notifications::ContentReportNotifierService do
 
       notification = Notification.content_report.find_by!(recipient: admin)
 
-      expect(notification.metadata).to include(
-        'report_id' => report.id,
-        'reportable_type' => report.reportable_type,
-        'reportable_id' => report.reportable_id,
-        'target_type' => 'admin_report'
-      )
+      expect(notification.metadata).to include(content_report_metadata)
     end
 
     it 'publishes each created notification' do

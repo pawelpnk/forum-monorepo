@@ -170,6 +170,24 @@ RSpec.describe 'Users', type: :request do
     let(:reacting_user) { create(:user) }
     let(:auth_headers) { { 'Authorization' => "Bearer #{Auth::AccessTokenCreatorService.new(user: reacting_user).call}" } }
     let(:reaction_params) { { reaction: { kind: 'like' } } }
+    let(:reaction_show_payload) do
+      {
+        user: profile_user,
+        stats: { topics_count: 1, posts_count: 2, posts_reaction_score: 3 },
+        recent_topics: [ { id: 1, title: 'Recent topic' } ],
+        recent_posts: [ { id: 2, excerpt: 'Recent post' } ]
+      }
+    end
+    let(:serialized_reaction_user) { { id: profile_user.id, username: 'alice' } }
+    let(:expected_reaction_response) do
+      {
+        'user' => { 'id' => profile_user.id, 'username' => 'alice' },
+        'stats' => { 'topics_count' => 1, 'posts_count' => 2, 'posts_reaction_score' => 3 },
+        'recent_topics' => [ { 'id' => 1, 'title' => 'Recent topic' } ],
+        'recent_posts' => [ { 'id' => 2, 'excerpt' => 'Recent post' } ]
+      }
+    end
+    let(:update_service) { instance_double(Users::Reactions::UpdateService, call: reaction_show_payload) }
 
     it 'guest cannot react to user' do
       put "/users/#{profile_user.username}/reaction", params: reaction_params
@@ -200,36 +218,32 @@ RSpec.describe 'Users', type: :request do
       expect(response_json['user'].keys).to match_array(expected_public_user_keys)
     end
 
-    it 'renders raw reaction service payload through public user blueprint' do
-      show_payload = {
-        user: profile_user,
-        stats: { topics_count: 1, posts_count: 2, posts_reaction_score: 3 },
-        recent_topics: [ { id: 1, title: 'Recent topic' } ],
-        recent_posts: [ { id: 2, excerpt: 'Recent post' } ]
-      }
-      serialized_user = { id: profile_user.id, username: 'alice' }
-      update_service = instance_double(Users::Reactions::UpdateService, call: show_payload)
+    context 'when rendering raw reaction service payload' do
+      before do
+        allow(Users::Reactions::UpdateService).to receive(:new).and_return(update_service)
+        allow(PublicUserBlueprint).to receive(:render_as_hash).and_return(serialized_reaction_user)
 
-      allow(Users::Reactions::UpdateService).to receive(:new).and_return(update_service)
-      allow(PublicUserBlueprint).to receive(:render_as_hash).and_return(serialized_user)
+        put "/users/#{profile_user.username}/reaction", params: reaction_params, headers: auth_headers
+      end
 
-      put "/users/#{profile_user.username}/reaction", params: reaction_params, headers: auth_headers
+      it 'calls the reaction update flow' do
+        expect(Users::Reactions::UpdateService).to have_received(:new).with(
+          current_user: reacting_user,
+          username: profile_user.username,
+          kind: 'like'
+        )
+      end
 
-      expect(Users::Reactions::UpdateService).to have_received(:new).with(
-        current_user: reacting_user,
-        username: profile_user.username,
-        kind: 'like'
-      )
-      expect(PublicUserBlueprint).to have_received(:render_as_hash).with(
-        profile_user,
-        current_user: reacting_user
-      )
-      expect(response_json).to eq(
-        'user' => { 'id' => profile_user.id, 'username' => 'alice' },
-        'stats' => { 'topics_count' => 1, 'posts_count' => 2, 'posts_reaction_score' => 3 },
-        'recent_topics' => [ { 'id' => 1, 'title' => 'Recent topic' } ],
-        'recent_posts' => [ { 'id' => 2, 'excerpt' => 'Recent post' } ]
-      )
+      it 'renders the returned user through public user blueprint' do
+        expect(PublicUserBlueprint).to have_received(:render_as_hash).with(
+          profile_user,
+          current_user: reacting_user
+        )
+      end
+
+      it 'preserves the final response shape' do
+        expect(response_json).to eq(expected_reaction_response)
+      end
     end
 
     it 'renders the reaction response without reloading the profile user' do
