@@ -1,8 +1,5 @@
 module Topics
   class CreateService
-    DAILY_TOPIC_LIMIT_MESSAGE = 'Daily topic limit reached'.freeze
-    SUBSCRIPTION_LIMIT_MESSAGE = 'Subscription limit reached. Unfollow something before creating a new thread.'.freeze
-
     def initialize(category:, user:, title:, body:, poll_params:)
       @category = category
       @user = user
@@ -12,28 +9,8 @@ module Topics
     end
 
     def call
-      ensure_daily_topic_limit!
-      ensure_subscription_limit!
-      create_topic_with_initial_post
-    end
+      validate_topic_creation
 
-    private
-
-    attr_reader :category, :user, :title, :body, :poll_params, :topic, :post
-
-    def ensure_daily_topic_limit!
-      return if user.can_create_topic_today?
-
-      raise ForbiddenError, DAILY_TOPIC_LIMIT_MESSAGE
-    end
-
-    def ensure_subscription_limit!
-      return unless Subscription.limit_reached?(user, 'Topic')
-
-      raise ForbiddenError, SUBSCRIPTION_LIMIT_MESSAGE
-    end
-
-    def create_topic_with_initial_post
       Topic.transaction do
         create_topic
         create_initial_post
@@ -42,6 +19,14 @@ module Topics
       end
 
       topic
+    end
+
+    private
+
+    attr_reader :category, :user, :title, :body, :poll_params, :topic, :post
+
+    def validate_topic_creation
+      Topics::CreateValidator.new(user: user).call
     end
 
     def create_topic
