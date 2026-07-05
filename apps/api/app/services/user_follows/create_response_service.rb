@@ -24,9 +24,7 @@ module UserFollows
     end
 
     def build_payload
-      @payload = {
-        user: UserFollows::ItemBuilder.new(user_follow: result.user_follow).call
-      }
+      @payload = { user: UserFollows::ItemBuilder.new(user_follow: result.user_follow).call }
     end
   end
 end
