@@ -13,9 +13,9 @@ RSpec.describe Subscriptions::CreateResponseService do
     let(:topic) { create(:topic, category: category, title: 'Followed topic') }
     let(:subscribable_type) { 'Topic' }
     let(:subscribable_id) { topic.id }
-    let(:subscription_payload) { { id: topic.id, title: 'Followed topic' } }
+    let(:subscription) { create(:subscription, user: user, subscribable: topic) }
 
-    it 'creates a subscription through create service behavior' do
+    it 'creates a new subscription' do
       expect { create_response }.to change(Subscription, :count).by(1)
     end
 
@@ -23,33 +23,61 @@ RSpec.describe Subscriptions::CreateResponseService do
       expect(create_response[:status]).to eq(:created)
     end
 
-    it 'returns ok status for an existing subscription without duplicating' do
-      create(:subscription, user: user, subscribable: topic)
+    it 'sets last_seen_at for a new subscription' do
+      response = create_response
 
-      expect { expect(create_response[:status]).to eq(:ok) }.not_to change(Subscription, :count)
+      created_subscription = user.subscriptions.find_by!(subscribable: topic)
+
+      expect(created_subscription.last_seen_at).to be_present
+      expect(response[:status]).to eq(:created)
     end
 
-    context 'with a create service result' do
-      let(:subscription) { instance_double(Subscription) }
-      let(:result) { Subscriptions::CreateService::Result.new(subscription: subscription, status: :created) }
-      let(:create_service) { instance_double(Subscriptions::CreateService, call: result) }
-      let(:item_builder) { instance_double(Subscriptions::ItemBuilder, call: subscription_payload) }
+    it 'returns final payload with subscription built by item builder' do
+      subscription_payload = { id: topic.id, title: 'Followed topic' }
+      item_builder = instance_double(Subscriptions::ItemBuilder, call: subscription_payload)
+      allow(Subscriptions::ItemBuilder).to receive(:new).and_return(item_builder)
 
-      before do
-        allow(Subscriptions::CreateService).to receive(:new).and_return(create_service)
-        allow(Subscriptions::ItemBuilder).to receive(:new).and_return(item_builder)
+      response = create_response
+      created_subscription = user.subscriptions.find_by!(subscribable: topic)
+
+      expect(Subscriptions::ItemBuilder).to have_received(:new).with(subscription: created_subscription)
+      expect(response).to eq(payload: { subscription: subscription_payload }, status: :created)
+    end
+
+    it 'returns existing subscription with ok status without duplicating' do
+      subscription
+
+      expect do
+        expect(create_response[:status]).to eq(:ok)
+      end.not_to change(Subscription, :count)
+    end
+
+    it 'keeps existing last_seen_at' do
+      subscription.update!(last_seen_at: 2.days.ago)
+      original_last_seen_at = subscription.last_seen_at
+
+      create_response
+
+      expect(subscription.reload.last_seen_at.to_i).to eq(original_last_seen_at.to_i)
+    end
+
+    it 'raises forbidden error when creating a new subscription over the limit' do
+      create_list(:topic, 5, category: category).each do |followed_topic|
+        create(:subscription, user: user, subscribable: followed_topic)
       end
 
-      it 'builds subscription payload with item builder' do
-        create_response
+      expect { create_response }.to raise_error(ForbiddenError, 'Subscription limit reached')
+    end
 
-        expect(Subscriptions::ItemBuilder).to have_received(:new).with(subscription: subscription)
-        expect(item_builder).to have_received(:call)
+    it 'does not raise for an existing subscription over the limit' do
+      subscription
+      create_list(:topic, 4, category: category).each do |followed_topic|
+        create(:subscription, user: user, subscribable: followed_topic)
       end
 
-      it 'returns payload and status from the result' do
-        expect(create_response).to eq(payload: { subscription: subscription_payload }, status: :created)
-      end
+      expect do
+        expect(create_response[:status]).to eq(:ok)
+      end.not_to change(Subscription, :count)
     end
 
     it 'returns payload and status' do
