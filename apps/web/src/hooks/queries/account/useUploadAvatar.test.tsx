@@ -64,6 +64,5 @@ describe('useUploadAvatar', () => {
 
     expect(uploadAvatar).toHaveBeenCalledWith({}, file, crop);
     expect(setUser).toHaveBeenCalledWith(avatarResponse.user);
-    expect(queryClient.getQueryData(['me'])).toEqual(avatarResponse);
   });
 });

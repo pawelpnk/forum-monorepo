@@ -4,7 +4,7 @@ import {
   type DisableEmailTwoFactorRequest,
   type MeResponse,
 } from '@forum/shared';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation } from '@tanstack/react-query';
 import { api } from '../../../app/api';
 import { useAuth } from '../../../ui/auth/useAuth';
 
@@ -13,7 +13,6 @@ type Variables = {
 };
 
 export function useDisableEmailTwoFactor() {
-  const queryClient = useQueryClient();
   const { setUser } = useAuth();
 
   return useMutation<MeResponse, ApiError, Variables>({
@@ -21,7 +20,6 @@ export function useDisableEmailTwoFactor() {
       disableEmailTwoFactor(api, disableEmailTwoFactorRequest(password)),
     onSuccess: (data) => {
       setUser(data.user);
-      queryClient.setQueryData(['me'], data);
     },
   });
 }
