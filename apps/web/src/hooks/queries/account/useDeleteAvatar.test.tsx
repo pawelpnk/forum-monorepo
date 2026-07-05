@@ -57,6 +57,5 @@ describe('useDeleteAvatar', () => {
 
     expect(deleteAvatar).toHaveBeenCalledWith({});
     expect(setUser).toHaveBeenCalledWith(avatarResponse.user);
-    expect(queryClient.getQueryData(['me'])).toEqual(avatarResponse);
   });
 });

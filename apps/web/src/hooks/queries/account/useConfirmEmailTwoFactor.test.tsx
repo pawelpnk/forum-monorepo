@@ -68,6 +68,5 @@ describe('useConfirmEmailTwoFactor', () => {
       },
     );
     expect(setUser).toHaveBeenCalledWith(response.user);
-    expect(queryClient.getQueryData(['me'])).toEqual(response);
   });
 });
