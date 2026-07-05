@@ -1,6 +1,6 @@
 module Users
   module Reactions
-    class UpdateResponseService
+    class UpdateService
       def initialize(current_user:, username:, kind:)
         @current_user = current_user
         @username = username
@@ -9,9 +9,10 @@ module Users
 
       def call
         find_profile_user
-        authorize_reaction
+        validate_reaction
         toggle_reaction
-        response_payload
+
+        show_payload
       end
 
       private
@@ -22,10 +23,11 @@ module Users
         @profile_user = User.find_by!(username: username)
       end
 
-      def authorize_reaction
-        return if profile_user.reactable_by?(current_user)
-
-        raise ForbiddenError, 'You cannot react to yourself'
+      def validate_reaction
+        Users::Reactions::UpdateValidator.new(
+          current_user: current_user,
+          profile_user: profile_user
+        ).call
       end
 
       def toggle_reaction
@@ -36,15 +38,11 @@ module Users
         ).call
       end
 
-      def response_payload
-        show_payload = Users::ShowPayloadBuilder.new(username: username, current_user: current_user).call
-
-        {
-          user: PublicUserBlueprint.render_as_hash(show_payload[:user], current_user: current_user),
-          stats: show_payload[:stats],
-          recent_topics: show_payload[:recent_topics],
-          recent_posts: show_payload[:recent_posts]
-        }
+      def show_payload
+        Users::ShowPayloadBuilder.new(
+          username: username,
+          current_user: current_user
+        ).call
       end
     end
   end

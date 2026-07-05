@@ -1,4 +1,4 @@
-RSpec.describe Users::Reactions::UpdateResponseService do
+RSpec.describe Users::Reactions::UpdateService do
   describe '#call' do
     subject(:call_service) do
       described_class.new(
@@ -11,21 +11,12 @@ RSpec.describe Users::Reactions::UpdateResponseService do
     let(:current_user) { create(:user) }
     let(:profile_user) { create(:user, username: 'alice') }
     let(:kind) { 'like' }
-    let(:serialized_user) { { id: profile_user.id, username: 'alice' } }
     let(:stats) { { topics_count: 1, posts_count: 2, posts_reaction_score: 3 } }
     let(:recent_topics) { [ { id: 1, title: 'Recent topic' } ] }
     let(:recent_posts) { [ { id: 2, excerpt: 'Recent post' } ] }
     let(:show_payload) do
       {
         user: profile_user,
-        stats: stats,
-        recent_topics: recent_topics,
-        recent_posts: recent_posts
-      }
-    end
-    let(:response_payload) do
-      {
-        user: serialized_user,
         stats: stats,
         recent_topics: recent_topics,
         recent_posts: recent_posts
@@ -38,7 +29,6 @@ RSpec.describe Users::Reactions::UpdateResponseService do
       allow(User).to receive(:find_by!).with(username: profile_user.username).and_return(profile_user)
       allow(Reactions::ToggleService).to receive(:new).and_return(toggle_service)
       allow(Users::ShowPayloadBuilder).to receive(:new).and_return(show_payload_builder)
-      allow(PublicUserBlueprint).to receive(:render_as_hash).and_return(serialized_user)
     end
 
     it 'finds profile user by username' do
@@ -55,6 +45,19 @@ RSpec.describe Users::Reactions::UpdateResponseService do
       it 'raises record not found' do
         expect { call_service }.to raise_error(ActiveRecord::RecordNotFound)
       end
+    end
+
+    it 'validates reaction authorization' do
+      validator = instance_double(Users::Reactions::UpdateValidator, call: true)
+      allow(Users::Reactions::UpdateValidator).to receive(:new).and_return(validator)
+
+      call_service
+
+      expect(Users::Reactions::UpdateValidator).to have_received(:new).with(
+        current_user: current_user,
+        profile_user: profile_user
+      )
+      expect(validator).to have_received(:call)
     end
 
     context 'when profile user cannot be reacted to by current user' do
@@ -86,17 +89,16 @@ RSpec.describe Users::Reactions::UpdateResponseService do
       expect(show_payload_builder).to have_received(:call)
     end
 
-    it 'serializes the payload user with the public user blueprint' do
-      call_service
-
-      expect(PublicUserBlueprint).to have_received(:render_as_hash).with(
-        profile_user,
-        current_user: current_user
-      )
+    it 'returns raw show payload' do
+      expect(call_service).to eq(show_payload)
     end
 
-    it 'returns the response payload' do
-      expect(call_service).to eq(response_payload)
+    it 'does not render the public user blueprint' do
+      allow(PublicUserBlueprint).to receive(:render_as_hash)
+
+      call_service
+
+      expect(PublicUserBlueprint).not_to have_received(:render_as_hash)
     end
 
     it 'does not reload profile user' do

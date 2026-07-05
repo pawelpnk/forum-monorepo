@@ -200,6 +200,38 @@ RSpec.describe 'Users', type: :request do
       expect(response_json['user'].keys).to match_array(expected_public_user_keys)
     end
 
+    it 'renders raw reaction service payload through public user blueprint' do
+      show_payload = {
+        user: profile_user,
+        stats: { topics_count: 1, posts_count: 2, posts_reaction_score: 3 },
+        recent_topics: [ { id: 1, title: 'Recent topic' } ],
+        recent_posts: [ { id: 2, excerpt: 'Recent post' } ]
+      }
+      serialized_user = { id: profile_user.id, username: 'alice' }
+      update_service = instance_double(Users::Reactions::UpdateService, call: show_payload)
+
+      allow(Users::Reactions::UpdateService).to receive(:new).and_return(update_service)
+      allow(PublicUserBlueprint).to receive(:render_as_hash).and_return(serialized_user)
+
+      put "/users/#{profile_user.username}/reaction", params: reaction_params, headers: auth_headers
+
+      expect(Users::Reactions::UpdateService).to have_received(:new).with(
+        current_user: reacting_user,
+        username: profile_user.username,
+        kind: 'like'
+      )
+      expect(PublicUserBlueprint).to have_received(:render_as_hash).with(
+        profile_user,
+        current_user: reacting_user
+      )
+      expect(response_json).to eq(
+        'user' => { 'id' => profile_user.id, 'username' => 'alice' },
+        'stats' => { 'topics_count' => 1, 'posts_count' => 2, 'posts_reaction_score' => 3 },
+        'recent_topics' => [ { 'id' => 1, 'title' => 'Recent topic' } ],
+        'recent_posts' => [ { 'id' => 2, 'excerpt' => 'Recent post' } ]
+      )
+    end
+
     it 'renders the reaction response without reloading the profile user' do
       allow(User).to receive(:find_by!).and_call_original
       allow(User).to receive(:find_by!).with(username: profile_user.username).and_return(profile_user)
