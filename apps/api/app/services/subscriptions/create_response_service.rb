@@ -29,9 +29,7 @@ module Subscriptions
     end
 
     def build_payload
-      @payload = {
-        subscription: Subscriptions::ItemBuilder.new(subscription: result.subscription).call
-      }
+      @payload = { subscription: Subscriptions::ItemBuilder.new(subscription: result.subscription).call }
     end
   end
 end
