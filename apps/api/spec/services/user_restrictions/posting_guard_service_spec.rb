@@ -78,6 +78,16 @@ RSpec.describe UserRestrictions::PostingGuardService do
       end
     end
 
+    context 'with active login ban' do
+      before do
+        create(:user_restriction, :login_ban, user: user)
+      end
+
+      it 'does not raise error' do
+        expect { call_service }.not_to raise_error
+      end
+    end
+
     context 'with expired posting ban' do
       before do
         create(

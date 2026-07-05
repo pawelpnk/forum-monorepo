@@ -16,13 +16,12 @@ module UserRestrictions
 
     def find_blocking_restriction
       @restriction = active_restrictions.find do |active_restriction|
-        active_restriction.kind == UserRestriction::POSTING_BAN &&
-          active_restriction.blocked_areas.include?(area)
+        active_restriction.blocked_areas.include?(area)
       end
     end
 
     def active_restrictions
-      @active_restrictions ||= UserRestrictions::ActiveQuery.new(
+      UserRestrictions::ActiveQuery.new(
         user: user,
         kind: UserRestriction::POSTING_BAN
       ).call.to_a
