@@ -1,5 +1,5 @@
 module Search
-  class Client
+  class ElasticsearchAdapter
     INDEX_BODY = {
       settings: {
         number_of_shards: 1,

@@ -1,4 +1,4 @@
-RSpec.describe Search::Client do
+RSpec.describe Search::ElasticsearchAdapter do
   subject(:client) { described_class.new }
 
   let(:indices_client) { instance_spy(SearchClientIndices, exists?: false, create: true, delete: true) }
@@ -15,6 +15,11 @@ RSpec.describe Search::Client do
   let(:not_found_error_class) do
     Class.new(StandardError) do
       def status = 404
+    end
+  end
+  let(:server_error_class) do
+    Class.new(StandardError) do
+      def status = 500
     end
   end
 
@@ -68,18 +73,6 @@ RSpec.describe Search::Client do
     end
   end
 
-  describe '#create_index_if_missing' do
-    it 'creates the configured search index when missing' do
-      result = client.create_index_if_missing
-
-      expect(result).to be(true)
-      expect(indices_client).to have_received(:create).with(
-        index: Search::IndexName::INDEX_NAME,
-        body: Search::Client::INDEX_BODY
-      )
-    end
-  end
-
   describe '#ping' do
     it 'delegates to the Elasticsearch client' do
       result = client.ping
@@ -98,6 +91,27 @@ RSpec.describe Search::Client do
     end
   end
 
+  describe '#create_index_if_missing' do
+    it 'returns false when the index exists' do
+      allow(indices_client).to receive(:exists?).and_return(true)
+
+      result = client.create_index_if_missing
+
+      expect(result).to be(false)
+      expect(indices_client).not_to have_received(:create)
+    end
+
+    it 'creates the configured search index when missing' do
+      result = client.create_index_if_missing
+
+      expect(result).to be(true)
+      expect(indices_client).to have_received(:create).with(
+        index: Search::IndexName::INDEX_NAME,
+        body: Search::ElasticsearchAdapter::INDEX_BODY
+      )
+    end
+  end
+
   describe '#delete_index' do
     it 'deletes the configured search index' do
       result = client.delete_index
@@ -112,6 +126,12 @@ RSpec.describe Search::Client do
       result = client.delete_index
 
       expect(result).to be(false)
+    end
+
+    it 're-raises non-not-found errors' do
+      allow(indices_client).to receive(:delete).and_raise(server_error_class)
+
+      expect { client.delete_index }.to raise_error(server_error_class)
     end
   end
 
@@ -154,6 +174,12 @@ RSpec.describe Search::Client do
       result = client.delete_document(document_id: 'missing:1')
 
       expect(result).to be(false)
+    end
+
+    it 're-raises non-not-found errors' do
+      allow(elasticsearch_client).to receive(:delete).and_raise(server_error_class)
+
+      expect { client.delete_document(document_id: 'user:1') }.to raise_error(server_error_class)
     end
   end
 end

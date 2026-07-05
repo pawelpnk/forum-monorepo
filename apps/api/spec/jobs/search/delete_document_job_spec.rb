@@ -1,14 +1,14 @@
 RSpec.describe Search::DeleteDocumentJob, type: :job do
   describe '#perform' do
-    let(:search_client) { instance_double(Search::Client, delete_document: true) }
+    let(:search_client) { instance_double(Search::ElasticsearchAdapter, delete_document: true) }
     let(:lounge_reply) { create(:lounge_reply) }
     let(:document_id) { Search::DocumentIdBuilder.new(lounge_reply).call }
 
     before do
-      allow(Search::Client).to receive(:new).and_return(search_client)
+      allow(Search::ElasticsearchAdapter).to receive(:new).and_return(search_client)
     end
 
-    it 'calls Search::Client delete_document' do
+    it 'calls the Elasticsearch adapter delete_document' do
       described_class.new.perform('forum_post:123')
 
       expect(search_client).to have_received(:delete_document).with(document_id: 'forum_post:123')

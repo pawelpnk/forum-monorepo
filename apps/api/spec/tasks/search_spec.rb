@@ -3,7 +3,7 @@ require 'rake'
 RSpec.describe 'search rake tasks', type: :task do
   let(:search_client) do
     instance_double(
-      Search::Client,
+      Search::ElasticsearchAdapter,
       create_index_if_missing: true,
       delete_index: true
     )
@@ -26,7 +26,7 @@ RSpec.describe 'search rake tasks', type: :task do
   before do
     Rails.application.load_tasks unless Rake::Task.task_defined?('search:reset')
     allow($stdout).to receive(:puts)
-    allow(Search::Client).to receive(:new).and_return(search_client)
+    allow(Search::ElasticsearchAdapter).to receive(:new).and_return(search_client)
     Sidekiq::Worker.clear_all
     %w[search:create_index search:delete_index search:reindex search:reset].each do |task_name|
       Rake::Task[task_name].reenable
