@@ -15,12 +15,14 @@ describe('authSession', () => {
 
   beforeEach(() => {
     vi.resetModules();
+    vi.stubGlobal('BroadcastChannel', undefined);
     localStorageMock = installMemoryStorage('localStorage');
     sessionStorageMock = installMemoryStorage('sessionStorage');
   });
 
   afterEach(() => {
     vi.useRealTimers();
+    vi.unstubAllGlobals();
   });
 
   it('stores the access token, expiration, and user in memory only', async () => {
@@ -107,6 +109,76 @@ describe('authSession', () => {
     expect(localStorageMock.removeItem).not.toHaveBeenCalled();
     expect(sessionStorageMock.removeItem).not.toHaveBeenCalled();
   });
+
+  it('broadcasts auth session reset when clearing locally', async () => {
+    const { instances } = installBroadcastChannelMock();
+    const authSession = await import('./authSession');
+
+    authSession.setAuthSession({
+      accessToken: 'access-token',
+      accessTokenExpiresAt: '2026-06-17T12:00:00.000Z',
+      user,
+    });
+    authSession.clearAuthSession();
+
+    expect(instances[0]?.name).toBe('forum-auth-session');
+    expect(instances[0]?.postMessage).toHaveBeenCalledWith({
+      type: 'auth-session-cleared',
+    });
+  });
+
+  it('clears local auth session when receiving auth session reset from another tab', async () => {
+    const { instances } = installBroadcastChannelMock();
+    const authSession = await import('./authSession');
+
+    authSession.setAuthSession({
+      accessToken: 'access-token',
+      accessTokenExpiresAt: '2026-06-17T12:00:00.000Z',
+      user,
+    });
+
+    instances[0]?.dispatchMessage({ type: 'auth-session-cleared' });
+
+    expect(authSession.getAuthSessionSnapshot()).toMatchObject({
+      accessToken: null,
+      accessTokenExpiresAt: null,
+      user: null,
+      status: 'guest',
+    });
+  });
+
+  it('does not rebroadcast when receiving auth session reset from another tab', async () => {
+    const { instances } = installBroadcastChannelMock();
+    const authSession = await import('./authSession');
+
+    authSession.setAuthSession({
+      accessToken: 'access-token',
+      accessTokenExpiresAt: '2026-06-17T12:00:00.000Z',
+      user,
+    });
+
+    instances[0]?.dispatchMessage({ type: 'auth-session-cleared' });
+
+    expect(instances[0]?.postMessage).not.toHaveBeenCalled();
+  });
+
+  it('does not crash when BroadcastChannel is unavailable', async () => {
+    const authSession = await import('./authSession');
+
+    authSession.setAuthSession({
+      accessToken: 'access-token',
+      accessTokenExpiresAt: '2026-06-17T12:00:00.000Z',
+      user,
+    });
+
+    expect(() => authSession.clearAuthSession()).not.toThrow();
+    expect(authSession.getAuthSessionSnapshot()).toMatchObject({
+      accessToken: null,
+      accessTokenExpiresAt: null,
+      user: null,
+      status: 'guest',
+    });
+  });
 });
 
 type StorageMock = Storage & {
@@ -140,4 +212,64 @@ function installMemoryStorage(name: 'localStorage' | 'sessionStorage') {
   });
 
   return storage;
+}
+
+function installBroadcastChannelMock() {
+  const instances: TestBroadcastChannel[] = [];
+
+  class TestBroadcastChannel {
+    readonly name: string;
+    readonly postMessage = vi.fn();
+    readonly close = vi.fn();
+    private readonly messageListeners = new Set<
+      (event: MessageEvent<unknown>) => void
+    >();
+
+    constructor(name: string) {
+      this.name = name;
+      instances.push(this);
+    }
+
+    addEventListener(
+      type: string,
+      listener: EventListenerOrEventListenerObject,
+    ) {
+      if (type !== 'message') return;
+
+      this.messageListeners.add(messageListener(listener));
+    }
+
+    removeEventListener(
+      type: string,
+      listener: EventListenerOrEventListenerObject,
+    ) {
+      if (type !== 'message') return;
+
+      this.messageListeners.delete(messageListener(listener));
+    }
+
+    dispatchEvent() {
+      return true;
+    }
+
+    dispatchMessage(data: unknown) {
+      this.messageListeners.forEach((listener) => {
+        listener({ data } as MessageEvent<unknown>);
+      });
+    }
+  }
+
+  vi.stubGlobal('BroadcastChannel', TestBroadcastChannel);
+
+  return { instances };
+}
+
+function messageListener(listener: EventListenerOrEventListenerObject) {
+  if (typeof listener === 'function') {
+    return listener as (event: MessageEvent<unknown>) => void;
+  }
+
+  return (event: MessageEvent<unknown>) => {
+    listener.handleEvent(event);
+  };
 }
