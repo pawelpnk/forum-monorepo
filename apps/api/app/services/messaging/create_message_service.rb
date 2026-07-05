@@ -8,6 +8,7 @@ module Messaging
     end
 
     def call
+      find_sender_membership
       build_message
       save_message_with_images
       broadcast_message_created
@@ -19,7 +20,11 @@ module Messaging
 
     private
 
-    attr_reader :current_user, :conversation, :body, :images, :message
+    attr_reader :current_user, :conversation, :body, :images, :message, :sender_membership
+
+    def find_sender_membership
+      @sender_membership = conversation.conversation_memberships.find_by!(user: current_user)
+    end
 
     def build_message
       @message = conversation.messages.new(user: current_user, body: normalized_body)
@@ -43,7 +48,7 @@ module Messaging
     end
 
     def mark_sender_read
-      conversation.conversation_memberships.find_by!(user: current_user).update!(
+      sender_membership.update!(
         last_read_message: message,
         last_read_at: Time.current
       )
@@ -54,7 +59,7 @@ module Messaging
     end
 
     def broadcast_conversation_updated
-      Messaging::Broadcaster.conversation_updated(conversation.reload)
+      Messaging::Broadcaster.conversation_updated(conversation)
     end
 
     def notify_inactive_recipients

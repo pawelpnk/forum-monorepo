@@ -21,7 +21,7 @@ namespace :search do
   task ping: :environment do
     url = Rails.application.config.elasticsearch_url
 
-    if Search::Client.new.ping
+    if Search::ElasticsearchAdapter.new.ping
       puts "Elasticsearch reachable at #{url}"
     else
       abort "Elasticsearch did not respond successfully at #{url}"
@@ -32,22 +32,22 @@ namespace :search do
 
   desc 'Create Elasticsearch search index if missing'
   task create_index: :environment do
-    created = Search::Client.new.create_index_if_missing
+    created = Search::ElasticsearchAdapter.new.create_index_if_missing
 
     puts created ? "Created #{Search::IndexName::INDEX_NAME}" : "#{Search::IndexName::INDEX_NAME} already exists"
   end
 
   desc 'Delete Elasticsearch search index'
   task delete_index: :environment do
-    deleted = Search::Client.new.delete_index
+    deleted = Search::ElasticsearchAdapter.new.delete_index
 
     puts deleted ? "Deleted #{Search::IndexName::INDEX_NAME}" : "#{Search::IndexName::INDEX_NAME} did not exist"
   end
 
   desc 'Reset Elasticsearch search index'
   task reset: :environment do
-    Search::Client.new.delete_index
-    Search::Client.new.create_index_if_missing
+    Search::ElasticsearchAdapter.new.delete_index
+    Search::ElasticsearchAdapter.new.create_index_if_missing
     enqueue_reindex_jobs.call
 
     puts "Reset #{Search::IndexName::INDEX_NAME}"
@@ -55,7 +55,7 @@ namespace :search do
 
   desc 'Create search index and enqueue all searchable records for indexing'
   task reindex: :environment do
-    Search::Client.new.create_index_if_missing
+    Search::ElasticsearchAdapter.new.create_index_if_missing
     enqueue_reindex_jobs.call
 
     puts "Enqueued search reindex for #{Search::IndexName::INDEX_NAME}"

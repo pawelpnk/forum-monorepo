@@ -10,8 +10,8 @@ module Bookmarks
       find_bookmarkable
       find_bookmark
       set_status
-      raise_forbidden_error! if new_record_and_limit_reached?
-      bookmark_save!
+      validate_bookmark
+      save_bookmark!
 
       response
     end
@@ -32,15 +32,14 @@ module Bookmarks
       @status = bookmark.new_record? ? :created : :ok
     end
 
-    def raise_forbidden_error!
-      raise ForbiddenError, 'Bookmark limit reached'
+    def validate_bookmark
+      Bookmarks::CreateValidator.new(
+        user: user,
+        bookmark: bookmark
+      ).call
     end
 
-    def new_record_and_limit_reached?
-      bookmark.new_record? && Bookmark.limit_reached?(user, bookmark.bookmarkable_type)
-    end
-
-    def bookmark_save!
+    def save_bookmark!
       bookmark.save!
     end
 

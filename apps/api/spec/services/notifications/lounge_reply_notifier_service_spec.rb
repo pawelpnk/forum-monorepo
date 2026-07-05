@@ -33,6 +33,19 @@ RSpec.describe Notifications::LoungeReplyNotifierService do
       end
     end
 
+    context 'when the own reply has unloaded user associations' do
+      let(:service_lounge_reply) { LoungeReply.find(own_reply.id) }
+
+      it 'does not load users for the own-reply guard' do
+        expect(service_lounge_reply.association(:user)).not_to be_loaded
+
+        service.call
+
+        expect(service_lounge_reply.association(:user)).not_to be_loaded
+        expect(service_lounge_reply.lounge_post.association(:user)).not_to be_loaded
+      end
+    end
+
     it 'publishes created notification' do
       service.call
 

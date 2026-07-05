@@ -15,7 +15,7 @@ module Subscriptions
     attr_reader :user, :subscribable_type, :subscribable_id
 
     def subscribable
-      @subscribable ||= Subscription.find_subscribable!(subscribable_type, subscribable_id)
+      Subscription.find_subscribable!(subscribable_type, subscribable_id)
     end
   end
 end

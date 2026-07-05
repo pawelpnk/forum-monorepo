@@ -19,16 +19,13 @@ module EmailTwoFactor
     attr_reader :challenge_token, :code, :challenge
 
     def find_challenge
-      @challenge = EmailTwoFactor::ChallengeFinder.new(challenge_token: challenge_token).call
+      @challenge = EmailTwoFactor::ChallengeFinderService.new(challenge_token: challenge_token).call
     end
 
     def validate_user_requires_two_factor
       return if challenge.user.email_two_factor_enabled?
 
-      raise UnauthorizedError.new(
-        'Invalid or expired verification challenge',
-        code: 'two_factor_challenge_invalid'
-      )
+      raise EmailTwoFactor::InvalidChallengeError.new
     end
 
     def verify_code

@@ -7,7 +7,7 @@ module Messaging
 
     def call
       find_target_user
-      raise_forbidden_error! if direct_conversation_with_self?
+      validate_direct_conversation
 
       User.transaction do
         lock_users
@@ -26,12 +26,11 @@ module Messaging
       @target_user = User.find(target_user_id)
     end
 
-    def direct_conversation_with_self?
-      target_user == current_user
-    end
-
-    def raise_forbidden_error!
-      raise ForbiddenError, 'You cannot create a direct conversation with yourself'
+    def validate_direct_conversation
+      Messaging::CreateDirectConversationValidator.new(
+        current_user: current_user,
+        target_user: target_user
+      ).call
     end
 
     def lock_users

@@ -8,8 +8,9 @@ module FilePackages
     def call
       find_file_package
       validate_ownership
-      purge_attachments
-      file_package.destroy!
+      purge_archive
+      purge_source_files
+      destroy_file_package
     end
 
     private
@@ -27,9 +28,16 @@ module FilePackages
       ).call
     end
 
-    def purge_attachments
+    def purge_archive
       file_package.archive.purge if file_package.archive.attached?
+    end
+
+    def purge_source_files
       file_package.source_files.each(&:purge)
+    end
+
+    def destroy_file_package
+      file_package.destroy!
     end
   end
 end

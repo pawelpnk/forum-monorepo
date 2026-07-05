@@ -10,7 +10,7 @@ module Search
       lounge_reply
     ].freeze
 
-    def initialize(query:, limit:, client: Search::Client.new)
+    def initialize(query:, limit:, client: Search::ElasticsearchAdapter.new)
       @query = query.to_s.strip
       @limit = limit
       @client = client

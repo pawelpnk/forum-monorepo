@@ -18,7 +18,7 @@ module Messaging
         )
         next unless notification.new_record?
 
-        notification.metadata = metadata
+        notification.metadata = notification_metadata
         notification.save!
 
         Notifications::Publisher.publish_created(notification)
@@ -36,11 +36,15 @@ module Messaging
     def active_in_conversation?(membership)
       return true if membership.last_read_message_id.present? && membership.last_read_message_id >= message.id
 
-      membership.last_read_at.present? && membership.last_read_at >= ACTIVE_READ_WINDOW.ago
+      membership.last_read_at.present? && membership.last_read_at >= active_read_cutoff
     end
 
-    def metadata
-      {
+    def active_read_cutoff
+      @active_read_cutoff ||= ACTIVE_READ_WINDOW.ago
+    end
+
+    def notification_metadata
+      @notification_metadata ||= {
         conversation_id: message.conversation_id,
         message_id: message.id,
         actor_username: message.user.username,

@@ -17,6 +17,16 @@ RSpec.describe MailDelivery::DeliverEmailService do
   let(:smtp_username) { nil }
   let(:smtp_password) { nil }
   let(:smtp_from) { nil }
+  let(:normalized_delivery_attributes) do
+    {
+      delivery_mode: 'demo_mailbox',
+      recipient_email: 'recipient@example.com',
+      subject: 'Test subject',
+      body_text: 'Test body',
+      kind: 'test_email',
+      metadata: { source: 'spec' }
+    }
+  end
 
   around do |example|
     with_env(
@@ -39,6 +49,17 @@ RSpec.describe MailDelivery::DeliverEmailService do
       kind: 'test_email',
       metadata: { 'source' => 'spec' }
     )
+  end
+
+  it 'validates normalized attributes before delivery' do
+    validator = instance_double(MailDelivery::DeliverEmailValidator, call: nil)
+
+    allow(MailDelivery::DeliverEmailValidator).to receive(:new).and_return(validator)
+
+    call_service
+
+    expect(MailDelivery::DeliverEmailValidator).to have_received(:new).with(normalized_delivery_attributes)
+    expect(validator).to have_received(:call)
   end
 
   context 'with unsupported mode' do
@@ -76,6 +97,8 @@ RSpec.describe MailDelivery::DeliverEmailService do
     let(:smtp_password) { 'smtp-password' }
     let(:smtp_from) { 'no-reply@example.com' }
     let(:message_delivery) { instance_double(ActionMailer::MessageDelivery, deliver_now: true) }
+    let(:smtp_validator) { instance_double(MailDelivery::SmtpConfigurationValidator) }
+    let(:smtp_delivery_events) { [] }
     let(:smtp_attributes) do
       {
         recipient_email: 'recipient@example.com',
@@ -99,6 +122,14 @@ RSpec.describe MailDelivery::DeliverEmailService do
 
       expect(message_delivery).to have_received(:deliver_now)
     end
+
+    it 'validates smtp configuration before sending' do
+      stub_smtp_delivery_events
+
+      call_service
+
+      expect(smtp_delivery_events).to eq([ :validated, :sent ])
+    end
   end
 
   context 'with smtp mode missing configuration' do
@@ -112,6 +143,14 @@ RSpec.describe MailDelivery::DeliverEmailService do
     end
   end
 
+  it 'does not validate smtp configuration in demo mailbox mode' do
+    allow(MailDelivery::SmtpConfigurationValidator).to receive(:new)
+
+    call_service
+
+    expect(MailDelivery::SmtpConfigurationValidator).not_to have_received(:new)
+  end
+
   def with_env(values)
     previous_values = values.to_h { |key, _value| [ key, ENV.fetch(key, nil) ] }
     values.each do |key, value|
@@ -121,6 +160,15 @@ RSpec.describe MailDelivery::DeliverEmailService do
   ensure
     previous_values.each do |key, value|
       value.nil? ? ENV.delete(key) : ENV[key] = value
+    end
+  end
+
+  def stub_smtp_delivery_events
+    allow(MailDelivery::SmtpConfigurationValidator).to receive(:new).and_return(smtp_validator)
+    allow(smtp_validator).to receive(:call) { smtp_delivery_events << :validated }
+    allow(MailDeliveryMailer).to receive(:generic_email) do
+      smtp_delivery_events << :sent
+      message_delivery
     end
   end
 end

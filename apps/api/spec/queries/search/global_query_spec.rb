@@ -5,7 +5,7 @@ RSpec.describe Search::GlobalQuery do
     let(:query) { 'rails' }
     let(:limit) { 20 }
     let(:service) { described_class.new(query: query, limit: limit, client: search_client) }
-    let(:search_client) { instance_double(Search::Client) }
+    let(:search_client) { instance_double(Search::ElasticsearchAdapter) }
     let(:captured_search_body) { {} }
     let(:body_text) { 'A useful Rails lounge note' }
     let(:unavailable_attributes) do

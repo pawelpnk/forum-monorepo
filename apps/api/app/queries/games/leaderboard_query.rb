@@ -24,9 +24,7 @@ module Games
     attr_reader :game_key, :limit, :normalized_limit, :best_scores_relation, :scores_relation, :scores
 
     def validate_game_key
-      return if GameScore.valid_game_key?(game_key)
-
-      raise ActiveRecord::RecordNotFound.new('Game not found', 'Game')
+      Games::GameKeyValidator.new(game_key: game_key).call
     end
 
     def normalize_limit

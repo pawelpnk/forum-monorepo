@@ -43,6 +43,16 @@ RSpec.describe Messaging::ToggleMessageReactionService do
       it 'raises ForbiddenError' do
         expect { call_service }.to raise_error(ForbiddenError, 'You cannot react to your own message')
       end
+
+      it 'does not create or destroy reactions' do
+        expect { call_service }.to raise_error(ForbiddenError)
+        expect(message.message_reactions).to be_empty
+      end
+
+      it 'does not broadcast message_reacted' do
+        expect { call_service }.to raise_error(ForbiddenError)
+        expect(Messaging::Broadcaster).not_to have_received(:message_reacted)
+      end
     end
 
     context 'when reaction kind is unsupported' do

@@ -6,6 +6,7 @@ RSpec.describe Notifications::FollowedUserNotifierService do
     let(:category) { create(:category) }
     let(:actor) { create(:user, username: 'actor') }
     let(:follower) { create(:user, username: 'follower') }
+    let(:second_follower) { create(:user, username: 'second_follower') }
     let(:other_user) { create(:user, username: 'other') }
     let(:topic) { create(:topic, category: category, user: actor) }
     let(:user_follow) { create(:user_follow, follower: follower, followed: actor) }
@@ -120,6 +121,16 @@ RSpec.describe Notifications::FollowedUserNotifierService do
       service.call
 
       expect(Notification.where(recipient: follower, notifiable: post_record, kind: 'followed_user_post').count).to eq(1)
+    end
+
+    it 'builds metadata once for multiple follower notifications' do
+      user_follow
+      create(:user_follow, follower: second_follower, followed: actor)
+      allow(Notifications::FollowedUserMetadataBuilder).to receive(:new).and_call_original
+
+      notify_followers
+
+      expect(Notifications::FollowedUserMetadataBuilder).to have_received(:new).with(notifiable: post_record).once
     end
   end
 end

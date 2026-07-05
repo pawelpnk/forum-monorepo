@@ -22,7 +22,7 @@ module FilePackages
       end
 
       def validate_file_package
-        Validator.new(
+        FilePackages::Downloads::ShowValidator.new(
           file_package: file_package,
           current_user: current_user
         ).call

@@ -6,27 +6,62 @@ module UserFollows
     end
 
     def call
-      create_user_follow
+      find_followed
+      validate_follow_target
+      find_user_follow
+      set_status
+      validate_user_follow
+      save_user_follow!
       build_payload
 
-      {
-        payload: payload,
-        status: result.status
-      }
+      response
     end
 
     private
 
-    attr_reader :user, :followed_id, :result, :payload
+    attr_reader :user,
+                :followed_id,
+                :followed,
+                :user_follow,
+                :status,
+                :payload
 
-    def create_user_follow
-      @result = UserFollows::CreateService.new(user: user, followed_id: followed_id).call
+    def find_followed
+      @followed = User.find(followed_id)
+    end
+
+    def validate_follow_target
+      UserFollows::CreateTargetValidator.new(
+        user: user,
+        followed: followed
+      ).call
+    end
+
+    def find_user_follow
+      @user_follow = user.following_relationships.find_or_initialize_by(followed: followed)
+    end
+
+    def set_status
+      @status = user_follow.new_record? ? :created : :ok
+    end
+
+    def validate_user_follow
+      UserFollows::CreateValidator.new(
+        user: user,
+        user_follow: user_follow
+      ).call
+    end
+
+    def save_user_follow!
+      user_follow.save!
     end
 
     def build_payload
-      @payload = {
-        user: UserFollows::ItemBuilder.new(user_follow: result.user_follow).call
-      }
+      @payload = { user: UserFollows::ItemBuilder.new(user_follow: user_follow).call }
+    end
+
+    def response
+      { payload: payload, status: status }
     end
   end
 end
