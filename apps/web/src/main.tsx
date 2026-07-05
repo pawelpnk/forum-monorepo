@@ -6,6 +6,7 @@ import './index.css';
 import { AppRouter } from './app/AppRouter.tsx';
 import { AuthProvider } from './ui/auth/AuthProvider.tsx';
 import { AuthBootstrap } from './app/auth/AuthBootstrap.tsx';
+import { AuthQueryCacheObserver } from './app/auth/AuthQueryCacheObserver.tsx';
 import { ThemeProvider } from './ui/theme/ThemeProvider.tsx';
 
 createRoot(document.getElementById('root')!).render(
@@ -13,6 +14,7 @@ createRoot(document.getElementById('root')!).render(
     <ThemeProvider>
       <AuthProvider>
         <QueryClientProvider client={queryClient}>
+          <AuthQueryCacheObserver />
           <AuthBootstrap>
             <AppRouter />
           </AuthBootstrap>
