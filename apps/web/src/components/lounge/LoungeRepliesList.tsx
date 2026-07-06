@@ -6,6 +6,7 @@ import { LoungeReplyItem } from './LoungeReplyItem';
 import {
   subtitleClass,
   noticeClass,
+  repliesListClass,
 } from '../../styles/lounge/LoungeRepliesList';
 
 type Props = {
@@ -101,7 +102,7 @@ export function LoungeRepliesList({
   }
 
   return (
-    <ul className="mt-3 space-y-3">
+    <ul className={repliesListClass}>
       {replies.map((reply) => (
         <LoungeReplyItem
           key={reply.id}

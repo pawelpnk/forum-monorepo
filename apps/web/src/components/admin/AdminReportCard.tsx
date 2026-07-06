@@ -3,6 +3,7 @@ import type { AdminContentReport } from '@forum/shared';
 import { Button } from '../../ui/primitives/button/Button';
 import { Card } from '../../ui/primitives/card/Card';
 import { reportTypeLabel } from '../../utils/admin/reportTypeLabel';
+import { formatReportTimestamp } from '../../utils/admin/formatReportTimestamp';
 import {
   cardClass,
   badgeClass,
@@ -10,6 +11,8 @@ import {
   keptBadgeClass,
   deletedBadgeClass,
   metaClass,
+  reportMetaGroupClass,
+  timestampMetaClass,
   contentClass,
   actionsClass,
   linkClass,
@@ -21,16 +24,6 @@ type Props = {
   onDelete: (report: AdminContentReport) => void;
   reviewPending: boolean;
 };
-
-const reportTimestampFormatter = new Intl.DateTimeFormat(undefined, {
-  dateStyle: 'medium',
-  timeStyle: 'short',
-  hour12: false,
-});
-
-function formatReportTimestamp(value: string) {
-  return reportTimestampFormatter.format(new Date(value));
-}
 
 export function AdminReportCard({
   report,
@@ -64,11 +57,11 @@ export function AdminReportCard({
         <span className={metaClass}>{reportTypeLabel(report)}</span>
       </div>
 
-      <div className="space-y-1">
+      <div className={reportMetaGroupClass}>
         <div className={metaClass}>
           Reported by {report.reporter.username}; author {authorName}
         </div>
-        <div className={`${metaClass} flex flex-wrap gap-x-3 gap-y-1`}>
+        <div className={timestampMetaClass}>
           <time dateTime={report.created_at}>
             Reported: {formatReportTimestamp(report.created_at)}
           </time>

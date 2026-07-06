@@ -14,3 +14,7 @@ export const itemFooterClass = 'mt-3 flex items-center justify-between gap-3';
 export const itemMetaClass = 'text-xs text-zinc-500 dark:text-zinc-500';
 export const loadMoreWrapperClass = 'mt-6 flex justify-center';
 export const loadingClass = 'mt-8 text-sm text-zinc-600 dark:text-zinc-400';
+
+export function notificationItemClass(isUnread: boolean) {
+  return `${itemBaseClass} ${isUnread ? unreadItemClass : readItemClass}`;
+}

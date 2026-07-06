@@ -9,6 +9,7 @@ export const metadataGridClass = `
 `;
 export const metadataLabelClass = 'text-xs uppercase text-zinc-500 dark:text-zinc-500';
 export const actionsClass = 'mt-4 flex flex-wrap gap-2';
+export const statusBadgesClass = 'flex flex-wrap gap-2';
 export const downloadLinkClass = `
   inline-flex items-center justify-center rounded-xl bg-zinc-950 px-3 py-2 text-sm font-medium text-zinc-100
   transition hover:bg-black dark:bg-zinc-100 dark:text-zinc-950 dark:hover:bg-white

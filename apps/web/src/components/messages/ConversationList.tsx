@@ -4,17 +4,13 @@ import { conversationDisplayTitle } from '../../utils/messages/conversationDispl
 import { UserPresenceDot } from '../../ui/users/UserPresenceDot';
 import {
   listClass,
-  itemClass,
-  activeItemClass,
-  inactiveItemClass,
-  unreadItemClass,
   rowClass,
-  titleClass,
   titleRowClass,
-  unreadTitleClass,
   previewClass,
   metaClass,
   badgeClass,
+  conversationItemClass,
+  conversationTitleClass,
 } from '../../styles/messages/ConversationList';
 
 type Props = {
@@ -45,21 +41,18 @@ export function ConversationList({
                 conversation.id === activeConversationId ? 'page' : undefined
               }
               data-unread={conversation.unread_count > 0 ? 'true' : undefined}
-              className={`${itemClass} ${
-                conversation.id === activeConversationId
-                  ? activeItemClass
-                  : conversation.unread_count > 0
-                    ? unreadItemClass
-                    : inactiveItemClass
-              }`}
+              className={conversationItemClass(
+                conversation.id === activeConversationId,
+                conversation.unread_count > 0,
+              )}
             >
               <div className={rowClass}>
                 <div>
                   <div className={titleRowClass}>
                     <div
-                      className={`${titleClass} ${
-                        conversation.unread_count > 0 ? unreadTitleClass : ''
-                      }`}
+                      className={conversationTitleClass(
+                        conversation.unread_count > 0,
+                      )}
                     >
                       {conversationDisplayTitle(conversation, currentUserId)}
                     </div>
