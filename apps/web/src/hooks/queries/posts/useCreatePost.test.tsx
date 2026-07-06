@@ -103,13 +103,7 @@ describe('useCreatePost', () => {
     });
 
     expect(createPost).toHaveBeenCalledTimes(1);
-    expect(createPost).toHaveBeenCalledWith(
-      {},
-      7,
-      'Post with poll',
-      [],
-      poll,
-    );
+    expect(createPost).toHaveBeenCalledWith({}, 7, 'Post with poll', [], poll);
   });
 
   it('passes images and poll when both are present', async () => {
