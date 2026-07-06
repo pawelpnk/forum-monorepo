@@ -5,6 +5,7 @@ import { ImageGrid } from '../../ui/media/ImageGrid';
 import { BodyWithMentions } from '../posts/BodyWithMentions';
 import { joinClasses } from '../../helpers/joinClasses';
 import { BookmarkIcon, DeleteIcon, EditIcon, ReportIcon } from '../../ui/icons';
+import { formatLoungeReplyTimestamp } from '../../utils/lounge/formatLoungeReplyTimestamp';
 import { LoungeReactionControls } from './LoungeReactionControls';
 import { LoungeReplyReactionDetailsModal } from './LoungeReplyReactionDetailsModal';
 import { LoungeAuthor } from './LoungeAuthor';
@@ -50,15 +51,6 @@ type Props = {
     kind: ReactionKind,
   ) => void;
 };
-
-const loungeReplyTimestampFormatter = new Intl.DateTimeFormat(undefined, {
-  dateStyle: 'medium',
-  timeStyle: 'short',
-});
-
-function formatLoungeReplyTimestamp(value: string) {
-  return loungeReplyTimestampFormatter.format(new Date(value));
-}
 
 export function LoungeReplyItem({
   bookmarkPending,

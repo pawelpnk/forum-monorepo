@@ -7,3 +7,5 @@ export const formClass = 'space-y-4';
 export const fieldClass = '';
 export const labelClass = 'mb-1.5 block text-sm font-medium text-zinc-800 dark:text-zinc-200';
 export const fieldErrorClass = 'mt-1.5 text-sm text-rose-500 dark:text-rose-400';
+export const cardClass = 'p-6 sm:p-8';
+export const submitButtonClass = 'w-full';

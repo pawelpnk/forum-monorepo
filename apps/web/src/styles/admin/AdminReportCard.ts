@@ -15,6 +15,8 @@ export const deletedBadgeClass = `
   dark:text-rose-300
 `;
 export const metaClass = 'text-sm text-zinc-600 dark:text-zinc-400';
+export const reportMetaGroupClass = 'space-y-1';
+export const timestampMetaClass = `${metaClass} flex flex-wrap gap-x-3 gap-y-1`;
 export const contentClass = `
   rounded-xl border border-zinc-200 bg-zinc-50 p-4 text-sm text-zinc-700 dark:border-zinc-800 dark:bg-zinc-950/70
   dark:text-zinc-300

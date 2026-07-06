@@ -7,6 +7,7 @@ import { useDeletePost } from '../../hooks/queries/posts/useDeletePost';
 import { useUpdatePost } from '../../hooks/queries/posts/useUpdatePost';
 import { useEmojiTextarea } from '../../hooks/ui/emoji/useEmojiTextarea';
 import { joinClasses } from '../../helpers/joinClasses';
+import { formatPostTimestamp } from '../../utils/posts/formatPostTimestamp';
 import { EmojiPickerButton } from '../../ui/emoji/EmojiPickerButton';
 import { ErrorState } from '../../ui/feedback/ErrorState';
 import { BookmarkIcon, DeleteIcon, EditIcon, ReportIcon } from '../../ui/icons';
@@ -51,15 +52,6 @@ type Props = {
   post: Post;
   topicId: number;
 };
-
-const postTimestampFormatter = new Intl.DateTimeFormat(undefined, {
-  dateStyle: 'medium',
-  timeStyle: 'short',
-});
-
-function formatPostTimestamp(value: string) {
-  return postTimestampFormatter.format(new Date(value));
-}
 
 export function PostCard({
   displayNumber,

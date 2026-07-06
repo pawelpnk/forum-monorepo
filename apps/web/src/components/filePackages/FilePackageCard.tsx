@@ -12,6 +12,7 @@ import {
   metadataGridClass,
   metadataLabelClass,
   actionsClass,
+  statusBadgesClass,
   downloadLinkClass,
   statusBadgeBaseClass,
   statusClasses,
@@ -55,7 +56,7 @@ export function FilePackageCard({
             <p className={errorClass}>{filePackage.failure_message}</p>
           )}
         </div>
-        <div className="flex flex-wrap gap-2">
+        <div className={statusBadgesClass}>
           <span
             className={joinClasses(
               statusBadgeBaseClass,

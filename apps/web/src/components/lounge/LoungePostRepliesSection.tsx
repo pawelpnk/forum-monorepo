@@ -9,6 +9,7 @@ import { useToggleLoungeReplyReaction } from '../../hooks/queries/lounge/useTogg
 import { useCreateBookmark } from '../../hooks/queries/bookmarks/useCreateBookmark';
 import { useDeleteBookmark } from '../../hooks/queries/bookmarks/useDeleteBookmark';
 import { useLoungeSubscriptionSeen } from '../../hooks/ui/lounge/useLoungeSubscriptionSeen';
+import { repliesToggleLabel } from '../../utils/lounge/repliesToggleLabel';
 import { LoungeRepliesList } from './LoungeRepliesList';
 import { LoungeReplyForm } from './LoungeReplyForm';
 import {
@@ -31,12 +32,6 @@ type Props = {
 };
 
 type ReplyBookmarkableType = 'LoungeReply';
-
-function repliesToggleLabel(repliesCount: number, expanded: boolean) {
-  if (expanded) return 'Hide replies';
-
-  return `Show ${repliesCount} ${repliesCount === 1 ? 'reply' : 'replies'}`;
-}
 
 export function LoungePostRepliesSection({
   isAuthenticated,

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { ReportableType } from '@forum/shared';
 import { useCreateReport } from '../../hooks/queries/reports/useCreateReport';
+import { reportableLabel } from '../../utils/reports/reportableLabel';
 import { ErrorState } from '../../ui/feedback/ErrorState';
 import { Button } from '../../ui/primitives/button/Button';
 import {
@@ -19,13 +20,6 @@ type Props = {
   reportableId: number;
   onClose: () => void;
 };
-
-function reportableLabel(type: ReportableType) {
-  if (type === 'Post') return 'forum post';
-  if (type === 'LoungePost') return 'lounge post';
-
-  return 'lounge reply';
-}
 
 export function ReportContentModal({
   reportableType,

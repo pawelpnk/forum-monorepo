@@ -20,6 +20,8 @@ import {
   fieldClass,
   labelClass,
   fieldErrorClass,
+  cardClass,
+  submitButtonClass,
 } from '../../styles/auth/SignUpPage';
 
 export function SignUpPage() {
@@ -53,7 +55,7 @@ export function SignUpPage() {
   return (
     <GuestOnly>
       <div className={pageClass}>
-        <Card className="p-6 sm:p-8">
+        <Card className={cardClass}>
           <div className={headerClass}>
             <h1 className={titleClass}>Sign up</h1>
             <p className={subtitleClass}>
@@ -133,7 +135,7 @@ export function SignUpPage() {
             <Button
               type="submit"
               disabled={signUp.isPending}
-              className="w-full"
+              className={submitButtonClass}
             >
               {signUp.isPending ? 'Creating account...' : 'Sign up'}
             </Button>

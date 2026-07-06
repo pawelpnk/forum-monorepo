@@ -10,3 +10,11 @@ export const unreadTitleClass = 'font-bold';
 export const previewClass = 'mt-1 line-clamp-2 text-sm text-zinc-600 dark:text-zinc-400';
 export const metaClass = 'mt-2 text-xs text-zinc-500 dark:text-zinc-500';
 export const badgeClass = 'min-w-6 rounded-full bg-rose-600 px-2 py-0.5 text-center text-xs font-semibold text-white';
+
+export function conversationItemClass(isActive: boolean, isUnread: boolean) {
+  return `${itemClass} ${isActive ? activeItemClass : isUnread ? unreadItemClass : inactiveItemClass}`;
+}
+
+export function conversationTitleClass(isUnread: boolean) {
+  return `${titleClass} ${isUnread ? unreadTitleClass : ''}`;
+}

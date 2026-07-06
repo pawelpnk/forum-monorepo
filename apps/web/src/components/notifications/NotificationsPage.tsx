@@ -8,13 +8,14 @@ import { Button } from '../../ui/primitives/button/Button';
 import { EmptyState } from '../../ui/feedback/EmptyState';
 import { ErrorState } from '../../ui/feedback/ErrorState';
 import {
+  describeNotification,
+  excerptFor,
+} from '../../utils/notifications/notificationBell';
+import {
   pageClass,
   titleClass,
   subtitleClass,
   listClass,
-  itemBaseClass,
-  unreadItemClass,
-  readItemClass,
   actorLinkClass,
   itemTitleClass,
   itemBodyClass,
@@ -22,6 +23,7 @@ import {
   itemMetaClass,
   loadMoreWrapperClass,
   loadingClass,
+  notificationItemClass,
 } from '../../styles/notifications/NotificationsPage';
 
 export function NotificationsPage() {
@@ -117,11 +119,9 @@ function NotificationsPageContent() {
             {notifications.notifications.map((notification) => (
               <li key={notification.id}>
                 <article
-                  className={`${itemBaseClass} ${
-                    notification.read_at === null
-                      ? unreadItemClass
-                      : readItemClass
-                  }`}
+                  className={notificationItemClass(
+                    notification.read_at === null,
+                  )}
                 >
                   <Link
                     to="/users/$username"
@@ -174,24 +174,4 @@ function NotificationsPageContent() {
       )}
     </div>
   );
-}
-
-function describeNotification(notification: Notification) {
-  if (notification.kind === 'reply') return 'replied to your lounge post';
-  if (notification.kind === 'mention') return 'mentioned you';
-  if (notification.kind === 'topic_subscription') {
-    return 'posted in a topic you follow';
-  }
-  if (notification.kind === 'lounge_post_subscription') {
-    return 'replied in a lounge post you follow';
-  }
-  if (notification.kind === 'followed_user_post') return 'created new content';
-
-  return 'New notification';
-}
-
-function excerptFor(notification: Notification) {
-  const excerpt = notification.metadata.excerpt;
-
-  return typeof excerpt === 'string' && excerpt.length > 0 ? excerpt : null;
 }

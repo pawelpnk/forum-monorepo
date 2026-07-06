@@ -1,5 +1,4 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import type { SignInResponse } from '@forum/shared';
 import type { FormEvent } from 'react';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
@@ -16,6 +15,7 @@ import { GuestOnly } from '../../ui/auth/GuestOnly';
 import { Button } from '../../ui/primitives/button/Button';
 import { Input } from '../../ui/primitives/input/Input';
 import { Card } from '../../ui/primitives/card/Card';
+import { isTwoFactorResponse } from '../../utils/auth/isTwoFactorResponse';
 import {
   pageClass,
   headerClass,
@@ -290,10 +290,4 @@ export function SignInPage() {
       </div>
     </GuestOnly>
   );
-}
-
-function isTwoFactorResponse(
-  data: SignInResponse,
-): data is Extract<SignInResponse, { two_factor_required: true }> {
-  return 'two_factor_required' in data;
 }

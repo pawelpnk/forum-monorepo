@@ -4,6 +4,7 @@ import { useAuth } from '../../ui/auth/useAuth';
 import { EmptyState } from '../../ui/feedback/EmptyState';
 import { ErrorState } from '../../ui/feedback/ErrorState';
 import { useLoungePost } from '../../hooks/queries/lounge/useLoungePost';
+import { targetIdFromHash } from '../../utils/lounge/targetIdFromHash';
 import { LoungePostCard } from './LoungePostCard';
 import {
   pageClass,
@@ -13,13 +14,6 @@ import {
   subtitleClass,
   listClass,
 } from '../../styles/lounge/LoungePostThreadPage';
-
-function targetIdFromHash(hash: string) {
-  const normalizedHash = hash.startsWith('#') ? hash.slice(1) : hash;
-  const match = normalizedHash.match(/^lounge-(post|reply)-(\d+)$/);
-
-  return match ? normalizedHash : null;
-}
 
 export function LoungePostThreadPage() {
   const location = useLocation();

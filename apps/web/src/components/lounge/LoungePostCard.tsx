@@ -10,6 +10,7 @@ import { useCreateBookmark } from '../../hooks/queries/bookmarks/useCreateBookma
 import { useDeleteBookmark } from '../../hooks/queries/bookmarks/useDeleteBookmark';
 import { useCreateSubscription } from '../../hooks/queries/subscriptions/useCreateSubscription';
 import { useDeleteSubscription } from '../../hooks/queries/subscriptions/useDeleteSubscription';
+import { formatLoungePostTimestamp } from '../../utils/lounge/formatLoungePostTimestamp';
 import { LoungeEditForm } from './LoungeEditForm';
 import { LoungeAuthor } from './LoungeAuthor';
 import { LoungePostActions } from './LoungePostActions';
@@ -40,15 +41,6 @@ type Props = {
 };
 
 type PostBookmarkableType = 'LoungePost';
-
-const loungePostTimestampFormatter = new Intl.DateTimeFormat(undefined, {
-  dateStyle: 'medium',
-  timeStyle: 'short',
-});
-
-function formatLoungePostTimestamp(value: string) {
-  return loungePostTimestampFormatter.format(new Date(value));
-}
 
 export function LoungePostCard({
   post,
