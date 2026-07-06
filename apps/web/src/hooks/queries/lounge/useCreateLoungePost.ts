@@ -20,27 +20,13 @@ export function useCreateLoungePost() {
 
   return useMutation<LoungePostResponse, ApiError, MutationVariables>({
     mutationFn: (variables) => {
-      const normalizedVariables = normalizeVariables(variables);
+      const { body, images = [], poll } = normalizeVariables(variables);
 
-      if ((normalizedVariables.images ?? []).length > 0) {
-        return createLoungePost(
-          api,
-          normalizedVariables.body,
-          normalizedVariables.images,
-          normalizedVariables.poll,
-        );
+      if (images.length > 0 || poll) {
+        return createLoungePost(api, body, images, poll);
       }
 
-      if (normalizedVariables.poll) {
-        return createLoungePost(
-          api,
-          normalizedVariables.body,
-          [],
-          normalizedVariables.poll,
-        );
-      }
-
-      return createLoungePost(api, normalizedVariables.body);
+      return createLoungePost(api, body);
     },
 
     onSuccess: () => {
