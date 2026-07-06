@@ -4,14 +4,13 @@ import { EmptyState } from '../../ui/feedback/EmptyState';
 import { Button } from '../../ui/primitives/button/Button';
 import { Card } from '../../ui/primitives/card/Card';
 import { DemoEmailBodyText } from './DemoEmailBodyText';
-
-const detailClass = 'space-y-4 p-5';
-const detailTitleClass =
-  'text-lg font-semibold text-zinc-950 dark:text-zinc-50';
-const detailMetaClass = 'space-y-1 text-sm text-zinc-600 dark:text-zinc-400';
-const htmlBodyClass =
-  'max-h-64 max-w-full overflow-auto rounded-lg border border-zinc-200 bg-zinc-50 p-4 text-xs text-zinc-700 [overflow-wrap:anywhere] break-words dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-300';
-const loadingClass = 'text-sm text-zinc-600 dark:text-zinc-400';
+import {
+  detailClass,
+  detailTitleClass,
+  detailMetaClass,
+  htmlBodyClass,
+  loadingClass,
+} from '../../styles/demoEmails/DemoEmailDetail';
 
 type DemoEmailDetailProps = {
   email: DemoEmail | null;

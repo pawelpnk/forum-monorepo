@@ -3,6 +3,11 @@ import type { MouseEvent } from 'react';
 import { EmptyState } from '../../ui/feedback/EmptyState';
 import { Card } from '../../ui/primitives/card/Card';
 import { FilePackageCard } from './FilePackageCard';
+import {
+  cardClass,
+  helperClass,
+  listClass,
+} from '../../styles/filePackages/FilePackageList';
 
 type FilePackageListProps = {
   copiedPackageId: number | null;
@@ -19,10 +24,6 @@ type FilePackageListProps = {
   ) => void;
   onToggleVisibility: (filePackage: FilePackage) => void;
 };
-
-const cardClass = 'p-5';
-const helperClass = 'text-xs text-zinc-500 dark:text-zinc-500';
-const listClass = 'space-y-3';
 
 export function FilePackageList({
   copiedPackageId,

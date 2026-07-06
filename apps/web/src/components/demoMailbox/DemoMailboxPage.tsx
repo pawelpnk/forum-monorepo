@@ -9,16 +9,15 @@ import { useDemoEmails } from '../../hooks/queries/demoEmails/useDemoEmails';
 import { useDemoEmail } from '../../hooks/queries/demoEmails/useDemoEmail';
 import { useMarkDemoEmailRead } from '../../hooks/queries/demoEmails/useMarkDemoEmailRead';
 import { getSelectedDemoEmail } from '../../utils/demoEmails/getSelectedDemoEmail';
-
-const pageClass = 'mx-auto w-full max-w-5xl space-y-6';
-const headerClass = 'space-y-2';
-const titleClass =
-  'text-2xl font-semibold tracking-tight text-zinc-950 dark:text-zinc-50';
-const subtitleClass = 'text-sm text-zinc-600 dark:text-zinc-400';
-const securityNoteClass = 'text-sm text-amber-700 dark:text-amber-300';
-const layoutClass =
-  'grid gap-6 lg:grid-cols-[minmax(0,0.95fr)_minmax(0,1.05fr)]';
-const loadingClass = 'text-sm text-zinc-600 dark:text-zinc-400';
+import {
+  pageClass,
+  headerClass,
+  titleClass,
+  subtitleClass,
+  securityNoteClass,
+  layoutClass,
+  loadingClass,
+} from '../../styles/demoMailbox/DemoMailboxPage';
 
 export function DemoMailboxPage() {
   return (

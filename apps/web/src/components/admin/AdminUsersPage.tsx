@@ -5,39 +5,22 @@ import { AuthenticatedOnly } from '../../ui/auth/AuthenticatedOnly';
 import { ErrorState } from '../../ui/feedback/ErrorState';
 import { EmptyState } from '../../ui/feedback/EmptyState';
 import { Card } from '../../ui/primitives/card/Card';
-
-const pageClass = 'space-y-6';
-
-const headerClass = 'space-y-2';
-
-const titleClass =
-  'text-2xl font-semibold tracking-tight text-zinc-950 dark:text-zinc-50';
-
-const subtitleClass = 'text-sm text-zinc-600 dark:text-zinc-400';
-
-const cardClass = 'overflow-hidden';
-
-const loadingClass = 'p-6 text-sm text-zinc-500 dark:text-zinc-400';
-
-const tableClass = 'w-full text-left text-sm';
-
-const headerRowClass =
-  'border-b border-zinc-200 text-xs uppercase text-zinc-500 dark:border-zinc-800 dark:text-zinc-400';
-
-const headerCellClass = 'px-4 py-3 font-semibold';
-
-const rowClass =
-  'border-b border-zinc-100 last:border-0 dark:border-zinc-800/70';
-
-const cellClass = 'px-4 py-3';
-
-const usernameClass = 'font-medium text-zinc-950 dark:text-zinc-50';
-
-const linkClass =
-  'text-sm font-medium text-blue-600 hover:text-blue-700 dark:text-blue-400';
-
-const restrictionBadgeClass =
-  'inline-flex rounded-full bg-rose-100 px-2 py-1 text-xs font-medium text-rose-700 dark:bg-rose-950/50 dark:text-rose-300';
+import {
+  pageClass,
+  headerClass,
+  titleClass,
+  subtitleClass,
+  cardClass,
+  loadingClass,
+  tableClass,
+  headerRowClass,
+  headerCellClass,
+  rowClass,
+  cellClass,
+  usernameClass,
+  linkClass,
+  restrictionBadgeClass,
+} from '../../styles/admin/AdminUsersPage';
 
 export function AdminUsersPage() {
   const { user, status } = useAuth();

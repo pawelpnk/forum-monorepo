@@ -3,6 +3,10 @@ import type { ConversationKind, Message } from '@forum/shared';
 import { EmptyState } from '../../ui/feedback/EmptyState';
 import { Button } from '../../ui/primitives/button/Button';
 import { MessageItem } from './MessageItem';
+import {
+  messagesClass,
+  loadOlderClass,
+} from '../../styles/messages/ConversationMessagesList';
 
 type Props = {
   messages: Message[];
@@ -19,10 +23,6 @@ type Props = {
   onToggleHeart: (messageId: number) => void;
   reactionPending: boolean;
 };
-
-const messagesClass =
-  'min-h-0 flex-1 space-y-3 overflow-y-auto p-3 sm:space-y-4 sm:p-4';
-const loadOlderClass = 'flex justify-center';
 
 export function ConversationMessagesList({
   messages,

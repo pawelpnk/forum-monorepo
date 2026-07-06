@@ -6,23 +6,19 @@ import { useDeleteSubscription } from '../../hooks/queries/subscriptions/useDele
 import { ErrorState } from '../../ui/feedback/ErrorState';
 import { Breadcrumbs } from '../../ui/navigation/Breadcrumbs';
 import { Button } from '../../ui/primitives/button/Button';
+import {
+  breadcrumbsWrapperClass,
+  titleClass,
+  subtitleClass,
+  topicNameClass,
+  topicActionsClass,
+} from '../../styles/posts/TopicHeader';
 
 type Props = {
   categoryName: string;
   isAuthenticated: boolean;
   topic: Topic;
 };
-
-const breadcrumbsWrapperClass = 'mb-6';
-
-const titleClass =
-  'text-2xl font-semibold tracking-tight text-zinc-950 dark:text-zinc-50';
-
-const subtitleClass = 'mt-2 text-sm text-zinc-600 dark:text-zinc-400';
-
-const topicNameClass = 'font-medium';
-
-const topicActionsClass = 'mt-4 flex flex-wrap items-center gap-2';
 
 export function TopicHeader({ categoryName, isAuthenticated, topic }: Props) {
   const createBookmark = useCreateBookmark();

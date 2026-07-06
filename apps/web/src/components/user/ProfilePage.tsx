@@ -20,31 +20,22 @@ import { ProfileField } from '../profile/ProfileField';
 import { ProfileSubscriptionSection } from '../profile/ProfileSubscriptionSection';
 import { ProfileUserFollowSection } from '../profile/ProfileUserFollowSection';
 import { EmailTwoFactorSettingsCard } from './EmailTwoFactorSettingsCard';
-
-const pageClass = 'mx-auto w-full max-w-2xl';
-const cardClass = 'p-6 sm:p-8';
-
-const headerClass = 'mb-6';
-
-const titleClass =
-  'text-2xl font-semibold tracking-tight text-zinc-950 dark:text-zinc-50';
-
-const subtitleClass = 'mt-2 text-sm text-zinc-600 dark:text-zinc-400';
-
-const listClass = 'space-y-4';
-const avatarSectionClass =
-  'mb-6 flex flex-wrap items-center gap-4 rounded-xl border border-zinc-200 bg-zinc-50 p-4 dark:border-zinc-800 dark:bg-zinc-900';
-const avatarActionsClass = 'flex flex-wrap items-center gap-2';
-const avatarInputClass = 'sr-only';
-const avatarUploadLabelClass =
-  'inline-flex cursor-pointer rounded-md border border-zinc-300 bg-white px-3 py-2 text-sm font-medium text-zinc-800 transition hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-100 dark:hover:bg-zinc-900';
-
-const sectionsClass = 'mt-6 space-y-6';
-
-const itemMetaClass = 'mt-1 text-sm text-zinc-600 dark:text-zinc-400';
-const securitySectionClass = 'mt-6 space-y-3';
-const sectionTitleClass =
-  'text-lg font-semibold text-zinc-950 dark:text-zinc-50';
+import {
+  pageClass,
+  cardClass,
+  headerClass,
+  titleClass,
+  subtitleClass,
+  listClass,
+  avatarSectionClass,
+  avatarActionsClass,
+  avatarInputClass,
+  avatarUploadLabelClass,
+  sectionsClass,
+  itemMetaClass,
+  securitySectionClass,
+  sectionTitleClass,
+} from '../../styles/user/ProfilePage';
 
 export function ProfilePage() {
   const [avatarFile, setAvatarFile] = useState<File | null>(null);

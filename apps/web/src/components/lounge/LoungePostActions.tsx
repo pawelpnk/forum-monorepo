@@ -7,6 +7,10 @@ import {
   ReportIcon,
 } from '../../ui/icons';
 import { Button } from '../../ui/primitives/button/Button';
+import {
+  actionsClass,
+  iconActionButtonClass,
+} from '../../styles/lounge/LoungePostActions';
 
 type Props = {
   bookmarkPending: boolean;
@@ -23,10 +27,6 @@ type Props = {
   ) => void;
   onToggleSubscription: (post: LoungePost) => void;
 };
-
-const actionsClass = 'flex flex-wrap items-center gap-2';
-
-const iconActionButtonClass = 'h-9 w-9 shrink-0 !p-0';
 
 export function LoungePostActions({
   bookmarkPending,

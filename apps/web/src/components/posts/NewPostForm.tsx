@@ -6,17 +6,17 @@ import { ErrorState } from '../../ui/feedback/ErrorState';
 import { ImageUploadInput } from '../../ui/media/ImageUploadInput';
 import { Button } from '../../ui/primitives/button/Button';
 import { Textarea } from '../../ui/primitives/textarea/Textarea';
+import {
+  containerClass,
+  footerClass,
+  counterClass,
+  textareaActionsClass,
+} from '../../styles/posts/NewPostForm';
 
 type Props = {
   topicId: number;
 };
 
-const containerClass = 'space-y-4';
-
-const footerClass = 'flex items-center justify-between';
-
-const counterClass = 'text-xs text-zinc-500 dark:text-zinc-500';
-const textareaActionsClass = 'flex items-center justify-end';
 const imageInputId = 'new-post-images';
 const maxPostImages = 5;
 

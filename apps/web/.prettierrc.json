@@ -1,4 +1,12 @@
 {
   "singleQuote": true,
-  "semi": true
+  "semi": true,
+  "overrides": [
+    {
+      "files": "src/styles/**/*.ts",
+      "options": {
+        "printWidth": 120
+      }
+    }
+  ]
 }

@@ -4,19 +4,16 @@ import { EmptyState } from '../../ui/feedback/EmptyState';
 import { ErrorState } from '../../ui/feedback/ErrorState';
 import { Card } from '../../ui/primitives/card/Card';
 import { AdminUserRestrictionItem } from './AdminUserRestrictionItem';
+import {
+  cardClass,
+  sectionTitleClass,
+  listClass,
+  errorWrapperClass,
+} from '../../styles/admin/AdminUserRestrictionsList';
 
 type Props = {
   user: AdminUser;
 };
-
-const cardClass = 'p-5';
-
-const sectionTitleClass =
-  'text-base font-semibold text-zinc-950 dark:text-zinc-50';
-
-const listClass = 'mt-4 space-y-3';
-
-const errorWrapperClass = 'mt-4';
 
 export function AdminUserRestrictionsList({ user }: Props) {
   const revokeRestriction = useRevokeUserRestriction();

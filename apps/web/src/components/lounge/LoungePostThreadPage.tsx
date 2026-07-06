@@ -5,20 +5,14 @@ import { EmptyState } from '../../ui/feedback/EmptyState';
 import { ErrorState } from '../../ui/feedback/ErrorState';
 import { useLoungePost } from '../../hooks/queries/lounge/useLoungePost';
 import { LoungePostCard } from './LoungePostCard';
-
-const pageClass = 'mx-auto w-full max-w-4xl';
-
-const navClass = 'mb-6';
-
-const backLinkClass =
-  'inline-flex text-sm font-medium text-sky-700 transition hover:text-sky-800 dark:text-sky-300 dark:hover:text-sky-200';
-
-const titleClass =
-  'text-2xl font-semibold tracking-tight text-zinc-950 dark:text-zinc-50';
-
-const subtitleClass = 'mt-2 text-sm text-zinc-600 dark:text-zinc-400';
-
-const listClass = 'mt-8 space-y-4';
+import {
+  pageClass,
+  navClass,
+  backLinkClass,
+  titleClass,
+  subtitleClass,
+  listClass,
+} from '../../styles/lounge/LoungePostThreadPage';
 
 function targetIdFromHash(hash: string) {
   const normalizedHash = hash.startsWith('#') ? hash.slice(1) : hash;

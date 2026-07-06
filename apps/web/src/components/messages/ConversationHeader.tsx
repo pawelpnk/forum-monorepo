@@ -2,6 +2,16 @@ import type { Conversation } from '@forum/shared';
 import { Button } from '../../ui/primitives/button/Button';
 import { conversationDisplayTitle } from '../../utils/messages/conversationDisplayTitle';
 import { UserPresenceDot } from '../../ui/users/UserPresenceDot';
+import {
+  headerClass,
+  headerRowClass,
+  headerActionClass,
+  backButtonClass,
+  titleBlockClass,
+  titleClass,
+  titleRowClass,
+  subtitleClass,
+} from '../../styles/messages/ConversationHeader';
 
 type Props = {
   conversation: Conversation | null;
@@ -11,17 +21,6 @@ type Props = {
   onBack?: () => void;
   onToggleAddMembers: () => void;
 };
-
-const headerClass =
-  'shrink-0 border-b border-zinc-200 bg-white p-3 dark:border-zinc-800 dark:bg-zinc-950 sm:p-4';
-const headerRowClass = 'flex items-start justify-between gap-3';
-const headerActionClass = 'shrink-0';
-const backButtonClass = 'mb-3 lg:hidden';
-const titleBlockClass = 'min-w-0';
-const titleClass =
-  'truncate text-base font-semibold text-zinc-950 dark:text-zinc-50 sm:text-lg';
-const titleRowClass = 'flex min-w-0 items-center gap-2';
-const subtitleClass = 'mt-1 text-sm text-zinc-500 dark:text-zinc-400';
 
 export function ConversationHeader({
   conversation,

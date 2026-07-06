@@ -7,24 +7,22 @@ import { useDisableEmailTwoFactor } from '../../hooks/queries/account/useDisable
 import { Button } from '../../ui/primitives/button/Button';
 import { Input } from '../../ui/primitives/input/Input';
 import { ErrorState } from '../../ui/feedback/ErrorState';
+import {
+  cardClass,
+  headerClass,
+  titleClass,
+  descriptionClass,
+  enabledBadgeClass,
+  disabledBadgeClass,
+  formClass,
+  fieldClass,
+  labelClass,
+  actionsClass,
+} from '../../styles/user/EmailTwoFactorSettingsCard';
 
 type Props = {
   user: User;
 };
-
-const cardClass =
-  'space-y-4 rounded-xl border border-zinc-200 bg-zinc-50 p-4 dark:border-zinc-800 dark:bg-zinc-900';
-const headerClass = 'flex flex-wrap items-start justify-between gap-3';
-const titleClass = 'text-base font-semibold text-zinc-950 dark:text-zinc-50';
-const descriptionClass = 'text-sm text-zinc-600 dark:text-zinc-400';
-const enabledBadgeClass =
-  'rounded-full bg-emerald-100 px-2.5 py-1 text-xs font-medium text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200';
-const disabledBadgeClass =
-  'rounded-full bg-zinc-200 px-2.5 py-1 text-xs font-medium text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300';
-const formClass = 'space-y-3';
-const fieldClass = 'space-y-1.5';
-const labelClass = 'block text-sm font-medium text-zinc-800 dark:text-zinc-200';
-const actionsClass = 'flex flex-wrap gap-2';
 
 export function EmailTwoFactorSettingsCard({ user }: Props) {
   const [challengeToken, setChallengeToken] = useState<string | null>(null);

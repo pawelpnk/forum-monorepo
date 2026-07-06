@@ -3,6 +3,10 @@ import type { ApiError, LoungeReply, ReactionKind } from '@forum/shared';
 import { useLoungeReplies } from '../../hooks/queries/lounge/useLoungeReplies';
 import { ErrorState } from '../../ui/feedback/ErrorState';
 import { LoungeReplyItem } from './LoungeReplyItem';
+import {
+  subtitleClass,
+  noticeClass,
+} from '../../styles/lounge/LoungeRepliesList';
 
 type Props = {
   bookmarkPending: boolean;
@@ -32,11 +36,6 @@ type Props = {
     kind: ReactionKind,
   ) => void;
 };
-
-const subtitleClass = 'mt-2 text-sm text-zinc-600 dark:text-zinc-400';
-
-const noticeClass =
-  'mt-4 rounded-xl border border-dashed border-zinc-200 p-4 text-sm text-zinc-500 dark:border-zinc-800 dark:text-zinc-400';
 
 const emptyReplies: LoungeReply[] = [];
 

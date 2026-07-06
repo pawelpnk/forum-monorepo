@@ -22,17 +22,16 @@ import {
 import { FilePackageList } from './FilePackageList';
 import { FilePackageTabs } from './FilePackageTabs';
 import { FilePackageUploadPanel } from './FilePackageUploadPanel';
+import {
+  pageClass,
+  headerClass,
+  titleClass,
+  subtitleClass,
+  errorClass,
+  noticeClass,
+} from '../../styles/filePackages/FilePackagesPage';
 
 type ActivePanel = 'upload' | 'list';
-
-const pageClass = 'mx-auto w-full max-w-5xl space-y-6';
-const headerClass = 'space-y-2';
-const titleClass =
-  'text-2xl font-semibold tracking-tight text-zinc-950 dark:text-zinc-50';
-const subtitleClass = 'text-sm text-zinc-600 dark:text-zinc-400';
-const errorClass = 'text-sm text-rose-600 dark:text-rose-400';
-const noticeClass =
-  'rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800 dark:border-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-200';
 
 export function FilePackagesPage() {
   return (

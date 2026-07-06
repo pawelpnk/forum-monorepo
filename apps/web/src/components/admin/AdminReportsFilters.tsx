@@ -3,13 +3,12 @@ import {
   type AdminReportStatusFilter,
   adminReportStatusFilters,
 } from '../../utils/admin/reportFilters';
+import { filtersClass } from '../../styles/admin/AdminReportsFilters';
 
 type Props = {
   filter: AdminReportStatusFilter;
   onFilterChange: (filter: AdminReportStatusFilter) => void;
 };
-
-const filtersClass = 'flex flex-wrap items-center gap-2';
 
 export function AdminReportsFilters({ filter, onFilterChange }: Props) {
   return (

@@ -5,6 +5,13 @@ import { Button } from '../../ui/primitives/button/Button';
 import { Textarea } from '../../ui/primitives/textarea/Textarea';
 import { ErrorState } from '../../ui/feedback/ErrorState';
 import { ImageUploadInput } from '../../ui/media/ImageUploadInput';
+import {
+  replyFormClass,
+  footerClass,
+  counterClass,
+  editFooterClass,
+  textareaActionsClass,
+} from '../../styles/lounge/LoungeReplyForm';
 
 type Props = {
   body: string;
@@ -18,14 +25,6 @@ type Props = {
   onSubmit: () => void;
 };
 
-const replyFormClass = 'mt-4 space-y-3';
-
-const footerClass = 'flex items-center justify-between gap-3';
-
-const counterClass = 'text-xs text-zinc-500 dark:text-zinc-500';
-
-const editFooterClass = 'flex items-center justify-end gap-2';
-const textareaActionsClass = 'flex items-center justify-end';
 const maxLoungeReplyImages = 5;
 
 export function LoungeReplyForm({

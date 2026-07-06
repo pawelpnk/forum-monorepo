@@ -12,39 +12,24 @@ import {
 import { ErrorState } from '../../ui/feedback/ErrorState';
 import { Button } from '../../ui/primitives/button/Button';
 import { Card } from '../../ui/primitives/card/Card';
+import {
+  cardClass,
+  sectionTitleClass,
+  formClass,
+  fieldClass,
+  labelClass,
+  selectClass,
+  textareaClass,
+  checkboxGroupClass,
+  checkboxLabelClass,
+  checkboxClass,
+  errorWrapperClass,
+  actionsClass,
+} from '../../styles/admin/AdminUserRestrictionForm';
 
 type Props = {
   userId: number;
 };
-
-const cardClass = 'p-5';
-
-const sectionTitleClass =
-  'text-base font-semibold text-zinc-950 dark:text-zinc-50';
-
-const formClass = 'mt-4 space-y-4';
-
-const fieldClass = 'space-y-1.5';
-
-const labelClass = 'block text-sm font-medium text-zinc-800 dark:text-zinc-200';
-
-const selectClass = `block w-full rounded-xl border border-zinc-300 bg-white px-3 py-2.5 text-zinc-900 outline-none 
-  transition focus:border-zinc-400 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-100 dark:focus:border-zinc-600`;
-
-const textareaClass = `block min-h-24 w-full rounded-xl border border-zinc-300 bg-white px-3 py-2.5 text-zinc-900 outline-none 
-  transition placeholder:text-zinc-500 focus:border-zinc-400 dark:border-zinc-800 dark:bg-zinc-950 
-  dark:text-zinc-100 dark:focus:border-zinc-600`;
-
-const checkboxGroupClass = 'space-y-2';
-
-const checkboxLabelClass =
-  'flex items-center gap-2 text-sm text-zinc-700 dark:text-zinc-300';
-
-const checkboxClass = 'h-4 w-4 rounded border-zinc-300';
-
-const errorWrapperClass = 'mt-4';
-
-const actionsClass = 'flex justify-end';
 
 export function AdminUserRestrictionForm({ userId }: Props) {
   const createRestriction = useCreateUserRestriction();

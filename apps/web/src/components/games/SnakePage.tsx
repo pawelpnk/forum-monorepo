@@ -8,22 +8,22 @@ import { ErrorState } from '../../ui/feedback/ErrorState';
 import { GameLeaderboard } from './GameLeaderboard';
 import { GameOverPanel } from './GameOverPanel';
 import { GameScorePanel } from './GameScorePanel';
+import {
+  pageClass,
+  headerClass,
+  titleClass,
+  subtitleClass,
+  layoutClass,
+  gameColumnClass,
+  desktopScorePanelClass,
+  mobileScorePanelClass,
+} from '../../styles/games/SnakePage';
 
 type GameResult = {
   score: number;
   metadata: Record<string, unknown>;
   durationMs: number;
 };
-
-const pageClass = 'space-y-6';
-const headerClass = 'space-y-2';
-const titleClass =
-  'text-2xl font-semibold tracking-tight text-zinc-950 dark:text-zinc-50';
-const subtitleClass = 'text-sm text-zinc-600 dark:text-zinc-400';
-const layoutClass = 'grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]';
-const gameColumnClass = 'space-y-4';
-const desktopScorePanelClass = 'hidden lg:block';
-const mobileScorePanelClass = 'lg:hidden';
 
 export function SnakePage() {
   const { user, status } = useAuth();

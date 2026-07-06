@@ -4,6 +4,13 @@ import { EmojiPickerButton } from '../../ui/emoji/EmojiPickerButton';
 import { Button } from '../../ui/primitives/button/Button';
 import { Textarea } from '../../ui/primitives/textarea/Textarea';
 import { ImageUploadInput } from '../../ui/media/ImageUploadInput';
+import {
+  composerClass,
+  formClass,
+  inputRowClass,
+  composerTextareaClass,
+  sendButtonClass,
+} from '../../styles/messages/MessageComposer';
 
 type Props = {
   body: string;
@@ -14,15 +21,6 @@ type Props = {
   onSubmit: () => void;
 };
 
-const composerClass =
-  'shrink-0 border-t border-zinc-200 bg-white p-3 dark:border-zinc-800 dark:bg-zinc-950 sm:p-4';
-const formClass = 'min-w-0';
-const inputRowClass =
-  'grid min-w-0 grid-cols-[auto_auto_minmax(0,1fr)_auto] items-end gap-2 sm:gap-3';
-const composerTextareaClass =
-  'min-w-0 !min-h-10 max-h-24 resize-none py-2 sm:!min-h-11 sm:max-h-32 sm:py-2.5';
-const sendButtonClass =
-  'shrink-0 whitespace-nowrap !px-3 !py-2 sm:!px-4 sm:!py-2.5';
 const imageInputId = 'message-composer-images';
 const maxMessageImages = 3;
 
