@@ -66,4 +66,33 @@ describe('useCreateBookmark', () => {
       queryKey: ['loungeReplies'],
     });
   });
+
+  it('invalidates lounge post detail query when creating a lounge post bookmark', async () => {
+    const queryClient = createTestQueryClient();
+    const invalidateQueriesSpy = vi.spyOn(queryClient, 'invalidateQueries');
+
+    vi.mocked(createBookmark).mockResolvedValue({
+      bookmark: {
+        ...bookmarkResponse.bookmark,
+        type: 'LoungePost',
+        id: 42,
+      },
+    });
+
+    const { result } = renderHook(() => useCreateBookmark(), {
+      wrapper: createTestWrapper(queryClient),
+    });
+
+    await act(async () => {
+      await result.current.mutateAsync({
+        bookmarkableType: 'LoungePost',
+        bookmarkableId: 42,
+      });
+    });
+
+    expect(createBookmark).toHaveBeenCalledWith({}, 'LoungePost', 42);
+    expect(invalidateQueriesSpy).toHaveBeenCalledWith({
+      queryKey: ['loungePost', 42],
+    });
+  });
 });

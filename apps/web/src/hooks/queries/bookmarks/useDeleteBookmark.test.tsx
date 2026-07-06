@@ -54,4 +54,27 @@ describe('useDeleteBookmark', () => {
       queryKey: ['loungeReplies'],
     });
   });
+
+  it('invalidates lounge post detail query when deleting a lounge post bookmark', async () => {
+    const queryClient = createTestQueryClient();
+    const invalidateQueriesSpy = vi.spyOn(queryClient, 'invalidateQueries');
+
+    vi.mocked(deleteBookmark).mockResolvedValue(undefined);
+
+    const { result } = renderHook(() => useDeleteBookmark(), {
+      wrapper: createTestWrapper(queryClient),
+    });
+
+    await act(async () => {
+      await result.current.mutateAsync({
+        bookmarkableType: 'LoungePost',
+        bookmarkableId: 42,
+      });
+    });
+
+    expect(deleteBookmark).toHaveBeenCalledWith({}, 'LoungePost', 42);
+    expect(invalidateQueriesSpy).toHaveBeenCalledWith({
+      queryKey: ['loungePost', 42],
+    });
+  });
 });
