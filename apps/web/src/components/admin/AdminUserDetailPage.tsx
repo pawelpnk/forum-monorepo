@@ -8,24 +8,16 @@ import { Card } from '../../ui/primitives/card/Card';
 import { userIdFromParams } from '../../utils/admin/userIdFromParams';
 import { AdminUserRestrictionForm } from './AdminUserRestrictionForm';
 import { AdminUserRestrictionsList } from './AdminUserRestrictionsList';
-
-const pageClass = 'space-y-6';
-
-const backLinkClass =
-  'text-sm font-medium text-blue-600 hover:text-blue-700 dark:text-blue-400';
-
-const headerClass = 'space-y-2';
-
-const titleClass =
-  'text-2xl font-semibold tracking-tight text-zinc-950 dark:text-zinc-50';
-
-const subtitleClass = 'text-sm text-zinc-600 dark:text-zinc-400';
-
-const gridClass = 'grid gap-6 lg:grid-cols-[minmax(0,1fr)_360px]';
-
-const loadingCardClass = 'p-5';
-
-const loadingTextClass = 'text-sm text-zinc-600 dark:text-zinc-400';
+import {
+  pageClass,
+  backLinkClass,
+  headerClass,
+  titleClass,
+  subtitleClass,
+  gridClass,
+  loadingCardClass,
+  loadingTextClass,
+} from '../../styles/admin/AdminUserDetailPage';
 
 export function AdminUserDetailPage() {
   const params = useParams({ strict: false });

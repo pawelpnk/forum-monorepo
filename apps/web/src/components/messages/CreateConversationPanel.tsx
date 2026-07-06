@@ -10,21 +10,21 @@ import {
   useUserSearchPicker,
 } from '../../hooks/ui/messages/useUserSearchPicker';
 import { UserSearchPicker } from '../../hooks/ui/messages/UserSearchPicker';
+import {
+  panelClass,
+  headerClass,
+  titleClass,
+  modeClass,
+  sectionClass,
+  roomTitleInputClass,
+  helperClass,
+} from '../../styles/messages/CreateConversationPanel';
 
 type Props = {
   currentUserId: number;
 };
 
 type Mode = 'direct' | 'room';
-
-const panelClass =
-  'rounded-xl border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-950';
-const headerClass = 'flex items-center justify-between gap-3';
-const titleClass = 'text-sm font-semibold text-zinc-950 dark:text-zinc-50';
-const modeClass = 'flex gap-2';
-const sectionClass = 'mt-4 space-y-4';
-const roomTitleInputClass = 'mt-2';
-const helperClass = 'text-sm text-zinc-500 dark:text-zinc-400';
 
 export function CreateConversationPanel({ currentUserId }: Props) {
   const navigate = useNavigate();

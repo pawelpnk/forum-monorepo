@@ -8,21 +8,15 @@ import {
   updateSearchQueryParam,
 } from '../../utils/search/search';
 import { SearchResultItem } from './SearchResultItem';
-
-const pageClass = 'mx-auto w-full max-w-4xl';
-
-const titleClass =
-  'text-2xl font-semibold tracking-tight text-zinc-950 dark:text-zinc-50';
-
-const subtitleClass = 'mt-2 text-sm text-zinc-600 dark:text-zinc-400';
-
-const formClass = 'mt-6 space-y-2';
-
-const labelClass = 'block text-sm font-medium text-zinc-800 dark:text-zinc-200';
-
-const helperClass = 'text-sm text-zinc-500 dark:text-zinc-400';
-
-const resultsClass = 'mt-8 space-y-3';
+import {
+  pageClass,
+  titleClass,
+  subtitleClass,
+  formClass,
+  labelClass,
+  helperClass,
+  resultsClass,
+} from '../../styles/search/SearchPage';
 
 export function SearchPage() {
   const [query, setQuery] = useState(getInitialSearchQueryFromUrl);

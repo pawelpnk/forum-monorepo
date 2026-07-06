@@ -1,17 +1,16 @@
 import { Button } from '../../ui/primitives/button/Button';
 import { formatBytes } from '../../helpers/formatBytes';
 import { fileKey } from '../../utils/filePackages/fileKey';
+import {
+  selectedFilesClass,
+  selectedFileClass,
+} from '../../styles/filePackages/SelectedFilesList';
 
 type SelectedFilesListProps = {
   files: File[];
   isPending: boolean;
   onRemoveFile: (file: File) => void;
 };
-
-const selectedFilesClass =
-  'space-y-2 rounded-lg bg-zinc-50 p-3 dark:bg-zinc-950';
-const selectedFileClass =
-  'flex items-center justify-between gap-3 text-sm text-zinc-700 dark:text-zinc-300';
 
 export function SelectedFilesList({
   files,

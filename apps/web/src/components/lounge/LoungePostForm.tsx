@@ -12,6 +12,14 @@ import {
   pollFormIsValid,
   type PollFormValue,
 } from '../../utils/polls/pollForm';
+import {
+  formCardClass,
+  formClass,
+  footerClass,
+  counterClass,
+  subtitleClass,
+  textareaActionsClass,
+} from '../../styles/lounge/LoungePostForm';
 
 type Props = {
   body: string;
@@ -26,16 +34,6 @@ type Props = {
   onSubmit: () => void;
 };
 
-const formCardClass = 'mt-6 p-5';
-
-const formClass = 'space-y-4';
-
-const footerClass = 'flex items-center justify-between gap-3';
-
-const counterClass = 'text-xs text-zinc-500 dark:text-zinc-500';
-
-const subtitleClass = 'mt-2 text-sm text-zinc-600 dark:text-zinc-400';
-const textareaActionsClass = 'flex items-center justify-end';
 const imageInputId = 'lounge-post-images';
 const maxLoungePostImages = 5;
 

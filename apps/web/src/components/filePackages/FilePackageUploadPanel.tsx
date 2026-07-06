@@ -5,6 +5,17 @@ import { Input } from '../../ui/primitives/input/Input';
 import { formatBytes } from '../../helpers/formatBytes';
 import type { FilePackageUploadFormErrors } from '../../utils/filePackages/validateFilePackageUploadForm';
 import { SelectedFilesList } from './SelectedFilesList';
+import {
+  cardClass,
+  formClass,
+  fieldClass,
+  labelClass,
+  helperClass,
+  errorClass,
+  fileInputClass,
+  footerClass,
+  checkboxLabelClass,
+} from '../../styles/filePackages/FilePackageUploadPanel';
 
 type FilePackageUploadPanelProps = {
   files: File[];
@@ -21,18 +32,6 @@ type FilePackageUploadPanelProps = {
   onRemoveFile: (file: File) => void;
   onSubmit: (event: FormEvent<HTMLFormElement>) => void;
 };
-
-const cardClass = 'p-5';
-const formClass = 'space-y-4';
-const fieldClass = 'space-y-1.5';
-const labelClass = 'block text-sm font-medium text-zinc-800 dark:text-zinc-200';
-const helperClass = 'text-xs text-zinc-500 dark:text-zinc-500';
-const errorClass = 'text-sm text-rose-600 dark:text-rose-400';
-const fileInputClass =
-  'block w-full cursor-pointer text-sm text-zinc-700 file:mr-3 file:cursor-pointer file:rounded-md file:border-0 file:bg-zinc-950 file:px-3 file:py-2 file:text-sm file:font-medium file:text-zinc-100 dark:text-zinc-300 dark:file:bg-zinc-100 dark:file:text-zinc-950';
-const footerClass = 'flex flex-wrap items-center justify-between gap-3';
-const checkboxLabelClass =
-  'flex items-center gap-2 text-sm text-zinc-700 dark:text-zinc-300';
 
 export function FilePackageUploadPanel({
   files,

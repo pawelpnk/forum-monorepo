@@ -11,6 +11,13 @@ import { useDeleteBookmark } from '../../hooks/queries/bookmarks/useDeleteBookma
 import { useLoungeSubscriptionSeen } from '../../hooks/ui/lounge/useLoungeSubscriptionSeen';
 import { LoungeRepliesList } from './LoungeRepliesList';
 import { LoungeReplyForm } from './LoungeReplyForm';
+import {
+  repliesClass,
+  repliesTitleClass,
+  repliesHeaderClass,
+  repliesHeaderActionsClass,
+  noticeClass,
+} from '../../styles/lounge/LoungePostRepliesSection';
 
 type Props = {
   isAuthenticated: boolean;
@@ -22,19 +29,6 @@ type Props = {
   defaultExpanded?: boolean;
   onTargetHandled: () => void;
 };
-
-const repliesClass =
-  'mt-6 space-y-4 border-t border-zinc-200 pt-5 dark:border-zinc-800';
-
-const repliesTitleClass =
-  'text-sm font-semibold text-zinc-950 dark:text-zinc-50';
-
-const repliesHeaderClass = 'flex flex-wrap items-center justify-between gap-3';
-
-const repliesHeaderActionsClass = 'flex flex-wrap items-center gap-2';
-
-const noticeClass =
-  'mt-4 rounded-xl border border-dashed border-zinc-200 p-4 text-sm text-zinc-500 dark:border-zinc-800 dark:text-zinc-400';
 
 type ReplyBookmarkableType = 'LoungeReply';
 

@@ -17,6 +17,12 @@ import { ConversationHeader } from './ConversationHeader';
 import { ConversationMessagesList } from './ConversationMessagesList';
 import { MessageComposer } from './MessageComposer';
 import { api } from '../../app/api';
+import {
+  shellClass,
+  contentPaddingClass,
+  loadingClass,
+  addMembersWrapperClass,
+} from '../../styles/messages/ConversationView';
 
 type Props = {
   conversationId: number | null;
@@ -33,12 +39,6 @@ type OlderMessagesState = {
   isLoading: boolean;
   error: unknown;
 };
-
-const shellClass =
-  'flex h-full min-h-0 w-full flex-col overflow-hidden rounded-xl border border-zinc-200 bg-zinc-50 dark:border-zinc-800 dark:bg-zinc-950';
-const contentPaddingClass = 'p-3 sm:p-4';
-const loadingClass = 'p-3 text-sm text-zinc-500 dark:text-zinc-400 sm:p-4';
-const addMembersWrapperClass = 'shrink-0 p-3 pt-0 sm:p-4 sm:pt-0';
 
 export function ConversationView({
   conversationId,

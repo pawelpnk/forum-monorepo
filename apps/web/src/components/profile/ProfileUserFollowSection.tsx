@@ -1,6 +1,12 @@
 import type { MouseEvent } from 'react';
 import type { UserFollow } from '@forum/shared';
 import { ProfileUserFollowItem } from './ProfileUserFollowItem';
+import {
+  sectionClass,
+  sectionTitleClass,
+  itemListClass,
+  emptyClass,
+} from '../../styles/profile/ProfileUserFollowSection';
 
 type Props = {
   isPending: boolean;
@@ -9,15 +15,6 @@ type Props = {
   onUnfollow: (item: UserFollow) => void;
   title: string;
 };
-
-const sectionClass = 'space-y-3';
-
-const sectionTitleClass =
-  'text-base font-semibold text-zinc-950 dark:text-zinc-50';
-
-const itemListClass = 'space-y-2';
-
-const emptyClass = 'text-sm text-zinc-500 dark:text-zinc-500';
 
 export function ProfileUserFollowSection({
   isPending,

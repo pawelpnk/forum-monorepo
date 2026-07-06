@@ -1,16 +1,15 @@
 import { Card } from '../../ui/primitives/card/Card';
 import { NewPostForm } from './NewPostForm';
+import {
+  replyHeaderClass,
+  replyTitleClass,
+  replySubtitleClass,
+} from '../../styles/posts/NewPostSection';
 
 type Props = {
   isAuthenticated: boolean;
   topicId: number;
 };
-
-const replyHeaderClass = 'mb-4';
-
-const replyTitleClass = 'text-lg font-semibold text-zinc-950 dark:text-zinc-50';
-
-const replySubtitleClass = 'mt-1 text-sm text-zinc-600 dark:text-zinc-400';
 
 export function NewPostSection({ isAuthenticated, topicId }: Props) {
   if (!isAuthenticated) {

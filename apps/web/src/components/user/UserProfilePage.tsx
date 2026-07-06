@@ -12,58 +12,31 @@ import { useAuth } from '../../ui/auth/useAuth';
 import { UserPresenceDot } from '../../ui/users/UserPresenceDot';
 import { UserPresenceText } from '../../ui/users/UserPresenceText';
 import { UserReactionControls } from './UserReactionControls';
-
-const pageClass = 'mx-auto w-full max-w-5xl';
-
-const gridClass = 'mt-8 grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]';
-
-const headerCardClass = 'p-6 sm:p-8';
-
-const titleClass =
-  'text-3xl font-semibold tracking-tight text-zinc-950 dark:text-zinc-50';
-
-const subtitleClass = 'mt-2 text-sm text-zinc-600 dark:text-zinc-400';
-
-const roleClass =
-  'mt-3 inline-flex rounded-full border border-zinc-300 bg-white px-3 py-1 text-xs font-medium uppercase tracking-wide text-zinc-700 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-200';
-
-const headerActionsClass = 'mt-5 flex flex-wrap items-center gap-3';
-const profileHeadingClass = 'flex flex-wrap items-center gap-4';
-const profileTitleGroupClass = 'min-w-0';
-const profileNameRowClass = 'flex items-center gap-2';
-
-const statsGridClass = 'mt-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-4';
-
-const statCardClass =
-  'rounded-2xl border border-zinc-200 bg-zinc-50 px-4 py-4 dark:border-zinc-800 dark:bg-zinc-900';
-
-const statLabelClass =
-  'text-xs uppercase tracking-wide text-zinc-500 dark:text-zinc-500';
-
-const statValueClass =
-  'mt-2 text-2xl font-semibold text-zinc-950 dark:text-zinc-50';
-
-const sectionCardClass = 'p-6';
-
-const sectionTitleClass =
-  'text-lg font-semibold text-zinc-950 dark:text-zinc-50';
-
-const sectionSubtitleClass = 'mt-1 text-sm text-zinc-600 dark:text-zinc-400';
-
-const listClass = 'mt-5 space-y-3';
-
-const itemClass =
-  'rounded-2xl border border-zinc-200 bg-zinc-50 p-4 dark:border-zinc-800 dark:bg-zinc-900';
-
-const linkClass =
-  'text-sm font-medium text-zinc-950 transition hover:text-black dark:text-zinc-50 dark:hover:text-white';
-
-const bodyClass = 'mt-2 text-sm text-zinc-700 dark:text-zinc-300';
-
-const metaClass = 'mt-2 text-xs text-zinc-500 dark:text-zinc-500';
-
-const emptyClass =
-  'mt-5 rounded-2xl border border-dashed border-zinc-200 p-4 text-sm text-zinc-500 dark:border-zinc-800 dark:text-zinc-400';
+import {
+  pageClass,
+  gridClass,
+  headerCardClass,
+  titleClass,
+  subtitleClass,
+  roleClass,
+  headerActionsClass,
+  profileHeadingClass,
+  profileTitleGroupClass,
+  profileNameRowClass,
+  statsGridClass,
+  statCardClass,
+  statLabelClass,
+  statValueClass,
+  sectionCardClass,
+  sectionTitleClass,
+  sectionSubtitleClass,
+  listClass,
+  itemClass,
+  linkClass,
+  bodyClass,
+  metaClass,
+  emptyClass,
+} from '../../styles/user/UserProfilePage';
 
 export function UserProfilePage() {
   const { username } = useParams({ from: '/users/$username' });

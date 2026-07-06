@@ -1,6 +1,12 @@
 import type { UserRestriction } from '@forum/shared';
 import { Button } from '../../ui/primitives/button/Button';
 import { restrictionSummary } from '../../utils/admin/restrictionSummary';
+import {
+  itemClass,
+  headerClass,
+  titleClass,
+  mutedTextClass,
+} from '../../styles/admin/AdminUserRestrictionItem';
 
 type Props = {
   restriction: UserRestriction;
@@ -8,15 +14,6 @@ type Props = {
   isPending: boolean;
   onRevoke: (restrictionId: number) => void;
 };
-
-const itemClass =
-  'rounded-xl border border-zinc-200 p-4 text-sm dark:border-zinc-800';
-
-const headerClass = 'flex items-start justify-between gap-3';
-
-const titleClass = 'font-medium text-zinc-950 dark:text-zinc-50';
-
-const mutedTextClass = 'text-sm text-zinc-600 dark:text-zinc-400';
 
 export function AdminUserRestrictionItem({
   restriction,

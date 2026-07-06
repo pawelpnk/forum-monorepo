@@ -2,6 +2,11 @@ import { useEmojiTextarea } from '../../hooks/ui/emoji/useEmojiTextarea';
 import { EmojiPickerButton } from '../../ui/emoji/EmojiPickerButton';
 import { Button } from '../../ui/primitives/button/Button';
 import { Textarea } from '../../ui/primitives/textarea/Textarea';
+import {
+  editFormClass,
+  editToolsClass,
+  editFooterClass,
+} from '../../styles/lounge/LoungeEditForm';
 
 type Props = {
   ariaLabel: string;
@@ -11,12 +16,6 @@ type Props = {
   onCancel: () => void;
   onSave: () => void;
 };
-
-const editFormClass = 'mt-4 space-y-3';
-
-const editToolsClass = 'flex items-center justify-end';
-
-const editFooterClass = 'flex items-center justify-end gap-2';
 
 export function LoungeEditForm({
   ariaLabel,

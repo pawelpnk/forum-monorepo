@@ -4,19 +4,19 @@ import { ErrorState } from '../../ui/feedback/ErrorState';
 import { useAddConversationMembers } from '../../hooks/queries/messages/useAddConversationMembers';
 import { useUserSearchPicker } from '../../hooks/ui/messages/useUserSearchPicker';
 import { UserSearchPicker } from '../../hooks/ui/messages/UserSearchPicker';
+import {
+  panelClass,
+  titleClass,
+  pickerWrapperClass,
+  footerClass,
+  footerButtonsClass,
+} from '../../styles/messages/AddMembersPanel';
 
 type Props = {
   conversation: Conversation;
   onAdded?: () => void;
   onCancel: () => void;
 };
-
-const panelClass =
-  'rounded-xl border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-950';
-const titleClass = 'text-sm font-semibold text-zinc-950 dark:text-zinc-50';
-const pickerWrapperClass = 'mt-3';
-const footerClass = 'mt-4';
-const footerButtonsClass = 'flex gap-2';
 
 export function AddMembersPanel({ conversation, onAdded, onCancel }: Props) {
   const addMembers = useAddConversationMembers();

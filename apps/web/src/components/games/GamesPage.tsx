@@ -3,14 +3,14 @@ import { useGamesSummary } from '../../hooks/queries/games/useGamesSummary';
 import { Card } from '../../ui/primitives/card/Card';
 import { ErrorState } from '../../ui/feedback/ErrorState';
 import { topScoreFor } from '../../utils/games/topScoreFor';
-
-const pageClass = 'space-y-6';
-const headerClass = 'space-y-2';
-const titleClass =
-  'text-2xl font-semibold tracking-tight text-zinc-950 dark:text-zinc-50';
-const subtitleClass = 'text-sm text-zinc-600 dark:text-zinc-400';
-const gridClass = 'grid gap-4 md:grid-cols-2';
-const loadingClass = 'p-5 text-sm text-zinc-500 dark:text-zinc-400';
+import {
+  pageClass,
+  headerClass,
+  titleClass,
+  subtitleClass,
+  gridClass,
+  loadingClass,
+} from '../../styles/games/GamesPage';
 
 export function GamesPage() {
   const summary = useGamesSummary();

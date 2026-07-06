@@ -10,26 +10,17 @@ import { GuestOnly } from '../../ui/auth/GuestOnly';
 import { Button } from '../../ui/primitives/button/Button';
 import { Input } from '../../ui/primitives/input/Input';
 import { Card } from '../../ui/primitives/card/Card';
-
-const pageClass = 'mx-auto w-full max-w-md';
-
-const headerClass = 'mb-6';
-
-const titleClass =
-  'text-2xl font-semibold tracking-tight text-zinc-950 dark:text-zinc-50';
-
-const subtitleClass = 'mt-2 text-sm text-zinc-600 dark:text-zinc-400';
-
-const errorWrapperClass = 'mb-4';
-
-const formClass = 'space-y-4';
-
-const fieldClass = '';
-
-const labelClass =
-  'mb-1.5 block text-sm font-medium text-zinc-800 dark:text-zinc-200';
-
-const fieldErrorClass = 'mt-1.5 text-sm text-rose-500 dark:text-rose-400';
+import {
+  pageClass,
+  headerClass,
+  titleClass,
+  subtitleClass,
+  errorWrapperClass,
+  formClass,
+  fieldClass,
+  labelClass,
+  fieldErrorClass,
+} from '../../styles/auth/SignUpPage';
 
 export function SignUpPage() {
   const signUp = useSignUp();

@@ -16,47 +16,28 @@ import { GuestOnly } from '../../ui/auth/GuestOnly';
 import { Button } from '../../ui/primitives/button/Button';
 import { Input } from '../../ui/primitives/input/Input';
 import { Card } from '../../ui/primitives/card/Card';
-
-const pageClass = 'mx-auto w-full max-w-md';
-
-const headerClass = 'mb-6';
-
-const titleClass =
-  'text-2xl font-semibold tracking-tight text-zinc-950 dark:text-zinc-50';
-
-const subtitleClass = 'mt-2 text-sm text-zinc-600 dark:text-zinc-400';
-
-const errorWrapperClass = 'mb-4';
-
-const formClass = 'space-y-4';
-
-const fieldClass = '';
-
-const labelClass =
-  'mb-1.5 block text-sm font-medium text-zinc-800 dark:text-zinc-200';
-
-const fieldErrorClass = 'mt-1.5 text-sm text-rose-500 dark:text-rose-400';
-
-const cardClass = 'p-6 sm:p-8';
-
-const submitButtonClass = 'w-full';
-
-const secondaryActionsClass =
-  'flex flex-wrap items-center justify-between gap-3';
-
-const helperTextClass = 'text-sm text-zinc-600 dark:text-zinc-400';
-const demoMailboxClass =
-  'space-y-3 rounded-lg border border-zinc-200 bg-zinc-50 p-3 dark:border-zinc-800 dark:bg-zinc-900';
-const demoMailboxTitleClass =
-  'text-sm font-semibold text-zinc-950 dark:text-zinc-50';
-const demoEmailListClass = 'space-y-3';
-const demoEmailItemClass =
-  'rounded-md border border-zinc-200 bg-white p-3 dark:border-zinc-800 dark:bg-zinc-950';
-const demoEmailSubjectClass =
-  'text-sm font-medium text-zinc-950 dark:text-zinc-50';
-const demoEmailMetaClass = 'mt-1 text-xs text-zinc-500 dark:text-zinc-500';
-const demoEmailBodyClass =
-  'mt-2 whitespace-pre-wrap rounded-md bg-zinc-100 p-2 text-sm text-zinc-800 dark:bg-zinc-900 dark:text-zinc-200';
+import {
+  pageClass,
+  headerClass,
+  titleClass,
+  subtitleClass,
+  errorWrapperClass,
+  formClass,
+  fieldClass,
+  labelClass,
+  fieldErrorClass,
+  cardClass,
+  submitButtonClass,
+  secondaryActionsClass,
+  helperTextClass,
+  demoMailboxClass,
+  demoMailboxTitleClass,
+  demoEmailListClass,
+  demoEmailItemClass,
+  demoEmailSubjectClass,
+  demoEmailMetaClass,
+  demoEmailBodyClass,
+} from '../../styles/auth/SignInPage';
 
 export function SignInPage() {
   const signIn = useSignIn();

@@ -1,6 +1,12 @@
 import type { MouseEvent } from 'react';
 import type { BookmarkItem } from '@forum/shared';
 import { ProfileBookmarkItem } from './ProfileBookmarkItem';
+import {
+  sectionClass,
+  sectionTitleClass,
+  itemListClass,
+  emptyClass,
+} from '../../styles/profile/ProfileBookmarkSection';
 
 type Props = {
   isPending: boolean;
@@ -9,15 +15,6 @@ type Props = {
   onUnsave: (item: BookmarkItem) => void;
   title: string;
 };
-
-const sectionClass = 'space-y-3';
-
-const sectionTitleClass =
-  'text-base font-semibold text-zinc-950 dark:text-zinc-50';
-
-const itemListClass = 'space-y-2';
-
-const emptyClass = 'text-sm text-zinc-500 dark:text-zinc-500';
 
 export function ProfileBookmarkSection({
   isPending,

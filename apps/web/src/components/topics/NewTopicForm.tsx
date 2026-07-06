@@ -13,23 +13,19 @@ import {
   pollParamsFromForm,
   type PollFormValue,
 } from '../../utils/polls/pollForm';
+import {
+  containerClass,
+  errorWrapperClass,
+  formClass,
+  inputWrapperClass,
+  footerClass,
+  counterClass,
+  textareaActionsClass,
+} from '../../styles/topics/NewTopicForm';
 
 type Props = {
   categoryId: number;
 };
-
-const containerClass = 'space-y-4';
-
-const errorWrapperClass = 'mb-4';
-
-const formClass = 'space-y-4';
-
-const inputWrapperClass = 'space-y-4';
-
-const footerClass = 'flex items-center justify-between gap-3';
-
-const counterClass = 'text-xs text-zinc-500 dark:text-zinc-500';
-const textareaActionsClass = 'flex items-center justify-end';
 
 export function NewTopicForm({ categoryId }: Props) {
   const [title, setTitle] = useState('');
