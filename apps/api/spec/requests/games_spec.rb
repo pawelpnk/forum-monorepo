@@ -20,6 +20,9 @@ RSpec.describe 'Games', type: :request do
         minesweeper_easy
         minesweeper_medium
         minesweeper_hard
+        spider_solitaire_easy
+        spider_solitaire_medium
+        spider_solitaire_hard
       ]
     end
 

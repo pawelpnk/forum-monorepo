@@ -128,6 +128,31 @@ RSpec.describe Games::SubmitScoreService do
     end
   end
 
+  context 'with spider solitaire difficulty game keys' do
+    let(:attributes) do
+      {
+        score: 3200,
+        duration_ms: 420_000,
+        metadata: {
+          difficulty: 'hard',
+          level: 3,
+          completed_boards: 2,
+          completed_sequences: 17
+        }
+      }
+    end
+
+    %w[spider_solitaire_easy spider_solitaire_medium spider_solitaire_hard].each do |key|
+      context "with #{key} game key" do
+        let(:game_key) { key }
+
+        it 'creates spider solitaire score' do
+          expect(call_service).to have_attributes(game_key: key, score: 3200)
+        end
+      end
+    end
+  end
+
   context 'with invalid game key' do
     let(:game_key) { 'pong' }
 

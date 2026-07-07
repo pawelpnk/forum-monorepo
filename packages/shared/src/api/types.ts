@@ -173,7 +173,10 @@ export type GameKey =
   | 'twenty_forty_eight'
   | 'minesweeper_easy'
   | 'minesweeper_medium'
-  | 'minesweeper_hard';
+  | 'minesweeper_hard'
+  | 'spider_solitaire_easy'
+  | 'spider_solitaire_medium'
+  | 'spider_solitaire_hard';
 
 export type GameScore = {
   id: number;

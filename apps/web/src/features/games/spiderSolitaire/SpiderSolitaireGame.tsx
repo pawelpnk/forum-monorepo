@@ -1,0 +1,700 @@
+import { useEffect, useRef, useState } from 'react';
+import type {
+  ChangeEvent,
+  DragEvent,
+  MouseEvent as ReactMouseEvent,
+} from 'react';
+import { joinClasses } from '../../../helpers/joinClasses';
+import { Button } from '../../../ui/primitives/button/Button';
+import {
+  canDealSpiderStock,
+  canSubmitSpiderSolitaireRun,
+  createInitialSpiderSolitaireState,
+  dealSpiderStock,
+  endSpiderSolitaireRun,
+  isMovableSpiderStack,
+  isSpiderSolitaireDeadEnd,
+  moveSpiderStack,
+  rankLabel,
+  spiderSolitaireDifficulties,
+  suitLabel,
+} from './spiderSolitaireEngine';
+import type {
+  SpiderCard,
+  SpiderMoveSelection,
+  SpiderSolitaireDifficulty,
+  SpiderSolitaireState,
+} from './spiderSolitaireEngine';
+
+type Props = {
+  initialDifficulty?: SpiderSolitaireDifficulty;
+  initialState?: SpiderSolitaireState;
+  onDifficultyChange?: (difficulty: SpiderSolitaireDifficulty) => void;
+  onRunEnd: (score: number, metadata: Record<string, unknown>) => void;
+  onScoreChange: (score: number) => void;
+  random?: () => number;
+};
+
+const difficultyOptions = Object.values(spiderSolitaireDifficulties);
+const celebrationMs = 1600;
+const columnStackHeightPx = 430;
+const cardHeightPx = 94;
+const relaxedFaceDownOffsetPx = 8;
+const relaxedFaceUpOffsetPx = 34;
+const compressedFaceDownOffsetPx = 4;
+const compressedFaceUpOffsetPx = 22;
+const compressionStartsAtCardCount = 8;
+const fullyCompressedAtCardCount = 28;
+
+const wrapperClass = 'space-y-4';
+const controlsClass =
+  'grid w-full max-w-3xl grid-cols-2 gap-2 sm:grid-cols-4 [&_button]:min-w-0 [&_button]:w-full';
+const settingsClass =
+  'flex w-full max-w-3xl flex-wrap items-end gap-3 rounded-lg border border-emerald-900/20 bg-emerald-950 p-3 text-emerald-50 shadow-lg shadow-emerald-950/15';
+const selectWrapClass = 'min-w-40 flex-1 space-y-1';
+const labelClass = 'block text-xs font-medium uppercase text-emerald-200';
+const selectClass =
+  'w-full rounded-lg border border-emerald-700 bg-emerald-900 px-3 py-2 text-sm font-medium text-emerald-50';
+const stockButtonClass =
+  'min-w-40 rounded-lg border border-amber-300 bg-amber-200 px-3 py-2 text-sm font-semibold text-amber-950 shadow-sm transition hover:bg-amber-100 disabled:cursor-not-allowed disabled:opacity-60';
+const boardWrapClass =
+  'relative overflow-hidden rounded-xl border border-emerald-900/40 bg-emerald-800 p-1.5 shadow-xl shadow-emerald-950/20 sm:p-2';
+const statsClass =
+  'mb-3 grid grid-cols-2 gap-2 rounded-lg bg-emerald-950/70 p-2 text-emerald-50 sm:grid-cols-5';
+const statLabelClass = 'text-[0.625rem] uppercase text-emerald-200';
+const statValueClass = 'text-sm font-semibold tabular-nums text-white';
+const runEndedClass =
+  'mb-3 rounded-lg border border-amber-200 bg-amber-100 px-3 py-2 text-sm font-semibold text-amber-950';
+const tableauClass =
+  'grid h-[27rem] grid-cols-5 gap-1 overflow-hidden sm:h-[30rem] lg:h-[32rem] lg:grid-cols-10 2xl:h-[34rem]';
+const columnClass =
+  'relative h-full min-h-0 overflow-hidden rounded-md px-0.5 pt-2 transition data-[selected=true]:ring-2 data-[selected=true]:ring-amber-300';
+const emptyColumnClass =
+  'flex h-[5rem] items-center justify-center rounded-lg border border-dashed border-emerald-500/55 bg-emerald-900/25 px-1 text-xs font-medium text-emerald-200 sm:h-[5.6rem] lg:h-[5.85rem]';
+const cardClass =
+  'absolute left-0.5 right-0.5 flex h-[5rem] min-w-0 touch-none select-none overflow-hidden rounded-lg border px-1.5 py-1.5 text-left text-xs font-bold shadow-md transition sm:h-[5.6rem] sm:px-2 sm:text-sm lg:h-[5.85rem] disabled:cursor-default';
+const faceDownCardClass =
+  'border-sky-950/80 bg-sky-800 text-sky-100 shadow-sky-950/25';
+const faceUpCardClass =
+  'border-zinc-200 bg-white text-zinc-950 shadow-zinc-950/15 hover:-translate-y-0.5';
+const selectedCardClass = 'ring-2 ring-amber-300';
+const redCardClass = 'text-rose-600';
+const blackCardClass = 'text-zinc-950';
+const cardFaceInnerClass = 'relative block h-full rounded-md bg-white';
+const cardCornerClass =
+  'relative z-10 flex w-min min-w-5 flex-col items-center gap-0 leading-[0.92] sm:min-w-6';
+const cardRankClass = 'text-base font-black sm:text-lg';
+const cardCornerSuitClass = 'text-sm font-extrabold sm:text-base';
+const cardCenterSuitClass =
+  'pointer-events-none absolute inset-0 grid place-items-center text-2xl font-black leading-none sm:text-3xl';
+const cardBackInnerClass =
+  'grid h-full place-items-center rounded-md border border-sky-300/35 bg-[radial-gradient(circle_at_center,_rgba(191,219,254,0.65)_0_14%,_transparent_15%_100%),linear-gradient(135deg,_rgba(30,64,175,0.95),_rgba(12,74,110,0.95))]';
+const cardBackMarkClass =
+  'grid h-8 w-8 place-items-center rounded-full border border-sky-100/50 bg-sky-950/30 text-lg text-sky-100/90';
+const hintClass = 'mt-3 text-xs text-emerald-100/90';
+const celebrationClass =
+  'absolute inset-0 z-10 flex items-center justify-center bg-emerald-950/35 text-center text-white backdrop-blur-[1px]';
+const celebrationPanelClass =
+  'rounded-xl border border-amber-200 bg-emerald-950/90 px-6 py-4 shadow-2xl shadow-emerald-950/40';
+const celebrationTitleClass = 'text-xl font-bold text-amber-100';
+const fireworksClass = 'mt-3 flex justify-center gap-2';
+const fireworkDotClass =
+  'h-2 w-2 rounded-full bg-amber-200 shadow-lg shadow-amber-200/60';
+
+export function SpiderSolitaireGame({
+  initialDifficulty = 'easy',
+  initialState,
+  onDifficultyChange,
+  onRunEnd,
+  onScoreChange,
+  random = Math.random,
+}: Props) {
+  const [difficulty, setDifficulty] = useState<SpiderSolitaireDifficulty>(
+    () => initialState?.difficulty ?? initialDifficulty,
+  );
+  const [state, setState] = useState(() =>
+    settleSpiderSolitaireState(
+      initialState ?? createInitialSpiderSolitaireState(difficulty, random),
+    ),
+  );
+  const [stackHeightPx, setStackHeightPx] = useState(columnStackHeightPx);
+  const [selected, setSelected] = useState<SpiderMoveSelection | null>(null);
+  const [celebrating, setCelebrating] = useState(false);
+  const tableauRef = useRef<HTMLDivElement>(null);
+  const reportedRunEndRef = useRef(false);
+
+  useEffect(() => {
+    onScoreChange(state.score);
+  }, [onScoreChange, state.score]);
+
+  useEffect(() => {
+    if (state.status !== 'run_ended' || reportedRunEndRef.current) return;
+
+    reportedRunEndRef.current = true;
+    if (canSubmitSpiderSolitaireRun(state)) {
+      onRunEnd(state.score, metadataFor(state));
+    }
+  }, [onRunEnd, state]);
+
+  useEffect(() => {
+    if (!celebrating) return undefined;
+
+    const timeoutId = window.setTimeout(() => {
+      setCelebrating(false);
+    }, celebrationMs);
+
+    return () => window.clearTimeout(timeoutId);
+  }, [celebrating]);
+
+  useEffect(() => {
+    const tableauElement = tableauRef.current;
+    if (
+      !tableauElement ||
+      typeof window === 'undefined' ||
+      !('ResizeObserver' in window)
+    ) {
+      return undefined;
+    }
+
+    const updateStackHeight = () => {
+      const nextHeight = tableauElement.getBoundingClientRect().height;
+
+      if (nextHeight > cardHeightPx) {
+        setStackHeightPx(Math.max(cardHeightPx * 2, nextHeight - 12));
+      }
+    };
+
+    updateStackHeight();
+
+    const resizeObserver = new window.ResizeObserver(updateStackHeight);
+    resizeObserver.observe(tableauElement);
+
+    return () => resizeObserver.disconnect();
+  }, []);
+
+  function commitState(nextState: SpiderSolitaireState) {
+    const settledState = settleSpiderSolitaireState(nextState);
+
+    setState(settledState);
+    setSelected(null);
+    onScoreChange(settledState.score);
+
+    if (settledState.lastEvent === 'board_completed') {
+      setCelebrating(true);
+    }
+  }
+
+  function startNewGame(
+    nextDifficulty: SpiderSolitaireDifficulty = difficulty,
+  ) {
+    const nextState = createInitialSpiderSolitaireState(nextDifficulty, random);
+
+    setDifficulty(nextDifficulty);
+    setSelected(null);
+    setCelebrating(false);
+    reportedRunEndRef.current = false;
+    setState(nextState);
+    onDifficultyChange?.(nextDifficulty);
+    onScoreChange(nextState.score);
+  }
+
+  function handleDifficultyChange(event: ChangeEvent<HTMLSelectElement>) {
+    startNewGame(event.target.value as SpiderSolitaireDifficulty);
+  }
+
+  function handleDealStock() {
+    if (state.status === 'run_ended') return;
+
+    const nextState = dealSpiderStock(state, random);
+    if (nextState === state) return;
+
+    commitState(nextState);
+  }
+
+  function handleEndRun() {
+    if (
+      state.status === 'run_ended' ||
+      !canSubmitSpiderSolitaireRun(state) ||
+      !window.confirm('End this run and submit your current score?')
+    ) {
+      return;
+    }
+
+    const nextState = endSpiderSolitaireRun(state, 'manual');
+    if (nextState === state) return;
+
+    commitState(nextState);
+  }
+
+  function handleCardClick(
+    event: ReactMouseEvent<HTMLButtonElement>,
+    columnIndex: number,
+    cardIndex: number,
+  ) {
+    event.preventDefault();
+    if (state.status === 'run_ended') return;
+
+    if (selected && selected.columnIndex !== columnIndex) {
+      const nextState = moveSpiderStack(state, selected, columnIndex, random);
+      if (nextState !== state) {
+        commitState(nextState);
+        return;
+      }
+    }
+
+    const nextSelection = { columnIndex, cardIndex };
+    if (canSelectStack(nextSelection)) {
+      setSelected(nextSelection);
+    } else {
+      setSelected(null);
+    }
+  }
+
+  function handleEmptyColumnClick(columnIndex: number) {
+    if (state.status === 'run_ended' || !selected) return;
+
+    const nextState = moveSpiderStack(state, selected, columnIndex, random);
+    if (nextState !== state) commitState(nextState);
+  }
+
+  function handleDragStart(
+    event: DragEvent<HTMLButtonElement>,
+    columnIndex: number,
+    cardIndex: number,
+  ) {
+    if (state.status === 'run_ended') {
+      event.preventDefault();
+      return;
+    }
+
+    const nextSelection = { columnIndex, cardIndex };
+    if (!canSelectStack(nextSelection)) {
+      event.preventDefault();
+      return;
+    }
+
+    setSelected(nextSelection);
+    event.dataTransfer.effectAllowed = 'move';
+    event.dataTransfer.setData('text/plain', `${columnIndex}:${cardIndex}`);
+  }
+
+  function handleDrop(event: DragEvent<HTMLDivElement>, columnIndex: number) {
+    event.preventDefault();
+    if (state.status === 'run_ended') return;
+
+    const selection = selected ?? selectionFromDragData(event);
+    if (!selection) return;
+
+    const nextState = moveSpiderStack(state, selection, columnIndex, random);
+    if (nextState !== state) commitState(nextState);
+  }
+
+  function canSelectStack(selection: SpiderMoveSelection): boolean {
+    if (state.status === 'run_ended') return false;
+
+    const column = state.tableau[selection.columnIndex];
+    if (!column) return false;
+
+    return isMovableSpiderStack(column.slice(selection.cardIndex));
+  }
+
+  const isRunEnded = state.status === 'run_ended';
+  const canEndRun = !isRunEnded && canSubmitSpiderSolitaireRun(state);
+  const canDeal = !isRunEnded && canDealSpiderStock(state);
+  const stockDeals = Math.floor(state.stock.length / 10);
+
+  return (
+    <div className={wrapperClass}>
+      <div
+        className={controlsClass}
+        role="group"
+        aria-label="Spider Solitaire controls"
+      >
+        <Button size="sm" onClick={() => startNewGame()}>
+          New Game
+        </Button>
+        <Button variant="secondary" size="sm" onClick={() => startNewGame()}>
+          Restart
+        </Button>
+        <Button
+          size="sm"
+          variant="secondary"
+          disabled={!canEndRun}
+          onClick={handleEndRun}
+        >
+          End Run
+        </Button>
+        <button
+          aria-label="Deal stock"
+          className={stockButtonClass}
+          disabled={!canDeal}
+          type="button"
+          onClick={handleDealStock}
+        >
+          Stock: {stockDeals}
+        </button>
+      </div>
+
+      <div className={settingsClass}>
+        <div className={selectWrapClass}>
+          <label className={labelClass} htmlFor="spider-solitaire-difficulty">
+            Difficulty
+          </label>
+          <select
+            className={selectClass}
+            id="spider-solitaire-difficulty"
+            value={difficulty}
+            onChange={handleDifficultyChange}
+          >
+            {difficultyOptions.map((option) => (
+              <option key={option.key} value={option.key}>
+                {option.label} ({option.suitCount} suit
+                {option.suitCount === 1 ? '' : 's'})
+              </option>
+            ))}
+          </select>
+        </div>
+        <p className={hintClass}>
+          Drag a same-suit descending stack, or tap a stack and then tap a
+          target column.
+        </p>
+      </div>
+
+      <div className={boardWrapClass}>
+        {celebrating && (
+          <div
+            className={celebrationClass}
+            data-testid="spider-celebration"
+            role="status"
+          >
+            <div className={celebrationPanelClass}>
+              <div className={celebrationTitleClass}>Board complete</div>
+              <div className={fireworksClass} aria-hidden="true">
+                {Array.from({ length: 9 }, (_item, index) => (
+                  <span key={index} className={fireworkDotClass} />
+                ))}
+              </div>
+            </div>
+          </div>
+        )}
+
+        <dl className={statsClass} aria-label="Spider Solitaire stats">
+          <div>
+            <dt className={statLabelClass}>Score</dt>
+            <dd className={statValueClass}>{state.score}</dd>
+          </div>
+          <div>
+            <dt className={statLabelClass}>Level</dt>
+            <dd className={statValueClass}>{state.level}</dd>
+          </div>
+          <div>
+            <dt className={statLabelClass}>Moves</dt>
+            <dd className={statValueClass}>{state.moves}</dd>
+          </div>
+          <div>
+            <dt className={statLabelClass}>Sequences</dt>
+            <dd className={statValueClass}>{state.completedSequences}/8</dd>
+          </div>
+          <div>
+            <dt className={statLabelClass}>Boards</dt>
+            <dd className={statValueClass}>{state.completedBoards}</dd>
+          </div>
+        </dl>
+
+        {isRunEnded && (
+          <div className={runEndedClass} role="status">
+            Run ended
+          </div>
+        )}
+
+        <div
+          ref={tableauRef}
+          className={tableauClass}
+          role="grid"
+          aria-label="Spider Solitaire tableau"
+        >
+          {state.tableau.map((column, columnIndex) => (
+            <div
+              key={columnIndex}
+              className={columnClass}
+              data-selected={selected?.columnIndex === columnIndex}
+              data-testid="spider-tableau-column"
+              role="gridcell"
+              onDragOver={(event) => event.preventDefault()}
+              onDrop={(event) => handleDrop(event, columnIndex)}
+            >
+              {column.length === 0 ? (
+                <button
+                  className={emptyColumnClass}
+                  disabled={isRunEnded}
+                  type="button"
+                  onClick={() => handleEmptyColumnClick(columnIndex)}
+                >
+                  Empty
+                </button>
+              ) : (
+                (() => {
+                  const offsets = stackOffsetsForColumn(column, stackHeightPx);
+
+                  return column.map((card, cardIndex) => (
+                    <SpiderCardButton
+                      key={card.id}
+                      card={card}
+                      cardIndex={cardIndex}
+                      columnIndex={columnIndex}
+                      offset={offsets[cardIndex]}
+                      disabled={isRunEnded}
+                      selected={
+                        selected?.columnIndex === columnIndex &&
+                        selected.cardIndex === cardIndex
+                      }
+                      draggable={canSelectStack({ columnIndex, cardIndex })}
+                      onClick={handleCardClick}
+                      onDragStart={handleDragStart}
+                    />
+                  ));
+                })()
+              )}
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+type SpiderCardButtonProps = {
+  card: SpiderCard;
+  cardIndex: number;
+  columnIndex: number;
+  disabled: boolean;
+  draggable: boolean;
+  offset: number;
+  selected: boolean;
+  onClick: (
+    event: ReactMouseEvent<HTMLButtonElement>,
+    columnIndex: number,
+    cardIndex: number,
+  ) => void;
+  onDragStart: (
+    event: DragEvent<HTMLButtonElement>,
+    columnIndex: number,
+    cardIndex: number,
+  ) => void;
+};
+
+function SpiderCardButton({
+  card,
+  cardIndex,
+  columnIndex,
+  disabled,
+  draggable,
+  offset,
+  selected,
+  onClick,
+  onDragStart,
+}: SpiderCardButtonProps) {
+  const suitClass = isRedSuit(card.suit) ? redCardClass : blackCardClass;
+  const label = card.faceUp
+    ? `${rankLabel(card.rank)} ${suitLabel(card.suit)}`
+    : 'Face-down card';
+
+  return (
+    <button
+      aria-label={label}
+      className={joinClasses(
+        cardClass,
+        card.faceUp ? faceUpCardClass : faceDownCardClass,
+        card.faceUp && suitClass,
+        selected && selectedCardClass,
+      )}
+      data-card-rank={card.rank}
+      data-card-suit={card.suit}
+      data-card-layout={card.faceUp ? 'playing-card' : 'card-back'}
+      data-stack-offset={offset}
+      disabled={disabled}
+      draggable={!disabled && card.faceUp && draggable}
+      style={{ top: `${offset}px`, zIndex: cardIndex + 1 }}
+      type="button"
+      onClick={(event) => onClick(event, columnIndex, cardIndex)}
+      onDragStart={(event) => onDragStart(event, columnIndex, cardIndex)}
+    >
+      {card.faceUp ? (
+        <span className={cardFaceInnerClass}>
+          <span className={cardCornerClass} data-card-corner="primary">
+            <span className={cardRankClass}>{rankLabel(card.rank)}</span>
+            <span className={cardCornerSuitClass}>{suitLabel(card.suit)}</span>
+          </span>
+          <span
+            aria-hidden="true"
+            className={cardCenterSuitClass}
+            data-card-center="suit"
+          >
+            {suitLabel(card.suit)}
+          </span>
+        </span>
+      ) : (
+        <span className={cardBackInnerClass} aria-hidden="true">
+          <span className={cardBackMarkClass}>♠</span>
+        </span>
+      )}
+    </button>
+  );
+}
+
+function stackOffsetsForColumn(
+  column: SpiderCard[],
+  maxStackHeight = columnStackHeightPx,
+): number[] {
+  if (column.length === 0) return [];
+
+  const compressionPressure = compressionPressureForColumn(
+    column,
+    maxStackHeight,
+  );
+  const preferredSteps = stackStepsForColumn(
+    column,
+    offsetBetween(
+      relaxedFaceDownOffsetPx,
+      compressedFaceDownOffsetPx,
+      compressionPressure,
+    ),
+    offsetBetween(
+      relaxedFaceUpOffsetPx,
+      compressedFaceUpOffsetPx,
+      compressionPressure,
+    ),
+  );
+  const minimumSteps = stackStepsForColumn(
+    column,
+    compressedFaceDownOffsetPx,
+    compressedFaceUpOffsetPx,
+  );
+  const availableStepHeight = Math.max(0, maxStackHeight - cardHeightPx);
+  const preferredTotal = sum(preferredSteps);
+
+  if (preferredTotal <= availableStepHeight) {
+    return clampOffsets(cumulativeOffsets(preferredSteps), availableStepHeight);
+  }
+
+  const minimumTotal = sum(minimumSteps);
+  if (minimumTotal >= availableStepHeight) {
+    const scale = availableStepHeight / minimumTotal;
+
+    return clampOffsets(
+      cumulativeOffsets(minimumSteps.map((step) => step * scale)),
+      availableStepHeight,
+    );
+  }
+
+  const shrinkRatio =
+    (preferredTotal - availableStepHeight) / (preferredTotal - minimumTotal);
+  const compressedSteps = preferredSteps.map((step, index) => {
+    const minimumStep = minimumSteps[index];
+
+    return step - (step - minimumStep) * shrinkRatio;
+  });
+
+  return clampOffsets(cumulativeOffsets(compressedSteps), availableStepHeight);
+}
+
+function compressionPressureForColumn(
+  column: SpiderCard[],
+  maxStackHeight: number,
+): number {
+  const availableStepHeight = Math.max(0, maxStackHeight - cardHeightPx);
+  const relaxedTotal = sum(
+    stackStepsForColumn(column, relaxedFaceDownOffsetPx, relaxedFaceUpOffsetPx),
+  );
+  const lengthPressure = clamp(
+    (column.length - compressionStartsAtCardCount) /
+      (fullyCompressedAtCardCount - compressionStartsAtCardCount),
+    0,
+    1,
+  );
+  const overflowPressure =
+    relaxedTotal > availableStepHeight && relaxedTotal > 0
+      ? clamp((relaxedTotal - availableStepHeight) / relaxedTotal, 0, 1)
+      : 0;
+
+  return Math.max(lengthPressure, overflowPressure);
+}
+
+function offsetBetween(
+  relaxedOffset: number,
+  compressedOffset: number,
+  pressure: number,
+): number {
+  return relaxedOffset - (relaxedOffset - compressedOffset) * pressure;
+}
+
+function selectionFromDragData(
+  event: DragEvent<HTMLDivElement>,
+): SpiderMoveSelection | null {
+  const [columnIndex, cardIndex] = event.dataTransfer
+    .getData('text/plain')
+    .split(':')
+    .map((value) => Number(value));
+
+  if (!Number.isInteger(columnIndex) || !Number.isInteger(cardIndex)) {
+    return null;
+  }
+
+  return { columnIndex, cardIndex };
+}
+
+function isRedSuit(suit: SpiderCard['suit']): boolean {
+  return suit === 'hearts' || suit === 'diamonds';
+}
+
+function stackStepsForColumn(
+  column: SpiderCard[],
+  faceDownStep: number,
+  faceUpStep: number,
+): number[] {
+  return column
+    .slice(0, -1)
+    .map((card) => (card.faceUp ? faceUpStep : faceDownStep));
+}
+
+function cumulativeOffsets(steps: number[]): number[] {
+  const offsets = [0];
+
+  steps.forEach((step) => {
+    offsets.push(Math.round((offsets[offsets.length - 1] + step) * 100) / 100);
+  });
+
+  return offsets;
+}
+
+function clampOffsets(offsets: number[], maxOffset: number): number[] {
+  return offsets.map((offset) => Math.min(offset, maxOffset));
+}
+
+function sum(values: number[]): number {
+  return values.reduce((total, value) => total + value, 0);
+}
+
+function clamp(value: number, min: number, max: number): number {
+  return Math.min(Math.max(value, min), max);
+}
+
+function settleSpiderSolitaireState(
+  state: SpiderSolitaireState,
+): SpiderSolitaireState {
+  if (!isSpiderSolitaireDeadEnd(state)) return state;
+
+  return endSpiderSolitaireRun(state, 'dead_end');
+}
+
+function metadataFor(state: SpiderSolitaireState): Record<string, unknown> {
+  return {
+    difficulty: state.difficulty,
+    run_end_reason: state.runEndReason,
+    level: state.level,
+    moves: state.moves,
+    completed_boards: state.completedBoards,
+    completed_sequences: state.completedBoards * 8 + state.completedSequences,
+    stock_remaining: state.stock.length,
+  };
+}

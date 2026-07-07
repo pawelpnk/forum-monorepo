@@ -47,6 +47,9 @@ describe('GamesPage', () => {
     expect(
       screen.getByRole('heading', { name: 'Minesweeper' }),
     ).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { name: 'Spider Solitaire' }),
+    ).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Play Snake' })).toHaveAttribute(
       'href',
       '/games/snake',
@@ -70,5 +73,8 @@ describe('GamesPage', () => {
     expect(
       screen.getByRole('link', { name: 'Play Minesweeper' }),
     ).toHaveAttribute('href', '/games/minesweeper');
+    expect(
+      screen.getByRole('link', { name: 'Play Spider Solitaire' }),
+    ).toHaveAttribute('href', '/games/spider-solitaire');
   });
 });

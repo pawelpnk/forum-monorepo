@@ -23,6 +23,10 @@ export function GamesPage() {
     'twenty_forty_eight',
   );
   const minesweeperTopScore = topScoreFor(summary.data, 'minesweeper_easy');
+  const spiderSolitaireTopScore = topScoreFor(
+    summary.data,
+    'spider_solitaire_easy',
+  );
 
   return (
     <section className={pageClass}>
@@ -77,6 +81,12 @@ export function GamesPage() {
           title="Minesweeper"
           description="Reveal the board, mark mines, and clear every safe cell."
           topScore={minesweeperTopScore}
+        />
+        <GameCard
+          gameKey="spider_solitaire"
+          title="Spider Solitaire"
+          description="Clear same-suit runs, complete boards, and push a long run."
+          topScore={spiderSolitaireTopScore}
         />
       </div>
     </section>

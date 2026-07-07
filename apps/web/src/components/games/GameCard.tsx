@@ -2,7 +2,7 @@ import { Link } from '@tanstack/react-router';
 import type { GameKey } from '@forum/shared';
 import { Card } from '../../ui/primitives/card/Card';
 
-type GameRouteKey = GameKey | 'minesweeper';
+type GameRouteKey = GameKey | 'minesweeper' | 'spider_solitaire';
 
 type Props = {
   gameKey: GameRouteKey;
@@ -26,6 +26,7 @@ const gameRoutes: Record<
   | '/games/dx-ball'
   | '/games/2048'
   | '/games/minesweeper'
+  | '/games/spider-solitaire'
 > = {
   snake: '/games/snake',
   tetris: '/games/tetris',
@@ -36,6 +37,10 @@ const gameRoutes: Record<
   minesweeper_medium: '/games/minesweeper',
   minesweeper_hard: '/games/minesweeper',
   minesweeper: '/games/minesweeper',
+  spider_solitaire_easy: '/games/spider-solitaire',
+  spider_solitaire_medium: '/games/spider-solitaire',
+  spider_solitaire_hard: '/games/spider-solitaire',
+  spider_solitaire: '/games/spider-solitaire',
 };
 
 export function GameCard({ gameKey, title, description, topScore }: Props) {

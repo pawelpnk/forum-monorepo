@@ -27,6 +27,7 @@ import { BreakoutPage } from '../components/games/BreakoutPage';
 import { DxBallPage } from '../components/games/DxBallPage';
 import { TwentyFortyEightPage } from '../components/games/TwentyFortyEightPage';
 import { MinesweeperPage } from '../components/games/MinesweeperPage';
+import { SpiderSolitairePage } from '../components/games/SpiderSolitairePage';
 import { DemoMailboxPage } from '../components/demoMailbox/DemoMailboxPage';
 import { FilePackagesPage } from '../components/filePackages/FilePackagesPage';
 
@@ -112,6 +113,12 @@ const minesweeperRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/games/minesweeper',
   component: MinesweeperPage,
+});
+
+const spiderSolitaireRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/games/spider-solitaire',
+  component: SpiderSolitairePage,
 });
 
 const searchRoute = createRoute({
@@ -208,6 +215,7 @@ const routeTree = rootRoute.addChildren([
   dxBallRoute,
   twentyFortyEightRoute,
   minesweeperRoute,
+  spiderSolitaireRoute,
   searchRoute,
   notificationsRoute,
   messagesRoute,

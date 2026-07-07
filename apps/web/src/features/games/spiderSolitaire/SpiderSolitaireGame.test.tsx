@@ -1,0 +1,469 @@
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
+import { SpiderSolitaireGame } from './SpiderSolitaireGame';
+import type {
+  SpiderCard,
+  SpiderRank,
+  SpiderSolitaireState,
+  SpiderSuit,
+} from './spiderSolitaireEngine';
+
+describe('SpiderSolitaireGame', () => {
+  it('renders board, controls, and difficulty selector', () => {
+    render(<SpiderSolitaireGame onRunEnd={vi.fn()} onScoreChange={vi.fn()} />);
+
+    expect(
+      screen.getByRole('grid', { name: 'Spider Solitaire tableau' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('group', { name: 'Spider Solitaire controls' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'New Game' }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Restart' })).toBeInTheDocument();
+    expect(screen.getByLabelText('Difficulty')).toBeInTheDocument();
+    expect(screen.getByRole('option', { name: 'Easy (1 suit)' })).toHaveValue(
+      'easy',
+    );
+    expect(
+      screen.getByRole('option', { name: 'Medium (2 suits)' }),
+    ).toHaveValue('medium');
+    expect(screen.getByRole('option', { name: 'Hard (4 suits)' })).toHaveValue(
+      'hard',
+    );
+  });
+
+  it('renders 10 tableau columns', () => {
+    render(<SpiderSolitaireGame onRunEnd={vi.fn()} onScoreChange={vi.fn()} />);
+
+    expect(screen.getAllByTestId('spider-tableau-column')).toHaveLength(10);
+  });
+
+  it('renders face-up cards with readable rank and a single central suit', () => {
+    render(
+      <SpiderSolitaireGame
+        initialState={stateWithTableau([
+          [card(1, 'spades'), card(13, 'clubs')],
+          ...emptyColumns(9),
+        ])}
+        onRunEnd={vi.fn()}
+        onScoreChange={vi.fn()}
+      />,
+    );
+
+    const ace = screen.getByRole('button', { name: 'A ♠' });
+    const king = screen.getByRole('button', { name: 'K ♣' });
+
+    expect(ace).toHaveAttribute('data-card-layout', 'playing-card');
+    expect(ace).toHaveClass('h-[5rem]', 'sm:h-[5.6rem]', 'lg:h-[5.85rem]');
+    expect(ace).toHaveClass('bg-white');
+    expect(ace.className).not.toContain('opacity-');
+    expect(ace.querySelector('[data-card-corner="primary"]')).toHaveTextContent(
+      'A♠',
+    );
+    const centerSuits = ace.querySelectorAll('[data-card-center="suit"]');
+
+    expect(centerSuits).toHaveLength(1);
+    expect(centerSuits[0]).toHaveTextContent('♠');
+    expect(centerSuits[0].className).not.toContain('opacity-');
+    expect(centerSuits[0]).toHaveClass('inset-0', 'place-items-center');
+    expect(
+      ace.querySelector('[data-card-corner="primary"]')?.parentElement,
+    ).toHaveClass('bg-white');
+    expect(ace.querySelector('[data-card-corner="secondary"]')).toBeNull();
+    expect(
+      king.querySelector('[data-card-corner="primary"]'),
+    ).toHaveTextContent('K♣');
+  });
+
+  it('uses tighter tableau spacing so columns do not read as empty lanes', () => {
+    render(<SpiderSolitaireGame onRunEnd={vi.fn()} onScoreChange={vi.fn()} />);
+
+    expect(
+      screen.getByRole('grid', { name: 'Spider Solitaire tableau' }),
+    ).toHaveClass('gap-1');
+    expect(screen.getAllByTestId('spider-tableau-column')[0]).toHaveClass(
+      'px-0.5',
+    );
+  });
+
+  it('uses red styling for hearts and diamonds', () => {
+    render(
+      <SpiderSolitaireGame
+        initialState={stateWithTableau([
+          [card(12, 'hearts'), card(11, 'diamonds')],
+          ...emptyColumns(9),
+        ])}
+        onRunEnd={vi.fn()}
+        onScoreChange={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByRole('button', { name: 'Q ♥' })).toHaveClass(
+      'text-rose-600',
+    );
+    expect(screen.getByRole('button', { name: 'J ♦' })).toHaveClass(
+      'text-rose-600',
+    );
+  });
+
+  it('renders clean compressed face-down card backs without SPIDER text', () => {
+    render(
+      <SpiderSolitaireGame
+        initialState={stateWithTableau([
+          [
+            card(10, 'spades', false),
+            card(9, 'spades', false),
+            card(8, 'spades', false),
+            card(7),
+          ],
+          ...emptyColumns(9),
+        ])}
+        onRunEnd={vi.fn()}
+        onScoreChange={vi.fn()}
+      />,
+    );
+
+    const faceDownCards = screen.getAllByRole('button', {
+      name: 'Face-down card',
+    });
+
+    expect(screen.queryByText('SPIDER')).not.toBeInTheDocument();
+    expect(faceDownCards[0]).toHaveAttribute('data-card-layout', 'card-back');
+    expect(
+      Number(faceDownCards[1].getAttribute('data-stack-offset')),
+    ).toBeLessThanOrEqual(8);
+  });
+
+  it('keeps the tableau height stable and hides tall column overflow', () => {
+    render(
+      <SpiderSolitaireGame
+        initialState={stateWithTableau([
+          Array.from({ length: 24 }, (_item, index) =>
+            card(((index % 13) + 1) as SpiderRank, 'spades', index > 8),
+          ),
+          ...emptyColumns(9),
+        ])}
+        onRunEnd={vi.fn()}
+        onScoreChange={vi.fn()}
+      />,
+    );
+
+    expect(
+      screen.getByRole('grid', { name: 'Spider Solitaire tableau' }),
+    ).toHaveClass('h-[27rem]', 'lg:h-[32rem]', 'overflow-hidden');
+    expect(screen.getAllByTestId('spider-tableau-column')[0]).toHaveClass(
+      'h-full',
+      'overflow-hidden',
+    );
+  });
+
+  it('computes tighter vertical offsets for tall columns than short columns', () => {
+    render(
+      <SpiderSolitaireGame
+        initialState={stateWithTableau([
+          [card(9), card(8), card(7)],
+          Array.from({ length: 18 }, (_item, index) =>
+            card((13 - (index % 13) || 1) as SpiderRank),
+          ),
+          ...emptyColumns(8),
+        ])}
+        onRunEnd={vi.fn()}
+        onScoreChange={vi.fn()}
+      />,
+    );
+
+    const [shortColumn, tallColumn] = screen.getAllByTestId(
+      'spider-tableau-column',
+    );
+    const shortCards = shortColumn.querySelectorAll('[data-stack-offset]');
+    const tallCards = tallColumn.querySelectorAll('[data-stack-offset]');
+    const shortSecondOffset = Number(
+      shortCards[1].getAttribute('data-stack-offset'),
+    );
+    const tallSecondOffset = Number(
+      tallCards[1].getAttribute('data-stack-offset'),
+    );
+    const tallLastOffset = Number(
+      tallCards[tallCards.length - 1].getAttribute('data-stack-offset'),
+    );
+
+    expect(tallSecondOffset).toBeLessThan(shortSecondOffset);
+    expect(tallSecondOffset).toBeLessThanOrEqual(28);
+    expect(tallLastOffset).toBeLessThanOrEqual(430 - 94);
+  });
+
+  it('keeps existing stock deal behavior', () => {
+    render(
+      <SpiderSolitaireGame
+        initialState={stateWithTableau(
+          Array.from({ length: 10 }, (_item, index) => [card(10 - index)]),
+          Array.from({ length: 10 }, (_item, index) =>
+            card(((index % 13) + 1) as SpiderRank),
+          ),
+        )}
+        onRunEnd={vi.fn()}
+        onScoreChange={vi.fn()}
+      />,
+    );
+
+    expect(
+      screen.getByRole('button', { name: 'Deal stock' }),
+    ).toHaveTextContent('Stock: 1');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Deal stock' }));
+
+    expect(
+      screen.getByRole('button', { name: 'Deal stock' }),
+    ).toHaveTextContent('Stock: 0');
+  });
+
+  it('deals stock into an empty tableau column', () => {
+    render(
+      <SpiderSolitaireGame
+        initialState={stateWithTableau(
+          [
+            [],
+            ...Array.from({ length: 9 }, (_item, index) => [card(10 - index)]),
+          ],
+          Array.from({ length: 10 }, (_item, index) =>
+            card(((index % 13) + 1) as SpiderRank),
+          ),
+        )}
+        onRunEnd={vi.fn()}
+        onScoreChange={vi.fn()}
+      />,
+    );
+
+    const dealButton = screen.getByRole('button', { name: 'Deal stock' });
+
+    expect(dealButton).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Empty' })).toBeInTheDocument();
+
+    fireEvent.click(dealButton);
+
+    expect(
+      screen.queryByRole('button', { name: 'Empty' }),
+    ).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'A ♠' })).toBeInTheDocument();
+    expect(dealButton).toHaveTextContent('Stock: 0');
+  });
+
+  it('automatically ends clear dead-end states', async () => {
+    const onRunEnd = vi.fn();
+
+    render(
+      <SpiderSolitaireGame
+        initialState={{
+          ...stateWithTableau(Array.from({ length: 10 }, () => [card(1)])),
+          score: 100,
+          completedSequences: 1,
+        }}
+        onRunEnd={onRunEnd}
+        onScoreChange={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByText('Run ended')).toBeInTheDocument();
+    await waitFor(() => expect(onRunEnd).toHaveBeenCalledTimes(1));
+    expect(onRunEnd).toHaveBeenCalledWith(
+      100,
+      expect.objectContaining({ run_end_reason: 'dead_end' }),
+    );
+  });
+
+  it('does not automatically end while legal moves exist', () => {
+    const onRunEnd = vi.fn();
+
+    render(
+      <SpiderSolitaireGame
+        initialState={{
+          ...stateWithTableau([
+            [card(9)],
+            [card(8)],
+            ...Array.from({ length: 8 }, () => [card(1)]),
+          ]),
+          score: 100,
+          completedSequences: 1,
+        }}
+        onRunEnd={onRunEnd}
+        onScoreChange={vi.fn()}
+      />,
+    );
+
+    expect(screen.queryByText('Run ended')).not.toBeInTheDocument();
+    expect(onRunEnd).not.toHaveBeenCalled();
+  });
+
+  it('manually ends a run after confirmation and reports it once', async () => {
+    const onRunEnd = vi.fn();
+    const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(true);
+
+    render(
+      <SpiderSolitaireGame
+        initialState={scoredPlayableState()}
+        onRunEnd={onRunEnd}
+        onScoreChange={vi.fn()}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'End Run' }));
+    fireEvent.click(screen.getByRole('button', { name: 'End Run' }));
+
+    expect(confirmSpy).toHaveBeenCalledWith(
+      'End this run and submit your current score?',
+    );
+    expect(screen.getByText('Run ended')).toBeInTheDocument();
+    await waitFor(() => expect(onRunEnd).toHaveBeenCalledTimes(1));
+    expect(onRunEnd).toHaveBeenCalledWith(
+      100,
+      expect.objectContaining({ run_end_reason: 'manual' }),
+    );
+
+    confirmSpy.mockRestore();
+  });
+
+  it('disables moves and deal after a run ends', () => {
+    const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(true);
+
+    render(
+      <SpiderSolitaireGame
+        initialState={scoredPlayableState()}
+        onRunEnd={vi.fn()}
+        onScoreChange={vi.fn()}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'End Run' }));
+
+    expect(screen.getByRole('button', { name: 'Deal stock' })).toBeDisabled();
+    expect(screen.getAllByRole('button', { name: 'A ♠' })[0]).toBeDisabled();
+
+    confirmSpy.mockRestore();
+  });
+
+  it('restart resets ended state', () => {
+    const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(true);
+
+    render(
+      <SpiderSolitaireGame
+        initialState={scoredPlayableState()}
+        onRunEnd={vi.fn()}
+        onScoreChange={vi.fn()}
+        random={() => 0}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'End Run' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Restart' }));
+
+    expect(screen.queryByText('Run ended')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'End Run' })).toBeDisabled();
+
+    confirmSpy.mockRestore();
+  });
+
+  it('restarts with level and score reset', () => {
+    render(
+      <SpiderSolitaireGame
+        initialState={{
+          ...stateWithTableau(emptyColumns(10)),
+          level: 3,
+          score: 1500,
+        }}
+        onRunEnd={vi.fn()}
+        onScoreChange={vi.fn()}
+        random={() => 0}
+      />,
+    );
+
+    const stats = screen.getByLabelText('Spider Solitaire stats');
+    expect(stats).toHaveTextContent('Score1500');
+    expect(stats).toHaveTextContent('Level3');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Restart' }));
+
+    expect(stats).toHaveTextContent('Score0');
+    expect(stats).toHaveTextContent('Level1');
+  });
+
+  it('shows a celebration after completing a board', () => {
+    render(
+      <SpiderSolitaireGame
+        initialState={{
+          ...stateWithTableau([
+            [card(13)],
+            sequenceFrom(12),
+            ...emptyColumns(8),
+          ]),
+          completedSequences: 7,
+        }}
+        onRunEnd={vi.fn()}
+        onScoreChange={vi.fn()}
+        random={() => 0}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Q ♠' }));
+    fireEvent.click(screen.getByRole('button', { name: 'K ♠' }));
+
+    expect(screen.getByTestId('spider-celebration')).toBeInTheDocument();
+    expect(screen.getByLabelText('Spider Solitaire stats')).toHaveTextContent(
+      'Level2',
+    );
+  });
+});
+
+function stateWithTableau(
+  tableau: SpiderCard[][],
+  stock: SpiderCard[] = [],
+): SpiderSolitaireState {
+  return {
+    difficulty: 'easy',
+    tableau,
+    stock,
+    score: 0,
+    moves: 0,
+    level: 1,
+    completedSequences: 0,
+    completedBoards: 0,
+    status: 'ready',
+    runEndReason: 'none',
+    lastEvent: 'none',
+  };
+}
+
+function scoredPlayableState(): SpiderSolitaireState {
+  return {
+    ...stateWithTableau(
+      Array.from({ length: 10 }, () => [card(1)]),
+      Array.from({ length: 10 }, (_item, index) =>
+        card(((index % 13) + 1) as SpiderRank),
+      ),
+    ),
+    score: 100,
+    completedSequences: 1,
+  };
+}
+
+function card(
+  rank: number,
+  suit: SpiderSuit = 'spades',
+  faceUp = true,
+): SpiderCard {
+  return {
+    id: `${suit}-${rank}-${faceUp ? 'up' : 'down'}-${Math.random()}`,
+    suit,
+    rank: rank as SpiderRank,
+    faceUp,
+  };
+}
+
+function sequenceFrom(rank: number): SpiderCard[] {
+  return Array.from({ length: rank }, (_item, index) => card(rank - index));
+}
+
+function emptyColumns(count: number): SpiderCard[][] {
+  return Array.from({ length: count }, () => []);
+}
