@@ -103,6 +103,31 @@ RSpec.describe Games::SubmitScoreService do
     end
   end
 
+  context 'with minesweeper difficulty game keys' do
+    let(:attributes) do
+      {
+        score: 24_820,
+        duration_ms: 180_000,
+        metadata: {
+          difficulty: 'medium',
+          elapsed_seconds: 180,
+          mines: 24,
+          won: true
+        }
+      }
+    end
+
+    %w[minesweeper_easy minesweeper_medium minesweeper_hard].each do |key|
+      context "with #{key} game key" do
+        let(:game_key) { key }
+
+        it 'creates minesweeper score' do
+          expect(call_service).to have_attributes(game_key: key, score: 24_820)
+        end
+      end
+    end
+  end
+
   context 'with invalid game key' do
     let(:game_key) { 'pong' }
 

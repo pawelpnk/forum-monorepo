@@ -8,13 +8,25 @@ RSpec.describe Games::SummaryResponseBuilder do
     let(:limit) { 5 }
     let(:snake_score) { create(:game_score, user: user, game_key: 'snake', score: 1200) }
     let(:tetris_score) { create(:game_score, :tetris, user: user, score: 900) }
+    let(:expected_game_keys) do
+      %w[
+        snake
+        tetris
+        breakout
+        dx_ball
+        twenty_forty_eight
+        minesweeper_easy
+        minesweeper_medium
+        minesweeper_hard
+      ]
+    end
 
     before do
       GameScore.delete_all
     end
 
     it 'returns all game keys' do
-      expect(result[:games].pluck(:game_key)).to eq(%w[snake tetris breakout dx_ball twenty_forty_eight])
+      expect(result[:games].pluck(:game_key)).to eq(expected_game_keys)
     end
 
     it 'returns leaderboard for each game' do

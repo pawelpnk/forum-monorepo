@@ -2,8 +2,10 @@ import { Link } from '@tanstack/react-router';
 import type { GameKey } from '@forum/shared';
 import { Card } from '../../ui/primitives/card/Card';
 
+type GameRouteKey = GameKey | 'minesweeper';
+
 type Props = {
-  gameKey: GameKey;
+  gameKey: GameRouteKey;
   title: string;
   description: string;
   topScore?: number | null;
@@ -17,18 +19,23 @@ const linkClass =
   'inline-flex w-fit rounded-md bg-zinc-950 px-3 py-2 text-sm font-medium text-zinc-100 transition hover:bg-black dark:bg-zinc-100 dark:text-zinc-950 dark:hover:bg-white';
 
 const gameRoutes: Record<
-  GameKey,
+  GameRouteKey,
   | '/games/snake'
   | '/games/tetris'
   | '/games/breakout'
   | '/games/dx-ball'
   | '/games/2048'
+  | '/games/minesweeper'
 > = {
   snake: '/games/snake',
   tetris: '/games/tetris',
   breakout: '/games/breakout',
   dx_ball: '/games/dx-ball',
   twenty_forty_eight: '/games/2048',
+  minesweeper_easy: '/games/minesweeper',
+  minesweeper_medium: '/games/minesweeper',
+  minesweeper_hard: '/games/minesweeper',
+  minesweeper: '/games/minesweeper',
 };
 
 export function GameCard({ gameKey, title, description, topScore }: Props) {

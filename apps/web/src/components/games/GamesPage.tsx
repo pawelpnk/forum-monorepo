@@ -22,6 +22,7 @@ export function GamesPage() {
     summary.data,
     'twenty_forty_eight',
   );
+  const minesweeperTopScore = topScoreFor(summary.data, 'minesweeper_easy');
 
   return (
     <section className={pageClass}>
@@ -70,6 +71,12 @@ export function GamesPage() {
           title="2048"
           description="Slide matching tiles, merge numbers, and build toward 2048."
           topScore={twentyFortyEightTopScore}
+        />
+        <GameCard
+          gameKey="minesweeper"
+          title="Minesweeper"
+          description="Reveal the board, mark mines, and clear every safe cell."
+          topScore={minesweeperTopScore}
         />
       </div>
     </section>

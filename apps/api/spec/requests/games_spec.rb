@@ -10,6 +10,18 @@ RSpec.describe 'Games', type: :request do
     let(:user) { create(:user) }
     let(:snake_score) { create(:game_score, user: user, game_key: 'snake', score: 1200) }
     let(:tetris_score) { create(:game_score, :tetris, user: user, score: 900) }
+    let(:expected_game_keys) do
+      %w[
+        snake
+        tetris
+        breakout
+        dx_ball
+        twenty_forty_eight
+        minesweeper_easy
+        minesweeper_medium
+        minesweeper_hard
+      ]
+    end
 
     context 'when guest' do
       it 'returns game summaries' do
@@ -19,7 +31,7 @@ RSpec.describe 'Games', type: :request do
         perform_request
 
         expect(response).to have_http_status(:ok)
-        expect(response_json['games'].pluck('game_key')).to eq(%w[snake tetris breakout dx_ball twenty_forty_eight])
+        expect(response_json['games'].pluck('game_key')).to eq(expected_game_keys)
         expect(response_json['games'].first).to include('leaderboard', 'personal_best')
       end
     end

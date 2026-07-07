@@ -44,6 +44,9 @@ describe('GamesPage', () => {
       screen.getByRole('heading', { name: 'DX-Ball' }),
     ).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: '2048' })).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { name: 'Minesweeper' }),
+    ).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Play Snake' })).toHaveAttribute(
       'href',
       '/games/snake',
@@ -52,15 +55,20 @@ describe('GamesPage', () => {
       'href',
       '/games/tetris',
     );
-    expect(
-      screen.getByRole('link', { name: 'Play Breakout' }),
-    ).toHaveAttribute('href', '/games/breakout');
-    expect(
-      screen.getByRole('link', { name: 'Play DX-Ball' }),
-    ).toHaveAttribute('href', '/games/dx-ball');
+    expect(screen.getByRole('link', { name: 'Play Breakout' })).toHaveAttribute(
+      'href',
+      '/games/breakout',
+    );
+    expect(screen.getByRole('link', { name: 'Play DX-Ball' })).toHaveAttribute(
+      'href',
+      '/games/dx-ball',
+    );
     expect(screen.getByRole('link', { name: 'Play 2048' })).toHaveAttribute(
       'href',
       '/games/2048',
     );
+    expect(
+      screen.getByRole('link', { name: 'Play Minesweeper' }),
+    ).toHaveAttribute('href', '/games/minesweeper');
   });
 });

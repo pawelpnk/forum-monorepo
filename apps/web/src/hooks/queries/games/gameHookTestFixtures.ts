@@ -60,5 +60,17 @@ export const gamesSummaryResponse: GamesSummaryResponse = {
       ...gameLeaderboardResponse,
       game_key: 'twenty_forty_eight',
     },
+    {
+      ...gameLeaderboardResponse,
+      game_key: 'minesweeper_easy',
+    },
+    {
+      ...gameLeaderboardResponse,
+      game_key: 'minesweeper_medium',
+    },
+    {
+      ...gameLeaderboardResponse,
+      game_key: 'minesweeper_hard',
+    },
   ],
 };

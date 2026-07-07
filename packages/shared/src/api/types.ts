@@ -170,7 +170,10 @@ export type GameKey =
   | 'tetris'
   | 'breakout'
   | 'dx_ball'
-  | 'twenty_forty_eight';
+  | 'twenty_forty_eight'
+  | 'minesweeper_easy'
+  | 'minesweeper_medium'
+  | 'minesweeper_hard';
 
 export type GameScore = {
   id: number;

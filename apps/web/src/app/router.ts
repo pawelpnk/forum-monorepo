@@ -26,6 +26,7 @@ import { TetrisPage } from '../components/games/TetrisPage';
 import { BreakoutPage } from '../components/games/BreakoutPage';
 import { DxBallPage } from '../components/games/DxBallPage';
 import { TwentyFortyEightPage } from '../components/games/TwentyFortyEightPage';
+import { MinesweeperPage } from '../components/games/MinesweeperPage';
 import { DemoMailboxPage } from '../components/demoMailbox/DemoMailboxPage';
 import { FilePackagesPage } from '../components/filePackages/FilePackagesPage';
 
@@ -105,6 +106,12 @@ const twentyFortyEightRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/games/2048',
   component: TwentyFortyEightPage,
+});
+
+const minesweeperRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/games/minesweeper',
+  component: MinesweeperPage,
 });
 
 const searchRoute = createRoute({
@@ -200,6 +207,7 @@ const routeTree = rootRoute.addChildren([
   breakoutRoute,
   dxBallRoute,
   twentyFortyEightRoute,
+  minesweeperRoute,
   searchRoute,
   notificationsRoute,
   messagesRoute,
