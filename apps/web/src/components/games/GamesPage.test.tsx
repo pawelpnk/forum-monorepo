@@ -26,7 +26,7 @@ vi.mock('../../hooks/queries/games/useGamesSummary', () => ({
 }));
 
 describe('GamesPage', () => {
-  it('renders Snake and Tetris cards', () => {
+  it('renders game cards', () => {
     vi.mocked(useGamesSummary).mockReturnValue({
       data: gamesSummaryResponse,
       error: null,
@@ -37,6 +37,12 @@ describe('GamesPage', () => {
 
     expect(screen.getByRole('heading', { name: 'Snake' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Tetris' })).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { name: 'Breakout' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { name: 'DX-Ball' }),
+    ).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Play Snake' })).toHaveAttribute(
       'href',
       '/games/snake',
@@ -45,5 +51,11 @@ describe('GamesPage', () => {
       'href',
       '/games/tetris',
     );
+    expect(
+      screen.getByRole('link', { name: 'Play Breakout' }),
+    ).toHaveAttribute('href', '/games/breakout');
+    expect(
+      screen.getByRole('link', { name: 'Play DX-Ball' }),
+    ).toHaveAttribute('href', '/games/dx-ball');
   });
 });

@@ -1,0 +1,24 @@
+import { BrickBreakerGame } from './BrickBreakerGame';
+import { dxBallConfig } from './brickBreakerConfigs';
+import type { BrickBreakerState } from './brickBreakerEngine';
+
+type Props = {
+  initialState?: BrickBreakerState;
+  onGameOver: (score: number, metadata: Record<string, unknown>) => void;
+  onScoreChange: (score: number) => void;
+};
+
+export function DxBallGame({
+  initialState,
+  onGameOver,
+  onScoreChange,
+}: Props) {
+  return (
+    <BrickBreakerGame
+      config={dxBallConfig}
+      initialState={initialState}
+      onGameOver={onGameOver}
+      onScoreChange={onScoreChange}
+    />
+  );
+}

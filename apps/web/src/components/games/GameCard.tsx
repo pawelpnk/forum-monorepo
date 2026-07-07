@@ -16,8 +16,18 @@ const scoreClass = 'text-sm font-medium text-zinc-700 dark:text-zinc-300';
 const linkClass =
   'inline-flex w-fit rounded-md bg-zinc-950 px-3 py-2 text-sm font-medium text-zinc-100 transition hover:bg-black dark:bg-zinc-100 dark:text-zinc-950 dark:hover:bg-white';
 
+const gameRoutes: Record<
+  GameKey,
+  '/games/snake' | '/games/tetris' | '/games/breakout' | '/games/dx-ball'
+> = {
+  snake: '/games/snake',
+  tetris: '/games/tetris',
+  breakout: '/games/breakout',
+  dx_ball: '/games/dx-ball',
+};
+
 export function GameCard({ gameKey, title, description, topScore }: Props) {
-  const route = gameKey === 'snake' ? '/games/snake' : '/games/tetris';
+  const route = gameRoutes[gameKey];
 
   return (
     <Card className={cardClass}>

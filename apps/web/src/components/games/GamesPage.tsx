@@ -16,6 +16,8 @@ export function GamesPage() {
   const summary = useGamesSummary();
   const snakeTopScore = topScoreFor(summary.data, 'snake');
   const tetrisTopScore = topScoreFor(summary.data, 'tetris');
+  const breakoutTopScore = topScoreFor(summary.data, 'breakout');
+  const dxBallTopScore = topScoreFor(summary.data, 'dx_ball');
 
   return (
     <section className={pageClass}>
@@ -46,6 +48,18 @@ export function GamesPage() {
           title="Tetris"
           description="Stack falling pieces, clear lines, and keep the board alive."
           topScore={tetrisTopScore}
+        />
+        <GameCard
+          gameKey="breakout"
+          title="Breakout"
+          description="Bounce through classic brick walls and catch falling power-ups."
+          topScore={breakoutTopScore}
+        />
+        <GameCard
+          gameKey="dx_ball"
+          title="DX-Ball"
+          description="Clear arcade-style brick boards with faster drops and sharper layouts."
+          topScore={dxBallTopScore}
         />
       </div>
     </section>

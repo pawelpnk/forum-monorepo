@@ -48,5 +48,13 @@ export const gamesSummaryResponse: GamesSummaryResponse = {
       ...gameLeaderboardResponse,
       game_key: 'tetris',
     },
+    {
+      ...gameLeaderboardResponse,
+      game_key: 'breakout',
+    },
+    {
+      ...gameLeaderboardResponse,
+      game_key: 'dx_ball',
+    },
   ],
 };

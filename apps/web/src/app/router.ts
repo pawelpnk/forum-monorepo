@@ -23,6 +23,8 @@ import { NotificationsPage } from '../components/notifications/NotificationsPage
 import { GamesPage } from '../components/games/GamesPage';
 import { SnakePage } from '../components/games/SnakePage';
 import { TetrisPage } from '../components/games/TetrisPage';
+import { BreakoutPage } from '../components/games/BreakoutPage';
+import { DxBallPage } from '../components/games/DxBallPage';
 import { DemoMailboxPage } from '../components/demoMailbox/DemoMailboxPage';
 import { FilePackagesPage } from '../components/filePackages/FilePackagesPage';
 
@@ -84,6 +86,18 @@ const tetrisRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/games/tetris',
   component: TetrisPage,
+});
+
+const breakoutRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/games/breakout',
+  component: BreakoutPage,
+});
+
+const dxBallRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/games/dx-ball',
+  component: DxBallPage,
 });
 
 const searchRoute = createRoute({
@@ -176,6 +190,8 @@ const routeTree = rootRoute.addChildren([
   gamesRoute,
   snakeRoute,
   tetrisRoute,
+  breakoutRoute,
+  dxBallRoute,
   searchRoute,
   notificationsRoute,
   messagesRoute,

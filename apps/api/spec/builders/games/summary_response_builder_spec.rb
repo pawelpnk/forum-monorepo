@@ -14,7 +14,7 @@ RSpec.describe Games::SummaryResponseBuilder do
     end
 
     it 'returns all game keys' do
-      expect(result[:games].pluck(:game_key)).to eq(%w[snake tetris])
+      expect(result[:games].pluck(:game_key)).to eq(%w[snake tetris breakout dx_ball])
     end
 
     it 'returns leaderboard for each game' do

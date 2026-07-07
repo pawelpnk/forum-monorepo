@@ -46,6 +46,44 @@ RSpec.describe Games::SubmitScoreService do
     end
   end
 
+  context 'with breakout game key' do
+    let(:game_key) { 'breakout' }
+    let(:attributes) do
+      {
+        score: 1800,
+        duration_ms: 150_000,
+        metadata: {
+          level: 3,
+          lives: 1,
+          bricks_cleared: 48
+        }
+      }
+    end
+
+    it 'creates breakout score' do
+      expect(call_service).to have_attributes(game_key: 'breakout', score: 1800)
+    end
+  end
+
+  context 'with dx_ball game key' do
+    let(:game_key) { 'dx_ball' }
+    let(:attributes) do
+      {
+        score: 2600,
+        duration_ms: 180_000,
+        metadata: {
+          level: 4,
+          lives: 2,
+          bricks_cleared: 52
+        }
+      }
+    end
+
+    it 'creates dx_ball score' do
+      expect(call_service).to have_attributes(game_key: 'dx_ball', score: 2600)
+    end
+  end
+
   context 'with invalid game key' do
     let(:game_key) { 'pong' }
 

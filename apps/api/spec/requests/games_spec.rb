@@ -19,7 +19,7 @@ RSpec.describe 'Games', type: :request do
         perform_request
 
         expect(response).to have_http_status(:ok)
-        expect(response_json['games'].pluck('game_key')).to eq(%w[snake tetris])
+        expect(response_json['games'].pluck('game_key')).to eq(%w[snake tetris breakout dx_ball])
         expect(response_json['games'].first).to include('leaderboard', 'personal_best')
       end
     end
