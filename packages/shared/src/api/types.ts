@@ -165,7 +165,12 @@ export type User = {
   restriction_status?: UserRestrictionStatus;
 };
 
-export type GameKey = 'snake' | 'tetris' | 'breakout' | 'dx_ball';
+export type GameKey =
+  | 'snake'
+  | 'tetris'
+  | 'breakout'
+  | 'dx_ball'
+  | 'twenty_forty_eight';
 
 export type GameScore = {
   id: number;

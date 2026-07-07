@@ -84,6 +84,25 @@ RSpec.describe Games::SubmitScoreService do
     end
   end
 
+  context 'with 2048 game key' do
+    let(:game_key) { 'twenty_forty_eight' }
+    let(:attributes) do
+      {
+        score: 4096,
+        duration_ms: 210_000,
+        metadata: {
+          moves: 144,
+          max_tile: 2048,
+          won: true
+        }
+      }
+    end
+
+    it 'creates 2048 score' do
+      expect(call_service).to have_attributes(game_key: 'twenty_forty_eight', score: 4096)
+    end
+  end
+
   context 'with invalid game key' do
     let(:game_key) { 'pong' }
 

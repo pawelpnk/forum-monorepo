@@ -56,5 +56,9 @@ export const gamesSummaryResponse: GamesSummaryResponse = {
       ...gameLeaderboardResponse,
       game_key: 'dx_ball',
     },
+    {
+      ...gameLeaderboardResponse,
+      game_key: 'twenty_forty_eight',
+    },
   ],
 };

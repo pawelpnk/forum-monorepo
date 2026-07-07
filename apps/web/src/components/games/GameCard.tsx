@@ -18,12 +18,17 @@ const linkClass =
 
 const gameRoutes: Record<
   GameKey,
-  '/games/snake' | '/games/tetris' | '/games/breakout' | '/games/dx-ball'
+  | '/games/snake'
+  | '/games/tetris'
+  | '/games/breakout'
+  | '/games/dx-ball'
+  | '/games/2048'
 > = {
   snake: '/games/snake',
   tetris: '/games/tetris',
   breakout: '/games/breakout',
   dx_ball: '/games/dx-ball',
+  twenty_forty_eight: '/games/2048',
 };
 
 export function GameCard({ gameKey, title, description, topScore }: Props) {

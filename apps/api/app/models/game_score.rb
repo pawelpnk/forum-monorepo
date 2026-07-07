@@ -1,5 +1,5 @@
 class GameScore < ApplicationRecord
-  GAME_KEYS = %w[snake tetris breakout dx_ball].freeze
+  GAME_KEYS = %w[snake tetris breakout dx_ball twenty_forty_eight].freeze
 
   belongs_to :user
 
