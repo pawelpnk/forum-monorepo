@@ -14,6 +14,7 @@ import {
 
 type Props = {
   onGameOver: (score: number, metadata: Record<string, unknown>) => void;
+  onGameReset?: () => void;
   onScoreChange: (score: number) => void;
 };
 
@@ -23,6 +24,9 @@ const gameLayoutClass =
 const playAreaClass = 'flex flex-col items-center gap-3 lg:block';
 const controlsClass =
   'grid grid-cols-3 gap-1 [&_button]:min-w-0 [&_button]:w-full [&_button]:px-1.5';
+const endRunActionClass =
+  'border-t border-zinc-200 pt-3 dark:border-zinc-800';
+const endRunButtonClass = 'w-full';
 const boardClass =
   'grid w-fit rounded-lg border-2 border-zinc-400 bg-zinc-100 p-1.5 shadow-sm dark:border-zinc-600 dark:bg-zinc-950 sm:p-2';
 const cellClass =
@@ -70,7 +74,7 @@ const checkboxClass = 'h-4 w-4 accent-zinc-950 dark:accent-zinc-100';
 const touchControlsClass =
   'mt-2 flex w-full max-w-xs flex-col items-center gap-2 lg:hidden';
 const touchControlsGridClass = 'grid w-fit grid-cols-3 gap-2';
-const touchControlsBottomClass = 'grid w-full grid-cols-2 gap-2';
+const touchControlsBottomClass = 'grid w-full grid-cols-3 gap-2';
 const touchSpacerClass = 'h-14 w-14';
 const touchButtonClass =
   'flex h-14 w-14 touch-none select-none items-center justify-center rounded-lg border border-zinc-300 bg-white text-xl font-semibold text-zinc-950 shadow-sm transition active:scale-95 active:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-50 dark:active:bg-zinc-800';
@@ -78,10 +82,11 @@ const touchWideButtonClass = 'w-full px-3 text-sm';
 
 const movementKeys = ['ArrowLeft', 'ArrowRight', 'ArrowDown', 'ArrowUp', ' '];
 
-export function TetrisGame({ onGameOver, onScoreChange }: Props) {
+export function TetrisGame({ onGameOver, onGameReset, onScoreChange }: Props) {
   const [state, setState] = useState(() => createInitialTetrisState('T', 'O'));
   const [showLandingGuide, setShowLandingGuide] = useState(true);
   const reportedGameOverRef = useRef(false);
+  const runEndReasonRef = useRef<'automatic' | 'manual'>('automatic');
 
   const moveLeft = useCallback(() => {
     setState((current) =>
@@ -175,6 +180,7 @@ export function TetrisGame({ onGameOver, onScoreChange }: Props) {
 
     reportedGameOverRef.current = true;
     onGameOver(state.score, {
+      run_end_reason: runEndReasonRef.current,
       lines: state.lines,
       level: state.level,
     });
@@ -186,6 +192,24 @@ export function TetrisGame({ onGameOver, onScoreChange }: Props) {
   );
 
   function startGame() {
+    if (state.status === 'game_over') {
+      const nextState = {
+        ...createInitialTetrisState('T', 'O'),
+        status: 'playing' as const,
+      };
+
+      reportedGameOverRef.current = false;
+      runEndReasonRef.current = 'automatic';
+      onGameReset?.();
+      setState(nextState);
+      onScoreChange(nextState.score);
+      return;
+    }
+
+    if (state.status === 'ready') {
+      onGameReset?.();
+    }
+
     setState((current) => ({ ...current, status: 'playing' }));
   }
 
@@ -198,9 +222,20 @@ export function TetrisGame({ onGameOver, onScoreChange }: Props) {
 
   function restartGame() {
     const nextState = createInitialTetrisState('T', 'O');
+
     reportedGameOverRef.current = false;
+    runEndReasonRef.current = 'automatic';
+    onGameReset?.();
     setState(nextState);
     onScoreChange(nextState.score);
+  }
+
+  function endRun() {
+    if (state.status === 'game_over') return;
+    if (!window.confirm('End this run and submit your current score?')) return;
+
+    runEndReasonRef.current = 'manual';
+    setState((current) => ({ ...current, status: 'game_over' }));
   }
 
   return (
@@ -340,6 +375,14 @@ export function TetrisGame({ onGameOver, onScoreChange }: Props) {
                     ? 'Start'
                     : 'Pause'}
               </TouchControlButton>
+              <TouchControlButton
+                ariaLabel="End run"
+                title="End Run"
+                className={touchWideButtonClass}
+                onAction={endRun}
+              >
+                End Run
+              </TouchControlButton>
             </div>
           </div>
         </div>
@@ -380,6 +423,17 @@ export function TetrisGame({ onGameOver, onScoreChange }: Props) {
             </Button>
             <Button variant="secondary" size="sm" onClick={restartGame}>
               Restart
+            </Button>
+          </div>
+
+          <div className={endRunActionClass}>
+            <Button
+              variant="secondary"
+              size="sm"
+              className={endRunButtonClass}
+              onClick={endRun}
+            >
+              End Run
             </Button>
           </div>
 

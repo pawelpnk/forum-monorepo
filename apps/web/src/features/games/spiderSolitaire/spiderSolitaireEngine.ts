@@ -208,7 +208,6 @@ export function endSpiderSolitaireRun(
   reason: Exclude<SpiderSolitaireRunEndReason, 'none'> = 'manual',
 ): SpiderSolitaireState {
   if (state.status === 'run_ended') return state;
-  if (reason === 'manual' && !canSubmitSpiderSolitaireRun(state)) return state;
 
   return {
     ...state,

@@ -16,7 +16,7 @@ const titleClass = 'text-lg font-semibold text-zinc-950 dark:text-zinc-50';
 const descriptionClass = 'text-sm text-zinc-600 dark:text-zinc-400';
 const scoreClass = 'text-sm font-medium text-zinc-700 dark:text-zinc-300';
 const linkClass =
-  'inline-flex w-fit rounded-md bg-zinc-950 px-3 py-2 text-sm font-medium text-zinc-100 transition hover:bg-black dark:bg-zinc-100 dark:text-zinc-950 dark:hover:bg-white';
+  'inline-flex w-full justify-center rounded-md bg-zinc-950 px-3 py-2 text-sm font-medium text-zinc-100 transition hover:bg-black sm:w-24 dark:bg-zinc-100 dark:text-zinc-950 dark:hover:bg-white';
 
 const gameRoutes: Record<
   GameRouteKey,
@@ -54,7 +54,7 @@ export function GameCard({ gameKey, title, description, topScore }: Props) {
       </div>
       <div className={scoreClass}>Top score: {topScore ?? 'No scores yet'}</div>
       <Link to={route} className={linkClass}>
-        Play {title}
+        Play
       </Link>
     </Card>
   );

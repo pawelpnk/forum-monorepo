@@ -19,6 +19,7 @@ type Props = {
   config: BrickBreakerConfig;
   initialState?: BrickBreakerState;
   onGameOver: (score: number, metadata: Record<string, unknown>) => void;
+  onGameReset?: () => void;
   onScoreChange: (score: number) => void;
 };
 
@@ -33,7 +34,7 @@ const gameLayoutClass =
 const playAreaClass =
   'flex flex-col items-center gap-3 min-[1700px]:items-start';
 const controlsClass =
-  'grid w-full max-w-sm grid-cols-3 gap-1 [&_button]:min-w-0 [&_button]:w-full [&_button]:px-1.5 [&_button]:text-xs sm:[&_button]:text-sm';
+  'grid w-full max-w-md grid-cols-4 gap-1 [&_button]:min-w-0 [&_button]:w-full [&_button]:px-1.5 [&_button]:text-xs sm:[&_button]:text-sm';
 const boardFrameClass =
   'w-full max-w-5xl overflow-hidden rounded-lg border border-cyan-100/40 bg-zinc-950 shadow-lg shadow-cyan-950/20 xl:max-w-none dark:border-cyan-300/20';
 const boardSvgClass = 'block h-auto w-full touch-none select-none';
@@ -43,8 +44,7 @@ const statsClass =
   'grid grid-cols-3 gap-x-3 rounded-md bg-zinc-50 px-2 py-1 dark:bg-zinc-900';
 const statLabelClass =
   'text-[0.625rem] uppercase text-zinc-500 dark:text-zinc-400';
-const statValueClass =
-  'text-xs font-semibold text-zinc-950 dark:text-zinc-50';
+const statValueClass = 'text-xs font-semibold text-zinc-950 dark:text-zinc-50';
 const statusClass =
   'rounded-md bg-zinc-100 px-2 py-1 text-xs font-medium text-zinc-700 dark:bg-zinc-900 dark:text-zinc-300';
 const sidePanelClass =
@@ -57,8 +57,7 @@ const statRowClass = 'flex items-center justify-between gap-4 py-2';
 const sideStatLabelClass = 'text-zinc-500 dark:text-zinc-400';
 const sideStatValueClass =
   'text-right font-medium text-zinc-950 dark:text-zinc-50';
-const touchControlsClass =
-  'grid w-full max-w-sm grid-cols-2 gap-2 lg:hidden';
+const touchControlsClass = 'grid w-full max-w-sm grid-cols-2 gap-2 lg:hidden';
 const touchButtonClass =
   'flex h-14 touch-none select-none items-center justify-center rounded-lg border border-zinc-300 bg-white text-xl font-semibold text-zinc-950 shadow-sm transition active:scale-95 active:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-50 dark:active:bg-zinc-800';
 
@@ -75,12 +74,14 @@ export function BrickBreakerGame({
   config,
   initialState,
   onGameOver,
+  onGameReset,
   onScoreChange,
 }: Props) {
   const [state, setState] = useState(
     () => initialState ?? createInitialBrickBreakerState(config),
   );
   const reportedGameOverRef = useRef(false);
+  const runEndReasonRef = useRef<'automatic' | 'manual'>('automatic');
   const movementInputRef = useRef<MovementInput>({ left: false, right: false });
   const lastFrameAtRef = useRef<number | null>(null);
 
@@ -142,7 +143,9 @@ export function BrickBreakerGame({
       const deltaMs = Math.min(Math.max(timestamp - previous, 0), 48);
       lastFrameAtRef.current = timestamp;
 
-      setState((current) => tickBrickBreaker(current, config, Math.random, deltaMs));
+      setState((current) =>
+        tickBrickBreaker(current, config, Math.random, deltaMs),
+      );
       frameId = window.requestAnimationFrame(step);
     }
 
@@ -161,6 +164,7 @@ export function BrickBreakerGame({
 
     reportedGameOverRef.current = true;
     onGameOver(state.score, {
+      run_end_reason: runEndReasonRef.current,
       level: state.level,
       board: state.boardName,
       lives: state.lives,
@@ -169,6 +173,25 @@ export function BrickBreakerGame({
   }, [onGameOver, onScoreChange, state]);
 
   function startGame() {
+    if (state.status === 'game_over') {
+      const nextState = {
+        ...createInitialBrickBreakerState(config),
+        status: 'playing' as const,
+      };
+
+      movementInputRef.current = { left: false, right: false };
+      reportedGameOverRef.current = false;
+      runEndReasonRef.current = 'automatic';
+      onGameReset?.();
+      setState(nextState);
+      onScoreChange(nextState.score);
+      return;
+    }
+
+    if (state.status === 'ready') {
+      onGameReset?.();
+    }
+
     setState((current) =>
       current.status === 'game_over'
         ? current
@@ -194,8 +217,23 @@ export function BrickBreakerGame({
 
     movementInputRef.current = { left: false, right: false };
     reportedGameOverRef.current = false;
+    runEndReasonRef.current = 'automatic';
+    onGameReset?.();
     setState(nextState);
     onScoreChange(nextState.score);
+  }
+
+  function endRun() {
+    if (state.status === 'game_over') return;
+    if (!window.confirm('End this run and submit your current score?')) return;
+
+    movementInputRef.current = { left: false, right: false };
+    runEndReasonRef.current = 'manual';
+    setState((current) => ({
+      ...current,
+      status: 'game_over',
+      paddle: { ...current.paddle, direction: 0 },
+    }));
   }
 
   const paddleWidth = paddleWidthForState(state, config);
@@ -219,6 +257,9 @@ export function BrickBreakerGame({
         </Button>
         <Button variant="secondary" size="sm" onClick={restartGame}>
           Restart
+        </Button>
+        <Button variant="secondary" size="sm" onClick={endRun}>
+          End Run
         </Button>
       </div>
 
@@ -262,7 +303,10 @@ export function BrickBreakerGame({
                   y1="0"
                   y2="1"
                 >
-                  <stop offset="0%" stopColor={config.colors.backgroundAccent} />
+                  <stop
+                    offset="0%"
+                    stopColor={config.colors.backgroundAccent}
+                  />
                   <stop offset="54%" stopColor={config.colors.background} />
                   <stop offset="100%" stopColor="#020617" />
                 </linearGradient>
@@ -282,7 +326,13 @@ export function BrickBreakerGame({
                   <stop offset="58%" stopColor={config.colors.ball} />
                   <stop offset="100%" stopColor={config.colors.ballGlow} />
                 </radialGradient>
-                <filter id={`${config.variant}-soft-glow`} x="-40%" y="-40%" width="180%" height="180%">
+                <filter
+                  id={`${config.variant}-soft-glow`}
+                  x="-40%"
+                  y="-40%"
+                  width="180%"
+                  height="180%"
+                >
                   <feGaussianBlur stdDeviation="3" result="blur" />
                   <feMerge>
                     <feMergeNode in="blur" />
@@ -388,7 +438,10 @@ export function BrickBreakerGame({
           </div>
         </div>
 
-        <aside className={sidePanelClass} aria-label={`${config.title} details`}>
+        <aside
+          className={sidePanelClass}
+          aria-label={`${config.title} details`}
+        >
           <section>
             <h2 className={panelTitleClass}>{state.boardName}</h2>
             <dl className={sideStatsClass}>
@@ -423,7 +476,8 @@ function BrickShape({
   brick: BrickBreakerBrick;
   config: BrickBreakerConfig;
 }) {
-  const fill = config.colors.bricks[brick.colorIndex] ?? config.colors.bricks[0];
+  const fill =
+    config.colors.bricks[brick.colorIndex] ?? config.colors.bricks[0];
   const opacity = 0.76 + (brick.strength / brick.maxStrength) * 0.24;
 
   return (

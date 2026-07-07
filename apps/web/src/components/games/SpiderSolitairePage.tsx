@@ -69,8 +69,14 @@ export function SpiderSolitairePage() {
         typeof metadata.completed_sequences === 'number'
           ? metadata.completed_sequences
           : 0;
+      const endedManually = metadata.run_end_reason === 'manual';
 
-      if (finalScore <= 0 && completedBoards <= 0 && completedSequences <= 0) {
+      if (
+        !endedManually &&
+        finalScore <= 0 &&
+        completedBoards <= 0 &&
+        completedSequences <= 0
+      ) {
         return;
       }
 
@@ -142,6 +148,7 @@ export function SpiderSolitairePage() {
             key={resetSignal}
             initialDifficulty={difficulty}
             onDifficultyChange={handleDifficultyChange}
+            onGameReset={resetPageGameState}
             onRunEnd={handleRunEnd}
             onScoreChange={setScore}
           />

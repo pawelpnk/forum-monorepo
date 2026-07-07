@@ -22,6 +22,7 @@ describe('MinesweeperGame', () => {
       screen.getByRole('button', { name: 'New Game' }),
     ).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Restart' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'End Run' })).toBeInTheDocument();
     expect(screen.getByLabelText('Difficulty')).toBeInTheDocument();
   });
 
@@ -91,5 +92,32 @@ describe('MinesweeperGame', () => {
       'data-cell-state',
       'hidden',
     );
+  });
+
+  it('ends manually and disables board actions', () => {
+    const onGameOver = vi.fn();
+    const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(true);
+
+    render(
+      <MinesweeperGame
+        random={() => 0}
+        onGameOver={onGameOver}
+        onScoreChange={vi.fn()}
+      />,
+    );
+
+    fireEvent.click(screen.getByTestId('minesweeper-cell-0-0'));
+    fireEvent.click(screen.getByRole('button', { name: 'End Run' }));
+    fireEvent.click(screen.getByRole('button', { name: 'End Run' }));
+
+    expect(onGameOver).toHaveBeenCalledTimes(1);
+    expect(onGameOver).toHaveBeenCalledWith(
+      expect.any(Number),
+      expect.objectContaining({ run_end_reason: 'manual', won: false }),
+    );
+    expect(screen.getByText('ended')).toBeInTheDocument();
+    expect(screen.getByTestId('minesweeper-cell-1-1')).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Flag Mode' })).toBeDisabled();
+    confirmSpy.mockRestore();
   });
 });

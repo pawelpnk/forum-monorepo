@@ -35,7 +35,7 @@ const longPressDelayMs = 500;
 
 const wrapperClass = 'space-y-4';
 const controlsClass =
-  'grid w-full max-w-xl grid-cols-2 gap-2 sm:grid-cols-3 [&_button]:min-w-0 [&_button]:w-full';
+  'grid w-full max-w-xl grid-cols-2 gap-2 sm:grid-cols-4 [&_button]:min-w-0 [&_button]:w-full';
 const settingsClass =
   'flex w-full max-w-xl flex-wrap items-end gap-3 rounded-lg border border-zinc-300 bg-white p-3 dark:border-zinc-700 dark:bg-zinc-950';
 const selectWrapClass = 'min-w-40 flex-1 space-y-1';
@@ -88,6 +88,7 @@ export function MinesweeperGame({
   );
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
   const [flagMode, setFlagMode] = useState(false);
+  const [runEnded, setRunEnded] = useState(false);
   const reportedGameOverRef = useRef(false);
   const startedAtRef = useRef<number | null>(null);
   const longPressTimerRef = useRef<number | null>(null);
@@ -119,6 +120,7 @@ export function MinesweeperGame({
       startedAtRef.current = null;
       setDifficulty(nextDifficulty);
       setFlagMode(false);
+      setRunEnded(false);
       setElapsedSeconds(0);
       setState(nextState);
       onGameReset?.();
@@ -158,7 +160,7 @@ export function MinesweeperGame({
   );
 
   useEffect(() => {
-    if (state.status !== 'playing') return undefined;
+    if (runEnded || state.status !== 'playing') return undefined;
 
     if (startedAtRef.current === null) {
       startedAtRef.current = Date.now() - elapsedSeconds * 1000;
@@ -174,7 +176,7 @@ export function MinesweeperGame({
     const intervalId = window.setInterval(updateElapsedSeconds, 1000);
 
     return () => window.clearInterval(intervalId);
-  }, [elapsedSeconds, state.status]);
+  }, [elapsedSeconds, runEnded, state.status]);
 
   useEffect(() => {
     const displayScore =
@@ -219,7 +221,39 @@ export function MinesweeperGame({
     startNewGame(event.target.value as MinesweeperDifficulty);
   }
 
+  function handleEndRun() {
+    if (
+      runEnded ||
+      state.status === 'won' ||
+      state.status === 'lost' ||
+      !window.confirm('End this run and submit your current score?')
+    ) {
+      return;
+    }
+
+    clearLongPressTimer();
+    setRunEnded(true);
+
+    const finalElapsedSeconds = elapsedSecondsNow();
+    const finalScore = state.revealedCount;
+
+    onScoreChange(finalScore);
+    onGameOver(finalScore, {
+      difficulty: state.difficulty,
+      elapsed_seconds: finalElapsedSeconds,
+      flags_used: state.flagsUsed,
+      mines: state.mineCount,
+      revealed_cells: state.revealedCount,
+      run_end_reason: 'manual',
+      width: state.width,
+      height: state.height,
+      won: false,
+    });
+  }
+
   function handleCellClick(cell: MinesweeperCell) {
+    if (runEnded) return;
+
     const key = cellKey(cell);
 
     if (longPressedCellRef.current === key) {
@@ -240,6 +274,8 @@ export function MinesweeperGame({
     cell: MinesweeperCell,
   ) {
     event.preventDefault();
+    if (runEnded) return;
+
     flagCell(cell.x, cell.y);
   }
 
@@ -247,6 +283,7 @@ export function MinesweeperGame({
     event: ReactPointerEvent<HTMLButtonElement>,
     cell: MinesweeperCell,
   ) {
+    if (runEnded) return;
     if (event.pointerType === 'mouse') return;
 
     clearLongPressTimer();
@@ -260,7 +297,9 @@ export function MinesweeperGame({
     }, longPressDelayMs);
   }
 
-  const statusText = statusLabelFor(state.status);
+  const statusText = runEnded ? 'ended' : statusLabelFor(state.status);
+  const isRunEnded =
+    runEnded || state.status === 'won' || state.status === 'lost';
 
   return (
     <div className={wrapperClass}>
@@ -276,9 +315,18 @@ export function MinesweeperGame({
           Restart
         </Button>
         <Button
+          variant="secondary"
+          size="sm"
+          disabled={isRunEnded}
+          onClick={handleEndRun}
+        >
+          End Run
+        </Button>
+        <Button
           aria-pressed={flagMode}
           size="sm"
           variant={flagMode ? 'primary' : 'secondary'}
+          disabled={isRunEnded}
           onClick={() => setFlagMode((enabled) => !enabled)}
         >
           Flag Mode
@@ -338,7 +386,11 @@ export function MinesweeperGame({
             </div>
           </dl>
 
-          <span className={statusClassFor(state.status)}>{statusText}</span>
+          <span
+            className={runEnded ? statusClass : statusClassFor(state.status)}
+          >
+            {statusText}
+          </span>
         </div>
 
         <div
@@ -358,7 +410,7 @@ export function MinesweeperGame({
                 className={joinClasses(cellClass, cellClassFor(cell))}
                 data-cell-state={cellStateFor(cell)}
                 data-testid={`minesweeper-cell-${cell.x}-${cell.y}`}
-                disabled={state.status === 'won' || state.status === 'lost'}
+                disabled={isRunEnded}
                 role="gridcell"
                 type="button"
                 onClick={() => handleCellClick(cell)}

@@ -15,6 +15,7 @@ import type {
 type Props = {
   initialState?: TwentyFortyEightState;
   onGameOver: (score: number, metadata: Record<string, unknown>) => void;
+  onGameReset?: () => void;
   onScoreChange: (score: number) => void;
   random?: () => number;
 };
@@ -26,7 +27,7 @@ type SwipeStart = {
 
 const wrapperClass = 'space-y-4';
 const controlsClass =
-  'grid w-full max-w-sm grid-cols-2 gap-2 [&_button]:min-w-0 [&_button]:w-full';
+  'grid w-full max-w-md grid-cols-3 gap-2 [&_button]:min-w-0 [&_button]:w-full';
 const boardWrapClass = 'flex flex-col items-center gap-3';
 const statusPanelClass =
   'flex max-w-full flex-wrap items-center justify-center gap-2 rounded-lg border border-zinc-300 bg-white p-2 dark:border-zinc-700 dark:bg-zinc-950';
@@ -34,8 +35,7 @@ const statsClass =
   'grid grid-cols-3 gap-x-3 rounded-md bg-zinc-50 px-2 py-1 dark:bg-zinc-900';
 const statLabelClass =
   'text-[0.625rem] uppercase text-zinc-500 dark:text-zinc-400';
-const statValueClass =
-  'text-xs font-semibold text-zinc-950 dark:text-zinc-50';
+const statValueClass = 'text-xs font-semibold text-zinc-950 dark:text-zinc-50';
 const statusClass =
   'rounded-md bg-zinc-100 px-2 py-1 text-xs font-medium text-zinc-700 dark:bg-zinc-900 dark:text-zinc-300';
 const winClass =
@@ -44,10 +44,8 @@ const boardClass =
   'grid aspect-square w-full max-w-[min(100%,34rem)] touch-none select-none grid-cols-4 gap-2 rounded-xl bg-zinc-300 p-2 shadow-lg shadow-zinc-950/10 dark:bg-zinc-800 sm:gap-3 sm:p-3 lg:max-w-[38rem]';
 const cellClass =
   'flex aspect-square min-w-0 items-center justify-center rounded-lg text-xl font-bold tabular-nums text-zinc-900 shadow-inner sm:text-3xl lg:text-4xl';
-const emptyCellClass =
-  'bg-zinc-200/70 text-transparent dark:bg-zinc-900/70';
-const touchControlsClass =
-  'grid w-full max-w-sm grid-cols-3 gap-2 lg:hidden';
+const emptyCellClass = 'bg-zinc-200/70 text-transparent dark:bg-zinc-900/70';
+const touchControlsClass = 'grid w-full max-w-sm grid-cols-3 gap-2 lg:hidden';
 const touchSpacerClass = 'h-14 w-full';
 const touchButtonClass =
   'flex h-14 touch-none select-none items-center justify-center rounded-lg border border-zinc-300 bg-white text-xl font-semibold text-zinc-950 shadow-sm transition active:scale-95 active:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-50 dark:active:bg-zinc-800';
@@ -70,6 +68,7 @@ const directionKeys: Record<string, TwentyFortyEightDirection> = {
 export function TwentyFortyEightGame({
   initialState,
   onGameOver,
+  onGameReset,
   onScoreChange,
   random = Math.random,
 }: Props) {
@@ -77,6 +76,7 @@ export function TwentyFortyEightGame({
     () => initialState ?? createInitialTwentyFortyEightState(random),
   );
   const reportedGameOverRef = useRef(false);
+  const runEndReasonRef = useRef<'automatic' | 'manual'>('automatic');
   const swipeStartRef = useRef<SwipeStart | null>(null);
 
   const move = useCallback(
@@ -107,6 +107,7 @@ export function TwentyFortyEightGame({
 
     reportedGameOverRef.current = true;
     onGameOver(state.score, {
+      run_end_reason: runEndReasonRef.current,
       moves: state.moves,
       max_tile: maxTileForBoard(state.board),
       won: state.hasWon,
@@ -115,10 +116,22 @@ export function TwentyFortyEightGame({
 
   function newGame() {
     const nextState = createInitialTwentyFortyEightState(random);
+
     reportedGameOverRef.current = false;
+    runEndReasonRef.current = 'automatic';
     swipeStartRef.current = null;
+    onGameReset?.();
     setState(nextState);
     onScoreChange(nextState.score);
+  }
+
+  function endRun() {
+    if (state.status === 'game_over') return;
+    if (!window.confirm('End this run and submit your current score?')) return;
+
+    runEndReasonRef.current = 'manual';
+    swipeStartRef.current = null;
+    setState((current) => ({ ...current, status: 'game_over' }));
   }
 
   function handlePointerDown(event: PointerEvent<HTMLDivElement>) {
@@ -139,7 +152,15 @@ export function TwentyFortyEightGame({
     const absoluteY = Math.abs(dy);
     if (Math.max(absoluteX, absoluteY) < 24) return;
 
-    move(absoluteX > absoluteY ? (dx > 0 ? 'right' : 'left') : dy > 0 ? 'down' : 'up');
+    move(
+      absoluteX > absoluteY
+        ? dx > 0
+          ? 'right'
+          : 'left'
+        : dy > 0
+          ? 'down'
+          : 'up',
+    );
   }
 
   const statusText =
@@ -157,6 +178,9 @@ export function TwentyFortyEightGame({
         </Button>
         <Button variant="secondary" size="sm" onClick={newGame}>
           Restart
+        </Button>
+        <Button variant="secondary" size="sm" onClick={endRun}>
+          End Run
         </Button>
       </div>
 
@@ -275,16 +299,26 @@ function TouchDirectionButton({
 }
 
 function tileClassForValue(value: number): string {
-  if (value <= 2) return 'bg-zinc-100 text-zinc-700 dark:bg-zinc-700 dark:text-zinc-50';
-  if (value <= 4) return 'bg-sky-100 text-sky-900 dark:bg-sky-900 dark:text-sky-100';
-  if (value <= 8) return 'bg-cyan-200 text-cyan-950 dark:bg-cyan-800 dark:text-cyan-50';
-  if (value <= 16) return 'bg-emerald-200 text-emerald-950 dark:bg-emerald-800 dark:text-emerald-50';
-  if (value <= 32) return 'bg-lime-200 text-lime-950 dark:bg-lime-800 dark:text-lime-50';
-  if (value <= 64) return 'bg-amber-200 text-amber-950 dark:bg-amber-800 dark:text-amber-50';
-  if (value <= 128) return 'bg-orange-300 text-orange-950 dark:bg-orange-800 dark:text-orange-50';
-  if (value <= 256) return 'bg-rose-300 text-rose-950 dark:bg-rose-800 dark:text-rose-50';
-  if (value <= 512) return 'bg-fuchsia-300 text-fuchsia-950 dark:bg-fuchsia-800 dark:text-fuchsia-50';
-  if (value <= 1024) return 'bg-violet-300 text-violet-950 dark:bg-violet-800 dark:text-violet-50';
+  if (value <= 2)
+    return 'bg-zinc-100 text-zinc-700 dark:bg-zinc-700 dark:text-zinc-50';
+  if (value <= 4)
+    return 'bg-sky-100 text-sky-900 dark:bg-sky-900 dark:text-sky-100';
+  if (value <= 8)
+    return 'bg-cyan-200 text-cyan-950 dark:bg-cyan-800 dark:text-cyan-50';
+  if (value <= 16)
+    return 'bg-emerald-200 text-emerald-950 dark:bg-emerald-800 dark:text-emerald-50';
+  if (value <= 32)
+    return 'bg-lime-200 text-lime-950 dark:bg-lime-800 dark:text-lime-50';
+  if (value <= 64)
+    return 'bg-amber-200 text-amber-950 dark:bg-amber-800 dark:text-amber-50';
+  if (value <= 128)
+    return 'bg-orange-300 text-orange-950 dark:bg-orange-800 dark:text-orange-50';
+  if (value <= 256)
+    return 'bg-rose-300 text-rose-950 dark:bg-rose-800 dark:text-rose-50';
+  if (value <= 512)
+    return 'bg-fuchsia-300 text-fuchsia-950 dark:bg-fuchsia-800 dark:text-fuchsia-50';
+  if (value <= 1024)
+    return 'bg-violet-300 text-violet-950 dark:bg-violet-800 dark:text-violet-50';
 
   return 'bg-yellow-300 text-yellow-950 shadow-lg shadow-yellow-500/30 dark:bg-yellow-500 dark:text-yellow-950';
 }

@@ -12,6 +12,7 @@ import type { SnakeDirection } from './snakeTypes';
 
 type Props = {
   onGameOver: (score: number, metadata: Record<string, unknown>) => void;
+  onGameReset?: () => void;
   onScoreChange: (score: number) => void;
   boardWidth?: number;
   boardHeight?: number;
@@ -41,7 +42,7 @@ const mobileStatValueClass =
 const touchControlsClass =
   'mt-2 flex w-full max-w-xs flex-col items-center gap-2 lg:hidden';
 const touchControlsGridClass = 'grid w-fit grid-cols-3 gap-2';
-const touchControlsBottomClass = 'grid w-full grid-cols-2 gap-2';
+const touchControlsBottomClass = 'grid w-full grid-cols-3 gap-2';
 const touchSpacerClass = 'h-14 w-14';
 const touchButtonClass =
   'flex h-14 w-14 touch-none select-none items-center justify-center rounded-lg border border-zinc-300 bg-white text-xl font-semibold text-zinc-950 shadow-sm transition active:scale-95 active:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-50 dark:active:bg-zinc-800';
@@ -65,6 +66,7 @@ const keyDirections: Record<string, SnakeDirection> = {
 
 export function SnakeGame({
   onGameOver,
+  onGameReset,
   onScoreChange,
   boardWidth = 20,
   boardHeight = 20,
@@ -73,6 +75,7 @@ export function SnakeGame({
     createInitialSnakeState(boardWidth, boardHeight),
   );
   const reportedGameOverRef = useRef(false);
+  const runEndReasonRef = useRef<'automatic' | 'manual'>('automatic');
 
   const changeSnakeDirection = useCallback((direction: SnakeDirection) => {
     setState((current) =>
@@ -155,6 +158,7 @@ export function SnakeGame({
 
     reportedGameOverRef.current = true;
     onGameOver(state.score, {
+      run_end_reason: runEndReasonRef.current,
       length: state.snake.length,
       board_width: state.boardWidth,
       board_height: state.boardHeight,
@@ -164,10 +168,25 @@ export function SnakeGame({
   const cells = useMemo(() => boardCells(state), [state]);
 
   function startGame() {
-    setState((current) => ({
-      ...current,
-      status: current.status === 'paused' ? 'playing' : 'playing',
-    }));
+    if (state.status === 'game_over') {
+      const nextState = {
+        ...createInitialSnakeState(boardWidth, boardHeight),
+        status: 'playing' as const,
+      };
+
+      reportedGameOverRef.current = false;
+      runEndReasonRef.current = 'automatic';
+      onGameReset?.();
+      setState(nextState);
+      onScoreChange(nextState.score);
+      return;
+    }
+
+    if (state.status === 'ready') {
+      onGameReset?.();
+    }
+
+    setState((current) => ({ ...current, status: 'playing' }));
   }
 
   function pauseGame() {
@@ -179,9 +198,20 @@ export function SnakeGame({
 
   function restartGame() {
     const nextState = createInitialSnakeState(boardWidth, boardHeight);
+
     reportedGameOverRef.current = false;
+    runEndReasonRef.current = 'automatic';
+    onGameReset?.();
     setState(nextState);
     onScoreChange(nextState.score);
+  }
+
+  function endRun() {
+    if (state.status === 'game_over') return;
+    if (!window.confirm('End this run and submit your current score?')) return;
+
+    runEndReasonRef.current = 'manual';
+    setState((current) => ({ ...current, status: 'game_over' }));
   }
 
   return (
@@ -195,6 +225,9 @@ export function SnakeGame({
         </Button>
         <Button variant="secondary" size="sm" onClick={restartGame}>
           Restart
+        </Button>
+        <Button variant="secondary" size="sm" onClick={endRun}>
+          End Run
         </Button>
         <span className={statusClass}>Status: {state.status}</span>
       </div>
@@ -314,6 +347,14 @@ export function SnakeGame({
               onAction={restartGame}
             >
               Restart
+            </TouchControlButton>
+            <TouchControlButton
+              ariaLabel="End run"
+              title="End Run"
+              className={touchWideButtonClass}
+              onAction={endRun}
+            >
+              End Run
             </TouchControlButton>
           </div>
         </div>

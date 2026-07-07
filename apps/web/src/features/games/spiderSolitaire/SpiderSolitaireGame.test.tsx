@@ -359,7 +359,7 @@ describe('SpiderSolitaireGame', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Restart' }));
 
     expect(screen.queryByText('Run ended')).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'End Run' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'End Run' })).toBeEnabled();
 
     confirmSpy.mockRestore();
   });

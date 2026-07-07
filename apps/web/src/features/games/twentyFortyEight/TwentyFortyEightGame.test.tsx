@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { TwentyFortyEightGame } from './TwentyFortyEightGame';
 
@@ -12,9 +12,14 @@ describe('TwentyFortyEightGame', () => {
       />,
     );
 
-    expect(screen.getByRole('grid', { name: '2048 board' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'New Game' })).toBeInTheDocument();
+    expect(
+      screen.getByRole('grid', { name: '2048 board' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'New Game' }),
+    ).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Restart' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'End Run' })).toBeInTheDocument();
     expect(filledTiles()).toHaveLength(2);
   });
 
@@ -71,6 +76,29 @@ describe('TwentyFortyEightGame', () => {
     fireEvent.pointerDown(screen.getByRole('button', { name: 'Move left' }));
 
     expect(screen.getAllByText('4').length).toBeGreaterThan(0);
+  });
+
+  it('ends manually and reports it once', async () => {
+    const onGameOver = vi.fn();
+    const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(true);
+
+    render(
+      <TwentyFortyEightGame
+        random={() => 0}
+        onGameOver={onGameOver}
+        onScoreChange={vi.fn()}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'End Run' }));
+    fireEvent.click(screen.getByRole('button', { name: 'End Run' }));
+
+    await waitFor(() => expect(onGameOver).toHaveBeenCalledTimes(1));
+    expect(onGameOver).toHaveBeenCalledWith(
+      0,
+      expect.objectContaining({ run_end_reason: 'manual' }),
+    );
+    confirmSpy.mockRestore();
   });
 });
 

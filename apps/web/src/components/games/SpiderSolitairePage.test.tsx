@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { gameLeaderboardResponse } from '../../hooks/queries/games/gameHookTestFixtures';
 import { useGameLeaderboard } from '../../hooks/queries/games/useGameLeaderboard';
@@ -98,5 +98,27 @@ describe('SpiderSolitairePage', () => {
     expect(useGameLeaderboard).toHaveBeenLastCalledWith(
       'spider_solitaire_hard',
     );
+  });
+
+  it('allows manual end submission and clears it on new game', async () => {
+    const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(true);
+
+    render(<SpiderSolitairePage />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'End Run' }));
+
+    await waitFor(() => {
+      expect(
+        screen.getByRole('button', { name: 'Submit score' }),
+      ).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: 'New Game' }));
+
+    expect(
+      screen.queryByRole('button', { name: 'Submit score' }),
+    ).not.toBeInTheDocument();
+
+    confirmSpy.mockRestore();
   });
 });

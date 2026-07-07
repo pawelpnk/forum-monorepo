@@ -132,13 +132,16 @@ describe('spiderSolitaireEngine', () => {
     expect(isSpiderSolitaireDeadEnd(state)).toBe(false);
   });
 
-  it('ends manually only after a meaningful score event', () => {
+  it('ends manually even before a scoring event', () => {
     const scoreless = stateWithTableau(
       Array.from({ length: 10 }, (_item) => [card(1)]),
     );
     const scored = { ...scoreless, score: 100, completedSequences: 1 };
 
-    expect(endSpiderSolitaireRun(scoreless, 'manual')).toBe(scoreless);
+    expect(endSpiderSolitaireRun(scoreless, 'manual')).toMatchObject({
+      status: 'run_ended',
+      runEndReason: 'manual',
+    });
     expect(canSubmitSpiderSolitaireRun(scored)).toBe(true);
     expect(endSpiderSolitaireRun(scored, 'manual')).toMatchObject({
       status: 'run_ended',

@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { gameLeaderboardResponse } from '../../hooks/queries/games/gameHookTestFixtures';
 import { useGameLeaderboard } from '../../hooks/queries/games/useGameLeaderboard';
@@ -108,10 +108,7 @@ describe('MinesweeperPage', () => {
       target: { value: 'easy' },
     });
 
-    expect(useGameLeaderboard).toHaveBeenNthCalledWith(
-      1,
-      'minesweeper_easy',
-    );
+    expect(useGameLeaderboard).toHaveBeenNthCalledWith(1, 'minesweeper_easy');
     expect(useGameLeaderboard).toHaveBeenCalledWith('minesweeper_medium');
     expect(useGameLeaderboard).toHaveBeenLastCalledWith('minesweeper_easy');
   });
@@ -131,5 +128,28 @@ describe('MinesweeperPage', () => {
     expect(mutateAsync).not.toHaveBeenCalled();
 
     randomSpy.mockRestore();
+  });
+
+  it('allows manual end submission and clears it on restart', async () => {
+    const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(true);
+
+    render(<MinesweeperPage />);
+
+    fireEvent.click(screen.getByTestId('minesweeper-cell-0-0'));
+    fireEvent.click(screen.getByRole('button', { name: 'End Run' }));
+
+    await waitFor(() => {
+      expect(
+        screen.getByRole('button', { name: 'Submit score' }),
+      ).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Restart' }));
+
+    expect(
+      screen.queryByRole('button', { name: 'Submit score' }),
+    ).not.toBeInTheDocument();
+
+    confirmSpy.mockRestore();
   });
 });

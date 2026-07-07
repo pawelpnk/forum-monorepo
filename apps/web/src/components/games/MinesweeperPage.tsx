@@ -12,7 +12,7 @@ import { GameScorePanel } from './GameScorePanel';
 
 type GameResult = {
   score: number;
-  metadata: Record<string, unknown> & { won: true };
+  metadata: Record<string, unknown>;
   durationMs: number;
 };
 
@@ -55,7 +55,9 @@ export function MinesweeperPage() {
 
   const handleGameOver = useCallback(
     (finalScore: number, metadata: Record<string, unknown>) => {
-      if (metadata.won !== true) {
+      const endedManually = metadata.run_end_reason === 'manual';
+
+      if (metadata.won !== true && !endedManually) {
         setGameResult(null);
         setSubmitted(false);
         return;
@@ -63,7 +65,7 @@ export function MinesweeperPage() {
 
       setGameResult({
         score: finalScore,
-        metadata: { ...metadata, won: true },
+        metadata,
         durationMs: Date.now() - gameStartedAt,
       });
       setSubmitted(false);
@@ -72,7 +74,11 @@ export function MinesweeperPage() {
   );
 
   async function submitCurrentScore() {
-    if (!gameResult || submitted || gameResult.metadata.won !== true) return;
+    const canSubmitResult =
+      gameResult?.metadata.won === true ||
+      gameResult?.metadata.run_end_reason === 'manual';
+
+    if (!gameResult || submitted || !canSubmitResult) return;
 
     const payload: SubmitGameScoreRequest = {
       score: {

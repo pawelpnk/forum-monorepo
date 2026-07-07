@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { gameLeaderboardResponse } from '../../hooks/queries/games/gameHookTestFixtures';
 import { useGameLeaderboard } from '../../hooks/queries/games/useGameLeaderboard';
@@ -81,12 +81,37 @@ describe('brick breaker pages', () => {
     expect(useGameLeaderboard).toHaveBeenCalledWith('breakout');
   });
 
+  it('clears stale score submission when Breakout restarts from game controls', async () => {
+    mockGamePageHooks('breakout');
+    const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(true);
+
+    render(<BreakoutPage />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'End Run' }));
+
+    await waitFor(() => {
+      expect(
+        screen.getByRole('button', { name: 'Submit score' }),
+      ).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Restart' }));
+
+    expect(
+      screen.queryByRole('button', { name: 'Submit score' }),
+    ).not.toBeInTheDocument();
+
+    confirmSpy.mockRestore();
+  });
+
   it('renders DX-Ball page with the dx_ball leaderboard key', () => {
     mockGamePageHooks('dx_ball');
 
     const { container } = render(<DxBallPage />);
 
-    expect(screen.getByRole('heading', { name: 'DX-Ball' })).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { name: 'DX-Ball' }),
+    ).toBeInTheDocument();
     expect(
       screen.getByRole('img', { name: 'DX-Ball board' }),
     ).toBeInTheDocument();

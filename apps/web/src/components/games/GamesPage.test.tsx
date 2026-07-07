@@ -50,31 +50,22 @@ describe('GamesPage', () => {
     expect(
       screen.getByRole('heading', { name: 'Spider Solitaire' }),
     ).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Play Snake' })).toHaveAttribute(
-      'href',
+
+    const playLinks = screen.getAllByRole('link', { name: 'Play' });
+
+    expect(playLinks).toHaveLength(7);
+    expect(playLinks.map((link) => link.getAttribute('href'))).toEqual([
       '/games/snake',
-    );
-    expect(screen.getByRole('link', { name: 'Play Tetris' })).toHaveAttribute(
-      'href',
       '/games/tetris',
-    );
-    expect(screen.getByRole('link', { name: 'Play Breakout' })).toHaveAttribute(
-      'href',
       '/games/breakout',
-    );
-    expect(screen.getByRole('link', { name: 'Play DX-Ball' })).toHaveAttribute(
-      'href',
       '/games/dx-ball',
-    );
-    expect(screen.getByRole('link', { name: 'Play 2048' })).toHaveAttribute(
-      'href',
       '/games/2048',
-    );
-    expect(
-      screen.getByRole('link', { name: 'Play Minesweeper' }),
-    ).toHaveAttribute('href', '/games/minesweeper');
-    expect(
-      screen.getByRole('link', { name: 'Play Spider Solitaire' }),
-    ).toHaveAttribute('href', '/games/spider-solitaire');
+      '/games/minesweeper',
+      '/games/spider-solitaire',
+    ]);
+    playLinks.forEach((link) => {
+      expect(link).toHaveTextContent(/^Play$/);
+      expect(link).toHaveClass('w-full', 'sm:w-24', 'justify-center');
+    });
   });
 });

@@ -1,4 +1,10 @@
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { SnakeGame } from './SnakeGame';
@@ -154,6 +160,26 @@ describe('SnakeGame', () => {
     });
 
     expect(onGameOver).toHaveBeenCalled();
+  });
+
+  it('ends a run manually and reports it once', async () => {
+    const onGameOver = vi.fn();
+    const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(true);
+
+    render(<SnakeGame onGameOver={onGameOver} onScoreChange={vi.fn()} />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'End Run' }));
+    fireEvent.click(screen.getByRole('button', { name: 'End Run' }));
+
+    expect(confirmSpy).toHaveBeenCalledWith(
+      'End this run and submit your current score?',
+    );
+    await waitFor(() => expect(onGameOver).toHaveBeenCalledTimes(1));
+    expect(onGameOver).toHaveBeenCalledWith(
+      0,
+      expect.objectContaining({ run_end_reason: 'manual' }),
+    );
+    expect(screen.getAllByText('game_over').length).toBeGreaterThan(0);
   });
 });
 

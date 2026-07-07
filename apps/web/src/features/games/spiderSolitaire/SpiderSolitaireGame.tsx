@@ -30,6 +30,7 @@ type Props = {
   initialDifficulty?: SpiderSolitaireDifficulty;
   initialState?: SpiderSolitaireState;
   onDifficultyChange?: (difficulty: SpiderSolitaireDifficulty) => void;
+  onGameReset?: () => void;
   onRunEnd: (score: number, metadata: Record<string, unknown>) => void;
   onScoreChange: (score: number) => void;
   random?: () => number;
@@ -105,6 +106,7 @@ export function SpiderSolitaireGame({
   initialDifficulty = 'easy',
   initialState,
   onDifficultyChange,
+  onGameReset,
   onRunEnd,
   onScoreChange,
   random = Math.random,
@@ -131,7 +133,7 @@ export function SpiderSolitaireGame({
     if (state.status !== 'run_ended' || reportedRunEndRef.current) return;
 
     reportedRunEndRef.current = true;
-    if (canSubmitSpiderSolitaireRun(state)) {
+    if (state.runEndReason === 'manual' || canSubmitSpiderSolitaireRun(state)) {
       onRunEnd(state.score, metadataFor(state));
     }
   }, [onRunEnd, state]);
@@ -194,6 +196,7 @@ export function SpiderSolitaireGame({
     setCelebrating(false);
     reportedRunEndRef.current = false;
     setState(nextState);
+    onGameReset?.();
     onDifficultyChange?.(nextDifficulty);
     onScoreChange(nextState.score);
   }
@@ -214,7 +217,6 @@ export function SpiderSolitaireGame({
   function handleEndRun() {
     if (
       state.status === 'run_ended' ||
-      !canSubmitSpiderSolitaireRun(state) ||
       !window.confirm('End this run and submit your current score?')
     ) {
       return;
@@ -299,7 +301,7 @@ export function SpiderSolitaireGame({
   }
 
   const isRunEnded = state.status === 'run_ended';
-  const canEndRun = !isRunEnded && canSubmitSpiderSolitaireRun(state);
+  const canEndRun = !isRunEnded;
   const canDeal = !isRunEnded && canDealSpiderStock(state);
   const stockDeals = Math.floor(state.stock.length / 10);
 

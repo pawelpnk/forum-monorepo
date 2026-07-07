@@ -1,10 +1,17 @@
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { TetrisGame } from './TetrisGame';
 
 describe('TetrisGame', () => {
   afterEach(() => {
+    vi.restoreAllMocks();
     vi.useRealTimers();
   });
 
@@ -76,17 +83,20 @@ describe('TetrisGame', () => {
     ).toBeInTheDocument();
   });
 
-  it('keeps desktop action controls in one row', () => {
+  it('keeps desktop action controls in one row separate from End Run', () => {
     render(<TetrisGame onGameOver={vi.fn()} onScoreChange={vi.fn()} />);
 
     const controls = screen.getByRole('button', {
       name: 'Start',
     }).parentElement;
+    const endRun = screen.getByRole('button', { name: 'End Run' });
 
     expect(controls).toHaveClass('grid', 'grid-cols-3', 'gap-1');
     expect(controls?.className).toContain('[&_button]:w-full');
     expect(controls?.className).toContain('[&_button]:px-1.5');
     expect(controls).not.toHaveClass('flex-wrap');
+    expect(controls).not.toContainElement(endRun);
+    expect(endRun.parentElement).toHaveClass('border-t', 'pt-3');
   });
 
   it('moves piece with touch left and right controls', () => {
@@ -183,6 +193,24 @@ describe('TetrisGame', () => {
     });
 
     expect(screen.getByText(/Status:/)).toBeInTheDocument();
+  });
+
+  it('ends a run manually and reports it once', async () => {
+    const onGameOver = vi.fn();
+
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
+
+    render(<TetrisGame onGameOver={onGameOver} onScoreChange={vi.fn()} />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'End Run' }));
+    fireEvent.click(screen.getByRole('button', { name: 'End Run' }));
+
+    await waitFor(() => expect(onGameOver).toHaveBeenCalledTimes(1));
+    expect(onGameOver).toHaveBeenCalledWith(
+      0,
+      expect.objectContaining({ run_end_reason: 'manual' }),
+    );
+    expect(screen.getAllByText('game_over').length).toBeGreaterThan(0);
   });
 });
 

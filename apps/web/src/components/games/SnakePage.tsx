@@ -63,11 +63,15 @@ export function SnakePage() {
     setSubmitted(true);
   }
 
-  function playAgain() {
+  const resetPageGameState = useCallback(() => {
     setGameResult(null);
     setSubmitted(false);
     setScore(0);
     setGameStartedAt(Date.now());
+  }, []);
+
+  function playAgain() {
+    resetPageGameState();
     setResetSignal((value) => value + 1);
   }
 
@@ -91,6 +95,7 @@ export function SnakePage() {
           <SnakeGame
             key={resetSignal}
             onGameOver={handleGameOver}
+            onGameReset={resetPageGameState}
             onScoreChange={setScore}
           />
           <div className={mobileScorePanelClass}>
