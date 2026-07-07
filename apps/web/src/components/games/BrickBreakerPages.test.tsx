@@ -67,7 +67,7 @@ describe('brick breaker pages', () => {
   it('renders Breakout page with the breakout leaderboard key', () => {
     mockGamePageHooks('breakout');
 
-    render(<BreakoutPage />);
+    const { container } = render(<BreakoutPage />);
 
     expect(
       screen.getByRole('heading', { name: 'Breakout' }),
@@ -75,18 +75,24 @@ describe('brick breaker pages', () => {
     expect(
       screen.getByRole('img', { name: 'Breakout board' }),
     ).toBeInTheDocument();
+    expect(container.querySelector('section')).toHaveClass(
+      'xl:w-[min(calc(100vw-4rem),112rem)]',
+    );
     expect(useGameLeaderboard).toHaveBeenCalledWith('breakout');
   });
 
   it('renders DX-Ball page with the dx_ball leaderboard key', () => {
     mockGamePageHooks('dx_ball');
 
-    render(<DxBallPage />);
+    const { container } = render(<DxBallPage />);
 
     expect(screen.getByRole('heading', { name: 'DX-Ball' })).toBeInTheDocument();
     expect(
       screen.getByRole('img', { name: 'DX-Ball board' }),
     ).toBeInTheDocument();
+    expect(container.querySelector('section')).toHaveClass(
+      'xl:w-[min(calc(100vw-4rem),112rem)]',
+    );
     expect(useGameLeaderboard).toHaveBeenCalledWith('dx_ball');
   });
 });

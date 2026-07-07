@@ -15,7 +15,8 @@ type GameResult = {
   durationMs: number;
 };
 
-const pageClass = 'space-y-6';
+const pageClass =
+  'space-y-6 xl:relative xl:left-1/2 xl:w-[min(calc(100vw-4rem),112rem)] xl:-translate-x-1/2';
 const headerClass = 'space-y-2';
 const titleClass =
   'text-2xl font-semibold tracking-tight text-zinc-950 dark:text-zinc-50';

@@ -55,8 +55,19 @@ describe('BrickBreakerGame', () => {
 
     const details = screen.getByLabelText(`${title} details`);
 
-    expect(details).toHaveClass('hidden', 'xl:block');
+    expect(details).toHaveClass('hidden', 'min-[1700px]:block');
+    expect(details).not.toHaveClass('xl:block');
     expect(details).not.toHaveClass('lg:block');
+  });
+
+  it.each(games)('lets the %s board use wider desktop space', (title, Game) => {
+    render(<Game onGameOver={vi.fn()} onScoreChange={vi.fn()} />);
+
+    const boardFrame = screen.getByRole('img', {
+      name: `${title} board`,
+    }).parentElement;
+
+    expect(boardFrame).toHaveClass('max-w-5xl', 'xl:max-w-none');
   });
 
   it.each(games)('can start and restart %s', (title, Game) => {

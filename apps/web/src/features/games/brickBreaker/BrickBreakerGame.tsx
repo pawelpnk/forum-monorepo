@@ -29,12 +29,13 @@ type MovementInput = {
 
 const wrapperClass = 'space-y-4';
 const gameLayoutClass =
-  'space-y-3 xl:grid xl:grid-cols-[minmax(0,1fr)_15rem] xl:items-start xl:gap-4 xl:space-y-0';
-const playAreaClass = 'flex flex-col items-center gap-3 xl:items-start';
+  'space-y-3 min-[1700px]:grid min-[1700px]:grid-cols-[minmax(0,1fr)_15rem] min-[1700px]:items-start min-[1700px]:gap-4 min-[1700px]:space-y-0';
+const playAreaClass =
+  'flex flex-col items-center gap-3 min-[1700px]:items-start';
 const controlsClass =
   'grid w-full max-w-sm grid-cols-3 gap-1 [&_button]:min-w-0 [&_button]:w-full [&_button]:px-1.5 [&_button]:text-xs sm:[&_button]:text-sm';
 const boardFrameClass =
-  'w-full max-w-5xl overflow-hidden rounded-lg border border-cyan-100/40 bg-zinc-950 shadow-lg shadow-cyan-950/20 dark:border-cyan-300/20';
+  'w-full max-w-5xl overflow-hidden rounded-lg border border-cyan-100/40 bg-zinc-950 shadow-lg shadow-cyan-950/20 xl:max-w-none dark:border-cyan-300/20';
 const boardSvgClass = 'block h-auto w-full touch-none select-none';
 const statusPanelClass =
   'flex max-w-full flex-wrap items-center gap-2 rounded-lg border border-zinc-300 bg-white p-2 dark:border-zinc-700 dark:bg-zinc-950';
@@ -47,7 +48,7 @@ const statValueClass =
 const statusClass =
   'rounded-md bg-zinc-100 px-2 py-1 text-xs font-medium text-zinc-700 dark:bg-zinc-900 dark:text-zinc-300';
 const sidePanelClass =
-  'hidden w-full space-y-4 rounded-lg border border-zinc-300 bg-white p-3 dark:border-zinc-700 dark:bg-zinc-950 xl:block';
+  'hidden w-full space-y-4 rounded-lg border border-zinc-300 bg-white p-3 dark:border-zinc-700 dark:bg-zinc-950 min-[1700px]:block';
 const panelTitleClass =
   'text-xs font-semibold uppercase text-zinc-500 dark:text-zinc-400';
 const sideStatsClass =
