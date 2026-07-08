@@ -170,6 +170,7 @@ export type GameKey =
   | 'tetris'
   | 'breakout'
   | 'dx_ball'
+  | 'dino_runner'
   | 'twenty_forty_eight'
   | 'minesweeper_easy'
   | 'minesweeper_medium'

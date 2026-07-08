@@ -103,6 +103,25 @@ RSpec.describe Games::SubmitScoreService do
     end
   end
 
+  context 'with dino runner game key' do
+    let(:game_key) { 'dino_runner' }
+    let(:attributes) do
+      {
+        score: 720,
+        duration_ms: 65_000,
+        metadata: {
+          distance: 1480,
+          max_speed: 540,
+          run_end_reason: 'automatic'
+        }
+      }
+    end
+
+    it 'creates dino runner score' do
+      expect(call_service).to have_attributes(game_key: 'dino_runner', score: 720)
+    end
+  end
+
   context 'with minesweeper difficulty game keys' do
     let(:attributes) do
       {

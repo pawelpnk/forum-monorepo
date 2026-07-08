@@ -25,6 +25,7 @@ import { SnakePage } from '../components/games/SnakePage';
 import { TetrisPage } from '../components/games/TetrisPage';
 import { BreakoutPage } from '../components/games/BreakoutPage';
 import { DxBallPage } from '../components/games/DxBallPage';
+import { DinoRunnerPage } from '../components/games/DinoRunnerPage';
 import { TwentyFortyEightPage } from '../components/games/TwentyFortyEightPage';
 import { MinesweeperPage } from '../components/games/MinesweeperPage';
 import { SpiderSolitairePage } from '../components/games/SpiderSolitairePage';
@@ -101,6 +102,12 @@ const dxBallRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/games/dx-ball',
   component: DxBallPage,
+});
+
+const dinoRunnerRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/games/dino-runner',
+  component: DinoRunnerPage,
 });
 
 const twentyFortyEightRoute = createRoute({
@@ -213,6 +220,7 @@ const routeTree = rootRoute.addChildren([
   tetrisRoute,
   breakoutRoute,
   dxBallRoute,
+  dinoRunnerRoute,
   twentyFortyEightRoute,
   minesweeperRoute,
   spiderSolitaireRoute,

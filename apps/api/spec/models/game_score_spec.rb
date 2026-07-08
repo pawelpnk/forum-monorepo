@@ -8,6 +8,10 @@ RSpec.describe GameScore, type: :model do
       expect(game_score).to be_valid
     end
 
+    it 'accepts the dino runner game key' do
+      expect(build(:game_score, game_key: 'dino_runner')).to be_valid
+    end
+
     context 'with invalid game key' do
       let(:attributes) { { game_key: 'pong' } }
 

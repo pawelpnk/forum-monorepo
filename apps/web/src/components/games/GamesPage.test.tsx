@@ -43,6 +43,9 @@ describe('GamesPage', () => {
     expect(
       screen.getByRole('heading', { name: 'DX-Ball' }),
     ).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { name: 'Dino Runner' }),
+    ).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: '2048' })).toBeInTheDocument();
     expect(
       screen.getByRole('heading', { name: 'Minesweeper' }),
@@ -53,12 +56,13 @@ describe('GamesPage', () => {
 
     const playLinks = screen.getAllByRole('link', { name: 'Play' });
 
-    expect(playLinks).toHaveLength(7);
+    expect(playLinks).toHaveLength(8);
     expect(playLinks.map((link) => link.getAttribute('href'))).toEqual([
       '/games/snake',
       '/games/tetris',
       '/games/breakout',
       '/games/dx-ball',
+      '/games/dino-runner',
       '/games/2048',
       '/games/minesweeper',
       '/games/spider-solitaire',

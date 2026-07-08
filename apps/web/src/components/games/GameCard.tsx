@@ -24,6 +24,7 @@ const gameRoutes: Record<
   | '/games/tetris'
   | '/games/breakout'
   | '/games/dx-ball'
+  | '/games/dino-runner'
   | '/games/2048'
   | '/games/minesweeper'
   | '/games/spider-solitaire'
@@ -32,6 +33,7 @@ const gameRoutes: Record<
   tetris: '/games/tetris',
   breakout: '/games/breakout',
   dx_ball: '/games/dx-ball',
+  dino_runner: '/games/dino-runner',
   twenty_forty_eight: '/games/2048',
   minesweeper_easy: '/games/minesweeper',
   minesweeper_medium: '/games/minesweeper',

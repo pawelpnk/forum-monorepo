@@ -18,6 +18,7 @@ export function GamesPage() {
   const tetrisTopScore = topScoreFor(summary.data, 'tetris');
   const breakoutTopScore = topScoreFor(summary.data, 'breakout');
   const dxBallTopScore = topScoreFor(summary.data, 'dx_ball');
+  const dinoRunnerTopScore = topScoreFor(summary.data, 'dino_runner');
   const twentyFortyEightTopScore = topScoreFor(
     summary.data,
     'twenty_forty_eight',
@@ -69,6 +70,12 @@ export function GamesPage() {
           title="DX-Ball"
           description="Clear arcade-style brick boards with faster drops and sharper layouts."
           topScore={dxBallTopScore}
+        />
+        <GameCard
+          gameKey="dino_runner"
+          title="Dino Runner"
+          description="Jump, duck, and dodge hazards as the runner keeps getting faster."
+          topScore={dinoRunnerTopScore}
         />
         <GameCard
           gameKey="twenty_forty_eight"

@@ -58,6 +58,10 @@ export const gamesSummaryResponse: GamesSummaryResponse = {
     },
     {
       ...gameLeaderboardResponse,
+      game_key: 'dino_runner',
+    },
+    {
+      ...gameLeaderboardResponse,
       game_key: 'twenty_forty_eight',
     },
     {
