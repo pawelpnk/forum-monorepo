@@ -47,11 +47,11 @@ const compressedFaceUpOffsetPx = 22;
 const compressionStartsAtCardCount = 8;
 const fullyCompressedAtCardCount = 28;
 
-const wrapperClass = 'space-y-4';
+const wrapperClass = 'min-w-0 max-w-full space-y-4';
 const controlsClass =
   'grid w-full max-w-3xl grid-cols-2 gap-2 sm:grid-cols-4 [&_button]:min-w-0 [&_button]:w-full';
 const settingsClass =
-  'flex w-full max-w-3xl flex-wrap items-end gap-3 rounded-lg border border-emerald-900/20 bg-emerald-950 p-3 text-emerald-50 shadow-lg shadow-emerald-950/15';
+  'flex w-full max-w-full flex-wrap items-end gap-3 rounded-lg border border-emerald-900/20 bg-emerald-950 p-3 text-emerald-50 shadow-lg shadow-emerald-950/15 sm:max-w-3xl';
 const selectWrapClass = 'min-w-40 flex-1 space-y-1';
 const labelClass = 'block text-xs font-medium uppercase text-emerald-200';
 const selectClass =
@@ -59,21 +59,25 @@ const selectClass =
 const stockButtonClass =
   'min-w-40 rounded-lg border border-amber-300 bg-amber-200 px-3 py-2 text-sm font-semibold text-amber-950 shadow-sm transition hover:bg-amber-100 disabled:cursor-not-allowed disabled:opacity-60';
 const boardWrapClass =
-  'relative overflow-hidden rounded-xl border border-emerald-900/40 bg-emerald-800 p-1.5 shadow-xl shadow-emerald-950/20 sm:p-2';
+  'relative min-w-0 max-w-full overflow-hidden rounded-xl border border-emerald-900/40 bg-emerald-800 p-1.5 shadow-xl shadow-emerald-950/20 sm:p-2';
 const statsClass =
   'mb-3 grid grid-cols-2 gap-2 rounded-lg bg-emerald-950/70 p-2 text-emerald-50 sm:grid-cols-5';
 const statLabelClass = 'text-[0.625rem] uppercase text-emerald-200';
 const statValueClass = 'text-sm font-semibold tabular-nums text-white';
 const runEndedClass =
   'mb-3 rounded-lg border border-amber-200 bg-amber-100 px-3 py-2 text-sm font-semibold text-amber-950';
+const mobileTableauHintClass =
+  'mb-2 px-1 text-xs font-medium text-emerald-100/80 lg:hidden';
+const tableauScrollClass =
+  'w-full min-w-0 max-w-full overflow-x-auto overflow-y-hidden overscroll-x-contain pb-2 lg:overflow-x-visible lg:pb-0';
 const tableauClass =
-  'grid h-[27rem] grid-cols-5 gap-1 overflow-hidden sm:h-[30rem] lg:h-[32rem] lg:grid-cols-10 2xl:h-[34rem]';
+  'grid h-[27rem] min-w-[44rem] grid-cols-10 gap-1 overflow-hidden sm:h-[30rem] sm:min-w-[50rem] lg:h-[32rem] lg:min-w-0 2xl:h-[34rem]';
 const columnClass =
   'relative h-full min-h-0 overflow-hidden rounded-md px-0.5 pt-2 transition data-[selected=true]:ring-2 data-[selected=true]:ring-amber-300';
 const emptyColumnClass =
   'flex h-[5rem] items-center justify-center rounded-lg border border-dashed border-emerald-500/55 bg-emerald-900/25 px-1 text-xs font-medium text-emerald-200 sm:h-[5.6rem] lg:h-[5.85rem]';
 const cardClass =
-  'absolute left-0.5 right-0.5 flex h-[5rem] min-w-0 touch-none select-none overflow-hidden rounded-lg border px-1.5 py-1.5 text-left text-xs font-bold shadow-md transition sm:h-[5.6rem] sm:px-2 sm:text-sm lg:h-[5.85rem] disabled:cursor-default';
+  'absolute left-0.5 right-0.5 flex h-[5rem] min-w-0 touch-pan-x select-none overflow-hidden rounded-lg border px-1.5 py-1.5 text-left text-xs font-bold shadow-md transition sm:h-[5.6rem] sm:px-2 sm:text-sm lg:h-[5.85rem] disabled:cursor-default';
 const faceDownCardClass =
   'border-sky-950/80 bg-sky-800 text-sky-100 shadow-sky-950/25';
 const faceUpCardClass =
@@ -409,56 +413,60 @@ export function SpiderSolitaireGame({
           </div>
         )}
 
-        <div
-          ref={tableauRef}
-          className={tableauClass}
-          role="grid"
-          aria-label="Spider Solitaire tableau"
-        >
-          {state.tableau.map((column, columnIndex) => (
-            <div
-              key={columnIndex}
-              className={columnClass}
-              data-selected={selected?.columnIndex === columnIndex}
-              data-testid="spider-tableau-column"
-              role="gridcell"
-              onDragOver={(event) => event.preventDefault()}
-              onDrop={(event) => handleDrop(event, columnIndex)}
-            >
-              {column.length === 0 ? (
-                <button
-                  className={emptyColumnClass}
-                  disabled={isRunEnded}
-                  type="button"
-                  onClick={() => handleEmptyColumnClick(columnIndex)}
-                >
-                  Empty
-                </button>
-              ) : (
-                (() => {
-                  const offsets = stackOffsetsForColumn(column, stackHeightPx);
+        <p className={mobileTableauHintClass}>Swipe sideways to view all columns</p>
 
-                  return column.map((card, cardIndex) => (
-                    <SpiderCardButton
-                      key={card.id}
-                      card={card}
-                      cardIndex={cardIndex}
-                      columnIndex={columnIndex}
-                      offset={offsets[cardIndex]}
-                      disabled={isRunEnded}
-                      selected={
-                        selected?.columnIndex === columnIndex &&
-                        selected.cardIndex === cardIndex
-                      }
-                      draggable={canSelectStack({ columnIndex, cardIndex })}
-                      onClick={handleCardClick}
-                      onDragStart={handleDragStart}
-                    />
-                  ));
-                })()
-              )}
-            </div>
-          ))}
+        <div className={tableauScrollClass} data-testid="spider-tableau-scroll">
+          <div
+            ref={tableauRef}
+            className={tableauClass}
+            role="grid"
+            aria-label="Spider Solitaire tableau"
+          >
+            {state.tableau.map((column, columnIndex) => (
+              <div
+                key={columnIndex}
+                className={columnClass}
+                data-selected={selected?.columnIndex === columnIndex}
+                data-testid="spider-tableau-column"
+                role="gridcell"
+                onDragOver={(event) => event.preventDefault()}
+                onDrop={(event) => handleDrop(event, columnIndex)}
+              >
+                {column.length === 0 ? (
+                  <button
+                    className={emptyColumnClass}
+                    disabled={isRunEnded}
+                    type="button"
+                    onClick={() => handleEmptyColumnClick(columnIndex)}
+                  >
+                    Empty
+                  </button>
+                ) : (
+                  (() => {
+                    const offsets = stackOffsetsForColumn(column, stackHeightPx);
+
+                    return column.map((card, cardIndex) => (
+                      <SpiderCardButton
+                        key={card.id}
+                        card={card}
+                        cardIndex={cardIndex}
+                        columnIndex={columnIndex}
+                        offset={offsets[cardIndex]}
+                        disabled={isRunEnded}
+                        selected={
+                          selected?.columnIndex === columnIndex &&
+                          selected.cardIndex === cardIndex
+                        }
+                        draggable={canSelectStack({ columnIndex, cardIndex })}
+                        onClick={handleCardClick}
+                        onDragStart={handleDragStart}
+                      />
+                    ));
+                  })()
+                )}
+              </div>
+            ))}
+          </div>
         </div>
       </div>
     </div>

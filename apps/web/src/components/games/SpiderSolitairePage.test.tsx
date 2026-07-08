@@ -76,6 +76,27 @@ describe('SpiderSolitairePage', () => {
     expect(useGameLeaderboard).toHaveBeenCalledWith('spider_solitaire_easy');
   });
 
+  it('constrains the page shell so tableau overflow stays internal', () => {
+    render(<SpiderSolitairePage />);
+
+    expect(screen.getByTestId('spider-solitaire-page')).toHaveClass(
+      'min-w-0',
+      'max-w-full',
+      'overflow-x-hidden',
+    );
+    expect(screen.getByTestId('spider-solitaire-layout')).toHaveClass(
+      'min-w-0',
+      'max-w-full',
+    );
+    expect(screen.getByTestId('spider-game-column')).toHaveClass(
+      'min-w-0',
+      'max-w-full',
+    );
+    expect(screen.getByTestId('spider-tableau-scroll')).toHaveClass(
+      'overflow-x-auto',
+    );
+  });
+
   it('uses the medium leaderboard key when Medium is selected', () => {
     render(<SpiderSolitairePage />);
 

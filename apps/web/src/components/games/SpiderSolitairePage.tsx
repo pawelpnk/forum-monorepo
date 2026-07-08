@@ -31,13 +31,14 @@ const leaderboardKeys: Record<
   hard: 'spider_solitaire_hard',
 };
 
-const pageClass = 'space-y-6';
+const pageClass = 'min-w-0 max-w-full overflow-x-hidden space-y-6';
 const headerClass = 'space-y-2';
 const titleClass =
   'text-2xl font-semibold tracking-tight text-zinc-950 dark:text-zinc-50';
 const subtitleClass = 'text-sm text-zinc-600 dark:text-zinc-400';
-const layoutClass = 'grid gap-6 min-[1500px]:grid-cols-[minmax(0,1fr)_22rem]';
-const gameColumnClass = 'space-y-4';
+const layoutClass =
+  'grid min-w-0 max-w-full gap-6 min-[1500px]:grid-cols-[minmax(0,1fr)_22rem]';
+const gameColumnClass = 'min-w-0 max-w-full space-y-4';
 const desktopScorePanelClass = 'hidden min-[1500px]:block';
 const mobileScorePanelClass = 'min-[1500px]:hidden';
 
@@ -127,7 +128,7 @@ export function SpiderSolitairePage() {
   }
 
   return (
-    <section className={pageClass}>
+    <section className={pageClass} data-testid="spider-solitaire-page">
       <div className={headerClass}>
         <h1 className={titleClass}>Spider Solitaire</h1>
         <p className={subtitleClass}>
@@ -136,8 +137,8 @@ export function SpiderSolitairePage() {
         </p>
       </div>
 
-      <div className={layoutClass}>
-        <div className={gameColumnClass}>
+      <div className={layoutClass} data-testid="spider-solitaire-layout">
+        <div className={gameColumnClass} data-testid="spider-game-column">
           <div className={desktopScorePanelClass}>
             <GameScorePanel
               score={score}

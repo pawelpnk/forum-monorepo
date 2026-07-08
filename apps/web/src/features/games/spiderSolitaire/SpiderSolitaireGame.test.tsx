@@ -40,6 +40,28 @@ describe('SpiderSolitaireGame', () => {
     expect(screen.getAllByTestId('spider-tableau-column')).toHaveLength(10);
   });
 
+  it('keeps mobile tableau columns in one horizontally scrollable row', () => {
+    render(<SpiderSolitaireGame onRunEnd={vi.fn()} onScoreChange={vi.fn()} />);
+
+    const scrollContainer = screen.getByTestId('spider-tableau-scroll');
+    const tableau = screen.getByRole('grid', {
+      name: 'Spider Solitaire tableau',
+    });
+
+    expect(scrollContainer).toHaveClass(
+      'w-full',
+      'min-w-0',
+      'max-w-full',
+      'overflow-x-auto',
+      'overflow-y-hidden',
+    );
+    expect(tableau).toHaveClass('grid-cols-10', 'min-w-[44rem]');
+    expect(tableau).not.toHaveClass('grid-cols-5');
+    expect(
+      screen.getByText('Swipe sideways to view all columns'),
+    ).toHaveClass('lg:hidden');
+  });
+
   it('renders face-up cards with readable rank and a single central suit', () => {
     render(
       <SpiderSolitaireGame
@@ -57,6 +79,7 @@ describe('SpiderSolitaireGame', () => {
 
     expect(ace).toHaveAttribute('data-card-layout', 'playing-card');
     expect(ace).toHaveClass('h-[5rem]', 'sm:h-[5.6rem]', 'lg:h-[5.85rem]');
+    expect(ace).toHaveClass('touch-pan-x');
     expect(ace).toHaveClass('bg-white');
     expect(ace.className).not.toContain('opacity-');
     expect(ace.querySelector('[data-card-corner="primary"]')).toHaveTextContent(
