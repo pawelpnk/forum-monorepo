@@ -94,6 +94,30 @@ describe('DinoRunnerGame', () => {
     expect(ground.children).toHaveLength(0);
   });
 
+  it('uses a taller mobile board while preserving the desktop aspect ratio', () => {
+    render(<DinoRunnerGame onGameOver={vi.fn()} onScoreChange={vi.fn()} />);
+
+    const board = screen.getByRole('application', {
+      name: 'Dino Runner board',
+    });
+
+    expect(board).toHaveClass('aspect-[16/7]');
+    expect(board).toHaveClass('sm:aspect-[3/1]');
+  });
+
+  it('renders the runner as one scalable shape aligned with the hitbox', () => {
+    render(<DinoRunnerGame onGameOver={vi.fn()} onScoreChange={vi.fn()} />);
+
+    const runner = screen.getByTestId('dino-runner');
+    const shape = screen.getByTestId('dino-runner-shape');
+
+    expect(shape.tagName.toLowerCase()).toBe('svg');
+    expect(runner).toHaveAttribute('data-visual-width', '52');
+    expect(runner).toHaveAttribute('data-visual-height', '64');
+    expect(runner).toHaveAttribute('data-hitbox-width', '34');
+    expect(runner).toHaveAttribute('data-hitbox-height', '58');
+  });
+
   it('supports ducking with keyboard input and releases on keyup', async () => {
     const user = userEvent.setup();
 
@@ -105,6 +129,14 @@ describe('DinoRunnerGame', () => {
     expect(screen.getByTestId('dino-runner')).toHaveAttribute(
       'data-ducking',
       'true',
+    );
+    expect(screen.getByTestId('dino-runner')).toHaveAttribute(
+      'data-visual-width',
+      '66',
+    );
+    expect(screen.getByTestId('dino-runner')).toHaveAttribute(
+      'data-hitbox-height',
+      '34',
     );
 
     await user.keyboard('{/ArrowDown}');

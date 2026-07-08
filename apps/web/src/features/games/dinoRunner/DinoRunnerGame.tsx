@@ -4,6 +4,7 @@ import { joinClasses } from '../../../helpers/joinClasses';
 import { Button } from '../../../ui/primitives/button/Button';
 import {
   DINO_BOARD,
+  DINO_PHYSICS,
   advanceDinoState,
   createInitialDinoState,
   endDinoRun,
@@ -36,7 +37,7 @@ const themeLabelClass = 'text-xs font-semibold uppercase text-zinc-500 dark:text
 const themeSelectClass =
   'rounded-md border border-zinc-300 bg-white px-2 py-1 text-sm font-medium text-zinc-950 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-50';
 const boardClass =
-  'relative aspect-[3/1] w-full max-w-[58rem] touch-manipulation overflow-hidden rounded-2xl border shadow-sm outline-none transition-colors select-none';
+  'relative aspect-[16/7] w-full max-w-[58rem] touch-manipulation overflow-hidden rounded-2xl border shadow-sm outline-none transition-colors select-none sm:aspect-[3/1]';
 const dayBoardClass =
   'border-sky-200 bg-gradient-to-b from-sky-100 via-white to-emerald-50 text-zinc-950';
 const nightBoardClass =
@@ -54,15 +55,12 @@ const groundClass =
 const cloudClass =
   'absolute rounded-full bg-white/80 shadow-[24px_5px_0_-6px_currentColor,52px_-2px_0_-10px_currentColor] text-white/70 dark:bg-slate-200/28 dark:text-slate-200/20';
 const runnerClass =
-  'absolute z-20 [image-rendering:pixelated] transition-[height,width] duration-75';
-const runnerBodyClass =
-  'absolute rounded-sm bg-emerald-600 shadow-[inset_0_-5px_0_rgba(0,0,0,0.16)] dark:bg-emerald-300';
-const runnerHeadClass =
-  'absolute rounded-sm bg-emerald-700 shadow-[inset_0_-4px_0_rgba(0,0,0,0.12)] dark:bg-emerald-200';
-const runnerEyeClass = 'absolute right-1.5 top-1.5 h-1.5 w-1.5 bg-zinc-950';
-const runnerTailClass =
-  'absolute rounded-sm bg-emerald-700 dark:bg-emerald-200';
-const runnerLegClass = 'absolute bottom-0 rounded-sm bg-emerald-800 dark:bg-emerald-100';
+  'absolute z-20 text-emerald-700 [image-rendering:pixelated] transition-[height,width] duration-75 dark:text-emerald-200';
+const runnerSvgClass = 'block h-full w-full overflow-visible';
+const runnerBodyFill = 'fill-emerald-600 dark:fill-emerald-300';
+const runnerAccentFill = 'fill-current';
+const runnerFootFill = 'fill-emerald-800 dark:fill-emerald-100';
+const runnerEyeFill = 'fill-zinc-950';
 const obstacleBaseClass = 'absolute z-10 [image-rendering:pixelated]';
 const cactusBlockClass =
   'absolute bottom-0 rounded-sm bg-fuchsia-700 shadow-[inset_0_-5px_0_rgba(0,0,0,0.18)] dark:bg-fuchsia-300';
@@ -313,6 +311,12 @@ export function DinoRunnerGame({
 function RunnerView({ player }: { player: DinoPlayer }) {
   const visualWidth = player.ducking ? 66 : 52;
   const visualHeight = player.ducking ? 38 : 64;
+  const hitboxWidth = player.ducking
+    ? DINO_PHYSICS.duckHitboxWidth
+    : DINO_PHYSICS.playerHitboxWidth;
+  const hitboxHeight = player.ducking
+    ? DINO_PHYSICS.duckHitboxHeight
+    : DINO_PHYSICS.playerHitboxHeight;
   const style = entityStyle({
     bottom: DINO_BOARD.height - DINO_BOARD.groundY + player.y,
     height: visualHeight,
@@ -325,16 +329,15 @@ function RunnerView({ player }: { player: DinoPlayer }) {
       <div
         className={runnerClass}
         data-ducking="true"
+        data-hitbox-height={hitboxHeight}
+        data-hitbox-width={hitboxWidth}
         data-testid="dino-runner"
+        data-visual-height={visualHeight}
+        data-visual-width={visualWidth}
         style={style}
         aria-hidden="true"
       >
-        <span className={joinClasses(runnerBodyClass, 'bottom-1 left-1 h-7 w-12')} />
-        <span className={joinClasses(runnerHeadClass, 'bottom-3 right-1 h-6 w-6')} />
-        <span className={runnerEyeClass} />
-        <span className={joinClasses(runnerTailClass, 'bottom-4 left-0 h-2 w-5')} />
-        <span className={joinClasses(runnerLegClass, 'left-5 h-2 w-2')} />
-        <span className={joinClasses(runnerLegClass, 'right-4 h-2 w-2')} />
+        <DuckRunnerSvg />
       </div>
     );
   }
@@ -343,17 +346,62 @@ function RunnerView({ player }: { player: DinoPlayer }) {
     <div
       className={runnerClass}
       data-ducking="false"
+      data-hitbox-height={hitboxHeight}
+      data-hitbox-width={hitboxWidth}
       data-testid="dino-runner"
+      data-visual-height={visualHeight}
+      data-visual-width={visualWidth}
       style={style}
       aria-hidden="true"
     >
-      <span className={joinClasses(runnerBodyClass, 'bottom-2 left-2 h-9 w-8')} />
-      <span className={joinClasses(runnerHeadClass, 'right-1 top-1 h-6 w-6')} />
-      <span className={runnerEyeClass} />
-      <span className={joinClasses(runnerTailClass, 'bottom-7 left-0 h-2 w-5')} />
-      <span className={joinClasses(runnerLegClass, 'left-3 h-4 w-2')} />
-      <span className={joinClasses(runnerLegClass, 'left-8 h-5 w-2')} />
+      <StandingRunnerSvg />
     </div>
+  );
+}
+
+function StandingRunnerSvg() {
+  return (
+    <svg
+      className={runnerSvgClass}
+      data-testid="dino-runner-shape"
+      viewBox="0 0 52 64"
+      role="img"
+      aria-label="Runner"
+      preserveAspectRatio="none"
+    >
+      <rect className={runnerAccentFill} x="7" y="31" width="13" height="6" rx="1" />
+      <rect className={runnerBodyFill} x="16" y="26" width="24" height="29" rx="4" />
+      <rect className={runnerAccentFill} x="32" y="8" width="17" height="19" rx="3" />
+      <rect className={runnerAccentFill} x="37" y="22" width="9" height="10" rx="2" />
+      <rect className={runnerEyeFill} x="43" y="13" width="3" height="3" rx="0.5" />
+      <rect className={runnerFootFill} x="18" y="53" width="6" height="11" rx="1" />
+      <rect className={runnerFootFill} x="33" y="52" width="6" height="12" rx="1" />
+      <rect className={runnerFootFill} x="16" y="61" width="11" height="3" rx="1" />
+      <rect className={runnerFootFill} x="31" y="61" width="11" height="3" rx="1" />
+    </svg>
+  );
+}
+
+function DuckRunnerSvg() {
+  return (
+    <svg
+      className={runnerSvgClass}
+      data-testid="dino-runner-shape"
+      viewBox="0 0 66 38"
+      role="img"
+      aria-label="Runner ducking"
+      preserveAspectRatio="none"
+    >
+      <rect className={runnerAccentFill} x="4" y="18" width="13" height="5" rx="1" />
+      <rect className={runnerBodyFill} x="14" y="12" width="35" height="19" rx="4" />
+      <rect className={runnerAccentFill} x="43" y="7" width="18" height="17" rx="3" />
+      <rect className={runnerAccentFill} x="54" y="19" width="8" height="7" rx="2" />
+      <rect className={runnerEyeFill} x="55" y="12" width="3" height="3" rx="0.5" />
+      <rect className={runnerFootFill} x="22" y="29" width="8" height="6" rx="1" />
+      <rect className={runnerFootFill} x="42" y="29" width="8" height="6" rx="1" />
+      <rect className={runnerFootFill} x="20" y="34" width="13" height="3" rx="1" />
+      <rect className={runnerFootFill} x="40" y="34" width="13" height="3" rx="1" />
+    </svg>
   );
 }
 
