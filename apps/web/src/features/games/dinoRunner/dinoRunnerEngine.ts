@@ -2,6 +2,8 @@ export type DinoGameStatus = 'ready' | 'running' | 'paused' | 'game_over';
 
 export type DinoTheme = 'day' | 'night';
 
+export type DinoThemeMode = 'mixed' | DinoTheme;
+
 export type DinoObstacleKind =
   | 'ground_small'
   | 'ground_large'
@@ -235,6 +237,13 @@ export function speedForScore(score: number): number {
 
 export function themeForScore(score: number): DinoTheme {
   return Math.floor(score / 700) % 2 === 0 ? 'day' : 'night';
+}
+
+export function effectiveDinoThemeForMode(
+  themeMode: DinoThemeMode,
+  automaticTheme: DinoTheme,
+): DinoTheme {
+  return themeMode === 'mixed' ? automaticTheme : themeMode;
 }
 
 export function createDinoObstacle(

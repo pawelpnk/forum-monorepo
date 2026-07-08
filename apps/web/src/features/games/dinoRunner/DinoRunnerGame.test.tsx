@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { DinoRunnerGame } from './DinoRunnerGame';
+import { effectiveDinoThemeForMode } from './dinoRunnerEngine';
 
 describe('DinoRunnerGame', () => {
   afterEach(() => {
@@ -22,6 +23,66 @@ describe('DinoRunnerGame', () => {
     expect(screen.getByRole('button', { name: 'Pause' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Restart' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'End Run' })).toBeInTheDocument();
+  });
+
+  it('renders the background theme selector options', () => {
+    render(<DinoRunnerGame onGameOver={vi.fn()} onScoreChange={vi.fn()} />);
+
+    expect(
+      screen.getByRole('combobox', { name: 'Background mode' }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('option', { name: 'Mixed' })).toBeInTheDocument();
+    expect(screen.getByRole('option', { name: 'Day' })).toBeInTheDocument();
+    expect(screen.getByRole('option', { name: 'Night' })).toBeInTheDocument();
+  });
+
+  it('keeps Mixed tied to the automatic day/night theme', () => {
+    expect(effectiveDinoThemeForMode('mixed', 'day')).toBe('day');
+    expect(effectiveDinoThemeForMode('mixed', 'night')).toBe('night');
+  });
+
+  it('forces day and night visual themes without changing run state', async () => {
+    const user = userEvent.setup();
+
+    render(<DinoRunnerGame onGameOver={vi.fn()} onScoreChange={vi.fn()} />);
+
+    const board = screen.getByRole('application', {
+      name: 'Dino Runner board',
+    });
+    const selector = screen.getByRole('combobox', {
+      name: 'Background mode',
+    });
+
+    await user.click(screen.getByRole('button', { name: 'Start' }));
+    await user.selectOptions(selector, 'night');
+
+    expect(board).toHaveAttribute('data-theme', 'night');
+    expect(screen.getByText('Status: running')).toBeInTheDocument();
+
+    await user.selectOptions(selector, 'day');
+
+    expect(board).toHaveAttribute('data-theme', 'day');
+    expect(screen.getByText('Status: running')).toBeInTheDocument();
+  });
+
+  it('preserves selected background mode after restart', async () => {
+    const user = userEvent.setup();
+
+    render(<DinoRunnerGame onGameOver={vi.fn()} onScoreChange={vi.fn()} />);
+
+    const board = screen.getByRole('application', {
+      name: 'Dino Runner board',
+    });
+    const selector = screen.getByRole('combobox', {
+      name: 'Background mode',
+    });
+
+    await user.selectOptions(selector, 'night');
+    await user.click(screen.getByRole('button', { name: 'Restart' }));
+
+    expect(selector).toHaveValue('night');
+    expect(board).toHaveAttribute('data-theme', 'night');
+    expect(screen.getByText('Status: ready')).toBeInTheDocument();
   });
 
   it('renders a minimal ground line without large track markers', () => {

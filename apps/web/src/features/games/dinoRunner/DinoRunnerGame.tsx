@@ -7,6 +7,7 @@ import {
   advanceDinoState,
   createInitialDinoState,
   endDinoRun,
+  effectiveDinoThemeForMode,
   getDisplayScore,
   jumpDino,
   pauseDinoRun,
@@ -17,6 +18,7 @@ import type {
   DinoCloud,
   DinoObstacle,
   DinoPlayer,
+  DinoThemeMode,
 } from './dinoRunnerEngine';
 
 type Props = {
@@ -28,6 +30,11 @@ type Props = {
 const wrapperClass = 'space-y-4';
 const controlsClass = 'flex flex-wrap items-center gap-2';
 const statusClass = 'text-sm text-zinc-600 dark:text-zinc-400';
+const themeControlClass =
+  'flex items-center gap-2 rounded-xl border border-zinc-200 bg-white px-3 py-1.5 text-sm text-zinc-700 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-300';
+const themeLabelClass = 'text-xs font-semibold uppercase text-zinc-500 dark:text-zinc-400';
+const themeSelectClass =
+  'rounded-md border border-zinc-300 bg-white px-2 py-1 text-sm font-medium text-zinc-950 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-50';
 const boardClass =
   'relative aspect-[3/1] w-full max-w-[58rem] touch-manipulation overflow-hidden rounded-2xl border shadow-sm outline-none transition-colors select-none';
 const dayBoardClass =
@@ -79,11 +86,15 @@ export function DinoRunnerGame({
   onScoreChange,
 }: Props) {
   const [state, setState] = useState(createInitialDinoState);
+  const [themeMode, setThemeMode] = useState<DinoThemeMode>('mixed');
   const frameRef = useRef<number | null>(null);
   const lastFrameAtRef = useRef<number | null>(null);
   const reportedGameOverRef = useRef(false);
   const runEndReasonRef = useRef<'automatic' | 'manual'>('automatic');
   const score = getDisplayScore(state);
+  const effectiveTheme = effectiveDinoThemeForMode(themeMode, state.theme);
+  const backgroundLabel =
+    themeMode === 'mixed' ? `mixed (${effectiveTheme})` : themeMode;
 
   const jump = useCallback(() => {
     setState((current) => jumpDino(current));
@@ -171,7 +182,7 @@ export function DinoRunnerGame({
 
   const boardClasses = joinClasses(
     boardClass,
-    state.theme === 'night' ? nightBoardClass : dayBoardClass,
+    effectiveTheme === 'night' ? nightBoardClass : dayBoardClass,
   );
   const speedLabel = `${Math.round(state.speed)} px/s`;
 
@@ -231,12 +242,27 @@ export function DinoRunnerGame({
         <Button variant="secondary" size="sm" onClick={endRun}>
           End Run
         </Button>
+        <label className={themeControlClass}>
+          <span className={themeLabelClass}>Background</span>
+          <select
+            aria-label="Background mode"
+            className={themeSelectClass}
+            value={themeMode}
+            onChange={(event) =>
+              setThemeMode(event.target.value as DinoThemeMode)
+            }
+          >
+            <option value="mixed">Mixed</option>
+            <option value="day">Day</option>
+            <option value="night">Night</option>
+          </select>
+        </label>
         <span className={statusClass}>Status: {state.status}</span>
       </div>
 
       <div
         className={boardClasses}
-        data-theme={state.theme}
+        data-theme={effectiveTheme}
         onPointerDown={handleBoardPointerDown}
         role="application"
         aria-label="Dino Runner board"
@@ -272,8 +298,8 @@ export function DinoRunnerGame({
           <dd className={statValueClass}>{speedLabel}</dd>
         </div>
         <div>
-          <dt className={statLabelClass}>Theme</dt>
-          <dd className={statValueClass}>{state.theme}</dd>
+          <dt className={statLabelClass}>Background</dt>
+          <dd className={statValueClass}>{backgroundLabel}</dd>
         </div>
         <div>
           <dt className={statLabelClass}>Obstacles</dt>
