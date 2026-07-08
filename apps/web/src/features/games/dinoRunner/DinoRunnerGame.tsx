@@ -44,8 +44,6 @@ const touchButtonClass =
   'flex min-h-14 touch-none select-none items-center justify-center rounded-xl border border-zinc-300 bg-white px-4 py-3 text-base font-semibold text-zinc-950 shadow-sm transition active:scale-[0.98] active:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-50 dark:active:bg-zinc-800';
 const groundClass =
   'absolute left-0 right-0 h-8 border-t-2 border-current opacity-80';
-const groundTextureClass =
-  'absolute inset-x-0 top-1 h-4 opacity-60 [background-image:repeating-linear-gradient(90deg,currentColor_0_18px,transparent_18px_34px)]';
 const cloudClass =
   'absolute rounded-full bg-white/80 shadow-[24px_5px_0_-6px_currentColor,52px_-2px_0_-10px_currentColor] text-white/70 dark:bg-slate-200/28 dark:text-slate-200/20';
 const runnerClass =
@@ -247,7 +245,7 @@ export function DinoRunnerGame({
         {state.clouds.map((cloud) => (
           <CloudView key={cloud.id} cloud={cloud} />
         ))}
-        <GroundView offset={state.groundOffset} />
+        <GroundView />
         {state.obstacles.map((obstacle) => (
           <ObstacleView key={obstacle.id} obstacle={obstacle} />
         ))}
@@ -413,18 +411,14 @@ function CloudView({ cloud }: { cloud: DinoCloud }) {
   );
 }
 
-function GroundView({ offset }: { offset: number }) {
+function GroundView() {
   return (
     <div
       className={groundClass}
       style={{ bottom: yPercent(DINO_BOARD.height - DINO_BOARD.groundY) }}
+      data-testid="dino-ground"
       aria-hidden="true"
-    >
-      <span
-        className={groundTextureClass}
-        style={{ backgroundPositionX: `${-offset}px` }}
-      />
-    </div>
+    />
   );
 }
 

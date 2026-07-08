@@ -24,6 +24,15 @@ describe('DinoRunnerGame', () => {
     expect(screen.getByRole('button', { name: 'End Run' })).toBeInTheDocument();
   });
 
+  it('renders a minimal ground line without large track markers', () => {
+    render(<DinoRunnerGame onGameOver={vi.fn()} onScoreChange={vi.fn()} />);
+
+    const ground = screen.getByTestId('dino-ground');
+
+    expect(ground).toHaveClass('border-t-2');
+    expect(ground.children).toHaveLength(0);
+  });
+
   it('supports ducking with keyboard input and releases on keyup', async () => {
     const user = userEvent.setup();
 
