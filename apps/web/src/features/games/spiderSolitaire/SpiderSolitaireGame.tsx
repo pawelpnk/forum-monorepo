@@ -38,6 +38,7 @@ type Props = {
 
 const difficultyOptions = Object.values(spiderSolitaireDifficulties);
 const celebrationMs = 1600;
+const maxUndoHistory = 10;
 const columnStackHeightPx = 430;
 const cardHeightPx = 94;
 const relaxedFaceDownOffsetPx = 8;
@@ -49,7 +50,7 @@ const fullyCompressedAtCardCount = 28;
 
 const wrapperClass = 'min-w-0 max-w-full space-y-4';
 const controlsClass =
-  'grid w-full max-w-3xl grid-cols-2 gap-2 sm:grid-cols-4 [&_button]:min-w-0 [&_button]:w-full';
+  'grid w-full max-w-4xl grid-cols-2 gap-2 sm:grid-cols-5 [&_button]:min-w-0 [&_button]:w-full';
 const settingsClass =
   'flex w-full max-w-full flex-wrap items-end gap-3 rounded-lg border border-emerald-900/20 bg-emerald-950 p-3 text-emerald-50 shadow-lg shadow-emerald-950/15 sm:max-w-3xl';
 const selectWrapClass = 'min-w-40 flex-1 space-y-1';
@@ -57,7 +58,7 @@ const labelClass = 'block text-xs font-medium uppercase text-emerald-200';
 const selectClass =
   'w-full rounded-lg border border-emerald-700 bg-emerald-900 px-3 py-2 text-sm font-medium text-emerald-50';
 const stockButtonClass =
-  'min-w-40 rounded-lg border border-amber-300 bg-amber-200 px-3 py-2 text-sm font-semibold text-amber-950 shadow-sm transition hover:bg-amber-100 disabled:cursor-not-allowed disabled:opacity-60';
+  'min-w-0 rounded-lg border border-amber-300 bg-amber-200 px-3 py-2 text-sm font-semibold text-amber-950 shadow-sm transition hover:bg-amber-100 disabled:cursor-not-allowed disabled:opacity-60';
 const boardWrapClass =
   'relative min-w-0 max-w-full overflow-hidden rounded-xl border border-emerald-900/40 bg-emerald-800 p-1.5 shadow-xl shadow-emerald-950/20 sm:p-2';
 const statsClass =
@@ -125,6 +126,8 @@ export function SpiderSolitaireGame({
   );
   const [stackHeightPx, setStackHeightPx] = useState(columnStackHeightPx);
   const [selected, setSelected] = useState<SpiderMoveSelection | null>(null);
+  const [undoHistory, setUndoHistory] = useState<SpiderSolitaireState[]>([]);
+  const [undoCredits, setUndoCredits] = useState(maxUndoHistory);
   const [celebrating, setCelebrating] = useState(false);
   const tableauRef = useRef<HTMLDivElement>(null);
   const reportedRunEndRef = useRef(false);
@@ -178,9 +181,19 @@ export function SpiderSolitaireGame({
     return () => resizeObserver.disconnect();
   }, []);
 
-  function commitState(nextState: SpiderSolitaireState) {
+  function commitState(
+    nextState: SpiderSolitaireState,
+    undoSnapshot?: SpiderSolitaireState,
+  ) {
     const settledState = settleSpiderSolitaireState(nextState);
 
+    if (undoSnapshot) {
+      setUndoHistory((history) =>
+        [...history, cloneSpiderSolitaireState(undoSnapshot)].slice(
+          -maxUndoHistory,
+        ),
+      );
+    }
     setState(settledState);
     setSelected(null);
     onScoreChange(settledState.score);
@@ -197,6 +210,8 @@ export function SpiderSolitaireGame({
 
     setDifficulty(nextDifficulty);
     setSelected(null);
+    setUndoHistory([]);
+    setUndoCredits(maxUndoHistory);
     setCelebrating(false);
     reportedRunEndRef.current = false;
     setState(nextState);
@@ -215,7 +230,7 @@ export function SpiderSolitaireGame({
     const nextState = dealSpiderStock(state, random);
     if (nextState === state) return;
 
-    commitState(nextState);
+    commitState(nextState, state);
   }
 
   function handleEndRun() {
@@ -229,7 +244,28 @@ export function SpiderSolitaireGame({
     const nextState = endSpiderSolitaireRun(state, 'manual');
     if (nextState === state) return;
 
+    setUndoHistory([]);
     commitState(nextState);
+  }
+
+  function handleUndo() {
+    const previousState = undoHistory[undoHistory.length - 1];
+    if (!previousState || undoCredits <= 0) return;
+
+    const restoredState = cloneSpiderSolitaireState(previousState);
+
+    setUndoHistory((history) => history.slice(0, -1));
+    setUndoCredits((credits) => Math.max(0, credits - 1));
+    setSelected(null);
+    setCelebrating(false);
+
+    if (state.status === 'run_ended') {
+      reportedRunEndRef.current = false;
+      onGameReset?.();
+    }
+
+    setState(restoredState);
+    onScoreChange(restoredState.score);
   }
 
   function handleCardClick(
@@ -243,7 +279,7 @@ export function SpiderSolitaireGame({
     if (selected && selected.columnIndex !== columnIndex) {
       const nextState = moveSpiderStack(state, selected, columnIndex, random);
       if (nextState !== state) {
-        commitState(nextState);
+        commitState(nextState, state);
         return;
       }
     }
@@ -260,7 +296,7 @@ export function SpiderSolitaireGame({
     if (state.status === 'run_ended' || !selected) return;
 
     const nextState = moveSpiderStack(state, selected, columnIndex, random);
-    if (nextState !== state) commitState(nextState);
+    if (nextState !== state) commitState(nextState, state);
   }
 
   function handleDragStart(
@@ -292,7 +328,7 @@ export function SpiderSolitaireGame({
     if (!selection) return;
 
     const nextState = moveSpiderStack(state, selection, columnIndex, random);
-    if (nextState !== state) commitState(nextState);
+    if (nextState !== state) commitState(nextState, state);
   }
 
   function canSelectStack(selection: SpiderMoveSelection): boolean {
@@ -306,6 +342,7 @@ export function SpiderSolitaireGame({
 
   const isRunEnded = state.status === 'run_ended';
   const canEndRun = !isRunEnded;
+  const canUndo = undoCredits > 0 && undoHistory.length > 0;
   const canDeal = !isRunEnded && canDealSpiderStock(state);
   const stockDeals = Math.floor(state.stock.length / 10);
 
@@ -321,6 +358,14 @@ export function SpiderSolitaireGame({
         </Button>
         <Button variant="secondary" size="sm" onClick={() => startNewGame()}>
           Restart
+        </Button>
+        <Button
+          variant="secondary"
+          size="sm"
+          disabled={!canUndo}
+          onClick={handleUndo}
+        >
+          Undo ({undoCredits})
         </Button>
         <Button
           size="sm"
@@ -695,6 +740,18 @@ function settleSpiderSolitaireState(
   if (!isSpiderSolitaireDeadEnd(state)) return state;
 
   return endSpiderSolitaireRun(state, 'dead_end');
+}
+
+function cloneSpiderSolitaireState(
+  state: SpiderSolitaireState,
+): SpiderSolitaireState {
+  return {
+    ...state,
+    stock: state.stock.map((card) => ({ ...card })),
+    tableau: state.tableau.map((column) =>
+      column.map((card) => ({ ...card })),
+    ),
+  };
 }
 
 function metadataFor(state: SpiderSolitaireState): Record<string, unknown> {

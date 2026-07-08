@@ -22,6 +22,7 @@ describe('SpiderSolitaireGame', () => {
       screen.getByRole('button', { name: 'New Game' }),
     ).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Restart' })).toBeInTheDocument();
+    expect(undoButton(10)).toBeDisabled();
     expect(screen.getByLabelText('Difficulty')).toBeInTheDocument();
     expect(screen.getByRole('option', { name: 'Easy (1 suit)' })).toHaveValue(
       'easy',
@@ -242,6 +243,286 @@ describe('SpiderSolitaireGame', () => {
     ).toHaveTextContent('Stock: 0');
   });
 
+  it('undoes a valid card move and restores score and move count', () => {
+    render(
+      <SpiderSolitaireGame
+        initialState={{
+          ...stateWithTableau([
+            [card(9)],
+            [card(8), card(7)],
+            ...emptyColumns(8),
+          ]),
+          score: 10,
+        }}
+        onRunEnd={vi.fn()}
+        onScoreChange={vi.fn()}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: '8 ♠' }));
+    fireEvent.click(screen.getByRole('button', { name: '9 ♠' }));
+
+    let columns = screen.getAllByTestId('spider-tableau-column');
+    expect(ranksInColumn(columns[0])).toEqual(['9', '8', '7']);
+    expect(ranksInColumn(columns[1])).toEqual([]);
+    expect(screen.getByLabelText('Spider Solitaire stats')).toHaveTextContent(
+      'Score9',
+    );
+    expect(undoButton(10)).toBeEnabled();
+
+    fireEvent.click(undoButton(10));
+
+    columns = screen.getAllByTestId('spider-tableau-column');
+    expect(ranksInColumn(columns[0])).toEqual(['9']);
+    expect(ranksInColumn(columns[1])).toEqual(['8', '7']);
+    expect(screen.getByLabelText('Spider Solitaire stats')).toHaveTextContent(
+      'Score10',
+    );
+    expect(screen.getByLabelText('Spider Solitaire stats')).toHaveTextContent(
+      'Moves0',
+    );
+    expect(undoButton(9)).toBeDisabled();
+  });
+
+  it('undoes a stock deal and restores stock state', () => {
+    render(
+      <SpiderSolitaireGame
+        initialState={stateWithTableau(
+          Array.from({ length: 10 }, (_item, index) => [card(10 - index)]),
+          Array.from({ length: 10 }, (_item, index) =>
+            card(((index % 13) + 1) as SpiderRank),
+          ),
+        )}
+        onRunEnd={vi.fn()}
+        onScoreChange={vi.fn()}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Deal stock' }));
+
+    expect(
+      screen.getAllByTestId('spider-tableau-column').every(
+        (column) => ranksInColumn(column).length === 2,
+      ),
+    ).toBe(true);
+    expect(screen.getByRole('button', { name: 'Deal stock' })).toHaveTextContent(
+      'Stock: 0',
+    );
+
+    fireEvent.click(undoButton(10));
+
+    expect(
+      screen.getAllByTestId('spider-tableau-column').every(
+        (column) => ranksInColumn(column).length === 1,
+      ),
+    ).toBe(true);
+    expect(screen.getByRole('button', { name: 'Deal stock' })).toHaveTextContent(
+      'Stock: 1',
+    );
+  });
+
+  it('keeps undo credits stable across actions and spends them only on successful undo', () => {
+    render(
+      <SpiderSolitaireGame
+        initialState={stateWithTableau(
+          Array.from({ length: 10 }, () => [card(13)]),
+          Array.from({ length: 20 }, () => card(12)),
+        )}
+        onRunEnd={vi.fn()}
+        onScoreChange={vi.fn()}
+      />,
+    );
+
+    const dealButton = screen.getByRole('button', { name: 'Deal stock' });
+
+    fireEvent.click(dealButton);
+    expect(undoButton(10)).toBeEnabled();
+
+    fireEvent.click(dealButton);
+    expect(undoButton(10)).toBeEnabled();
+
+    fireEvent.click(undoButton(10));
+    expect(undoButton(9)).toBeEnabled();
+
+    fireEvent.click(undoButton(9));
+    expect(undoButton(8)).toBeDisabled();
+
+    fireEvent.click(undoButton(8));
+    expect(undoButton(8)).toBeDisabled();
+  });
+
+  it('undoes exposed-card flips after a move', () => {
+    render(
+      <SpiderSolitaireGame
+        initialState={stateWithTableau([
+          [],
+          [card(5, 'spades', false), card(4)],
+          ...emptyColumns(8),
+        ])}
+        onRunEnd={vi.fn()}
+        onScoreChange={vi.fn()}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: '4 ♠' }));
+    fireEvent.click(screen.getAllByRole('button', { name: 'Empty' })[0]);
+
+    let columns = screen.getAllByTestId('spider-tableau-column');
+    expect(ranksInColumn(columns[0])).toEqual(['4']);
+    expect(ranksInColumn(columns[1])).toEqual(['5']);
+
+    fireEvent.click(undoButton(10));
+
+    columns = screen.getAllByTestId('spider-tableau-column');
+    expect(ranksInColumn(columns[0])).toEqual([]);
+    expect(ranksInColumn(columns[1])).toEqual(['5', '4']);
+    expect(columns[1].querySelector('[aria-label="Face-down card"]')).toHaveAttribute(
+      'data-card-rank',
+      '5',
+    );
+  });
+
+  it('undoes completed sequence removal', () => {
+    render(
+      <SpiderSolitaireGame
+        initialState={{
+          ...stateWithTableau([
+            [card(13)],
+            sequenceFrom(12),
+            ...emptyColumns(8),
+          ]),
+          score: 10,
+        }}
+        onRunEnd={vi.fn()}
+        onScoreChange={vi.fn()}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Q ♠' }));
+    fireEvent.click(screen.getByRole('button', { name: 'K ♠' }));
+
+    expect(screen.queryByRole('button', { name: 'K ♠' })).not.toBeInTheDocument();
+    expect(screen.getByLabelText('Spider Solitaire stats')).toHaveTextContent(
+      'Sequences1/8',
+    );
+
+    fireEvent.click(undoButton(10));
+
+    const columns = screen.getAllByTestId('spider-tableau-column');
+    expect(ranksInColumn(columns[0])).toEqual(['13']);
+    expect(ranksInColumn(columns[1])).toEqual([
+      '12',
+      '11',
+      '10',
+      '9',
+      '8',
+      '7',
+      '6',
+      '5',
+      '4',
+      '3',
+      '2',
+      '1',
+    ]);
+    expect(screen.getByLabelText('Spider Solitaire stats')).toHaveTextContent(
+      'Sequences0/8',
+    );
+    expect(screen.getByLabelText('Spider Solitaire stats')).toHaveTextContent(
+      'Score10',
+    );
+  });
+
+  it('does not add undo history for invalid moves', () => {
+    render(
+      <SpiderSolitaireGame
+        initialState={stateWithTableau([
+          [card(9)],
+          [card(7)],
+          ...emptyColumns(8),
+        ])}
+        onRunEnd={vi.fn()}
+        onScoreChange={vi.fn()}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: '7 ♠' }));
+    fireEvent.click(screen.getByRole('button', { name: '9 ♠' }));
+
+    expect(undoButton(10)).toBeDisabled();
+    const columns = screen.getAllByTestId('spider-tableau-column');
+    expect(ranksInColumn(columns[0])).toEqual(['9']);
+    expect(ranksInColumn(columns[1])).toEqual(['7']);
+  });
+
+  it('keeps only the latest 10 undo states', () => {
+    render(
+      <SpiderSolitaireGame
+        initialState={stateWithTableau(
+          Array.from({ length: 10 }, () => [card(13)]),
+          Array.from({ length: 120 }, () => card(1)),
+        )}
+        onRunEnd={vi.fn()}
+        onScoreChange={vi.fn()}
+      />,
+    );
+
+    const dealButton = screen.getByRole('button', { name: 'Deal stock' });
+
+    for (let index = 0; index < 11; index += 1) {
+      fireEvent.click(dealButton);
+    }
+
+    expect(ranksInColumn(screen.getAllByTestId('spider-tableau-column')[0])).toHaveLength(
+      12,
+    );
+    expect(undoButton(10)).toBeEnabled();
+
+    for (let index = 0; index < 10; index += 1) {
+      fireEvent.click(undoButton(10 - index));
+    }
+
+    expect(ranksInColumn(screen.getAllByTestId('spider-tableau-column')[0])).toHaveLength(
+      2,
+    );
+    expect(screen.getByRole('button', { name: 'Deal stock' })).toHaveTextContent(
+      'Stock: 11',
+    );
+    expect(undoButton(0)).toBeDisabled();
+  });
+
+  it('clears undo history on new game, difficulty change, and restart', () => {
+    const renderUndoGame = (key: string) => (
+      <SpiderSolitaireGame
+        key={key}
+        initialState={movableUndoState()}
+        onRunEnd={vi.fn()}
+        onScoreChange={vi.fn()}
+      />
+    );
+    const { rerender } = render(
+      renderUndoGame('new-game'),
+    );
+
+    makeValidMove();
+    expect(undoButton(10)).toBeEnabled();
+    fireEvent.click(screen.getByRole('button', { name: 'New Game' }));
+    expect(undoButton(10)).toBeDisabled();
+
+    rerender(renderUndoGame('difficulty'));
+    makeValidMove();
+    expect(undoButton(10)).toBeEnabled();
+    fireEvent.change(screen.getByLabelText('Difficulty'), {
+      target: { value: 'medium' },
+    });
+    expect(undoButton(10)).toBeDisabled();
+
+    rerender(renderUndoGame('restart'));
+    makeValidMove();
+    expect(undoButton(10)).toBeEnabled();
+    fireEvent.click(screen.getByRole('button', { name: 'Restart' }));
+    expect(undoButton(10)).toBeDisabled();
+  });
+
   it('deals stock into an empty tableau column', () => {
     render(
       <SpiderSolitaireGame
@@ -347,6 +628,60 @@ describe('SpiderSolitaireGame', () => {
     confirmSpy.mockRestore();
   });
 
+  it('clears undo history after manually ending a run', () => {
+    const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(true);
+
+    render(
+      <SpiderSolitaireGame
+        initialState={movableUndoState()}
+        onRunEnd={vi.fn()}
+        onScoreChange={vi.fn()}
+      />,
+    );
+
+    makeValidMove();
+    expect(undoButton(10)).toBeEnabled();
+
+    fireEvent.click(screen.getByRole('button', { name: 'End Run' }));
+
+    expect(undoButton(10)).toBeDisabled();
+
+    confirmSpy.mockRestore();
+  });
+
+  it('undoes automatic dead-end state without submitting twice', async () => {
+    const onGameReset = vi.fn();
+    const onRunEnd = vi.fn();
+
+    render(
+      <SpiderSolitaireGame
+        initialState={{
+          ...stateWithTableau(
+            Array.from({ length: 10 }, () => [card(1)]),
+            Array.from({ length: 10 }, () => card(1)),
+          ),
+          completedSequences: 1,
+          score: 100,
+        }}
+        onGameReset={onGameReset}
+        onRunEnd={onRunEnd}
+        onScoreChange={vi.fn()}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Deal stock' }));
+
+    await waitFor(() => expect(onRunEnd).toHaveBeenCalledTimes(1));
+    expect(screen.getByText('Run ended')).toBeInTheDocument();
+
+    fireEvent.click(undoButton(10));
+
+    expect(onGameReset).toHaveBeenCalledTimes(1);
+    expect(onRunEnd).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText('Run ended')).not.toBeInTheDocument();
+    expect(undoButton(9)).toBeDisabled();
+  });
+
   it('disables moves and deal after a run ends', () => {
     const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(true);
 
@@ -437,6 +772,29 @@ describe('SpiderSolitaireGame', () => {
     );
   });
 });
+
+function undoButton(count: number) {
+  return screen.getByRole('button', { name: `Undo (${count})` });
+}
+
+function makeValidMove() {
+  fireEvent.click(screen.getByRole('button', { name: '8 ♠' }));
+  fireEvent.click(screen.getByRole('button', { name: '9 ♠' }));
+}
+
+function movableUndoState(): SpiderSolitaireState {
+  return stateWithTableau([
+    [card(9)],
+    [card(8), card(7)],
+    ...emptyColumns(8),
+  ]);
+}
+
+function ranksInColumn(column: HTMLElement): string[] {
+  return Array.from(column.querySelectorAll('[data-card-rank]')).map(
+    (cardElement) => cardElement.getAttribute('data-card-rank') ?? '',
+  );
+}
 
 function stateWithTableau(
   tableau: SpiderCard[][],
