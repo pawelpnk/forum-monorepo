@@ -1,12 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import {
+  addSpiderJokerToColumn,
   canDealSpiderStock,
   canMoveSpiderStack,
   canSubmitSpiderSolitaireRun,
   createInitialSpiderSolitaireState,
+  createSpiderJokerCard,
   createSpiderSolitaireDeck,
   dealSpiderStock,
   endSpiderSolitaireRun,
+  isCompleteSpiderSequence,
+  isSpiderJokerCard,
   isSpiderSolitaireDeadEnd,
   moveSpiderStack,
 } from './spiderSolitaireEngine';
@@ -182,6 +186,76 @@ describe('spiderSolitaireEngine', () => {
     );
   });
 
+  it('creates Jokers without rank or suit and places them on tableau columns', () => {
+    const jokerCard = createSpiderJokerCard('joker-test');
+    expect(isSpiderJokerCard(jokerCard)).toBe(true);
+    expect(jokerCard.rank).toBeUndefined();
+    expect(jokerCard.suit).toBeUndefined();
+
+    const state = stateWithTableau([[card(9)], ...emptyColumns(9)]);
+    const next = addSpiderJokerToColumn(state, 0, 'joker-placed');
+
+    expect(next.tableau[0].at(-1)).toMatchObject({
+      id: 'joker-placed',
+      kind: 'joker',
+      faceUp: true,
+    });
+    expect(next.moves).toBe(1);
+  });
+
+  it('allows a valid normal stack to move onto a Joker', () => {
+    const state = stateWithTableau([
+      [joker()],
+      [card(3), card(2), card(1)],
+      ...emptyColumns(8),
+    ]);
+
+    expect(canMoveSpiderStack(state, { columnIndex: 1, cardIndex: 0 }, 0)).toBe(
+      true,
+    );
+
+    const next = moveSpiderStack(state, { columnIndex: 1, cardIndex: 0 }, 0);
+    expect(next.tableau[0].map(cardLabel)).toEqual(['Joker', '3', '2', '1']);
+    expect(next.tableau[1]).toHaveLength(0);
+  });
+
+  it('does not let a Joker make an invalid normal stack movable', () => {
+    const state = stateWithTableau([
+      [joker()],
+      [card(2), card(3), card(1)],
+      ...emptyColumns(8),
+    ]);
+
+    expect(canMoveSpiderStack(state, { columnIndex: 1, cardIndex: 0 }, 0)).toBe(
+      false,
+    );
+    expect(moveSpiderStack(state, { columnIndex: 1, cardIndex: 0 }, 0)).toBe(
+      state,
+    );
+  });
+
+  it('moves a Joker-led stack while preserving card order', () => {
+    const state = stateWithTableau([
+      [card(9)],
+      [joker(), card(3), card(2), card(1)],
+      ...emptyColumns(8),
+    ]);
+
+    expect(canMoveSpiderStack(state, { columnIndex: 1, cardIndex: 0 }, 0)).toBe(
+      true,
+    );
+
+    const next = moveSpiderStack(state, { columnIndex: 1, cardIndex: 0 }, 0);
+    expect(next.tableau[0].map(cardLabel)).toEqual([
+      '9',
+      'Joker',
+      '3',
+      '2',
+      '1',
+    ]);
+    expect(next.tableau[1]).toHaveLength(0);
+  });
+
   it('flips an exposed face-down card after uncovering it', () => {
     const state = stateWithTableau([
       [],
@@ -210,6 +284,40 @@ describe('spiderSolitaireEngine', () => {
     expect(next.completedSequences).toBe(1);
     expect(next.score).toBe(100);
     expect(next.lastEvent).toBe('sequence_completed');
+  });
+
+  it('does not count a Joker as part of a complete sequence', () => {
+    expect(
+      isCompleteSpiderSequence([
+        card(13),
+        card(12),
+        card(11),
+        card(10),
+        card(9),
+        card(8),
+        card(7),
+        joker(),
+        card(6),
+        card(5),
+        card(4),
+        card(3),
+        card(2),
+        card(1),
+      ]),
+    ).toBe(false);
+  });
+
+  it('removes a real complete sequence adjacent to a Joker and leaves the Joker', () => {
+    const state = stateWithTableau([
+      [joker(), card(13)],
+      sequenceFrom(12),
+      ...emptyColumns(8),
+    ]);
+
+    const next = moveSpiderStack(state, { columnIndex: 1, cardIndex: 0 }, 0);
+
+    expect(next.tableau[0].map(cardLabel)).toEqual(['Joker']);
+    expect(next.completedSequences).toBe(1);
   });
 
   it('advances level, deals a fresh board, and awards board bonus after eight sequences', () => {
@@ -265,6 +373,14 @@ function card(
     rank: rank as SpiderRank,
     faceUp,
   };
+}
+
+function joker(): SpiderCard {
+  return createSpiderJokerCard(`joker-${Math.random()}`);
+}
+
+function cardLabel(card: SpiderCard): string {
+  return isSpiderJokerCard(card) ? 'Joker' : String(card.rank);
 }
 
 function sequenceFrom(rank: number): SpiderCard[] {

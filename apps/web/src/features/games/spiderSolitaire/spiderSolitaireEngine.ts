@@ -10,8 +10,9 @@ export type SpiderRank = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13;
 
 export type SpiderCard = {
   id: string;
-  suit: SpiderSuit;
-  rank: SpiderRank;
+  kind?: 'normal' | 'joker';
+  suit?: SpiderSuit;
+  rank?: SpiderRank;
   faceUp: boolean;
 };
 
@@ -117,6 +118,30 @@ export function createSpiderSolitaireDeck(
   return deck;
 }
 
+export function createSpiderJokerCard(id: string): SpiderCard {
+  return {
+    id,
+    kind: 'joker',
+    faceUp: true,
+  };
+}
+
+export function isSpiderJokerCard(
+  card: SpiderCard,
+): card is SpiderCard & { kind: 'joker' } {
+  return card.kind === 'joker';
+}
+
+export function isSpiderNormalCard(
+  card: SpiderCard,
+): card is SpiderCard & { rank: SpiderRank; suit: SpiderSuit } {
+  return (
+    !isSpiderJokerCard(card) &&
+    card.rank !== undefined &&
+    card.suit !== undefined
+  );
+}
+
 export function canDealSpiderStock(state: SpiderSolitaireState): boolean {
   return (
     state.status !== 'run_ended' && state.stock.length >= cardsPerStockDeal
@@ -156,6 +181,30 @@ export function dealSpiderStock(
   );
 }
 
+export function addSpiderJokerToColumn(
+  state: SpiderSolitaireState,
+  columnIndex: number,
+  jokerId: string,
+): SpiderSolitaireState {
+  if (state.status === 'run_ended') return state;
+
+  const targetColumn = state.tableau[columnIndex];
+  if (!targetColumn) return state;
+
+  const tableau = cloneTableau(state.tableau);
+  tableau[columnIndex].push(createSpiderJokerCard(jokerId));
+
+  return {
+    ...state,
+    tableau,
+    score: Math.max(0, state.score - 1),
+    moves: state.moves + 1,
+    status: 'playing',
+    runEndReason: 'none',
+    lastEvent: 'none',
+  };
+}
+
 export function canMoveSpiderStack(
   state: SpiderSolitaireState,
   from: SpiderMoveSelection,
@@ -173,7 +222,20 @@ export function canMoveSpiderStack(
   if (targetColumn.length === 0) return true;
 
   const targetCard = targetColumn[targetColumn.length - 1];
-  return targetCard.faceUp && targetCard.rank === stack[0].rank + 1;
+  if (!targetCard.faceUp) return false;
+
+  const stackLeadCard = stack[0];
+  if (!stackLeadCard) return false;
+
+  if (isSpiderJokerCard(stackLeadCard) || isSpiderJokerCard(targetCard)) {
+    return true;
+  }
+
+  if (!isSpiderNormalCard(stackLeadCard) || !isSpiderNormalCard(targetCard)) {
+    return false;
+  }
+
+  return targetCard.rank === stackLeadCard.rank + 1;
 }
 
 export function moveSpiderStack(
@@ -283,18 +345,36 @@ export function isMovableSpiderStack(cards: SpiderCard[]): boolean {
   if (cards.length === 0) return false;
   if (cards.some((card) => !card.faceUp)) return false;
 
+  const leadCard = cards[0];
+  if (!leadCard) return false;
+  if (isSpiderJokerCard(leadCard)) return true;
+  if (cards.some(isSpiderJokerCard)) return false;
+  if (cards.some((card) => !isSpiderNormalCard(card))) return false;
+
   return cards.every((card, index) => {
     if (index === cards.length - 1) return true;
 
     const next = cards[index + 1];
+    if (!next || !isSpiderNormalCard(card) || !isSpiderNormalCard(next)) {
+      return false;
+    }
+
     return card.suit === next.suit && card.rank === next.rank + 1;
   });
 }
 
 export function isCompleteSpiderSequence(cards: SpiderCard[]): boolean {
   if (cards.length !== 13 || !isMovableSpiderStack(cards)) return false;
+  if (cards.some((card) => !isSpiderNormalCard(card))) return false;
 
-  return cards[0].rank === 13 && cards[12].rank === 1;
+  const firstCard = cards[0];
+  const lastCard = cards[12];
+  if (!firstCard || !lastCard) return false;
+  if (!isSpiderNormalCard(firstCard) || !isSpiderNormalCard(lastCard)) {
+    return false;
+  }
+
+  return firstCard.rank === 13 && lastCard.rank === 1;
 }
 
 export function rankLabel(rank: SpiderRank): string {

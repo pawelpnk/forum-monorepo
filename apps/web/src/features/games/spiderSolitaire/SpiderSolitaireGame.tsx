@@ -7,12 +7,15 @@ import type {
 import { joinClasses } from '../../../helpers/joinClasses';
 import { Button } from '../../../ui/primitives/button/Button';
 import {
+  addSpiderJokerToColumn,
   canDealSpiderStock,
   canSubmitSpiderSolitaireRun,
   createInitialSpiderSolitaireState,
   dealSpiderStock,
   endSpiderSolitaireRun,
   isMovableSpiderStack,
+  isSpiderJokerCard,
+  isSpiderNormalCard,
   isSpiderSolitaireDeadEnd,
   moveSpiderStack,
   rankLabel,
@@ -36,9 +39,15 @@ type Props = {
   random?: () => number;
 };
 
+type SpiderUndoSnapshot = {
+  state: SpiderSolitaireState;
+  jokerCredits: number;
+};
+
 const difficultyOptions = Object.values(spiderSolitaireDifficulties);
 const celebrationMs = 1600;
 const maxUndoHistory = 10;
+const maxJokerCards = 3;
 const columnStackHeightPx = 430;
 const cardHeightPx = 94;
 const relaxedFaceDownOffsetPx = 8;
@@ -50,7 +59,7 @@ const fullyCompressedAtCardCount = 28;
 
 const wrapperClass = 'min-w-0 max-w-full space-y-4';
 const controlsClass =
-  'grid w-full max-w-4xl grid-cols-2 gap-2 sm:grid-cols-5 [&_button]:min-w-0 [&_button]:w-full';
+  'grid w-full max-w-4xl grid-cols-2 gap-2 sm:grid-cols-6 [&_button]:min-w-0 [&_button]:w-full';
 const settingsClass =
   'flex w-full max-w-full flex-wrap items-end gap-3 rounded-lg border border-emerald-900/20 bg-emerald-950 p-3 text-emerald-50 shadow-lg shadow-emerald-950/15 sm:max-w-3xl';
 const selectWrapClass = 'min-w-40 flex-1 space-y-1';
@@ -83,6 +92,8 @@ const faceDownCardClass =
   'border-sky-950/80 bg-sky-800 text-sky-100 shadow-sky-950/25';
 const faceUpCardClass =
   'border-zinc-200 bg-white text-zinc-950 shadow-zinc-950/15 hover:-translate-y-0.5';
+const jokerCardClass =
+  'border-fuchsia-200 bg-gradient-to-br from-fuchsia-50 via-white to-amber-50 text-fuchsia-950 shadow-fuchsia-950/15 hover:-translate-y-0.5';
 const selectedCardClass = 'ring-2 ring-amber-300';
 const redCardClass = 'text-rose-600';
 const blackCardClass = 'text-zinc-950';
@@ -93,11 +104,20 @@ const cardRankClass = 'text-base font-black sm:text-lg';
 const cardCornerSuitClass = 'text-sm font-extrabold sm:text-base';
 const cardCenterSuitClass =
   'pointer-events-none absolute inset-0 grid place-items-center text-2xl font-black leading-none sm:text-3xl';
+const jokerFaceInnerClass =
+  'relative grid h-full place-items-center rounded-md bg-white text-center';
+const jokerCornerClass =
+  'absolute left-1 top-1 text-[0.62rem] font-black uppercase leading-none tracking-wide text-fuchsia-700 sm:text-xs';
+const jokerCenterClass =
+  'text-base font-black uppercase leading-none tracking-wide text-fuchsia-800 sm:text-lg';
+const jokerAccentClass =
+  'absolute bottom-1 right-1 h-4 w-4 rounded-full border border-amber-300 bg-amber-100 text-[0.55rem] font-black leading-4 text-amber-800 sm:h-5 sm:w-5 sm:text-[0.65rem] sm:leading-5';
 const cardBackInnerClass =
   'grid h-full place-items-center rounded-md border border-sky-300/35 bg-[radial-gradient(circle_at_center,_rgba(191,219,254,0.65)_0_14%,_transparent_15%_100%),linear-gradient(135deg,_rgba(30,64,175,0.95),_rgba(12,74,110,0.95))]';
 const cardBackMarkClass =
   'grid h-8 w-8 place-items-center rounded-full border border-sky-100/50 bg-sky-950/30 text-lg text-sky-100/90';
 const hintClass = 'mt-3 text-xs text-emerald-100/90';
+const placementHintClass = 'text-amber-100';
 const celebrationClass =
   'absolute inset-0 z-10 flex items-center justify-center bg-emerald-950/35 text-center text-white backdrop-blur-[1px]';
 const celebrationPanelClass =
@@ -126,10 +146,13 @@ export function SpiderSolitaireGame({
   );
   const [stackHeightPx, setStackHeightPx] = useState(columnStackHeightPx);
   const [selected, setSelected] = useState<SpiderMoveSelection | null>(null);
-  const [undoHistory, setUndoHistory] = useState<SpiderSolitaireState[]>([]);
+  const [undoHistory, setUndoHistory] = useState<SpiderUndoSnapshot[]>([]);
   const [undoCredits, setUndoCredits] = useState(maxUndoHistory);
+  const [jokerCredits, setJokerCredits] = useState(maxJokerCards);
+  const [isPlacingJoker, setIsPlacingJoker] = useState(false);
   const [celebrating, setCelebrating] = useState(false);
   const tableauRef = useRef<HTMLDivElement>(null);
+  const jokerIdRef = useRef(0);
   const reportedRunEndRef = useRef(false);
 
   useEffect(() => {
@@ -183,15 +206,19 @@ export function SpiderSolitaireGame({
 
   function commitState(
     nextState: SpiderSolitaireState,
-    undoSnapshot?: SpiderSolitaireState,
+    undoSnapshot?: SpiderUndoSnapshot,
   ) {
     const settledState = settleSpiderSolitaireState(nextState);
 
     if (undoSnapshot) {
       setUndoHistory((history) =>
-        [...history, cloneSpiderSolitaireState(undoSnapshot)].slice(
-          -maxUndoHistory,
-        ),
+        [
+          ...history,
+          {
+            state: cloneSpiderSolitaireState(undoSnapshot.state),
+            jokerCredits: undoSnapshot.jokerCredits,
+          },
+        ].slice(-maxUndoHistory),
       );
     }
     setState(settledState);
@@ -212,6 +239,8 @@ export function SpiderSolitaireGame({
     setSelected(null);
     setUndoHistory([]);
     setUndoCredits(maxUndoHistory);
+    setJokerCredits(maxJokerCards);
+    setIsPlacingJoker(false);
     setCelebrating(false);
     reportedRunEndRef.current = false;
     setState(nextState);
@@ -230,7 +259,7 @@ export function SpiderSolitaireGame({
     const nextState = dealSpiderStock(state, random);
     if (nextState === state) return;
 
-    commitState(nextState, state);
+    commitState(nextState, currentUndoSnapshot());
   }
 
   function handleEndRun() {
@@ -245,17 +274,20 @@ export function SpiderSolitaireGame({
     if (nextState === state) return;
 
     setUndoHistory([]);
+    setIsPlacingJoker(false);
     commitState(nextState);
   }
 
   function handleUndo() {
-    const previousState = undoHistory[undoHistory.length - 1];
-    if (!previousState || undoCredits <= 0) return;
+    const previousSnapshot = undoHistory[undoHistory.length - 1];
+    if (!previousSnapshot || undoCredits <= 0) return;
 
-    const restoredState = cloneSpiderSolitaireState(previousState);
+    const restoredState = cloneSpiderSolitaireState(previousSnapshot.state);
 
     setUndoHistory((history) => history.slice(0, -1));
     setUndoCredits((credits) => Math.max(0, credits - 1));
+    setJokerCredits(previousSnapshot.jokerCredits);
+    setIsPlacingJoker(false);
     setSelected(null);
     setCelebrating(false);
 
@@ -268,6 +300,42 @@ export function SpiderSolitaireGame({
     onScoreChange(restoredState.score);
   }
 
+  function currentUndoSnapshot(): SpiderUndoSnapshot {
+    return {
+      state,
+      jokerCredits,
+    };
+  }
+
+  function handleJokerControlClick() {
+    if (state.status === 'run_ended' || jokerCredits <= 0) return;
+
+    setSelected(null);
+    setIsPlacingJoker((isPlacing) => !isPlacing);
+  }
+
+  function handlePlaceJoker(columnIndex: number) {
+    if (
+      state.status === 'run_ended' ||
+      jokerCredits <= 0 ||
+      !state.tableau[columnIndex]
+    ) {
+      return;
+    }
+
+    jokerIdRef.current += 1;
+    const nextState = addSpiderJokerToColumn(
+      state,
+      columnIndex,
+      `joker-${jokerIdRef.current}`,
+    );
+    if (nextState === state) return;
+
+    commitState(nextState, currentUndoSnapshot());
+    setJokerCredits((credits) => Math.max(0, credits - 1));
+    setIsPlacingJoker(false);
+  }
+
   function handleCardClick(
     event: ReactMouseEvent<HTMLButtonElement>,
     columnIndex: number,
@@ -276,10 +344,15 @@ export function SpiderSolitaireGame({
     event.preventDefault();
     if (state.status === 'run_ended') return;
 
+    if (isPlacingJoker) {
+      handlePlaceJoker(columnIndex);
+      return;
+    }
+
     if (selected && selected.columnIndex !== columnIndex) {
       const nextState = moveSpiderStack(state, selected, columnIndex, random);
       if (nextState !== state) {
-        commitState(nextState, state);
+        commitState(nextState, currentUndoSnapshot());
         return;
       }
     }
@@ -293,10 +366,15 @@ export function SpiderSolitaireGame({
   }
 
   function handleEmptyColumnClick(columnIndex: number) {
+    if (isPlacingJoker) {
+      handlePlaceJoker(columnIndex);
+      return;
+    }
+
     if (state.status === 'run_ended' || !selected) return;
 
     const nextState = moveSpiderStack(state, selected, columnIndex, random);
-    if (nextState !== state) commitState(nextState, state);
+    if (nextState !== state) commitState(nextState, currentUndoSnapshot());
   }
 
   function handleDragStart(
@@ -304,7 +382,7 @@ export function SpiderSolitaireGame({
     columnIndex: number,
     cardIndex: number,
   ) {
-    if (state.status === 'run_ended') {
+    if (state.status === 'run_ended' || isPlacingJoker) {
       event.preventDefault();
       return;
     }
@@ -328,7 +406,7 @@ export function SpiderSolitaireGame({
     if (!selection) return;
 
     const nextState = moveSpiderStack(state, selection, columnIndex, random);
-    if (nextState !== state) commitState(nextState, state);
+    if (nextState !== state) commitState(nextState, currentUndoSnapshot());
   }
 
   function canSelectStack(selection: SpiderMoveSelection): boolean {
@@ -343,6 +421,7 @@ export function SpiderSolitaireGame({
   const isRunEnded = state.status === 'run_ended';
   const canEndRun = !isRunEnded;
   const canUndo = undoCredits > 0 && undoHistory.length > 0;
+  const canUseJoker = !isRunEnded && jokerCredits > 0;
   const canDeal = !isRunEnded && canDealSpiderStock(state);
   const stockDeals = Math.floor(state.stock.length / 10);
 
@@ -366,6 +445,15 @@ export function SpiderSolitaireGame({
           onClick={handleUndo}
         >
           Undo ({undoCredits})
+        </Button>
+        <Button
+          aria-pressed={isPlacingJoker}
+          variant="secondary"
+          size="sm"
+          disabled={!canUseJoker}
+          onClick={handleJokerControlClick}
+        >
+          Joker ({jokerCredits})
         </Button>
         <Button
           size="sm"
@@ -405,9 +493,10 @@ export function SpiderSolitaireGame({
             ))}
           </select>
         </div>
-        <p className={hintClass}>
-          Drag a same-suit descending stack, or tap a stack and then tap a
-          target column.
+        <p className={joinClasses(hintClass, isPlacingJoker && placementHintClass)}>
+          {isPlacingJoker
+            ? 'Select a tableau column for the Joker.'
+            : 'Drag a same-suit descending stack, or tap a stack and then tap a target column.'}
         </p>
       </div>
 
@@ -472,6 +561,7 @@ export function SpiderSolitaireGame({
                 key={columnIndex}
                 className={columnClass}
                 data-selected={selected?.columnIndex === columnIndex}
+                data-joker-target={isPlacingJoker}
                 data-testid="spider-tableau-column"
                 role="gridcell"
                 onDragOver={(event) => event.preventDefault()}
@@ -502,7 +592,10 @@ export function SpiderSolitaireGame({
                           selected?.columnIndex === columnIndex &&
                           selected.cardIndex === cardIndex
                         }
-                        draggable={canSelectStack({ columnIndex, cardIndex })}
+                        draggable={
+                          !isPlacingJoker &&
+                          canSelectStack({ columnIndex, cardIndex })
+                        }
                         onClick={handleCardClick}
                         onDragStart={handleDragStart}
                       />
@@ -549,23 +642,32 @@ function SpiderCardButton({
   onClick,
   onDragStart,
 }: SpiderCardButtonProps) {
-  const suitClass = isRedSuit(card.suit) ? redCardClass : blackCardClass;
-  const label = card.faceUp
-    ? `${rankLabel(card.rank)} ${suitLabel(card.suit)}`
-    : 'Face-down card';
+  const isJoker = isSpiderJokerCard(card);
+  const isNormalCard = isSpiderNormalCard(card);
+  const isNormalFaceUpCard = card.faceUp && isNormalCard;
+  const suitClass =
+    isNormalFaceUpCard && isRedSuit(card.suit) ? redCardClass : blackCardClass;
+  const label = isJoker
+    ? 'Joker'
+    : isNormalFaceUpCard
+      ? `${rankLabel(card.rank)} ${suitLabel(card.suit)}`
+      : 'Face-down card';
 
   return (
     <button
       aria-label={label}
       className={joinClasses(
         cardClass,
-        card.faceUp ? faceUpCardClass : faceDownCardClass,
-        card.faceUp && suitClass,
+        isJoker ? jokerCardClass : card.faceUp ? faceUpCardClass : faceDownCardClass,
+        isNormalFaceUpCard && suitClass,
         selected && selectedCardClass,
       )}
-      data-card-rank={card.rank}
-      data-card-suit={card.suit}
-      data-card-layout={card.faceUp ? 'playing-card' : 'card-back'}
+      data-card-kind={isJoker ? 'joker' : 'normal'}
+      data-card-rank={isNormalCard ? card.rank : undefined}
+      data-card-suit={isNormalCard ? card.suit : undefined}
+      data-card-layout={
+        isJoker ? 'joker-card' : card.faceUp ? 'playing-card' : 'card-back'
+      }
       data-stack-offset={offset}
       disabled={disabled}
       draggable={!disabled && card.faceUp && draggable}
@@ -574,7 +676,15 @@ function SpiderCardButton({
       onClick={(event) => onClick(event, columnIndex, cardIndex)}
       onDragStart={(event) => onDragStart(event, columnIndex, cardIndex)}
     >
-      {card.faceUp ? (
+      {isJoker ? (
+        <span className={jokerFaceInnerClass}>
+          <span className={jokerCornerClass}>Joker</span>
+          <span className={jokerCenterClass}>JOKER</span>
+          <span className={jokerAccentClass} aria-hidden="true">
+            J
+          </span>
+        </span>
+      ) : isNormalFaceUpCard ? (
         <span className={cardFaceInnerClass}>
           <span className={cardCornerClass} data-card-corner="primary">
             <span className={cardRankClass}>{rankLabel(card.rank)}</span>

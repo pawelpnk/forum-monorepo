@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { SpiderSolitaireGame } from './SpiderSolitaireGame';
+import { createSpiderJokerCard } from './spiderSolitaireEngine';
 import type {
   SpiderCard,
   SpiderRank,
@@ -23,6 +24,7 @@ describe('SpiderSolitaireGame', () => {
     ).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Restart' })).toBeInTheDocument();
     expect(undoButton(10)).toBeDisabled();
+    expect(jokerButton(3)).toBeEnabled();
     expect(screen.getByLabelText('Difficulty')).toBeInTheDocument();
     expect(screen.getByRole('option', { name: 'Easy (1 suit)' })).toHaveValue(
       'easy',
@@ -349,6 +351,200 @@ describe('SpiderSolitaireGame', () => {
 
     fireEvent.click(undoButton(8));
     expect(undoButton(8)).toBeDisabled();
+  });
+
+  it('places Jokers manually and disables the control after three placements', () => {
+    render(
+      <SpiderSolitaireGame
+        initialState={stateWithTableau(emptyColumns(10))}
+        onRunEnd={vi.fn()}
+        onScoreChange={vi.fn()}
+      />,
+    );
+
+    fireEvent.click(jokerButton(3));
+    expect(
+      screen.getByText('Select a tableau column for the Joker.'),
+    ).toBeInTheDocument();
+    fireEvent.click(screen.getAllByRole('button', { name: 'Empty' })[0]);
+
+    expect(jokerButton(2)).toBeEnabled();
+    const jokerCard = screen.getByRole('button', { name: 'Joker' });
+    expect(jokerCard).toHaveAttribute('data-card-kind', 'joker');
+    expect(jokerCard).toHaveAttribute('data-card-layout', 'joker-card');
+    expect(jokerCard).not.toHaveAttribute('data-card-rank');
+    expect(jokerCard).not.toHaveAttribute('data-card-suit');
+
+    fireEvent.click(jokerButton(2));
+    fireEvent.click(screen.getAllByRole('button', { name: 'Empty' })[0]);
+    expect(jokerButton(1)).toBeEnabled();
+
+    fireEvent.click(jokerButton(1));
+    fireEvent.click(screen.getAllByRole('button', { name: 'Empty' })[0]);
+    expect(jokerButton(0)).toBeDisabled();
+  });
+
+  it('does not consume a Joker when placement is cancelled', () => {
+    render(
+      <SpiderSolitaireGame
+        initialState={stateWithTableau(emptyColumns(10))}
+        onRunEnd={vi.fn()}
+        onScoreChange={vi.fn()}
+      />,
+    );
+
+    fireEvent.click(jokerButton(3));
+    expect(jokerButton(3)).toHaveAttribute('aria-pressed', 'true');
+
+    fireEvent.click(jokerButton(3));
+
+    expect(jokerButton(3)).toBeEnabled();
+    expect(jokerButton(3)).toHaveAttribute('aria-pressed', 'false');
+    expect(screen.queryByRole('button', { name: 'Joker' })).not.toBeInTheDocument();
+  });
+
+  it('resets Joker count on new game, difficulty change, and restart', () => {
+    const renderJokerGame = (key: string) => (
+      <SpiderSolitaireGame
+        key={key}
+        initialState={stateWithTableau(emptyColumns(10))}
+        onRunEnd={vi.fn()}
+        onScoreChange={vi.fn()}
+      />
+    );
+    const { rerender } = render(renderJokerGame('new-game'));
+
+    placeJokerOnFirstEmptyColumn(3);
+    expect(jokerButton(2)).toBeEnabled();
+    fireEvent.click(screen.getByRole('button', { name: 'New Game' }));
+    expect(jokerButton(3)).toBeEnabled();
+
+    rerender(renderJokerGame('difficulty'));
+    placeJokerOnFirstEmptyColumn(3);
+    expect(jokerButton(2)).toBeEnabled();
+    fireEvent.change(screen.getByLabelText('Difficulty'), {
+      target: { value: 'medium' },
+    });
+    expect(jokerButton(3)).toBeEnabled();
+
+    rerender(renderJokerGame('restart'));
+    placeJokerOnFirstEmptyColumn(3);
+    expect(jokerButton(2)).toBeEnabled();
+    fireEvent.click(screen.getByRole('button', { name: 'Restart' }));
+    expect(jokerButton(3)).toBeEnabled();
+  });
+
+  it('moves cards onto a Joker and can undo the move', () => {
+    render(
+      <SpiderSolitaireGame
+        initialState={stateWithTableau([
+          [jokerCard()],
+          [card(3), card(2), card(1)],
+          ...emptyColumns(8),
+        ])}
+        onRunEnd={vi.fn()}
+        onScoreChange={vi.fn()}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: '3 ♠' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Joker' }));
+
+    let columns = screen.getAllByTestId('spider-tableau-column');
+    expect(cardLabelsInColumn(columns[0])).toEqual(['Joker', '3 ♠', '2 ♠', 'A ♠']);
+    expect(cardLabelsInColumn(columns[1])).toEqual([]);
+    expect(undoButton(10)).toBeEnabled();
+
+    fireEvent.click(undoButton(10));
+
+    columns = screen.getAllByTestId('spider-tableau-column');
+    expect(cardLabelsInColumn(columns[0])).toEqual(['Joker']);
+    expect(cardLabelsInColumn(columns[1])).toEqual(['3 ♠', '2 ♠', 'A ♠']);
+    expect(undoButton(9)).toBeDisabled();
+  });
+
+  it('moves a Joker-led stack while preserving order', () => {
+    render(
+      <SpiderSolitaireGame
+        initialState={stateWithTableau([
+          [card(9)],
+          [jokerCard(), card(3), card(2), card(1)],
+          ...emptyColumns(8),
+        ])}
+        onRunEnd={vi.fn()}
+        onScoreChange={vi.fn()}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Joker' }));
+    fireEvent.click(screen.getByRole('button', { name: '9 ♠' }));
+
+    let columns = screen.getAllByTestId('spider-tableau-column');
+    expect(cardLabelsInColumn(columns[0])).toEqual([
+      '9 ♠',
+      'Joker',
+      '3 ♠',
+      '2 ♠',
+      'A ♠',
+    ]);
+    expect(cardLabelsInColumn(columns[1])).toEqual([]);
+    expect(undoButton(10)).toBeEnabled();
+
+    fireEvent.click(undoButton(10));
+
+    columns = screen.getAllByTestId('spider-tableau-column');
+    expect(cardLabelsInColumn(columns[0])).toEqual(['9 ♠']);
+    expect(cardLabelsInColumn(columns[1])).toEqual([
+      'Joker',
+      '3 ♠',
+      '2 ♠',
+      'A ♠',
+    ]);
+    expect(undoButton(9)).toBeDisabled();
+  });
+
+  it('does not let an invalid normal stack move onto a Joker', () => {
+    render(
+      <SpiderSolitaireGame
+        initialState={stateWithTableau([
+          [jokerCard()],
+          [card(2), card(3), card(1)],
+          ...emptyColumns(8),
+        ])}
+        onRunEnd={vi.fn()}
+        onScoreChange={vi.fn()}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: '2 ♠' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Joker' }));
+
+    const columns = screen.getAllByTestId('spider-tableau-column');
+    expect(cardLabelsInColumn(columns[0])).toEqual(['Joker']);
+    expect(cardLabelsInColumn(columns[1])).toEqual(['2 ♠', '3 ♠', 'A ♠']);
+    expect(undoButton(10)).toBeDisabled();
+  });
+
+  it('undoes Joker placement and restores the Joker count', () => {
+    render(
+      <SpiderSolitaireGame
+        initialState={stateWithTableau(emptyColumns(10))}
+        onRunEnd={vi.fn()}
+        onScoreChange={vi.fn()}
+      />,
+    );
+
+    placeJokerOnFirstEmptyColumn(3);
+
+    expect(jokerButton(2)).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Joker' })).toBeInTheDocument();
+    expect(undoButton(10)).toBeEnabled();
+
+    fireEvent.click(undoButton(10));
+
+    expect(jokerButton(3)).toBeEnabled();
+    expect(screen.queryByRole('button', { name: 'Joker' })).not.toBeInTheDocument();
+    expect(undoButton(9)).toBeDisabled();
   });
 
   it('undoes exposed-card flips after a move', () => {
@@ -777,6 +973,15 @@ function undoButton(count: number) {
   return screen.getByRole('button', { name: `Undo (${count})` });
 }
 
+function jokerButton(count: number) {
+  return screen.getByRole('button', { name: `Joker (${count})` });
+}
+
+function placeJokerOnFirstEmptyColumn(count: number) {
+  fireEvent.click(jokerButton(count));
+  fireEvent.click(screen.getAllByRole('button', { name: 'Empty' })[0]);
+}
+
 function makeValidMove() {
   fireEvent.click(screen.getByRole('button', { name: '8 ♠' }));
   fireEvent.click(screen.getByRole('button', { name: '9 ♠' }));
@@ -793,6 +998,12 @@ function movableUndoState(): SpiderSolitaireState {
 function ranksInColumn(column: HTMLElement): string[] {
   return Array.from(column.querySelectorAll('[data-card-rank]')).map(
     (cardElement) => cardElement.getAttribute('data-card-rank') ?? '',
+  );
+}
+
+function cardLabelsInColumn(column: HTMLElement): string[] {
+  return Array.from(column.querySelectorAll('button[data-card-kind]')).map(
+    (cardElement) => cardElement.getAttribute('aria-label') ?? '',
   );
 }
 
@@ -839,6 +1050,10 @@ function card(
     rank: rank as SpiderRank,
     faceUp,
   };
+}
+
+function jokerCard(): SpiderCard {
+  return createSpiderJokerCard(`joker-${Math.random()}`);
 }
 
 function sequenceFrom(rank: number): SpiderCard[] {
