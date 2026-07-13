@@ -3,7 +3,7 @@ import { useCategories } from '../../hooks/queries/categories/useCategories';
 import { usePosts } from '../../hooks/queries/posts/usePosts';
 import { usePostTargetHighlight } from '../../hooks/ui/posts/usePostTargetHighlight';
 import { useTopicSubscriptionSeen } from '../../hooks/ui/posts/useTopicSubscriptionSeen';
-import { useAuth } from '../../ui/auth/useAuth';
+import { useAuthAccess } from '../../ui/auth/useAuthAccess';
 import { EmptyState } from '../../ui/feedback/EmptyState';
 import { ErrorState } from '../../ui/feedback/ErrorState';
 import { NewPostSection } from './NewPostSection';
@@ -25,8 +25,7 @@ export function PostsPage() {
   const topicIdNum = Number(topicId);
   const topicIdOrNull = Number.isFinite(topicIdNum) ? topicIdNum : null;
   const page = pageFromSearch(location.search);
-  const { status } = useAuth();
-  const isAuthenticated = status === 'authenticated';
+  const { isAuthenticated } = useAuthAccess();
 
   const {
     data: topicAndPosts,
@@ -122,10 +121,7 @@ export function PostsPage() {
         />
       )}
 
-      <NewPostSection
-        isAuthenticated={status === 'authenticated'}
-        topicId={topicIdNum}
-      />
+      <NewPostSection isAuthenticated={isAuthenticated} topicId={topicIdNum} />
     </div>
   );
 }

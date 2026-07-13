@@ -1,6 +1,6 @@
 import { useNavigate, useParams } from '@tanstack/react-router';
 import { AuthenticatedOnly } from '../../ui/auth/AuthenticatedOnly';
-import { useAuth } from '../../ui/auth/useAuth';
+import { useAuthAccess } from '../../ui/auth/useAuthAccess';
 import { useConversations } from '../../hooks/queries/messages/useConversations';
 import { conversationIdFromParams } from '../../utils/messages/conversationIdFromParams';
 import { joinClasses } from '../../helpers/joinClasses';
@@ -19,8 +19,7 @@ import {
 export function MessagesPage() {
   const params = useParams({ strict: false });
   const navigate = useNavigate();
-  const { user, status } = useAuth();
-  const isAuthenticated = status === 'authenticated';
+  const { user, isAuthenticated } = useAuthAccess();
   const conversations = useConversations(isAuthenticated);
   const conversationId = conversationIdFromParams(params);
   const currentUserId = user?.id ?? null;

@@ -3,7 +3,7 @@ import { getMessages, type Message } from '@forum/shared';
 import { useQueryClient } from '@tanstack/react-query';
 import { ErrorState } from '../../ui/feedback/ErrorState';
 import { EmptyState } from '../../ui/feedback/EmptyState';
-import { useAuth } from '../../ui/auth/useAuth';
+import { useAuthAccess } from '../../ui/auth/useAuthAccess';
 import { mergeById } from '../../helpers/mergeById';
 import { useConversation } from '../../hooks/queries/messages/useConversation';
 import { useMessages } from '../../hooks/queries/messages/useMessages';
@@ -47,8 +47,7 @@ export function ConversationView({
   onBack,
 }: Props) {
   const queryClient = useQueryClient();
-  const { status } = useAuth();
-  const isAuthenticated = status === 'authenticated';
+  const { isAuthenticated } = useAuthAccess();
   const [body, setBody] = useState('');
   const [images, setImages] = useState<File[]>([]);
   const [addMembersConversationId, setAddMembersConversationId] = useState<

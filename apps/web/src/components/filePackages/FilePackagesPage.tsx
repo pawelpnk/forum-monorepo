@@ -7,7 +7,7 @@ import {
   useState,
 } from 'react';
 import { AuthenticatedOnly } from '../../ui/auth/AuthenticatedOnly';
-import { useAuth } from '../../ui/auth/useAuth';
+import { useAuthAccess } from '../../ui/auth/useAuthAccess';
 import { ErrorState } from '../../ui/feedback/ErrorState';
 import { useCreateFilePackage } from '../../hooks/queries/filePackages/useCreateFilePackage';
 import { useDeleteFilePackage } from '../../hooks/queries/filePackages/useDeleteFilePackage';
@@ -43,7 +43,7 @@ export function FilePackagesPage() {
 }
 
 function FilePackagesPageContent() {
-  const { status } = useAuth();
+  const { isAuthenticated } = useAuthAccess();
   const [activePanel, setActivePanel] = useState<ActivePanel>('upload');
   const [name, setName] = useState('');
   const [files, setFiles] = useState<File[]>([]);
@@ -53,7 +53,6 @@ function FilePackagesPageContent() {
   const [notice, setNotice] = useState<string | null>(null);
   const [downloadError, setDownloadError] = useState<string | null>(null);
   const [copiedPackageId, setCopiedPackageId] = useState<number | null>(null);
-  const isAuthenticated = status === 'authenticated';
   const filePackages = useFilePackages(isAuthenticated);
   const createPackage = useCreateFilePackage();
   const toggleVisibility = useToggleFilePackageVisibility();

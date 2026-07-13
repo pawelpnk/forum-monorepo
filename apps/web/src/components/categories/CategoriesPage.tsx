@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link } from '@tanstack/react-router';
 import { useCategories } from '../../hooks/queries/categories/useCategories';
-import { useAuth } from '../../ui/auth/useAuth';
+import { useAuthAccess } from '../../ui/auth/useAuthAccess';
 import { useCreateCategory } from '../../hooks/queries/categories/useCreateCategory';
 import { useUpdateCategory } from '../../hooks/queries/categories/useUpdateCategory';
 import { useDeleteCategory } from '../../hooks/queries/categories/useDeleteCategory';
@@ -29,7 +29,7 @@ import {
 } from '../../styles/categories/CategoriesPage';
 
 export function CategoriesPage() {
-  const { user, status } = useAuth();
+  const { isAdmin } = useAuthAccess();
   const { data, isLoading, error } = useCategories();
   const createCategory = useCreateCategory();
   const updateCategory = useUpdateCategory();
@@ -40,7 +40,6 @@ export function CategoriesPage() {
   );
   const [editingCategoryName, setEditingCategoryName] = useState('');
 
-  const isAdmin = status === 'authenticated' && user?.role === 'admin';
   const mutationError =
     createCategory.error ?? updateCategory.error ?? deleteCategory.error;
 

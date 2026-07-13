@@ -2,7 +2,7 @@ import { useState } from 'react';
 import type { Poll } from '@forum/shared';
 import { useVotePoll } from '../../hooks/queries/polls/useVotePoll';
 import { joinClasses } from '../../helpers/joinClasses';
-import { useAuth } from '../../ui/auth/useAuth';
+import { useAuthAccess } from '../../ui/auth/useAuthAccess';
 import { ErrorState } from '../../ui/feedback/ErrorState';
 import { Button } from '../../ui/primitives/button/Button';
 import {
@@ -33,11 +33,10 @@ type Props = {
 };
 
 export function PollView({ poll, topicId }: Props) {
-  const { status } = useAuth();
+  const { isAuthenticated } = useAuthAccess();
   const votePoll = useVotePoll();
   const [selectedOptionId, setSelectedOptionId] = useState<number | null>(null);
   const displayedPoll = votePoll.data?.poll ?? poll;
-  const isAuthenticated = status === 'authenticated';
   const showResults =
     displayedPoll.expired || displayedPoll.user_voted || !isAuthenticated;
   const canVote = displayedPoll.can_vote;

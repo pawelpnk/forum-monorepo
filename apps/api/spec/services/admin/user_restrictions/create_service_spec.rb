@@ -20,7 +20,7 @@ RSpec.describe Admin::UserRestrictions::CreateService do
         attributes: attributes
       )
     end
-    let(:explicit_expires_at) { Time.zone.parse('2026-07-10 12:00:00') }
+    let(:explicit_expires_at) { 2.days.from_now.change(usec: 0) }
 
     context 'with posting ban attributes' do
       it 'creates a posting restriction' do

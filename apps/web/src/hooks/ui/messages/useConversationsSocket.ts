@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import type { Conversation, ConversationResponse } from '@forum/shared';
 import { useQueryClient } from '@tanstack/react-query';
 import { getAccessToken } from '../../../app/auth/authSession';
-import { useAuth } from '../../../ui/auth/useAuth';
+import { useAuthAccess } from '../../../ui/auth/useAuthAccess';
 
 type ConversationUpdatedEvent = {
   event: 'conversation_updated';
@@ -20,8 +20,7 @@ type ConversationsCache = {
 
 export function useConversationsSocket() {
   const queryClient = useQueryClient();
-  const { status } = useAuth();
-  const isAuthenticated = status === 'authenticated';
+  const { isAuthenticated } = useAuthAccess();
   const accessToken = getAccessToken();
 
   useEffect(() => {

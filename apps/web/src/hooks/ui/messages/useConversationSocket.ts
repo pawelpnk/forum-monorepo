@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import type { Conversation, Message, MessagesResponse } from '@forum/shared';
 import { useQueryClient } from '@tanstack/react-query';
 import { getAccessToken } from '../../../app/auth/authSession';
-import { useAuth } from '../../../ui/auth/useAuth';
+import { useAuthAccess } from '../../../ui/auth/useAuthAccess';
 
 type MessageCreatedEvent = {
   event: 'message_created';
@@ -44,9 +44,8 @@ type CableEnvelope = {
 
 export function useConversationSocket(conversationId: number | null) {
   const queryClient = useQueryClient();
-  const { status, user } = useAuth();
+  const { user, isAuthenticated } = useAuthAccess();
   const currentUserId = user?.id ?? null;
-  const isAuthenticated = status === 'authenticated';
   const accessToken = getAccessToken();
 
   useEffect(() => {

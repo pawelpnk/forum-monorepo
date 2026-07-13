@@ -1,6 +1,6 @@
 import { type ChangeEvent, type MouseEvent, useState } from 'react';
 import { useNavigate } from '@tanstack/react-router';
-import { useAuth } from '../../ui/auth/useAuth';
+import { useAuthAccess } from '../../ui/auth/useAuthAccess';
 import { AuthenticatedOnly } from '../../ui/auth/AuthenticatedOnly';
 import { Card } from '../../ui/primitives/card/Card';
 import { ErrorState } from '../../ui/feedback/ErrorState';
@@ -39,9 +39,8 @@ import {
 
 export function ProfilePage() {
   const [avatarFile, setAvatarFile] = useState<File | null>(null);
-  const { user, status } = useAuth();
+  const { user, isAuthenticated } = useAuthAccess();
   const navigate = useNavigate();
-  const isAuthenticated = status === 'authenticated';
   const bookmarks = useBookmarks(isAuthenticated);
   const subscriptions = useSubscriptions(isAuthenticated);
   const userFollows = useUserFollows(isAuthenticated);
