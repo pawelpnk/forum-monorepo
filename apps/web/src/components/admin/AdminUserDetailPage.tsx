@@ -2,6 +2,7 @@ import { Link, useParams } from '@tanstack/react-router';
 import { useAdminUser } from '../../hooks/queries/admin/useAdminUser';
 import { useAuthAccess } from '../../ui/auth/useAuthAccess';
 import { AuthenticatedOnly } from '../../ui/auth/AuthenticatedOnly';
+import { AdminOnly } from '../../ui/auth/AdminOnly';
 import { ErrorState } from '../../ui/feedback/ErrorState';
 import { EmptyState } from '../../ui/feedback/EmptyState';
 import { Card } from '../../ui/primitives/card/Card';
@@ -28,42 +29,37 @@ export function AdminUserDetailPage() {
   return (
     <AuthenticatedOnly>
       <section className={pageClass}>
-        <Link to="/admin/users" className={backLinkClass}>
-          Back to users
-        </Link>
+        <AdminOnly description="Only admins can manage user restrictions.">
+          <Link to="/admin/users" className={backLinkClass}>
+            Back to users
+          </Link>
 
-        {!isAdmin && (
-          <EmptyState
-            title="Admin access required"
-            description="Only admins can manage user restrictions."
-          />
-        )}
+          {userId === null && <EmptyState title="Invalid user id" />}
 
-        {isAdmin && userId === null && <EmptyState title="Invalid user id" />}
+          {adminUser.error && <ErrorState error={adminUser.error} />}
 
-        {isAdmin && adminUser.error && <ErrorState error={adminUser.error} />}
+          {adminUser.isLoading && (
+            <Card className={loadingCardClass}>
+              <div className={loadingTextClass}>Loading user...</div>
+            </Card>
+          )}
 
-        {isAdmin && adminUser.isLoading && (
-          <Card className={loadingCardClass}>
-            <div className={loadingTextClass}>Loading user...</div>
-          </Card>
-        )}
+          {adminUser.data && (
+            <>
+              <div className={headerClass}>
+                <h1 className={titleClass}>{adminUser.data.user.username}</h1>
+                <p className={subtitleClass}>
+                  {adminUser.data.user.email} · {adminUser.data.user.role}
+                </p>
+              </div>
 
-        {isAdmin && adminUser.data && (
-          <>
-            <div className={headerClass}>
-              <h1 className={titleClass}>{adminUser.data.user.username}</h1>
-              <p className={subtitleClass}>
-                {adminUser.data.user.email} · {adminUser.data.user.role}
-              </p>
-            </div>
-
-            <div className={gridClass}>
-              <AdminUserRestrictionsList user={adminUser.data.user} />
-              <AdminUserRestrictionForm userId={adminUser.data.user.id} />
-            </div>
-          </>
-        )}
+              <div className={gridClass}>
+                <AdminUserRestrictionsList user={adminUser.data.user} />
+                <AdminUserRestrictionForm userId={adminUser.data.user.id} />
+              </div>
+            </>
+          )}
+        </AdminOnly>
       </section>
     </AuthenticatedOnly>
   );

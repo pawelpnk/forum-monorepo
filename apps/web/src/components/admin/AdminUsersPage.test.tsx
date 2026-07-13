@@ -100,6 +100,17 @@ describe('AdminUsersPage', () => {
     render(<AdminUsersPage />);
 
     expect(screen.getByText('Admin access required')).toBeInTheDocument();
+    expect(
+      screen.queryByRole('heading', { name: 'Admin users' }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByText(
+        'Review accounts, apply restrictions, and revoke active bans.',
+      ),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('link', { name: 'Manage' }),
+    ).not.toBeInTheDocument();
     expect(useAdminUsers).toHaveBeenCalledWith(false);
   });
 });

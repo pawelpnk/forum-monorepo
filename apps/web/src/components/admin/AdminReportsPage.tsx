@@ -4,6 +4,7 @@ import { useDeleteAdminReportable } from '../../hooks/queries/reports/useDeleteA
 import { useReviewAdminReport } from '../../hooks/queries/reports/useReviewAdminReport';
 import { useAuthAccess } from '../../ui/auth/useAuthAccess';
 import { AuthenticatedOnly } from '../../ui/auth/AuthenticatedOnly';
+import { AdminOnly } from '../../ui/auth/AdminOnly';
 import { EmptyState } from '../../ui/feedback/EmptyState';
 import { ErrorState } from '../../ui/feedback/ErrorState';
 import { Card } from '../../ui/primitives/card/Card';
@@ -56,61 +57,52 @@ export function AdminReportsPage() {
   return (
     <AuthenticatedOnly>
       <section className={pageClass}>
-        <div className={headerClass}>
-          <h1 className={titleClass}>Content reports</h1>
-          <p className={subtitleClass}>
-            Review user-submitted reports and moderate reported content.
-          </p>
-        </div>
+        <AdminOnly description="Only admins can review content reports.">
+          <div className={headerClass}>
+            <h1 className={titleClass}>Content reports</h1>
+            <p className={subtitleClass}>
+              Review user-submitted reports and moderate reported content.
+            </p>
+          </div>
 
-        {!isAdmin && (
-          <EmptyState
-            title="Admin access required"
-            description="Only admins can review content reports."
-          />
-        )}
+          <AdminReportsFilters filter={filter} onFilterChange={setFilter} />
 
-        {isAdmin && (
-          <>
-            <AdminReportsFilters filter={filter} onFilterChange={setFilter} />
+          {error && <ErrorState error={error} />}
 
-            {error && <ErrorState error={error} />}
+          {reports.isLoading && (
+            <Card>
+              <div className={loadingClass}>Loading reports...</div>
+            </Card>
+          )}
 
-            {reports.isLoading && (
-              <Card>
-                <div className={loadingClass}>Loading reports...</div>
-              </Card>
-            )}
+          {!reports.isLoading && reports.data?.reports.length === 0 && (
+            <EmptyState title="No reports found" />
+          )}
 
-            {!reports.isLoading && reports.data?.reports.length === 0 && (
-              <EmptyState title="No reports found" />
-            )}
+          {deletedReport && (
+            <AdminReportDeletedActions
+              report={deletedReport}
+              onBackToReports={() => setDeletedReport(null)}
+            />
+          )}
 
-            {deletedReport && (
-              <AdminReportDeletedActions
-                report={deletedReport}
-                onBackToReports={() => setDeletedReport(null)}
-              />
-            )}
+          {deleteTarget && (
+            <AdminReportDeleteDialog
+              isPending={deleteReportable.isPending}
+              onConfirm={deleteContent}
+              onCancel={() => setDeleteTarget(null)}
+            />
+          )}
 
-            {deleteTarget && (
-              <AdminReportDeleteDialog
-                isPending={deleteReportable.isPending}
-                onConfirm={deleteContent}
-                onCancel={() => setDeleteTarget(null)}
-              />
-            )}
-
-            {reports.data && reports.data.reports.length > 0 && (
-              <AdminReportsList
-                reports={reports.data.reports}
-                onReview={review}
-                onDelete={setDeleteTarget}
-                reviewPending={reviewReport.isPending}
-              />
-            )}
-          </>
-        )}
+          {reports.data && reports.data.reports.length > 0 && (
+            <AdminReportsList
+              reports={reports.data.reports}
+              onReview={review}
+              onDelete={setDeleteTarget}
+              reviewPending={reviewReport.isPending}
+            />
+          )}
+        </AdminOnly>
       </section>
     </AuthenticatedOnly>
   );
