@@ -10,7 +10,7 @@ import {
   excerptFor,
   isChatNotification,
 } from '../../utils/notifications/notificationBell';
-import { useAuth } from '../auth/useAuth';
+import { useAuthAccess } from '../auth/useAuthAccess';
 import { BellIcon } from '../icons';
 import { Button } from '../primitives/button/Button';
 import { ErrorState } from '../feedback/ErrorState';
@@ -70,8 +70,7 @@ const viewAllLinkClass =
 
 export function NotificationBell() {
   const navigate = useNavigate();
-  const { status } = useAuth();
-  const isAuthenticated = status === 'authenticated';
+  const { isAuthenticated } = useAuthAccess();
   const [open, setOpen] = useState(false);
   const wrapperRef = useRef<HTMLDivElement | null>(null);
   const notifications = useNotifications(

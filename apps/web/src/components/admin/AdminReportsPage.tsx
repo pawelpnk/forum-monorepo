@@ -2,7 +2,7 @@ import type { AdminContentReport } from '@forum/shared';
 import { useAdminReports } from '../../hooks/queries/reports/useAdminReports';
 import { useDeleteAdminReportable } from '../../hooks/queries/reports/useDeleteAdminReportable';
 import { useReviewAdminReport } from '../../hooks/queries/reports/useReviewAdminReport';
-import { useAuth } from '../../ui/auth/useAuth';
+import { useAuthAccess } from '../../ui/auth/useAuthAccess';
 import { AuthenticatedOnly } from '../../ui/auth/AuthenticatedOnly';
 import { EmptyState } from '../../ui/feedback/EmptyState';
 import { ErrorState } from '../../ui/feedback/ErrorState';
@@ -22,7 +22,7 @@ import {
 } from '../../styles/admin/AdminReportsPage';
 
 export function AdminReportsPage() {
-  const { user, status } = useAuth();
+  const { isAdmin } = useAuthAccess();
   const [filter, setFilter] = useState<AdminReportStatusFilter>('pending');
   const [deleteTarget, setDeleteTarget] = useState<AdminContentReport | null>(
     null,
@@ -30,7 +30,6 @@ export function AdminReportsPage() {
   const [deletedReport, setDeletedReport] = useState<AdminContentReport | null>(
     null,
   );
-  const isAdmin = status === 'authenticated' && user?.role === 'admin';
   const reports = useAdminReports(filter, isAdmin);
   const reviewReport = useReviewAdminReport();
   const deleteReportable = useDeleteAdminReportable();

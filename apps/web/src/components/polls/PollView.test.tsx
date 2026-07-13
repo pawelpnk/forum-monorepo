@@ -59,7 +59,12 @@ function createUseAuthMock(
   overrides: Partial<UseAuthReturn> = {},
 ): UseAuthReturn {
   return {
-    user: null,
+    user: {
+      id: 1,
+      email: 'member@example.com',
+      username: 'member',
+      role: 'member',
+    },
     status: 'authenticated',
     setSession: vi.fn(),
     setUser: vi.fn(),
@@ -168,7 +173,9 @@ describe('PollView', () => {
   });
 
   it('shows results and sign-in hint for guests', () => {
-    vi.mocked(useAuth).mockReturnValue(createUseAuthMock({ status: 'guest' }));
+    vi.mocked(useAuth).mockReturnValue(
+      createUseAuthMock({ status: 'guest', user: null }),
+    );
 
     render(
       <PollView

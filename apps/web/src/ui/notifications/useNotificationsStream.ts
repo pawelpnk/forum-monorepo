@@ -7,7 +7,7 @@ import type {
 import { type InfiniteData, useQueryClient } from '@tanstack/react-query';
 import { refreshAuthSession } from '../../app/api';
 import { getAccessToken } from '../../app/auth/authSession';
-import { useAuth } from '../auth/useAuth';
+import { useAuthAccess } from '../auth/useAuthAccess';
 
 const notificationStreamPath = '/api/notifications/stream';
 const notificationStreamEventName = 'notification.created';
@@ -19,8 +19,7 @@ let activeStreamOwner: symbol | null = null;
 
 export function useNotificationsStream() {
   const queryClient = useQueryClient();
-  const { status } = useAuth();
-  const isAuthenticated = status === 'authenticated';
+  const { isAuthenticated } = useAuthAccess();
   const abortControllerRef = useRef<AbortController | null>(null);
   const closedRef = useRef(true);
   const handlingUnauthorizedStreamRef = useRef(false);

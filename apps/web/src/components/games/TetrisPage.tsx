@@ -3,7 +3,7 @@ import type { SubmitGameScoreRequest } from '@forum/shared';
 import { TetrisGame } from '../../features/games/tetris/TetrisGame';
 import { useGameLeaderboard } from '../../hooks/queries/games/useGameLeaderboard';
 import { useSubmitGameScore } from '../../hooks/queries/games/useSubmitGameScore';
-import { useAuth } from '../../ui/auth/useAuth';
+import { useAuthAccess } from '../../ui/auth/useAuthAccess';
 import { ErrorState } from '../../ui/feedback/ErrorState';
 import { GameLeaderboard } from './GameLeaderboard';
 import { GameOverPanel } from './GameOverPanel';
@@ -26,7 +26,7 @@ type GameResult = {
 };
 
 export function TetrisPage() {
-  const { user, status } = useAuth();
+  const { user, isAuthenticated } = useAuthAccess();
   const leaderboard = useGameLeaderboard('tetris');
   const submitScore = useSubmitGameScore();
   const [score, setScore] = useState(0);
@@ -34,7 +34,6 @@ export function TetrisPage() {
   const [gameStartedAt, setGameStartedAt] = useState(() => Date.now());
   const [gameResult, setGameResult] = useState<GameResult | null>(null);
   const [submitted, setSubmitted] = useState(false);
-  const isAuthenticated = status === 'authenticated' && Boolean(user);
 
   const handleGameOver = useCallback(
     (finalScore: number, metadata: Record<string, unknown>) => {

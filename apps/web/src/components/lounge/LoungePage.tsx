@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { LoungePost } from '@forum/shared';
 import { useLocation } from '@tanstack/react-router';
-import { useAuth } from '../../ui/auth/useAuth';
+import { useAuthAccess } from '../../ui/auth/useAuthAccess';
 import { useLoungePosts } from '../../hooks/queries/lounge/useLoungePosts';
 import { useCreateLoungePost } from '../../hooks/queries/lounge/useCreateLoungePost';
 import { ErrorState } from '../../ui/feedback/ErrorState';
@@ -26,8 +26,7 @@ const emptyLoungePosts: LoungePost[] = [];
 
 export function LoungePage() {
   const location = useLocation();
-  const { status } = useAuth();
-  const isAuthenticated = status === 'authenticated';
+  const { status, isAuthenticated } = useAuthAccess();
   const authSettled = status === 'authenticated' || status === 'guest';
   const [newPostBody, setNewPostBody] = useState('');
   const [newPostImages, setNewPostImages] = useState<File[]>([]);

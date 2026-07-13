@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { useAuth } from '../auth/useAuth';
+import { useAuthAccess } from '../auth/useAuthAccess';
 import { useNotificationsStream } from './useNotificationsStream';
 
 type Props = {
@@ -7,9 +7,9 @@ type Props = {
 };
 
 export function NotificationsStreamProvider({ children }: Props) {
-  const { status } = useAuth();
+  const { isAuthenticated } = useAuthAccess();
 
-  if (status !== 'authenticated') {
+  if (!isAuthenticated) {
     return children;
   }
 

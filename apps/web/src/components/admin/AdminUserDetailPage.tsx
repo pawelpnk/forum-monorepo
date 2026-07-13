@@ -1,6 +1,6 @@
 import { Link, useParams } from '@tanstack/react-router';
 import { useAdminUser } from '../../hooks/queries/admin/useAdminUser';
-import { useAuth } from '../../ui/auth/useAuth';
+import { useAuthAccess } from '../../ui/auth/useAuthAccess';
 import { AuthenticatedOnly } from '../../ui/auth/AuthenticatedOnly';
 import { ErrorState } from '../../ui/feedback/ErrorState';
 import { EmptyState } from '../../ui/feedback/EmptyState';
@@ -22,8 +22,7 @@ import {
 export function AdminUserDetailPage() {
   const params = useParams({ strict: false });
   const userId = userIdFromParams(params);
-  const { user, status } = useAuth();
-  const isAdmin = status === 'authenticated' && user?.role === 'admin';
+  const { isAdmin } = useAuthAccess();
   const adminUser = useAdminUser(userId, isAdmin);
 
   return (

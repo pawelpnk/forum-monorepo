@@ -8,7 +8,7 @@ import { Avatar } from '../../ui/media/Avatar';
 import { useCreateUserFollow } from '../../hooks/queries/userFollows/useCreateUserFollow';
 import { useDeleteUserFollow } from '../../hooks/queries/userFollows/useDeleteUserFollow';
 import { useCreateDirectConversation } from '../../hooks/queries/messages/useCreateDirectConversation';
-import { useAuth } from '../../ui/auth/useAuth';
+import { useAuthAccess } from '../../ui/auth/useAuthAccess';
 import { UserPresenceDot } from '../../ui/users/UserPresenceDot';
 import { UserPresenceText } from '../../ui/users/UserPresenceText';
 import { UserReactionControls } from './UserReactionControls';
@@ -41,7 +41,7 @@ import {
 export function UserProfilePage() {
   const { username } = useParams({ from: '/users/$username' });
   const navigate = useNavigate();
-  const { user: currentUser, status } = useAuth();
+  const { user: currentUser, isAuthenticated } = useAuthAccess();
   const { data, isLoading, error } = useUserProfile(username);
   const createUserFollow = useCreateUserFollow();
   const deleteUserFollow = useDeleteUserFollow();
@@ -67,9 +67,7 @@ export function UserProfilePage() {
   }
 
   const canMessage =
-    status === 'authenticated' &&
-    currentUser !== null &&
-    currentUser.id !== data.user.id;
+    isAuthenticated && currentUser !== null && currentUser.id !== data.user.id;
 
   async function startDirectMessage() {
     if (!data) return;

@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { useAuth } from '../auth/useAuth';
+import { useAuthAccess } from '../auth/useAuthAccess';
 import { RestrictionDialog } from '../moderation/RestrictionDialog';
 import {
   clearRestrictionNotice,
@@ -8,7 +8,7 @@ import {
 import { noticeFromRestriction } from '../../utils/moderation/restrictions';
 
 export function RestrictionModal() {
-  const { user, status } = useAuth();
+  const { user, isAuthenticated } = useAuthAccess();
   const loginNotice = useRestrictionNotice();
   const [dismissedPostingRestrictionIds, setDismissedPostingRestrictionIds] =
     useState<number[]>([]);
@@ -33,7 +33,7 @@ export function RestrictionModal() {
     );
   }
 
-  if (status !== 'authenticated' || !postingRestriction) return null;
+  if (!isAuthenticated || !postingRestriction) return null;
 
   return (
     <RestrictionDialog

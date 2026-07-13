@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link } from '@tanstack/react-router';
-import { useAuth } from '../auth/useAuth';
+import { useAuthAccess } from '../auth/useAuthAccess';
 import { useSignOut } from '../../hooks/queries/auth/useSignOut';
 import { useConversations } from '../../hooks/queries/messages/useConversations';
 import { useAdminReportsPendingCount } from '../../hooks/queries/reports/useAdminReportsPendingCount';
@@ -83,16 +83,14 @@ const signedInTextClass =
 const usernameClass = 'font-medium text-zinc-900 dark:text-zinc-100';
 
 export function Header() {
-  const { user, status } = useAuth();
+  const { user, status, isAuthenticated, isAdmin } = useAuthAccess();
   const signOut = useSignOut();
   const { theme, toggleTheme } = useTheme();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
-  const isAuthenticated = status === 'authenticated' && user;
-  const isAdmin = isAuthenticated && user.role === 'admin';
   const isBootstrapping = status === 'bootstrapping';
-  const conversations = useConversations(Boolean(isAuthenticated));
-  const reportCount = useAdminReportsPendingCount(Boolean(isAdmin));
+  const conversations = useConversations(isAuthenticated);
+  const reportCount = useAdminReportsPendingCount(isAdmin);
   const pendingReportsCount = reportCount.data?.pending_count ?? 0;
   const chatUnreadTotal =
     conversations.data?.conversations.reduce(

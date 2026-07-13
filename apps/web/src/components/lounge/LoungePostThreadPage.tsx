@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useLocation, useParams } from '@tanstack/react-router';
-import { useAuth } from '../../ui/auth/useAuth';
+import { useAuthAccess } from '../../ui/auth/useAuthAccess';
 import { EmptyState } from '../../ui/feedback/EmptyState';
 import { ErrorState } from '../../ui/feedback/ErrorState';
 import { useLoungePost } from '../../hooks/queries/lounge/useLoungePost';
@@ -22,8 +22,7 @@ export function LoungePostThreadPage() {
   const loungePostIdOrNull = Number.isFinite(loungePostIdNum)
     ? loungePostIdNum
     : null;
-  const { status } = useAuth();
-  const isAuthenticated = status === 'authenticated';
+  const { isAuthenticated } = useAuthAccess();
   const { data, isLoading, error } = useLoungePost(loungePostIdOrNull);
   const [targetElementId, setTargetElementId] = useState<string | null>(() =>
     targetIdFromHash(location.hash),

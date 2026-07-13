@@ -11,7 +11,7 @@ import { useCategories } from '../../hooks/queries/categories/useCategories';
 import { Breadcrumbs } from '../../ui/navigation/Breadcrumbs';
 import { Card } from '../../ui/primitives/card/Card';
 import { NewTopicForm } from './NewTopicForm';
-import { useAuth } from '../../ui/auth/useAuth';
+import { useAuthAccess } from '../../ui/auth/useAuthAccess';
 import { useTopicCreationLimit } from '../../hooks/queries/topics/useTopicCreationLimit';
 import { TopicCreationLimitNotice } from './TopicCreationLimitNotice';
 import { Button } from '../../ui/primitives/button/Button';
@@ -52,8 +52,7 @@ export function TopicsPage() {
     categories?.find((category) => category.id === categoryIdNum)?.name ??
     `Category #${categoryIdNum}`;
 
-  const { status } = useAuth();
-  const isAuthenticated = status === 'authenticated';
+  const { isAuthenticated } = useAuthAccess();
   const deleteTopic = useDeleteTopic(categoryIdNum);
 
   const { data: topicCreationLimit } = useTopicCreationLimit(isAuthenticated);
