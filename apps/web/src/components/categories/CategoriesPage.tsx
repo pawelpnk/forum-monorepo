@@ -42,6 +42,16 @@ export function CategoriesPage() {
 
   const mutationError =
     createCategory.error ?? updateCategory.error ?? deleteCategory.error;
+  const createCategoryDisabled =
+    createCategory.isPending || newCategoryName.trim().length === 0;
+  const updateCategoryDisabled =
+    updateCategory.isPending || editingCategoryName.trim().length === 0;
+  const createCategoryButtonLabel = createCategory.isPending
+    ? 'Creating...'
+    : 'Create category';
+  const updateCategoryButtonLabel = updateCategory.isPending
+    ? 'Saving...'
+    : 'Save';
 
   function submitCreateCategory(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -114,13 +124,8 @@ export function CategoriesPage() {
             placeholder="New category name"
             disabled={createCategory.isPending}
           />
-          <Button
-            type="submit"
-            disabled={
-              createCategory.isPending || newCategoryName.trim().length === 0
-            }
-          >
-            {createCategory.isPending ? 'Creating...' : 'Create category'}
+          <Button type="submit" disabled={createCategoryDisabled}>
+            {createCategoryButtonLabel}
           </Button>
         </form>
       )}
@@ -131,85 +136,92 @@ export function CategoriesPage() {
         </div>
       )}
 
-      {!data?.length ? (
+      {!data?.length && (
         <div className={emptyWrapperClass}>
           <EmptyState title="No categories yet." />
         </div>
-      ) : (
-        <ul className={listClass}>
-          {data.map((category) => (
-            <li key={category.id}>
-              <Card className={cardClass}>
-                {editingCategoryId === category.id ? (
-                  <form
-                    className={editFormClass}
-                    onSubmit={submitUpdateCategory}
-                  >
-                    <Input
-                      value={editingCategoryName}
-                      onChange={(event) =>
-                        setEditingCategoryName(event.target.value)
-                      }
-                      disabled={updateCategory.isPending}
-                    />
-                    <div className={editControlsClass}>
-                      <Button
-                        type="submit"
-                        size="sm"
-                        disabled={
-                          updateCategory.isPending ||
-                          editingCategoryName.trim().length === 0
-                        }
-                      >
-                        {updateCategory.isPending ? 'Saving...' : 'Save'}
-                      </Button>
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant="secondary"
-                        onClick={cancelEditingCategory}
-                      >
-                        Cancel
-                      </Button>
-                    </div>
-                  </form>
-                ) : (
-                  <div className={cardHeaderClass}>
-                    <Link
-                      to="/categories/$categoryId/topics"
-                      params={{ categoryId: String(category.id) }}
-                      className={categoryLinkClass}
-                    >
-                      <span className={linkClass}>{category.name}</span>
-                      <p className={metaClass}>Open topics in this category</p>
-                    </Link>
+      )}
 
-                    {isAdmin && (
-                      <div className={controlsClass}>
+      {data && data.length > 0 && (
+        <ul className={listClass}>
+          {data.map((category) => {
+            const isEditing = editingCategoryId === category.id;
+
+            return (
+              <li key={category.id}>
+                <Card className={cardClass}>
+                  {isEditing && (
+                    <form
+                      className={editFormClass}
+                      onSubmit={submitUpdateCategory}
+                    >
+                      <Input
+                        value={editingCategoryName}
+                        onChange={(event) =>
+                          setEditingCategoryName(event.target.value)
+                        }
+                        disabled={updateCategory.isPending}
+                      />
+                      <div className={editControlsClass}>
                         <Button
+                          type="submit"
                           size="sm"
-                          variant="secondary"
-                          onClick={() =>
-                            startEditingCategory(category.id, category.name)
-                          }
+                          disabled={updateCategoryDisabled}
                         >
-                          Edit
+                          {updateCategoryButtonLabel}
                         </Button>
                         <Button
+                          type="button"
                           size="sm"
                           variant="secondary"
-                          onClick={() => confirmDeleteCategory(category.id)}
-                          disabled={deleteCategory.isPending}
+                          onClick={cancelEditingCategory}
                         >
-                          Delete
+                          Cancel
                         </Button>
                       </div>
-                    )}
-                  </div>
-                )}
-              </Card>
-            </li>
-          ))}
+                    </form>
+                  )}
+
+                  {!isEditing && (
+                    <div className={cardHeaderClass}>
+                      <Link
+                        to="/categories/$categoryId/topics"
+                        params={{ categoryId: String(category.id) }}
+                        className={categoryLinkClass}
+                      >
+                        <span className={linkClass}>{category.name}</span>
+                        <p className={metaClass}>
+                          Open topics in this category
+                        </p>
+                      </Link>
+
+                      {isAdmin && (
+                        <div className={controlsClass}>
+                          <Button
+                            size="sm"
+                            variant="secondary"
+                            onClick={() =>
+                              startEditingCategory(category.id, category.name)
+                            }
+                          >
+                            Edit
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="secondary"
+                            onClick={() => confirmDeleteCategory(category.id)}
+                            disabled={deleteCategory.isPending}
+                          >
+                            Delete
+                          </Button>
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </Card>
+              </li>
+            );
+          })}
         </ul>
       )}
     </div>
