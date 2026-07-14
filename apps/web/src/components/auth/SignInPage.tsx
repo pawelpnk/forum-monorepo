@@ -16,6 +16,7 @@ import { Button } from '../../ui/primitives/button/Button';
 import { Input } from '../../ui/primitives/input/Input';
 import { Card } from '../../ui/primitives/card/Card';
 import { isTwoFactorResponse } from '../../utils/auth/isTwoFactorResponse';
+import { TwoFactorDemoMailbox } from './TwoFactorDemoMailbox';
 import {
   pageClass,
   headerClass,
@@ -30,13 +31,6 @@ import {
   submitButtonClass,
   secondaryActionsClass,
   helperTextClass,
-  demoMailboxClass,
-  demoMailboxTitleClass,
-  demoEmailListClass,
-  demoEmailItemClass,
-  demoEmailSubjectClass,
-  demoEmailMetaClass,
-  demoEmailBodyClass,
 } from '../../styles/auth/SignInPage';
 
 export function SignInPage() {
@@ -58,6 +52,17 @@ export function SignInPage() {
     verifyTwoFactor.error ??
     resendTwoFactor.error ??
     (showDemoMailbox ? pendingDemoEmails.error : null);
+  const verificationDisabled =
+    verifyTwoFactor.isPending || verificationCode.trim().length === 0;
+  const verifyButtonLabel = verifyTwoFactor.isPending
+    ? 'Verifying...'
+    : 'Verify';
+  const resendButtonLabel = resendTwoFactor.isPending
+    ? 'Sending...'
+    : 'Resend code';
+  const demoMailboxButtonLabel = showDemoMailbox
+    ? 'Hide demo mailbox'
+    : 'Open demo mailbox';
 
   const {
     register,
@@ -169,13 +174,10 @@ export function SignInPage() {
 
               <Button
                 type="submit"
-                disabled={
-                  verifyTwoFactor.isPending ||
-                  verificationCode.trim().length === 0
-                }
+                disabled={verificationDisabled}
                 className={submitButtonClass}
               >
-                {verifyTwoFactor.isPending ? 'Verifying...' : 'Verify'}
+                {verifyButtonLabel}
               </Button>
 
               <div className={secondaryActionsClass}>
@@ -186,7 +188,7 @@ export function SignInPage() {
                   disabled={resendTwoFactor.isPending}
                   onClick={resendCode}
                 >
-                  {resendTwoFactor.isPending ? 'Sending...' : 'Resend code'}
+                  {resendButtonLabel}
                 </Button>
                 <Button
                   type="button"
@@ -194,7 +196,7 @@ export function SignInPage() {
                   size="sm"
                   onClick={toggleDemoMailbox}
                 >
-                  {showDemoMailbox ? 'Hide demo mailbox' : 'Open demo mailbox'}
+                  {demoMailboxButtonLabel}
                 </Button>
                 <Button
                   type="button"
@@ -207,39 +209,7 @@ export function SignInPage() {
               </div>
 
               {showDemoMailbox && (
-                <section className={demoMailboxClass}>
-                  <h2 className={demoMailboxTitleClass}>Demo mailbox</h2>
-                  {pendingDemoEmails.isLoading && (
-                    <p className={helperTextClass}>Loading code email...</p>
-                  )}
-                  {!pendingDemoEmails.isLoading &&
-                    pendingDemoEmails.data?.demo_emails.length === 0 && (
-                      <p className={helperTextClass}>
-                        No code email is available for this challenge yet.
-                      </p>
-                    )}
-                  {pendingDemoEmails.data &&
-                    pendingDemoEmails.data.demo_emails.length > 0 && (
-                      <div className={demoEmailListClass}>
-                        {pendingDemoEmails.data.demo_emails.map((email) => (
-                          <article
-                            key={email.id}
-                            className={demoEmailItemClass}
-                          >
-                            <h3 className={demoEmailSubjectClass}>
-                              {email.subject}
-                            </h3>
-                            <p className={demoEmailMetaClass}>
-                              To {email.recipient_email}
-                            </p>
-                            <pre className={demoEmailBodyClass}>
-                              {email.body_text}
-                            </pre>
-                          </article>
-                        ))}
-                      </div>
-                    )}
-                </section>
+                <TwoFactorDemoMailbox pendingDemoEmails={pendingDemoEmails} />
               )}
             </form>
           ) : (
