@@ -43,7 +43,6 @@ export function AdminUserRestrictionsList({ user }: Props) {
           <AdminUserRestrictionItem
             key={restriction.id}
             restriction={restriction}
-            userId={user.id}
             isPending={revokeRestriction.isPending}
             onRevoke={revoke}
           />

@@ -10,14 +10,12 @@ import {
 
 type Props = {
   restriction: UserRestriction;
-  userId: number;
   isPending: boolean;
   onRevoke: (restrictionId: number) => void;
 };
 
 export function AdminUserRestrictionItem({
   restriction,
-  userId: _userId,
   isPending,
   onRevoke,
 }: Props) {
