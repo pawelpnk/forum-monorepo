@@ -32,31 +32,31 @@ export function GameLeaderboard({
   error,
 }: Props) {
   const hasItems = items.length > 0;
+  const showEmptyState = !isLoading && !error && !hasItems;
+  const showLeaderboard = !isLoading && !error && hasItems;
 
   return (
     <Card className={cardClass}>
       <h2 className={titleClass}>Leaderboard</h2>
       {error && <ErrorState error={error} />}
       {isLoading && <div className={loadingClass}>Loading leaderboard...</div>}
-      {!isLoading && !error && !hasItems && (
+      {showEmptyState && (
         <EmptyState
           title="No scores yet"
           description="Be the first to submit one."
         />
       )}
-      {!isLoading && !error && hasItems && (
+      {showLeaderboard && (
         <ol className={listClass}>
           {items.map((item) => {
-            const currentUser = currentUserId === item.user.id;
+            const isCurrentUser = currentUserId === item.user.id;
+            const rowClasses = joinClasses(
+              rowClass,
+              isCurrentUser && currentUserRowClass,
+            );
 
             return (
-              <li
-                key={`${item.user.id}-${item.rank}`}
-                className={joinClasses(
-                  rowClass,
-                  currentUser && currentUserRowClass,
-                )}
-              >
+              <li key={`${item.user.id}-${item.rank}`} className={rowClasses}>
                 <div className={leftClass}>
                   <span className={rankClass}>{item.rank}</span>
                   <Avatar user={item.user} size="sm" />

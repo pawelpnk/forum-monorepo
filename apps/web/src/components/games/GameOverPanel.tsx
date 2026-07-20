@@ -26,6 +26,26 @@ export function GameOverPanel({
   onSubmit,
   onPlayAgain,
 }: Props) {
+  const submitDisabled = isSubmitting || submitted;
+  const submitButtonLabel = submitted
+    ? 'Score submitted'
+    : isSubmitting
+      ? 'Submitting...'
+      : 'Submit score';
+  let scoreAction = (
+    <Link to="/sign_in" className={linkClass}>
+      Sign in to save your score
+    </Link>
+  );
+
+  if (isAuthenticated) {
+    scoreAction = (
+      <Button onClick={onSubmit} disabled={submitDisabled}>
+        {submitButtonLabel}
+      </Button>
+    );
+  }
+
   return (
     <Card className={cardClass}>
       <h2 className={titleClass}>Game over</h2>
@@ -34,19 +54,7 @@ export function GameOverPanel({
         <Button variant="secondary" onClick={onPlayAgain}>
           Play again
         </Button>
-        {isAuthenticated ? (
-          <Button onClick={onSubmit} disabled={isSubmitting || submitted}>
-            {submitted
-              ? 'Score submitted'
-              : isSubmitting
-                ? 'Submitting...'
-                : 'Submit score'}
-          </Button>
-        ) : (
-          <Link to="/sign_in" className={linkClass}>
-            Sign in to save your score
-          </Link>
-        )}
+        {scoreAction}
       </div>
     </Card>
   );
