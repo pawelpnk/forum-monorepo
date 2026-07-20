@@ -22,22 +22,21 @@ import {
 
 type FilePackageCardProps = {
   filePackage: FilePackage;
-  copiedPackageId: number | null;
+  isCopied: boolean;
   deletePending: boolean;
   togglePending: boolean;
-  onCopyLink: (filePackage: FilePackage, downloadUrl: string) => void;
-  onDelete: (filePackage: FilePackage) => void;
+  onCopyLink: (downloadUrl: string) => void;
+  onDelete: () => void;
   onDownload: (
     event: MouseEvent<HTMLAnchorElement>,
-    filePackage: FilePackage,
     downloadUrl: string,
   ) => void;
-  onToggleVisibility: (filePackage: FilePackage) => void;
+  onToggleVisibility: () => void;
 };
 
 export function FilePackageCard({
   filePackage,
-  copiedPackageId,
+  isCopied,
   deletePending,
   togglePending,
   onCopyLink,
@@ -46,6 +45,16 @@ export function FilePackageCard({
   onToggleVisibility,
 }: FilePackageCardProps) {
   const downloadUrl = filePackage.download_url;
+  const isReady = filePackage.status === 'ready';
+  const canCopyPublicLink =
+    isReady && filePackage.public_access && Boolean(downloadUrl);
+  const visibilityLabel = filePackage.public_access ? 'Public' : 'Private';
+  const visibilityActionLabel = filePackage.public_access
+    ? 'Make private'
+    : 'Make public';
+  const lastDownloadedLabel = filePackage.last_downloaded_at
+    ? formatTimestamp(filePackage.last_downloaded_at)
+    : 'Never';
 
   return (
     <Card className={cardClass}>
@@ -65,9 +74,7 @@ export function FilePackageCard({
           >
             {filePackage.status}
           </span>
-          <span className={visibilityBadgeClass}>
-            {filePackage.public_access ? 'Public' : 'Private'}
-          </span>
+          <span className={visibilityBadgeClass}>{visibilityLabel}</span>
         </div>
       </div>
 
@@ -82,11 +89,7 @@ export function FilePackageCard({
         </div>
         <div>
           <dt className={metadataLabelClass}>Last downloaded</dt>
-          <dd>
-            {filePackage.last_downloaded_at
-              ? formatTimestamp(filePackage.last_downloaded_at)
-              : 'Never'}
-          </dd>
+          <dd>{lastDownloadedLabel}</dd>
         </div>
         <div>
           <dt className={metadataLabelClass}>Archive</dt>
@@ -95,43 +98,39 @@ export function FilePackageCard({
       </dl>
 
       <div className={actionsClass}>
-        {filePackage.status === 'ready' && (
+        {isReady && (
           <a
             href={downloadUrl}
             download={filePackage.zip_filename}
             className={downloadLinkClass}
-            onClick={(event) => onDownload(event, filePackage, downloadUrl)}
+            onClick={(event) => onDownload(event, downloadUrl)}
           >
             Download
           </a>
         )}
 
-        {filePackage.status === 'ready' &&
-          filePackage.public_access &&
-          filePackage.download_url && (
-            <>
-              <Button
-                type="button"
-                variant="secondary"
-                size="sm"
-                onClick={() => onCopyLink(filePackage, downloadUrl)}
-              >
-                Copy link
-              </Button>
-              {copiedPackageId === filePackage.id && (
-                <span className={copiedTextClass}>Copied!</span>
-              )}
-            </>
-          )}
+        {canCopyPublicLink && (
+          <>
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              onClick={() => onCopyLink(downloadUrl)}
+            >
+              Copy link
+            </Button>
+            {isCopied && <span className={copiedTextClass}>Copied!</span>}
+          </>
+        )}
 
         <Button
           type="button"
           variant="secondary"
           size="sm"
           disabled={togglePending}
-          onClick={() => onToggleVisibility(filePackage)}
+          onClick={onToggleVisibility}
         >
-          {filePackage.public_access ? 'Make private' : 'Make public'}
+          {visibilityActionLabel}
         </Button>
 
         <Button
@@ -139,7 +138,7 @@ export function FilePackageCard({
           variant="secondary"
           size="sm"
           disabled={deletePending}
-          onClick={() => onDelete(filePackage)}
+          onClick={onDelete}
         >
           Delete
         </Button>

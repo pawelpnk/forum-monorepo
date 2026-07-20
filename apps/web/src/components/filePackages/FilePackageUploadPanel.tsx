@@ -1,9 +1,18 @@
-import { type ChangeEvent, type FormEvent } from 'react';
+import type { CreateFilePackageInput } from '@forum/shared';
+import { zodResolver } from '@hookform/resolvers/zod';
+import type { ChangeEvent } from 'react';
+import { useForm } from 'react-hook-form';
+import { useCreateFilePackage } from '../../hooks/queries/filePackages/useCreateFilePackage';
+import { ErrorState } from '../../ui/feedback/ErrorState';
 import { Button } from '../../ui/primitives/button/Button';
 import { Card } from '../../ui/primitives/card/Card';
 import { Input } from '../../ui/primitives/input/Input';
 import { formatBytes } from '../../helpers/formatBytes';
-import type { FilePackageUploadFormErrors } from '../../utils/filePackages/validateFilePackageUploadForm';
+import { fileKey } from '../../utils/filePackages/fileKey';
+import {
+  filePackageUploadSchema,
+  type FilePackageUploadFormValues,
+} from '../../features/filePackages/schemas';
 import { SelectedFilesList } from './SelectedFilesList';
 import {
   cardClass,
@@ -18,50 +27,103 @@ import {
 } from '../../styles/filePackages/FilePackageUploadPanel';
 
 type FilePackageUploadPanelProps = {
-  files: File[];
-  formErrors: FilePackageUploadFormErrors;
-  isPending: boolean;
-  name: string;
-  password: string;
-  publicAccess: boolean;
-  totalSelectedSize: number;
-  onFilesSelected: (event: ChangeEvent<HTMLInputElement>) => void;
-  onNameChange: (value: string) => void;
-  onPasswordChange: (value: string) => void;
-  onPublicAccessChange: (value: boolean) => void;
-  onRemoveFile: (file: File) => void;
-  onSubmit: (event: FormEvent<HTMLFormElement>) => void;
+  onCreateStart: () => void;
+  onCreated: () => void;
+};
+
+const defaultUploadFormValues: FilePackageUploadFormValues = {
+  name: '',
+  files: [],
+  password: '',
+  public_access: true,
 };
 
 export function FilePackageUploadPanel({
-  files,
-  formErrors,
-  isPending,
-  name,
-  password,
-  publicAccess,
-  totalSelectedSize,
-  onFilesSelected,
-  onNameChange,
-  onPasswordChange,
-  onPublicAccessChange,
-  onRemoveFile,
-  onSubmit,
+  onCreateStart,
+  onCreated,
 }: FilePackageUploadPanelProps) {
+  const createPackage = useCreateFilePackage();
+  const {
+    register,
+    handleSubmit,
+    watch,
+    setValue,
+    reset,
+    formState: { errors },
+  } = useForm<FilePackageUploadFormValues>({
+    resolver: zodResolver(filePackageUploadSchema),
+    defaultValues: defaultUploadFormValues,
+  });
+  const files = watch('files');
+  const publicAccess = watch('public_access');
+  const totalSelectedSize = files.reduce((total, file) => total + file.size, 0);
+  const isPending = createPackage.isPending;
+  const nameError = errors.name?.message;
+  const filesError = errors.files?.message;
+  const publicAccessError = errors.public_access?.message;
+  const hasSelectedFiles = files.length > 0;
+  const publicAccessLabel = publicAccess
+    ? 'Public token link'
+    : 'Private token link';
+  const submitButtonLabel = isPending ? 'Creating...' : 'Create package';
+
+  async function submitForm(values: FilePackageUploadFormValues) {
+    onCreateStart();
+
+    const input: CreateFilePackageInput = {
+      name: values.name.trim(),
+      files: values.files,
+      password: values.password.trim() || undefined,
+      public_access: values.public_access,
+    };
+
+    await createPackage.mutateAsync(input);
+
+    reset();
+    onCreated();
+  }
+
+  function selectFiles(event: ChangeEvent<HTMLInputElement>) {
+    const nextFiles = Array.from(event.currentTarget.files ?? []);
+    const filesByKey = new Map(files.map((file) => [fileKey(file), file]));
+
+    nextFiles.forEach((file) => {
+      filesByKey.set(fileKey(file), file);
+    });
+
+    setValue('files', Array.from(filesByKey.values()), {
+      shouldDirty: true,
+      shouldValidate: true,
+    });
+    event.currentTarget.value = '';
+  }
+
+  function removeFile(fileToRemove: File) {
+    setValue(
+      'files',
+      files.filter((file) => fileKey(file) !== fileKey(fileToRemove)),
+      {
+        shouldDirty: true,
+        shouldValidate: true,
+      },
+    );
+  }
+
   return (
     <Card className={cardClass}>
-      <form className={formClass} onSubmit={onSubmit}>
+      <form className={formClass} onSubmit={handleSubmit(submitForm)}>
+        {createPackage.error && <ErrorState error={createPackage.error} />}
+
         <div className={fieldClass}>
           <label htmlFor="file-package-name" className={labelClass}>
             Package name
           </label>
           <Input
             id="file-package-name"
-            value={name}
             disabled={isPending}
-            onChange={(event) => onNameChange(event.target.value)}
+            {...register('name')}
           />
-          {formErrors.name && <p className={errorClass}>{formErrors.name}</p>}
+          {nameError && <p className={errorClass}>{nameError}</p>}
         </div>
 
         <div className={fieldClass}>
@@ -74,17 +136,17 @@ export function FilePackageUploadPanel({
             multiple
             className={fileInputClass}
             disabled={isPending}
-            onChange={onFilesSelected}
+            onChange={selectFiles}
           />
           <p className={helperClass}>
             {files.length} selected - {formatBytes(totalSelectedSize)} of 30 MB
           </p>
-          {formErrors.files && <p className={errorClass}>{formErrors.files}</p>}
-          {files.length > 0 && (
+          {filesError && <p className={errorClass}>{filesError}</p>}
+          {hasSelectedFiles && (
             <SelectedFilesList
               files={files}
               isPending={isPending}
-              onRemoveFile={onRemoveFile}
+              onRemoveFile={removeFile}
             />
           )}
         </div>
@@ -96,9 +158,8 @@ export function FilePackageUploadPanel({
           <Input
             id="file-package-password"
             type="password"
-            value={password}
             disabled={isPending}
-            onChange={(event) => onPasswordChange(event.target.value)}
+            {...register('password')}
           />
           <p className={helperClass}>
             Leave blank to receive a generated password.
@@ -108,22 +169,17 @@ export function FilePackageUploadPanel({
         <label className={checkboxLabelClass}>
           <input
             type="checkbox"
-            checked={publicAccess}
             disabled={isPending}
-            onChange={(event) => onPublicAccessChange(event.target.checked)}
+            {...register('public_access')}
           />
           Anyone with the token link can download
         </label>
-        {formErrors.public_access && (
-          <p className={errorClass}>{formErrors.public_access}</p>
-        )}
+        {publicAccessError && <p className={errorClass}>{publicAccessError}</p>}
 
         <div className={footerClass}>
-          <span className={helperClass}>
-            {publicAccess ? 'Public token link' : 'Private token link'}
-          </span>
+          <span className={helperClass}>{publicAccessLabel}</span>
           <Button type="submit" disabled={isPending}>
-            {isPending ? 'Creating...' : 'Create package'}
+            {submitButtonLabel}
           </Button>
         </div>
       </form>

@@ -1,25 +1,5 @@
-import type { CreateFilePackageInput, FilePackage } from '@forum/shared';
-import {
-  type ChangeEvent,
-  type FormEvent,
-  type MouseEvent,
-  useMemo,
-  useState,
-} from 'react';
+import { useState } from 'react';
 import { AuthenticatedOnly } from '../../ui/auth/AuthenticatedOnly';
-import { useAuthAccess } from '../../ui/auth/useAuthAccess';
-import { ErrorState } from '../../ui/feedback/ErrorState';
-import { useCreateFilePackage } from '../../hooks/queries/filePackages/useCreateFilePackage';
-import { useDeleteFilePackage } from '../../hooks/queries/filePackages/useDeleteFilePackage';
-import { useFilePackages } from '../../hooks/queries/filePackages/useFilePackages';
-import { useToggleFilePackageVisibility } from '../../hooks/queries/filePackages/useToggleFilePackageVisibility';
-import { copyTextToClipboard } from '../../helpers/copyTextToClipboard';
-import { downloadFilePackageArchive } from '../../utils/filePackages/downloadFilePackageArchive';
-import { fileKey } from '../../utils/filePackages/fileKey';
-import {
-  type FilePackageUploadFormErrors,
-  validateFilePackageUploadForm,
-} from '../../utils/filePackages/validateFilePackageUploadForm';
 import { FilePackageList } from './FilePackageList';
 import { FilePackageTabs } from './FilePackageTabs';
 import { FilePackageUploadPanel } from './FilePackageUploadPanel';
@@ -28,7 +8,6 @@ import {
   headerClass,
   titleClass,
   subtitleClass,
-  errorClass,
   noticeClass,
 } from '../../styles/filePackages/FilePackagesPage';
 
@@ -43,140 +22,20 @@ export function FilePackagesPage() {
 }
 
 function FilePackagesPageContent() {
-  const { isAuthenticated } = useAuthAccess();
   const [activePanel, setActivePanel] = useState<ActivePanel>('upload');
-  const [name, setName] = useState('');
-  const [files, setFiles] = useState<File[]>([]);
-  const [password, setPassword] = useState('');
-  const [publicAccess, setPublicAccess] = useState(true);
-  const [formErrors, setFormErrors] = useState<FilePackageUploadFormErrors>({});
   const [notice, setNotice] = useState<string | null>(null);
-  const [downloadError, setDownloadError] = useState<string | null>(null);
-  const [copiedPackageId, setCopiedPackageId] = useState<number | null>(null);
-  const filePackages = useFilePackages(isAuthenticated);
-  const createPackage = useCreateFilePackage();
-  const toggleVisibility = useToggleFilePackageVisibility();
-  const deletePackage = useDeleteFilePackage();
-  const mutationError =
-    createPackage.error ?? toggleVisibility.error ?? deletePackage.error;
-  const totalSelectedSize = useMemo(
-    () => files.reduce((total, file) => total + file.size, 0),
-    [files],
-  );
 
-  function validateForm() {
-    const errors = validateFilePackageUploadForm({
-      name,
-      files,
-      publicAccess,
-      totalSelectedSize,
-    });
+  const isActivePanelUpload = activePanel === 'upload';
 
-    setFormErrors(errors);
-
-    return Object.keys(errors).length === 0;
-  }
-
-  function submitPackage(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
+  function clearNotice() {
     setNotice(null);
-
-    if (!validateForm()) return;
-
-    const input: CreateFilePackageInput = {
-      name: name.trim(),
-      files,
-      password: password.trim() || undefined,
-      public_access: publicAccess,
-    };
-
-    createPackage.mutate(input, {
-      onSuccess: () => {
-        setName('');
-        setFiles([]);
-        setPassword('');
-        setPublicAccess(true);
-        setFormErrors({});
-        setNotice(
-          'Your ZIP is being prepared. The password will be sent to your demo mailbox.',
-        );
-        setActivePanel('list');
-      },
-    });
   }
 
-  function selectFiles(event: ChangeEvent<HTMLInputElement>) {
-    const nextFiles = Array.from(event.currentTarget.files ?? []);
-
-    setFiles((currentFiles) => {
-      const filesByKey = new Map(
-        currentFiles.map((file) => [fileKey(file), file]),
-      );
-
-      nextFiles.forEach((file) => {
-        filesByKey.set(fileKey(file), file);
-      });
-
-      return Array.from(filesByKey.values());
-    });
-
-    event.currentTarget.value = '';
-  }
-
-  function removeFile(fileToRemove: File) {
-    setFiles((current) =>
-      current.filter((file) => fileKey(file) !== fileKey(fileToRemove)),
+  function showCreatedNotice() {
+    setNotice(
+      'Your ZIP is being prepared. The password will be sent to your demo mailbox.',
     );
-  }
-
-  function togglePackageVisibility(filePackage: FilePackage) {
-    toggleVisibility.mutate({
-      filePackageId: filePackage.id,
-      publicAccess: !filePackage.public_access,
-    });
-  }
-
-  function deleteFilePackageRecord(filePackage: FilePackage) {
-    if (!window.confirm(`Delete ${filePackage.name}?`)) return;
-
-    deletePackage.mutate(filePackage.id);
-  }
-
-  async function copyDownloadLink(
-    filePackage: FilePackage,
-    downloadUrl: string,
-  ) {
-    try {
-      setDownloadError(null);
-
-      await copyTextToClipboard(downloadUrl);
-
-      setCopiedPackageId(filePackage.id);
-      window.setTimeout(() => {
-        setCopiedPackageId((current) =>
-          current === filePackage.id ? null : current,
-        );
-      }, 2000);
-    } catch {
-      setDownloadError('Could not copy the download link.');
-    }
-  }
-
-  async function downloadPackage(
-    event: MouseEvent<HTMLAnchorElement>,
-    filePackage: FilePackage,
-    downloadUrl: string,
-  ) {
-    event.preventDefault();
-    setDownloadError(null);
-
-    try {
-      await downloadFilePackageArchive(filePackage, downloadUrl);
-    } catch (error) {
-      setDownloadError(
-        error instanceof Error ? error.message : 'Download failed.',
-      );
-    }
+    setActivePanel('list');
   }
 
   return (
@@ -191,40 +50,14 @@ function FilePackagesPageContent() {
       <FilePackageTabs activePanel={activePanel} onChange={setActivePanel} />
 
       {notice && <p className={noticeClass}>{notice}</p>}
-      {mutationError && <ErrorState error={mutationError} />}
-      {filePackages.error && <ErrorState error={filePackages.error} />}
-      {downloadError && <p className={errorClass}>{downloadError}</p>}
 
-      {activePanel === 'upload' ? (
+      {isActivePanelUpload ? (
         <FilePackageUploadPanel
-          files={files}
-          formErrors={formErrors}
-          isPending={createPackage.isPending}
-          name={name}
-          password={password}
-          publicAccess={publicAccess}
-          totalSelectedSize={totalSelectedSize}
-          onFilesSelected={selectFiles}
-          onNameChange={setName}
-          onPasswordChange={setPassword}
-          onPublicAccessChange={setPublicAccess}
-          onRemoveFile={removeFile}
-          onSubmit={submitPackage}
+          onCreateStart={clearNotice}
+          onCreated={showCreatedNotice}
         />
       ) : (
-        <FilePackageList
-          copiedPackageId={copiedPackageId}
-          deletePending={deletePackage.isPending}
-          filePackages={filePackages.data?.file_packages ?? []}
-          isLoading={filePackages.isLoading}
-          togglePending={toggleVisibility.isPending}
-          onDelete={deleteFilePackageRecord}
-          onDownload={downloadPackage}
-          onCopyLink={(filePackage, downloadUrl) =>
-            void copyDownloadLink(filePackage, downloadUrl)
-          }
-          onToggleVisibility={togglePackageVisibility}
-        />
+        <FilePackageList />
       )}
     </section>
   );

@@ -1,5 +1,13 @@
 import type { FilePackage } from '@forum/shared';
 import type { MouseEvent } from 'react';
+import { useState } from 'react';
+import { copyTextToClipboard } from '../../helpers/copyTextToClipboard';
+import { useDeleteFilePackage } from '../../hooks/queries/filePackages/useDeleteFilePackage';
+import { useFilePackages } from '../../hooks/queries/filePackages/useFilePackages';
+import { useToggleFilePackageVisibility } from '../../hooks/queries/filePackages/useToggleFilePackageVisibility';
+import { downloadFilePackageArchive } from '../../utils/filePackages/downloadFilePackageArchive';
+import { useAuthAccess } from '../../ui/auth/useAuthAccess';
+import { ErrorState } from '../../ui/feedback/ErrorState';
 import { EmptyState } from '../../ui/feedback/EmptyState';
 import { Card } from '../../ui/primitives/card/Card';
 import { FilePackageCard } from './FilePackageCard';
@@ -8,62 +16,107 @@ import {
   helperClass,
   listClass,
 } from '../../styles/filePackages/FilePackageList';
+import { errorClass } from '../../styles/filePackages/FilePackagesPage';
 
-type FilePackageListProps = {
-  copiedPackageId: number | null;
-  deletePending: boolean;
-  filePackages: FilePackage[];
-  isLoading: boolean;
-  togglePending: boolean;
-  onCopyLink: (filePackage: FilePackage, downloadUrl: string) => void;
-  onDelete: (filePackage: FilePackage) => void;
-  onDownload: (
+export function FilePackageList() {
+  const { isAuthenticated } = useAuthAccess();
+  const [copiedPackageId, setCopiedPackageId] = useState<number | null>(null);
+  const [downloadError, setDownloadError] = useState<string | null>(null);
+  const filePackages = useFilePackages(isAuthenticated);
+  const toggleVisibility = useToggleFilePackageVisibility();
+  const deletePackage = useDeleteFilePackage();
+  const mutationError = toggleVisibility.error ?? deletePackage.error;
+
+  function togglePackageVisibility(filePackage: FilePackage) {
+    toggleVisibility.mutate({
+      filePackageId: filePackage.id,
+      publicAccess: !filePackage.public_access,
+    });
+  }
+
+  function deleteFilePackageRecord(filePackage: FilePackage) {
+    if (!window.confirm(`Delete ${filePackage.name}?`)) return;
+
+    deletePackage.mutate(filePackage.id);
+  }
+
+  async function copyDownloadLink(
+    filePackage: FilePackage,
+    downloadUrl: string,
+  ) {
+    try {
+      setDownloadError(null);
+
+      await copyTextToClipboard(downloadUrl);
+
+      setCopiedPackageId(filePackage.id);
+      window.setTimeout(() => {
+        setCopiedPackageId((current) =>
+          current === filePackage.id ? null : current,
+        );
+      }, 2000);
+    } catch {
+      setDownloadError('Could not copy the download link.');
+    }
+  }
+
+  async function downloadPackage(
     event: MouseEvent<HTMLAnchorElement>,
     filePackage: FilePackage,
     downloadUrl: string,
-  ) => void;
-  onToggleVisibility: (filePackage: FilePackage) => void;
-};
+  ) {
+    event.preventDefault();
+    setDownloadError(null);
 
-export function FilePackageList({
-  copiedPackageId,
-  deletePending,
-  filePackages,
-  isLoading,
-  togglePending,
-  onCopyLink,
-  onDelete,
-  onDownload,
-  onToggleVisibility,
-}: FilePackageListProps) {
-  if (isLoading) {
-    return (
-      <Card className={cardClass}>
-        <p className={helperClass}>Loading packages...</p>
-      </Card>
-    );
+    try {
+      await downloadFilePackageArchive(filePackage, downloadUrl);
+    } catch (error) {
+      setDownloadError(
+        error instanceof Error ? error.message : 'Download failed.',
+      );
+    }
   }
 
-  if (filePackages.length === 0) {
-    return <EmptyState title="No file packages yet" />;
-  }
+  const packages = filePackages.data?.file_packages ?? [];
 
   return (
-    <ul className={listClass}>
-      {filePackages.map((filePackage) => (
-        <li key={filePackage.id}>
-          <FilePackageCard
-            copiedPackageId={copiedPackageId}
-            deletePending={deletePending}
-            filePackage={filePackage}
-            togglePending={togglePending}
-            onCopyLink={onCopyLink}
-            onDelete={onDelete}
-            onDownload={onDownload}
-            onToggleVisibility={onToggleVisibility}
-          />
-        </li>
-      ))}
-    </ul>
+    <>
+      {mutationError && <ErrorState error={mutationError} />}
+      {filePackages.error && <ErrorState error={filePackages.error} />}
+      {downloadError && <p className={errorClass}>{downloadError}</p>}
+
+      {filePackages.isLoading && (
+        <Card className={cardClass}>
+          <p className={helperClass}>Loading packages...</p>
+        </Card>
+      )}
+
+      {!filePackages.isLoading && packages.length === 0 && (
+        <EmptyState title="No file packages yet" />
+      )}
+
+      {!filePackages.isLoading && packages.length > 0 && (
+        <ul className={listClass}>
+          {packages.map((filePackage) => (
+            <li key={filePackage.id}>
+              <FilePackageCard
+                deletePending={deletePackage.isPending}
+                filePackage={filePackage}
+                isCopied={copiedPackageId === filePackage.id}
+                togglePending={toggleVisibility.isPending}
+                onCopyLink={(downloadUrl) =>
+                  void copyDownloadLink(filePackage, downloadUrl)
+                }
+                onDelete={() => deleteFilePackageRecord(filePackage)}
+                onDownload={(event, downloadUrl) =>
+                  void downloadPackage(event, filePackage, downloadUrl)
+                }
+                onToggleVisibility={() => togglePackageVisibility(filePackage)}
+              />
+            </li>
+          ))}
+        </ul>
+      )}
+    </>
   );
 }
