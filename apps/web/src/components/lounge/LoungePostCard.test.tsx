@@ -7,7 +7,7 @@ import { LoungePostCard } from './LoungePostCard';
 import { useUpdateLoungePost } from '../../hooks/queries/lounge/useUpdateLoungePost';
 import { useDeleteLoungePost } from '../../hooks/queries/lounge/useDeleteLoungePost';
 import { useToggleLoungePostReaction } from '../../hooks/queries/lounge/useToggleLoungePostReaction';
-import { useLoungePostReactionDetails } from '../../hooks/queries/lounge/useLoungePostReactionDetails';
+import { useLoungeReactionDetails } from '../../hooks/queries/lounge/useLoungeReactionDetails';
 import { useCreateBookmark } from '../../hooks/queries/bookmarks/useCreateBookmark';
 import { useDeleteBookmark } from '../../hooks/queries/bookmarks/useDeleteBookmark';
 import { useCreateSubscription } from '../../hooks/queries/subscriptions/useCreateSubscription';
@@ -18,8 +18,8 @@ type UseDeleteLoungePostReturn = ReturnType<typeof useDeleteLoungePost>;
 type UseToggleLoungePostReactionReturn = ReturnType<
   typeof useToggleLoungePostReaction
 >;
-type UseLoungePostReactionDetailsReturn = ReturnType<
-  typeof useLoungePostReactionDetails
+type UseLoungeReactionDetailsReturn = ReturnType<
+  typeof useLoungeReactionDetails
 >;
 type UseCreateBookmarkReturn = ReturnType<typeof useCreateBookmark>;
 type UseDeleteBookmarkReturn = ReturnType<typeof useDeleteBookmark>;
@@ -54,8 +54,8 @@ vi.mock('@tanstack/react-router', () => ({
 }));
 
 vi.mock('./LoungePostRepliesSection', () => ({
-  LoungePostRepliesSection: ({ loungePostId }: { loungePostId: number }) => (
-    <div data-testid="lounge-post-replies-section">Replies {loungePostId}</div>
+  LoungePostRepliesSection: ({ post }: { post: { id: number } }) => (
+    <div data-testid="lounge-post-replies-section">Replies {post.id}</div>
   ),
 }));
 
@@ -77,8 +77,8 @@ vi.mock('../../hooks/queries/lounge/useToggleLoungePostReaction', () => ({
   useToggleLoungePostReaction: vi.fn(),
 }));
 
-vi.mock('../../hooks/queries/lounge/useLoungePostReactionDetails', () => ({
-  useLoungePostReactionDetails: vi.fn(),
+vi.mock('../../hooks/queries/lounge/useLoungeReactionDetails', () => ({
+  useLoungeReactionDetails: vi.fn(),
 }));
 
 vi.mock('../../hooks/queries/bookmarks/useCreateBookmark', () => ({
@@ -122,7 +122,7 @@ function createMutationMock<T>(
   } as T;
 }
 
-function createReactionDetailsMock(): UseLoungePostReactionDetailsReturn {
+function createReactionDetailsMock(): UseLoungeReactionDetailsReturn {
   return {
     data: { likes: [], dislikes: [] },
     error: null,
@@ -133,7 +133,7 @@ function createReactionDetailsMock(): UseLoungePostReactionDetailsReturn {
     status: 'success',
     fetchStatus: 'idle',
     refetch: vi.fn(),
-  } as UseLoungePostReactionDetailsReturn;
+  } as UseLoungeReactionDetailsReturn;
 }
 
 function createLoungePost(overrides: Partial<LoungePost> = {}): LoungePost {
@@ -191,7 +191,7 @@ describe('LoungePostCard', () => {
         togglePostReactionMutateMock,
       ),
     );
-    vi.mocked(useLoungePostReactionDetails).mockReturnValue(
+    vi.mocked(useLoungeReactionDetails).mockReturnValue(
       createReactionDetailsMock(),
     );
     vi.mocked(useCreateBookmark).mockReturnValue(
@@ -288,6 +288,20 @@ describe('LoungePostCard', () => {
       kind: 'like',
     });
     expect(deletePostMutateMock).toHaveBeenCalledWith(7);
+  });
+
+  it('opens post reaction details for the post id', async () => {
+    const user = userEvent.setup();
+
+    renderCard({ post: createLoungePost({ id: 13 }) });
+
+    await user.click(screen.getByRole('button', { name: 'View reactions' }));
+
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    expect(useLoungeReactionDetails).toHaveBeenCalledWith(
+      { type: 'lounge_post', loungePostId: 13 },
+      true,
+    );
   });
 
   it('opens report modal when reporting is allowed', async () => {

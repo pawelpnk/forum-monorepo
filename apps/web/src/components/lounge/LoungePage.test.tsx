@@ -15,8 +15,7 @@ import { useCreateLoungeReply } from '../../hooks/queries/lounge/useCreateLounge
 import { useUpdateLoungeReply } from '../../hooks/queries/lounge/useUpdateLoungeReply';
 import { useDeleteLoungeReply } from '../../hooks/queries/lounge/useDeleteLoungeReply';
 import { useToggleLoungeReplyReaction } from '../../hooks/queries/lounge/useToggleLoungeReplyReaction';
-import { useLoungePostReactionDetails } from '../../hooks/queries/lounge/useLoungePostReactionDetails';
-import { useLoungeReplyReactionDetails } from '../../hooks/queries/lounge/useLoungeReplyReactionDetails';
+import { useLoungeReactionDetails } from '../../hooks/queries/lounge/useLoungeReactionDetails';
 import { useCreateBookmark } from '../../hooks/queries/bookmarks/useCreateBookmark';
 import { useDeleteBookmark } from '../../hooks/queries/bookmarks/useDeleteBookmark';
 import { useCreateSubscription } from '../../hooks/queries/subscriptions/useCreateSubscription';
@@ -39,11 +38,8 @@ type UseDeleteLoungeReplyReturn = ReturnType<typeof useDeleteLoungeReply>;
 type UseToggleLoungeReplyReactionReturn = ReturnType<
   typeof useToggleLoungeReplyReaction
 >;
-type UseLoungePostReactionDetailsReturn = ReturnType<
-  typeof useLoungePostReactionDetails
->;
-type UseLoungeReplyReactionDetailsReturn = ReturnType<
-  typeof useLoungeReplyReactionDetails
+type UseLoungeReactionDetailsReturn = ReturnType<
+  typeof useLoungeReactionDetails
 >;
 type UseCreateBookmarkReturn = ReturnType<typeof useCreateBookmark>;
 type UseDeleteBookmarkReturn = ReturnType<typeof useDeleteBookmark>;
@@ -140,12 +136,8 @@ vi.mock('../../hooks/queries/lounge/useToggleLoungeReplyReaction', () => ({
   useToggleLoungeReplyReaction: vi.fn(),
 }));
 
-vi.mock('../../hooks/queries/lounge/useLoungePostReactionDetails', () => ({
-  useLoungePostReactionDetails: vi.fn(),
-}));
-
-vi.mock('../../hooks/queries/lounge/useLoungeReplyReactionDetails', () => ({
-  useLoungeReplyReactionDetails: vi.fn(),
+vi.mock('../../hooks/queries/lounge/useLoungeReactionDetails', () => ({
+  useLoungeReactionDetails: vi.fn(),
 }));
 
 vi.mock('../../hooks/queries/bookmarks/useCreateBookmark', () => ({
@@ -385,11 +377,8 @@ describe('LoungePage', () => {
         toggleReplyReactionMutateMock,
       ),
     );
-    vi.mocked(useLoungePostReactionDetails).mockReturnValue(
-      createReactionDetailsMock<UseLoungePostReactionDetailsReturn>(),
-    );
-    vi.mocked(useLoungeReplyReactionDetails).mockReturnValue(
-      createReactionDetailsMock<UseLoungeReplyReactionDetailsReturn>(),
+    vi.mocked(useLoungeReactionDetails).mockReturnValue(
+      createReactionDetailsMock<UseLoungeReactionDetailsReturn>(),
     );
     vi.mocked(useCreateBookmark).mockReturnValue(
       createMutationMock<UseCreateBookmarkReturn>(createBookmarkMutateMock),
@@ -1366,8 +1355,8 @@ describe('LoungePage', () => {
 
   it('modal renders empty states', async () => {
     const user = userEvent.setup();
-    vi.mocked(useLoungePostReactionDetails).mockReturnValue(
-      createReactionDetailsMock<UseLoungePostReactionDetailsReturn>({
+    vi.mocked(useLoungeReactionDetails).mockReturnValue(
+      createReactionDetailsMock<UseLoungeReactionDetailsReturn>({
         data: { likes: [], dislikes: [] },
       }),
     );
@@ -1387,8 +1376,8 @@ describe('LoungePage', () => {
 
   it('modal renders error state', async () => {
     const user = userEvent.setup();
-    vi.mocked(useLoungePostReactionDetails).mockReturnValue(
-      createReactionDetailsMock<UseLoungePostReactionDetailsReturn>({
+    vi.mocked(useLoungeReactionDetails).mockReturnValue(
+      createReactionDetailsMock<UseLoungeReactionDetailsReturn>({
         data: undefined,
         error: {
           error: {

@@ -15,7 +15,6 @@ import { LoungeEditForm } from './LoungeEditForm';
 import { LoungeAuthor } from './LoungeAuthor';
 import { LoungePostActions } from './LoungePostActions';
 import { LoungePostContent } from './LoungePostContent';
-import { LoungePostReactionDetailsModal } from './LoungePostReactionDetailsModal';
 import { LoungePostRepliesSection } from './LoungePostRepliesSection';
 import { LoungeReactionControls } from './LoungeReactionControls';
 import { ReportContentModal } from '../reports/ReportContentModal';
@@ -197,18 +196,11 @@ export function LoungePostCard({
 
               <LoungeReactionControls
                 label="lounge post"
-                reactionScore={post.reaction_score}
-                myReaction={post.my_reaction}
-                canReact={post.can_react}
+                reactionable={post}
                 isPending={togglePostReaction.isPending}
                 error={togglePostReaction.error}
                 onReact={(kind) => toggleReaction(post.id, kind)}
-                renderDetailsModal={(modalProps) => (
-                  <LoungePostReactionDetailsModal
-                    loungePostId={post.id}
-                    {...modalProps}
-                  />
-                )}
+                detailsTarget={{ type: 'lounge_post', loungePostId: post.id }}
               />
             </div>
           </>
@@ -226,9 +218,7 @@ export function LoungePostCard({
 
         <LoungePostRepliesSection
           isAuthenticated={isAuthenticated}
-          loungePostId={post.id}
-          repliesCount={post.replies_count}
-          subscribed={post.subscribed}
+          post={post}
           targetElementId={targetElementId}
           targetLoungePostId={targetLoungePostId}
           defaultExpanded={defaultRepliesExpanded}

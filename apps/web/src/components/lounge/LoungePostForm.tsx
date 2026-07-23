@@ -1,5 +1,7 @@
-import type { ApiError } from '@forum/shared';
+import { useState } from 'react';
 import { useEmojiTextarea } from '../../hooks/ui/emoji/useEmojiTextarea';
+import { useCreateLoungePost } from '../../hooks/queries/lounge/useCreateLoungePost';
+import { useAuthAccess } from '../../ui/auth/useAuthAccess';
 import { Card } from '../../ui/primitives/card/Card';
 import { Button } from '../../ui/primitives/button/Button';
 import { Textarea } from '../../ui/primitives/textarea/Textarea';
@@ -10,6 +12,7 @@ import { PollFormFields } from '../polls/PollFormFields';
 import {
   emptyPollFormValue,
   pollFormIsValid,
+  pollParamsFromForm,
   type PollFormValue,
 } from '../../utils/polls/pollForm';
 import {
@@ -21,38 +24,43 @@ import {
   textareaActionsClass,
 } from '../../styles/lounge/LoungePostForm';
 
-type Props = {
-  body: string;
-  error: ApiError | null;
-  isAuthenticated: boolean;
-  isPending: boolean;
-  images?: File[];
-  poll?: PollFormValue;
-  onBodyChange: (body: string) => void;
-  onImagesChange?: (images: File[]) => void;
-  onPollChange?: (poll: PollFormValue) => void;
-  onSubmit: () => void;
-};
-
 const imageInputId = 'lounge-post-images';
 const maxLoungePostImages = 5;
 
-export function LoungePostForm({
-  body,
-  error,
-  isAuthenticated,
-  isPending,
-  images = [],
-  poll = emptyPollFormValue,
-  onBodyChange,
-  onImagesChange = () => {},
-  onPollChange = () => {},
-  onSubmit,
-}: Props) {
+export function LoungePostForm() {
+  const { isAuthenticated } = useAuthAccess();
+  const createPost = useCreateLoungePost();
+  const [body, setBody] = useState('');
+  const [images, setImages] = useState<File[]>([]);
+  const [poll, setPoll] = useState<PollFormValue>(emptyPollFormValue);
   const { textareaRef, insertEmoji } = useEmojiTextarea({
     value: body,
-    onChange: onBodyChange,
+    onChange: setBody,
   });
+  const isPending = createPost.isPending;
+  const error = createPost.error;
+  const characterCountLabel = `${body.length} characters`;
+  const submitDisabled =
+    isPending || body.trim().length === 0 || !pollFormIsValid(poll);
+  const submitButtonLabel = isPending ? 'Posting...' : 'Post';
+
+  function submitPost() {
+    const pollParams = pollParamsFromForm(poll);
+    const hasImages = images.length > 0;
+    const hasPoll = Boolean(pollParams);
+    const shouldSubmitStructuredPayload = hasImages || hasPoll;
+    const payload = shouldSubmitStructuredPayload
+      ? { body, images, poll: pollParams }
+      : body;
+
+    createPost.mutate(payload, {
+      onSuccess: () => {
+        setBody('');
+        setImages([]);
+        setPoll(emptyPollFormValue);
+      },
+    });
+  }
 
   if (!isAuthenticated) {
     return (
@@ -71,7 +79,7 @@ export function LoungePostForm({
           ref={textareaRef}
           aria-label="Create lounge post"
           value={body}
-          onChange={(event) => onBodyChange(event.target.value)}
+          onChange={(event) => setBody(event.target.value)}
           disabled={isPending}
           placeholder="Start a lounge post..."
         />
@@ -85,25 +93,16 @@ export function LoungePostForm({
           inputId={imageInputId}
           maxCount={maxLoungePostImages}
           disabled={isPending}
-          onFilesChange={onImagesChange}
+          onFilesChange={setImages}
         />
 
-        <PollFormFields
-          value={poll}
-          disabled={isPending}
-          onChange={onPollChange}
-        />
+        <PollFormFields value={poll} disabled={isPending} onChange={setPoll} />
 
         <div className={footerClass}>
-          <span className={counterClass}>{body.length} characters</span>
+          <span className={counterClass}>{characterCountLabel}</span>
 
-          <Button
-            onClick={onSubmit}
-            disabled={
-              isPending || body.trim().length === 0 || !pollFormIsValid(poll)
-            }
-          >
-            {isPending ? 'Posting...' : 'Post'}
+          <Button onClick={submitPost} disabled={submitDisabled}>
+            {submitButtonLabel}
           </Button>
         </div>
       </div>

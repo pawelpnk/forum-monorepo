@@ -1,19 +1,12 @@
-import { useState } from 'react';
 import type { LoungePost } from '@forum/shared';
 import { useLocation } from '@tanstack/react-router';
 import { useAuthAccess } from '../../ui/auth/useAuthAccess';
 import { useLoungePosts } from '../../hooks/queries/lounge/useLoungePosts';
-import { useCreateLoungePost } from '../../hooks/queries/lounge/useCreateLoungePost';
 import { ErrorState } from '../../ui/feedback/ErrorState';
 import { EmptyState } from '../../ui/feedback/EmptyState';
 import { LoungePostForm } from './LoungePostForm';
 import { LoungePostCard } from './LoungePostCard';
 import { useLoungeTargetHighlight } from '../../hooks/ui/lounge/useLoungeTargetHighlight';
-import {
-  emptyPollFormValue,
-  pollParamsFromForm,
-  type PollFormValue,
-} from '../../utils/polls/pollForm';
 import {
   pageClass,
   titleClass,
@@ -28,10 +21,6 @@ export function LoungePage() {
   const location = useLocation();
   const { status, isAuthenticated } = useAuthAccess();
   const authSettled = status === 'authenticated' || status === 'guest';
-  const [newPostBody, setNewPostBody] = useState('');
-  const [newPostImages, setNewPostImages] = useState<File[]>([]);
-  const [newPostPoll, setNewPostPoll] =
-    useState<PollFormValue>(emptyPollFormValue);
 
   const {
     data,
@@ -41,32 +30,21 @@ export function LoungePage() {
     hasNextPage,
     isFetchingNextPage,
   } = useLoungePosts(authSettled);
-  const createPost = useCreateLoungePost();
 
   const loungePosts = data?.lounge_posts ?? emptyLoungePosts;
+  const hasLoungePosts = loungePosts.length > 0;
+  const showEmptyState = !isLoading && !error && !hasLoungePosts;
+  const showLoungePosts = !isLoading && !error && hasLoungePosts;
+  const showLoadMore = showLoungePosts && hasNextPage;
+  const loadMoreButtonLabel = isFetchingNextPage
+    ? 'Loading more...'
+    : 'Load more';
   const { clearTargetElement, targetElementId, targetLoungePostId } =
     useLoungeTargetHighlight({
       locationHash: location.hash,
       locationState: location.state,
       loungePosts,
     });
-
-  function submitPost() {
-    const poll = pollParamsFromForm(newPostPoll);
-
-    createPost.mutate(
-      newPostImages.length > 0 || poll
-        ? { body: newPostBody, images: newPostImages, poll }
-        : newPostBody,
-      {
-        onSuccess: () => {
-          setNewPostBody('');
-          setNewPostImages([]);
-          setNewPostPoll(emptyPollFormValue);
-        },
-      },
-    );
-  }
 
   return (
     <div className={pageClass}>
@@ -77,46 +55,40 @@ export function LoungePage() {
         </p>
       </div>
 
-      <LoungePostForm
-        body={newPostBody}
-        error={createPost.error}
-        isAuthenticated={isAuthenticated}
-        isPending={createPost.isPending}
-        images={newPostImages}
-        poll={newPostPoll}
-        onBodyChange={setNewPostBody}
-        onImagesChange={setNewPostImages}
-        onPollChange={setNewPostPoll}
-        onSubmit={submitPost}
-      />
+      <LoungePostForm />
 
       {isLoading && <p className={subtitleClass}>Loading lounge posts...</p>}
 
       {error && <ErrorState error={error} />}
 
-      {!isLoading && !error && loungePosts.length === 0 && (
+      {showEmptyState && (
         <div className={listClass}>
           <EmptyState title="No lounge posts yet." />
         </div>
       )}
 
-      {!isLoading && !error && loungePosts.length > 0 && (
+      {showLoungePosts && (
         <>
           <ul className={listClass}>
-            {loungePosts.map((post) => (
-              <LoungePostCard
-                key={post.id}
-                isAuthenticated={isAuthenticated}
-                isHighlighted={targetElementId === `lounge-post-${post.id}`}
-                post={post}
-                targetElementId={targetElementId}
-                targetLoungePostId={targetLoungePostId}
-                onTargetHandled={clearTargetElement}
-              />
-            ))}
+            {loungePosts.map((post) => {
+              const postElementId = `lounge-post-${post.id}`;
+              const isHighlighted = targetElementId === postElementId;
+
+              return (
+                <LoungePostCard
+                  key={post.id}
+                  isAuthenticated={isAuthenticated}
+                  isHighlighted={isHighlighted}
+                  post={post}
+                  targetElementId={targetElementId}
+                  targetLoungePostId={targetLoungePostId}
+                  onTargetHandled={clearTargetElement}
+                />
+              );
+            })}
           </ul>
 
-          {hasNextPage && (
+          {showLoadMore && (
             <div className={loadMoreWrapperClass}>
               <button
                 type="button"
@@ -124,7 +96,7 @@ export function LoungePage() {
                 onClick={() => void fetchNextPage()}
                 disabled={isFetchingNextPage}
               >
-                {isFetchingNextPage ? 'Loading more...' : 'Load more'}
+                {loadMoreButtonLabel}
               </button>
             </div>
           )}

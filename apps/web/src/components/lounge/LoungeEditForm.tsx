@@ -29,6 +29,8 @@ export function LoungeEditForm({
     value: body,
     onChange: onBodyChange,
   });
+  const saveDisabled = isPending || body.trim().length === 0;
+  const saveButtonLabel = isPending ? 'Saving...' : 'Save';
 
   return (
     <div className={editFormClass}>
@@ -53,12 +55,8 @@ export function LoungeEditForm({
         >
           Cancel
         </Button>
-        <Button
-          size="sm"
-          onClick={onSave}
-          disabled={isPending || body.trim().length === 0}
-        >
-          {isPending ? 'Saving...' : 'Save'}
+        <Button size="sm" onClick={onSave} disabled={saveDisabled}>
+          {saveButtonLabel}
         </Button>
       </div>
     </div>

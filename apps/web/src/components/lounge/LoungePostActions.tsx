@@ -39,13 +39,22 @@ export function LoungePostActions({
   onToggleBookmark,
   onToggleSubscription,
 }: Props) {
-  if (
-    !post.can_bookmark &&
-    !post.can_subscribe &&
-    !post.can_report &&
-    !post.can_edit &&
-    !post.can_delete
-  ) {
+  const hasActions =
+    post.can_bookmark ||
+    post.can_subscribe ||
+    post.can_report ||
+    post.can_edit ||
+    post.can_delete;
+  const bookmarkAriaLabel = post.bookmarked
+    ? 'Remove bookmark'
+    : 'Save lounge post';
+  const bookmarkTitle = post.bookmarked ? 'Saved' : 'Save';
+  const subscriptionAriaLabel = post.subscribed
+    ? 'Unfollow post'
+    : 'Follow post';
+  const subscriptionTitle = post.subscribed ? 'Following' : 'Follow';
+
+  if (!hasActions) {
     return <div aria-hidden="true" className={actionsClass} />;
   }
 
@@ -56,8 +65,8 @@ export function LoungePostActions({
           variant="secondary"
           size="sm"
           className={iconActionButtonClass}
-          aria-label={post.bookmarked ? 'Remove bookmark' : 'Save lounge post'}
-          title={post.bookmarked ? 'Saved' : 'Save'}
+          aria-label={bookmarkAriaLabel}
+          title={bookmarkTitle}
           onClick={() =>
             onToggleBookmark('LoungePost', post.id, post.bookmarked)
           }
@@ -72,8 +81,8 @@ export function LoungePostActions({
           variant="secondary"
           size="sm"
           className={iconActionButtonClass}
-          aria-label={post.subscribed ? 'Unfollow post' : 'Follow post'}
-          title={post.subscribed ? 'Following' : 'Follow'}
+          aria-label={subscriptionAriaLabel}
+          title={subscriptionTitle}
           onClick={() => onToggleSubscription(post)}
           disabled={subscriptionPending}
         >
