@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import type { Post } from '@forum/shared';
+import { usePostReactionDetails } from '../../hooks/queries/posts/usePostReactionDetails';
 import { useTogglePostReaction } from '../../hooks/queries/posts/useTogglePostReaction';
 import { ErrorState } from '../../ui/feedback/ErrorState';
 import { DislikeIcon, LikeIcon, ReactionsIcon } from '../../ui/icons';
 import { joinClasses } from '../../helpers/joinClasses';
-import { PostReactionDetailsModal } from './PostReactionDetailsModal';
+import { ReactionDetailsModal } from '../reactions/ReactionDetailsModal';
 import {
   containerClass,
   controlsClass,
@@ -23,6 +24,11 @@ type Props = {
 export function PostReactionControls({ topicId, post }: Props) {
   const toggleReaction = useTogglePostReaction(topicId);
   const [isDetailsOpen, setIsDetailsOpen] = useState(false);
+  const reactionDetails = usePostReactionDetails(
+    topicId,
+    post.id,
+    isDetailsOpen,
+  );
 
   const likeClass = joinClasses(
     iconButtonClass,
@@ -32,6 +38,10 @@ export function PostReactionControls({ topicId, post }: Props) {
     iconButtonClass,
     post.my_reaction === 'dislike' ? activeDislikeClass : null,
   );
+
+  function closeReactionDetails() {
+    setIsDetailsOpen(false);
+  }
 
   return (
     <div className={containerClass}>
@@ -87,12 +97,16 @@ export function PostReactionControls({ topicId, post }: Props) {
         </div>
       )}
 
-      <PostReactionDetailsModal
-        topicId={topicId}
-        postId={post.id}
-        open={isDetailsOpen}
-        onClose={() => setIsDetailsOpen(false)}
-      />
+      {isDetailsOpen && (
+        <ReactionDetailsModal
+          open={isDetailsOpen}
+          onClose={closeReactionDetails}
+          title="Reactions"
+          data={reactionDetails.data}
+          isLoading={reactionDetails.isLoading}
+          error={reactionDetails.error}
+        />
+      )}
     </div>
   );
 }

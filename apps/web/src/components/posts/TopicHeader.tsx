@@ -31,48 +31,50 @@ export function TopicHeader({ categoryName, isAuthenticated, topic }: Props) {
     deleteBookmark.error ??
     createSubscription.error ??
     deleteSubscription.error;
+  const breadcrumbsItems = [
+    { label: 'Categories', to: '/categories' },
+    {
+      label: categoryName,
+      to: '/categories/$categoryId/topics',
+      params: { categoryId: String(topic.category_id) },
+    },
+    { label: topic.title },
+    { label: 'Posts' },
+  ];
+  const topicBookmarkVariables = {
+    bookmarkableType: 'Topic' as const,
+    bookmarkableId: topic.id,
+  };
+  const topicSubscriptionVariables = {
+    subscribableType: 'Topic' as const,
+    subscribableId: topic.id,
+  };
+  const bookmarkPending = createBookmark.isPending || deleteBookmark.isPending;
+  const subscriptionPending =
+    createSubscription.isPending || deleteSubscription.isPending;
+  const bookmarkLabel = topic.bookmarked ? 'Saved' : 'Save topic';
+  const subscriptionLabel = topic.subscribed ? 'Following' : 'Follow topic';
 
   function toggleTopicBookmark() {
-    const variables = {
-      bookmarkableType: 'Topic' as const,
-      bookmarkableId: topic.id,
-    };
-
     if (topic.bookmarked) {
-      deleteBookmark.mutate(variables);
+      deleteBookmark.mutate(topicBookmarkVariables);
     } else {
-      createBookmark.mutate(variables);
+      createBookmark.mutate(topicBookmarkVariables);
     }
   }
 
   function toggleTopicSubscription() {
-    const variables = {
-      subscribableType: 'Topic' as const,
-      subscribableId: topic.id,
-    };
-
     if (topic.subscribed) {
-      deleteSubscription.mutate(variables);
+      deleteSubscription.mutate(topicSubscriptionVariables);
     } else {
-      createSubscription.mutate(variables);
+      createSubscription.mutate(topicSubscriptionVariables);
     }
   }
 
   return (
     <>
       <div className={breadcrumbsWrapperClass}>
-        <Breadcrumbs
-          items={[
-            { label: 'Categories', to: '/categories' },
-            {
-              label: categoryName,
-              to: '/categories/$categoryId/topics',
-              params: { categoryId: String(topic.category_id) },
-            },
-            { label: topic.title },
-            { label: 'Posts' },
-          ]}
-        />
+        <Breadcrumbs items={breadcrumbsItems} />
       </div>
 
       <div>
@@ -90,9 +92,9 @@ export function TopicHeader({ categoryName, isAuthenticated, topic }: Props) {
               variant="secondary"
               size="sm"
               onClick={toggleTopicBookmark}
-              disabled={createBookmark.isPending || deleteBookmark.isPending}
+              disabled={bookmarkPending}
             >
-              {topic.bookmarked ? 'Saved' : 'Save topic'}
+              {bookmarkLabel}
             </Button>
           )}
 
@@ -101,11 +103,9 @@ export function TopicHeader({ categoryName, isAuthenticated, topic }: Props) {
               variant="secondary"
               size="sm"
               onClick={toggleTopicSubscription}
-              disabled={
-                createSubscription.isPending || deleteSubscription.isPending
-              }
+              disabled={subscriptionPending}
             >
-              {topic.subscribed ? 'Following' : 'Follow topic'}
+              {subscriptionLabel}
             </Button>
           )}
         </div>

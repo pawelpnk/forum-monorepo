@@ -11,12 +11,14 @@ import { useDeleteBookmark } from '../../hooks/queries/bookmarks/useDeleteBookma
 import { useCreateSubscription } from '../../hooks/queries/subscriptions/useCreateSubscription';
 import { useDeleteSubscription } from '../../hooks/queries/subscriptions/useDeleteSubscription';
 import { formatLoungePostTimestamp } from '../../utils/lounge/formatLoungePostTimestamp';
+import { ImageGrid } from '../../ui/media/ImageGrid';
 import { LoungeEditForm } from './LoungeEditForm';
 import { LoungeAuthor } from './LoungeAuthor';
 import { LoungePostActions } from './LoungePostActions';
-import { LoungePostContent } from './LoungePostContent';
 import { LoungePostRepliesSection } from './LoungePostRepliesSection';
 import { LoungeReactionControls } from './LoungeReactionControls';
+import { PollView } from '../polls/PollView';
+import { BodyWithMentions } from '../posts/BodyWithMentions';
 import { ReportContentModal } from '../reports/ReportContentModal';
 import {
   postCardClass,
@@ -176,7 +178,12 @@ export function LoungePostCard({
             </div>
 
             <div className={contentClass}>
-              <LoungePostContent post={post} />
+              <BodyWithMentions
+                body={post.body}
+                mentionedUsers={post.mentioned_users}
+              />
+              <ImageGrid images={post.images ?? []} />
+              {post.poll && <PollView poll={post.poll} />}
             </div>
 
             <div className={dividerClass} />
