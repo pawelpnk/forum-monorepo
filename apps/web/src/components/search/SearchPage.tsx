@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState, type ChangeEvent } from 'react';
 import { useSearch } from '../../hooks/queries/search/useSearch';
 import { Input } from '../../ui/primitives/input/Input';
 import { ErrorState } from '../../ui/feedback/ErrorState';
@@ -18,16 +18,33 @@ import {
   resultsClass,
 } from '../../styles/search/SearchPage';
 
+const SEARCH_QUERY_INPUT_ID = 'search-query';
+const MIN_SEARCH_QUERY_LENGTH = 2;
+const SEARCH_QUERY_LABEL = 'Search query';
+const MIN_QUERY_HINT = 'Type at least 2 characters to search.';
+const LOADING_RESULTS_LABEL = 'Loading search results...';
+
 export function SearchPage() {
   const [query, setQuery] = useState(getInitialSearchQueryFromUrl);
   const trimmedQuery = query.trim();
-  const canSearch = trimmedQuery.length >= 2;
+  const canSearch = trimmedQuery.length >= MIN_SEARCH_QUERY_LENGTH;
   const { data, isLoading, error } = useSearch(query);
-  const results = useMemo(() => data?.results ?? [], [data?.results]);
+  const results = data?.results ?? [];
+  const resultsCount = results.length;
+  const hasResults = resultsCount > 0;
+  const showMinQueryHint = !canSearch;
+  const showLoadingResults = canSearch && isLoading;
+  const showSearchError = canSearch && Boolean(error);
+  const showEmptyResults = canSearch && !isLoading && !error && !hasResults;
+  const showResultsList = canSearch && !isLoading && !error && hasResults;
 
   useEffect(() => {
     updateSearchQueryParam(query);
   }, [query]);
+
+  function changeQuery(event: ChangeEvent<HTMLInputElement>) {
+    setQuery(event.target.value);
+  }
 
   return (
     <div className={pageClass}>
@@ -39,27 +56,25 @@ export function SearchPage() {
       </div>
 
       <div className={formClass}>
-        <label className={labelClass} htmlFor="search-query">
-          Search query
+        <label className={labelClass} htmlFor={SEARCH_QUERY_INPUT_ID}>
+          {SEARCH_QUERY_LABEL}
         </label>
         <Input
-          id="search-query"
+          id={SEARCH_QUERY_INPUT_ID}
           value={query}
-          onChange={(event) => setQuery(event.target.value)}
+          onChange={changeQuery}
           autoComplete="off"
         />
-        {!canSearch && (
-          <p className={helperClass}>Type at least 2 characters to search.</p>
-        )}
+        {showMinQueryHint && <p className={helperClass}>{MIN_QUERY_HINT}</p>}
       </div>
 
-      {canSearch && isLoading && (
-        <p className={subtitleClass}>Loading search results...</p>
+      {showLoadingResults && (
+        <p className={subtitleClass}>{LOADING_RESULTS_LABEL}</p>
       )}
 
-      {canSearch && error && <ErrorState error={error} />}
+      {showSearchError && <ErrorState error={error} />}
 
-      {canSearch && !isLoading && !error && results.length === 0 && (
+      {showEmptyResults && (
         <div className={resultsClass}>
           <EmptyState
             title="No results found."
@@ -68,14 +83,13 @@ export function SearchPage() {
         </div>
       )}
 
-      {canSearch && !isLoading && !error && results.length > 0 && (
+      {showResultsList && (
         <ul className={resultsClass}>
-          {results.map((result) => (
-            <SearchResultItem
-              key={`${result.type}-${result.record_id}-${result.url}`}
-              result={result}
-            />
-          ))}
+          {results.map((result) => {
+            const resultKey = `${result.type}-${result.record_id}-${result.url}`;
+
+            return <SearchResultItem key={resultKey} result={result} />;
+          })}
         </ul>
       )}
     </div>
