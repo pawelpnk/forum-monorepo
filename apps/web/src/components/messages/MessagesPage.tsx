@@ -14,6 +14,13 @@ import {
   layoutClass,
   sidebarClass,
   conversationColumnClass,
+  hiddenOnMobileHeaderClass,
+  activeConversationLayoutClass,
+  inactiveConversationLayoutClass,
+  hiddenSidebarClass,
+  visibleSidebarClass,
+  visibleConversationColumnClass,
+  inactiveConversationColumnClass,
 } from '../../styles/messages/MessagesPage';
 
 export function MessagesPage() {
@@ -24,6 +31,27 @@ export function MessagesPage() {
   const conversationId = conversationIdFromParams(params);
   const currentUserId = user?.id ?? null;
   const hasActiveConversation = conversationId !== null;
+  const conversationsList = conversations.data?.conversations ?? [];
+  const canCreateConversation = currentUserId !== null;
+  const headerClass = hasActiveConversation
+    ? hiddenOnMobileHeaderClass
+    : undefined;
+  const layoutClasses = joinClasses(
+    layoutClass,
+    hasActiveConversation
+      ? activeConversationLayoutClass
+      : inactiveConversationLayoutClass,
+  );
+  const sidebarClasses = joinClasses(
+    sidebarClass,
+    hasActiveConversation ? hiddenSidebarClass : visibleSidebarClass,
+  );
+  const conversationColumnClasses = joinClasses(
+    conversationColumnClass,
+    hasActiveConversation
+      ? visibleConversationColumnClass
+      : inactiveConversationColumnClass,
+  );
 
   function backToConversations() {
     void navigate({ to: '/messages' });
@@ -32,31 +60,21 @@ export function MessagesPage() {
   return (
     <AuthenticatedOnly>
       <div className={pageClass}>
-        <div className={hasActiveConversation ? 'hidden lg:block' : undefined}>
+        <div className={headerClass}>
           <h1 className={titleClass}>Messages</h1>
           <p className={subtitleClass}>
             Direct chats and small room conversations.
           </p>
         </div>
 
-        <div
-          className={joinClasses(
-            layoutClass,
-            hasActiveConversation ? 'mt-0 lg:mt-6' : 'mt-6',
-          )}
-        >
-          <aside
-            className={joinClasses(
-              sidebarClass,
-              hasActiveConversation ? 'hidden' : 'flex',
-            )}
-          >
-            {currentUserId && (
+        <div className={layoutClasses}>
+          <aside className={sidebarClasses}>
+            {canCreateConversation && (
               <CreateConversationPanel currentUserId={currentUserId} />
             )}
 
             <ConversationsPanel
-              conversations={conversations.data?.conversations ?? []}
+              conversations={conversationsList}
               activeConversationId={conversationId}
               currentUserId={currentUserId}
               isLoading={conversations.isLoading}
@@ -64,12 +82,7 @@ export function MessagesPage() {
             />
           </aside>
 
-          <section
-            className={joinClasses(
-              conversationColumnClass,
-              hasActiveConversation ? 'flex' : 'hidden lg:flex',
-            )}
-          >
+          <section className={conversationColumnClasses}>
             <ConversationView
               conversationId={conversationId}
               currentUserId={currentUserId}

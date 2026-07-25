@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ChangeEvent } from 'react';
 import { useNavigate } from '@tanstack/react-router';
 import { Button } from '../../ui/primitives/button/Button';
 import { Input } from '../../ui/primitives/input/Input';
@@ -26,15 +26,23 @@ type Props = {
 
 type Mode = 'direct' | 'room';
 
+const MAX_ROOM_INVITEES = 9;
+const DIRECT_USER_SEARCH_INPUT_ID = 'direct-message-user-search';
+const ROOM_TITLE_INPUT_ID = 'room-title';
+const ROOM_USER_SEARCH_INPUT_ID = 'room-user-search';
+
 export function CreateConversationPanel({ currentUserId }: Props) {
   const navigate = useNavigate();
   const [mode, setMode] = useState<Mode>('direct');
   const [title, setTitle] = useState('');
-  const maxRoomInvitees = 9;
   const createDirect = useCreateDirectConversation();
   const createRoom = useCreateRoomConversation();
   const error = createDirect.error ?? createRoom.error;
   const isPending = createDirect.isPending || createRoom.isPending;
+  const isDirectMode = mode === 'direct';
+  const isRoomMode = mode === 'room';
+  const directModeVariant = isDirectMode ? 'primary' : 'secondary';
+  const roomModeVariant = isRoomMode ? 'primary' : 'secondary';
   const directUserPicker = useUserSearchPicker({
     excludeUserIds: [currentUserId],
     onPick: (user) => {
@@ -44,8 +52,13 @@ export function CreateConversationPanel({ currentUserId }: Props) {
   });
   const roomUserPicker = useUserSearchPicker({
     excludeUserIds: [currentUserId],
-    maxSelected: maxRoomInvitees,
+    maxSelected: MAX_ROOM_INVITEES,
   });
+  const selectedRoomUsersCount = roomUserPicker.selectedUsers.length;
+  const roomInviteLimitReached = selectedRoomUsersCount >= MAX_ROOM_INVITEES;
+  const roomPickerDisabled = isPending || roomInviteLimitReached;
+  const createRoomDisabled = isPending || selectedRoomUsersCount === 0;
+  const createRoomLabel = isPending ? 'Creating...' : 'Create room';
 
   async function startDirect(user: PickedUser) {
     const response = await createDirect.mutateAsync({ userId: user.id });
@@ -68,29 +81,37 @@ export function CreateConversationPanel({ currentUserId }: Props) {
     });
   }
 
+  function selectDirectMode() {
+    setMode('direct');
+    roomUserPicker.reset();
+  }
+
+  function selectRoomMode() {
+    setMode('room');
+    directUserPicker.reset();
+  }
+
+  function handleCreateRoomConversation() {
+    void createRoomConversation();
+  }
+
+  function changeTitle(event: ChangeEvent<HTMLInputElement>) {
+    setTitle(event.target.value);
+  }
+
   return (
     <div className={panelClass}>
       <div className={headerClass}>
         <h2 className={titleClass}>New conversation</h2>
         <div className={modeClass}>
           <Button
-            variant={mode === 'direct' ? 'primary' : 'secondary'}
+            variant={directModeVariant}
             size="sm"
-            onClick={() => {
-              setMode('direct');
-              roomUserPicker.reset();
-            }}
+            onClick={selectDirectMode}
           >
             Direct
           </Button>
-          <Button
-            variant={mode === 'room' ? 'primary' : 'secondary'}
-            size="sm"
-            onClick={() => {
-              setMode('room');
-              directUserPicker.reset();
-            }}
-          >
+          <Button variant={roomModeVariant} size="sm" onClick={selectRoomMode}>
             Room
           </Button>
         </div>
@@ -99,36 +120,33 @@ export function CreateConversationPanel({ currentUserId }: Props) {
       <div className={sectionClass}>
         {error && <ErrorState error={error} />}
 
-        {mode === 'direct' && (
+        {isDirectMode && (
           <UserSearchPicker
-            inputId="direct-message-user-search"
+            inputId={DIRECT_USER_SEARCH_INPUT_ID}
             picker={directUserPicker}
             disabled={isPending}
           />
         )}
 
-        {mode === 'room' && (
+        {isRoomMode && (
           <>
             <div>
-              <label className={titleClass} htmlFor="room-title">
+              <label className={titleClass} htmlFor={ROOM_TITLE_INPUT_ID}>
                 Room name
               </label>
               <Input
-                id="room-title"
+                id={ROOM_TITLE_INPUT_ID}
                 value={title}
-                onChange={(event) => setTitle(event.target.value)}
+                onChange={changeTitle}
                 className={roomTitleInputClass}
                 disabled={isPending}
               />
             </div>
 
             <UserSearchPicker
-              inputId="room-user-search"
+              inputId={ROOM_USER_SEARCH_INPUT_ID}
               picker={roomUserPicker}
-              disabled={
-                isPending ||
-                roomUserPicker.selectedUsers.length >= maxRoomInvitees
-              }
+              disabled={roomPickerDisabled}
             />
 
             <p className={helperClass}>
@@ -136,10 +154,10 @@ export function CreateConversationPanel({ currentUserId }: Props) {
             </p>
 
             <Button
-              onClick={() => void createRoomConversation()}
-              disabled={isPending || roomUserPicker.selectedUsers.length === 0}
+              onClick={handleCreateRoomConversation}
+              disabled={createRoomDisabled}
             >
-              {isPending ? 'Creating...' : 'Create room'}
+              {createRoomLabel}
             </Button>
           </>
         )}

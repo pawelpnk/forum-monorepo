@@ -30,8 +30,18 @@ export function ConversationHeader({
   onBack,
   onToggleAddMembers,
 }: Props) {
-  const canAddMembers =
-    conversation?.kind === 'room' && conversation.can_add_members;
+  const isRoomConversation = conversation?.kind === 'room';
+  const canAddMembers = Boolean(
+    isRoomConversation && conversation?.can_add_members,
+  );
+  const conversationTitle = conversation
+    ? conversationDisplayTitle(conversation, currentUserId)
+    : 'Messages';
+  const conversationSubtitle = conversation
+    ? isRoomConversation
+      ? `${conversation.participants.length} people`
+      : 'Direct conversation'
+    : null;
   const hasOnlineParticipant =
     conversation?.participants.some(
       (participant) => participant.id !== currentUserId && participant.online,
@@ -53,19 +63,11 @@ export function ConversationHeader({
       <div className={headerRowClass}>
         <div className={titleBlockClass}>
           <div className={titleRowClass}>
-            <h1 className={titleClass}>
-              {conversation
-                ? conversationDisplayTitle(conversation, currentUserId)
-                : 'Messages'}
-            </h1>
+            <h1 className={titleClass}>{conversationTitle}</h1>
             {conversation && <UserPresenceDot online={hasOnlineParticipant} />}
           </div>
-          {conversation && (
-            <p className={subtitleClass}>
-              {conversation.kind === 'room'
-                ? `${conversation.participants.length} people`
-                : 'Direct conversation'}
-            </p>
+          {conversationSubtitle && (
+            <p className={subtitleClass}>{conversationSubtitle}</p>
           )}
         </div>
 
