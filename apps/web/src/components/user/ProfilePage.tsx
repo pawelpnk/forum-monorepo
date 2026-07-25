@@ -16,10 +16,14 @@ import { useUploadAvatar } from '../../hooks/queries/account/useUploadAvatar';
 import { useDeleteAvatar } from '../../hooks/queries/account/useDeleteAvatar';
 import { parseSearchResultUrl } from '../../utils/search/search';
 import { ProfileBookmarkSection } from '../profile/ProfileBookmarkSection';
-import { ProfileField } from '../profile/ProfileField';
 import { ProfileSubscriptionSection } from '../profile/ProfileSubscriptionSection';
 import { ProfileUserFollowSection } from '../profile/ProfileUserFollowSection';
 import { EmailTwoFactorSettingsCard } from './EmailTwoFactorSettingsCard';
+import {
+  fieldCardClass,
+  labelClass,
+  valueClass,
+} from '../../styles/profile/ProfileField';
 import {
   pageClass,
   cardClass,
@@ -117,8 +121,14 @@ export function ProfilePage() {
               </div>
 
               <div className={listClass}>
-                <ProfileField label="Username" value={user.username} />
-                <ProfileField label="Email" value={user.email} />
+                <div className={fieldCardClass}>
+                  <div className={labelClass}>Username</div>
+                  <div className={valueClass}>{user.username}</div>
+                </div>
+                <div className={fieldCardClass}>
+                  <div className={labelClass}>Email</div>
+                  <div className={valueClass}>{user.email}</div>
+                </div>
               </div>
 
               <div className={securitySectionClass}>
