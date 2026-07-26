@@ -27,7 +27,7 @@ import {
   touchSpacerClass,
   touchWideButtonClass,
 } from '../../../styles/games/SnakeGame';
-import { TouchControlButton } from './TouchControlButton';
+import { GameTouchControlButton } from '../GameTouchControlButton';
 
 type Props = {
   onGameOver: (score: number, metadata: Record<string, unknown>) => void;
@@ -297,55 +297,55 @@ export function SnakeGame({
         >
           <div className={touchControlsGridClass}>
             <span className={touchSpacerClass} aria-hidden="true" />
-            <TouchControlButton
+            <GameTouchControlButton
               ariaLabel={MOVE_UP_LABEL}
               title={MOVE_UP_LABEL}
               onAction={moveUp}
             >
               {UP_ARROW_LABEL}
-            </TouchControlButton>
+            </GameTouchControlButton>
             <span className={touchSpacerClass} aria-hidden="true" />
 
-            <TouchControlButton
+            <GameTouchControlButton
               ariaLabel={MOVE_LEFT_LABEL}
               title={MOVE_LEFT_LABEL}
               onAction={moveLeft}
             >
               {LEFT_ARROW_LABEL}
-            </TouchControlButton>
-            <TouchControlButton
+            </GameTouchControlButton>
+            <GameTouchControlButton
               ariaLabel={MOVE_DOWN_LABEL}
               title={MOVE_DOWN_LABEL}
               onAction={moveDown}
             >
               {DOWN_ARROW_LABEL}
-            </TouchControlButton>
-            <TouchControlButton
+            </GameTouchControlButton>
+            <GameTouchControlButton
               ariaLabel={MOVE_RIGHT_LABEL}
               title={MOVE_RIGHT_LABEL}
               onAction={moveRight}
             >
               {RIGHT_ARROW_LABEL}
-            </TouchControlButton>
+            </GameTouchControlButton>
           </div>
 
           <div className={touchControlsBottomClass}>
-            <TouchControlButton
+            <GameTouchControlButton
               ariaLabel={touchPauseAriaLabel}
               title={touchPauseTitle}
               className={touchWideButtonClass}
               onAction={togglePause}
             >
               {touchPauseLabel}
-            </TouchControlButton>
-            <TouchControlButton
+            </GameTouchControlButton>
+            <GameTouchControlButton
               ariaLabel={RESTART_GAME_LABEL}
               title={RESTART_LABEL}
               className={touchWideButtonClass}
               onAction={restartGame}
             >
               {RESTART_LABEL}
-            </TouchControlButton>
+            </GameTouchControlButton>
           </div>
         </div>
       </div>

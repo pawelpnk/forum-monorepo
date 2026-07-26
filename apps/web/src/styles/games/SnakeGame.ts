@@ -22,8 +22,6 @@ export const touchControlsClass = 'mt-2 flex w-full max-w-xs flex-col items-cent
 export const touchControlsGridClass = 'grid w-fit grid-cols-3 gap-2';
 export const touchControlsBottomClass = 'grid w-full grid-cols-2 gap-2';
 export const touchSpacerClass = 'h-14 w-14';
-export const touchButtonClass =
-  'flex h-14 w-14 touch-none select-none items-center justify-center rounded-lg border border-zinc-300 bg-white text-xl font-semibold text-zinc-950 shadow-sm transition active:scale-95 active:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-50 dark:active:bg-zinc-800';
 export const touchWideButtonClass = 'w-full px-3 text-sm';
 
 export function snakeCellClassFor(kind: SnakeCellKind) {

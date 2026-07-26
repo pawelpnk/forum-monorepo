@@ -50,8 +50,8 @@ import {
   tetrisCellClassFor,
   tetrisCellKindFor,
 } from '../../../styles/games/TetrisGame';
+import { GameTouchControlButton } from '../GameTouchControlButton';
 import { PiecePreview } from './PiecePreview';
-import { TouchControlButton } from './TouchControlButton';
 
 type Props = {
   onGameOver: (score: number, metadata: Record<string, unknown>) => void;
@@ -350,55 +350,55 @@ export function TetrisGame({ onGameOver, onScoreChange }: Props) {
           >
             <div className={touchControlsGridClass}>
               <span className={touchSpacerClass} aria-hidden="true" />
-              <TouchControlButton
+              <GameTouchControlButton
                 ariaLabel={ROTATE_PIECE_LABEL}
                 title={ROTATE_LABEL}
                 onAction={rotate}
               >
                 {ROTATE_ARROW_LABEL}
-              </TouchControlButton>
+              </GameTouchControlButton>
               <span className={touchSpacerClass} aria-hidden="true" />
 
-              <TouchControlButton
+              <GameTouchControlButton
                 ariaLabel={MOVE_LEFT_LABEL}
                 title={MOVE_LEFT_LABEL}
                 onAction={moveLeft}
               >
                 {LEFT_ARROW_LABEL}
-              </TouchControlButton>
-              <TouchControlButton
+              </GameTouchControlButton>
+              <GameTouchControlButton
                 ariaLabel={SOFT_DROP_LABEL}
                 title={SOFT_DROP_LABEL}
                 onAction={softDrop}
               >
                 {DOWN_ARROW_LABEL}
-              </TouchControlButton>
-              <TouchControlButton
+              </GameTouchControlButton>
+              <GameTouchControlButton
                 ariaLabel={MOVE_RIGHT_LABEL}
                 title={MOVE_RIGHT_LABEL}
                 onAction={moveRight}
               >
                 {RIGHT_ARROW_LABEL}
-              </TouchControlButton>
+              </GameTouchControlButton>
             </div>
 
             <div className={touchControlsBottomClass}>
-              <TouchControlButton
+              <GameTouchControlButton
                 ariaLabel={HARD_DROP_LABEL}
                 title={HARD_DROP_LABEL}
                 className={touchWideButtonClass}
                 onAction={hardDrop}
               >
                 {DROP_LABEL}
-              </TouchControlButton>
-              <TouchControlButton
+              </GameTouchControlButton>
+              <GameTouchControlButton
                 ariaLabel={touchPauseAriaLabel}
                 title={touchPauseTitle}
                 className={touchWideButtonClass}
                 onAction={togglePause}
               >
                 {touchPauseLabel}
-              </TouchControlButton>
+              </GameTouchControlButton>
             </div>
           </div>
         </div>

@@ -4,10 +4,10 @@ import {
   type PointerEvent,
   type ReactNode,
 } from 'react';
-import { joinClasses } from '../../../helpers/joinClasses';
-import { touchButtonClass } from '../../../styles/games/TetrisGame';
+import { joinClasses } from '../../helpers/joinClasses';
+import { touchButtonClass } from '../../styles/games/GameTouchControlButton';
 
-type TouchControlButtonProps = {
+type Props = {
   ariaLabel: string;
   children: ReactNode;
   className?: string;
@@ -15,13 +15,13 @@ type TouchControlButtonProps = {
   title: string;
 };
 
-export function TouchControlButton({
+export function GameTouchControlButton({
   ariaLabel,
   children,
   className,
   onAction,
   title,
-}: TouchControlButtonProps) {
+}: Props) {
   const handledPointerRef = useRef(false);
 
   function handlePointerDown(event: PointerEvent<HTMLButtonElement>) {
