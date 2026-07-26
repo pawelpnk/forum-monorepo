@@ -52,12 +52,10 @@ function NotificationsPageContent() {
   const markRead = useMarkNotificationRead();
   const error = notifications.error ?? markRead.error;
   const hasNotifications = notifications.notifications.length > 0;
-  const showErrorState = Boolean(error);
-  const showLoadingState = !showErrorState && notifications.isLoading;
+  const showLoadingState = !error && notifications.isLoading;
   const showEmptyState =
-    !showErrorState && !notifications.isLoading && !hasNotifications;
-  const showNotificationsList = !showErrorState && hasNotifications;
-  const showLoadMoreButton = notifications.hasNextPage;
+    !error && !notifications.isLoading && !hasNotifications;
+  const showNotificationsList = !error && hasNotifications;
   const loadMoreDisabled = notifications.isFetchingNextPage;
   const loadMoreLabel = notifications.isFetchingNextPage
     ? LOADING_MORE_LABEL
@@ -88,7 +86,7 @@ function NotificationsPageContent() {
       <h1 className={titleClass}>{NOTIFICATIONS_TITLE}</h1>
       <p className={subtitleClass}>{NOTIFICATIONS_SUBTITLE}</p>
 
-      {showErrorState && <ErrorState error={error} />}
+      {error && <ErrorState error={error} />}
 
       {showLoadingState && (
         <p className={loadingClass}>{LOADING_NOTIFICATIONS_LABEL}</p>
@@ -148,7 +146,7 @@ function NotificationsPageContent() {
             })}
           </ul>
 
-          {showLoadMoreButton && (
+          {notifications.hasNextPage && (
             <div className={loadMoreWrapperClass}>
               <Button
                 type="button"

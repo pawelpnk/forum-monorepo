@@ -49,7 +49,6 @@ export function AdminReportCard({
   const reasonText = report.reason || NO_REASON_PROVIDED_LABEL;
   const showPendingActions = report.status === 'pending';
   const showDeleteAction = showPendingActions && !report.reportable.deleted;
-  const reviewedAt = report.status === 'reviewed' ? report.reviewed_at : null;
   const contentStatusLabel = report.reportable.deleted
     ? CONTENT_DELETED_LABEL
     : CONTENT_KEPT_LABEL;
@@ -57,8 +56,12 @@ export function AdminReportCard({
   const reportedAtLabel = `${REPORTED_LABEL}: ${formatReportTimestamp(
     report.created_at,
   )}`;
-  const reviewedAtLabel = reviewedAt
-    ? `${REVIEWED_LABEL}: ${formatReportTimestamp(reviewedAt)}`
+  const reviewedAt = report.status === 'reviewed' ? report.reviewed_at : null;
+  const reviewedTimestamp = reviewedAt
+    ? {
+        dateTime: reviewedAt,
+        label: `${REVIEWED_LABEL}: ${formatReportTimestamp(reviewedAt)}`,
+      }
     : null;
   const reasonLabel = `${REASON_LABEL}: ${reasonText}`;
   const contentStatusBadge =
@@ -92,8 +95,10 @@ export function AdminReportCard({
         <div className={metaClass}>{reporterAuthorLabel}</div>
         <div className={timestampMetaClass}>
           <time dateTime={report.created_at}>{reportedAtLabel}</time>
-          {reviewedAt && reviewedAtLabel && (
-            <time dateTime={reviewedAt}>{reviewedAtLabel}</time>
+          {reviewedTimestamp && (
+            <time dateTime={reviewedTimestamp.dateTime}>
+              {reviewedTimestamp.label}
+            </time>
           )}
         </div>
       </div>

@@ -42,6 +42,16 @@ function DemoMailboxPageContent() {
       }),
     [demoEmails.data?.demo_emails, selectedEmailId, selectedEmailQuery.data],
   );
+  const demoEmailItems = demoEmails.data?.demo_emails ?? [];
+  const hasDemoEmails = demoEmailItems.length > 0;
+  const showLoadingEmails = !error && demoEmails.isLoading;
+  const showEmptyEmails =
+    !error &&
+    !demoEmails.isLoading &&
+    demoEmails.data !== undefined &&
+    !hasDemoEmails;
+  const showEmailLayout =
+    !error && demoEmails.data !== undefined && hasDemoEmails;
 
   async function openEmail(email: DemoEmail) {
     setSelectedEmailId(email.id);
@@ -70,20 +80,16 @@ function DemoMailboxPageContent() {
 
       {error && <ErrorState error={error} />}
 
-      {!error && demoEmails.isLoading && (
+      {showLoadingEmails && (
         <p className={loadingClass}>Loading demo emails...</p>
       )}
 
-      {!error &&
-        !demoEmails.isLoading &&
-        demoEmails.data?.demo_emails.length === 0 && (
-          <EmptyState title="No demo emails yet" />
-        )}
+      {showEmptyEmails && <EmptyState title="No demo emails yet" />}
 
-      {!error && demoEmails.data && demoEmails.data.demo_emails.length > 0 && (
+      {showEmailLayout && (
         <div className={layoutClass}>
           <DemoEmailList
-            emails={demoEmails.data.demo_emails}
+            emails={demoEmailItems}
             selectedEmailId={selectedEmailId}
             onOpenEmail={handleOpenEmail}
           />

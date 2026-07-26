@@ -41,6 +41,9 @@ const MANAGE_USER_LABEL = 'Manage';
 export function AdminUsersPage() {
   const { isAdmin } = useAuthAccess();
   const users = useAdminUsers(isAdmin);
+  const adminUsers = users.data?.users ?? [];
+  const hasAdminUsers = adminUsers.length > 0;
+  const showEmptyUsers = users.data !== undefined && !hasAdminUsers;
 
   return (
     <AuthenticatedOnly>
@@ -59,11 +62,9 @@ export function AdminUsersPage() {
             </Card>
           )}
 
-          {users.data?.users.length === 0 && (
-            <EmptyState title={NO_USERS_FOUND_TITLE} />
-          )}
+          {showEmptyUsers && <EmptyState title={NO_USERS_FOUND_TITLE} />}
 
-          {users.data && users.data.users.length > 0 && (
+          {hasAdminUsers && (
             <Card className={cardClass}>
               <table className={tableClass}>
                 <thead>
@@ -77,9 +78,8 @@ export function AdminUsersPage() {
                   </tr>
                 </thead>
                 <tbody>
-                  {users.data.users.map((adminUser) => {
-                    const activeRestrictionsCount =
-                      adminUser.active_restrictions.length;
+                  {adminUsers.map((adminUser) => {
+                    const activeRestrictionsCount = adminUser.active_restrictions.length;
                     const activeRestrictionsLabel = `${activeRestrictionsCount} ${ACTIVE_RESTRICTIONS_SUFFIX}`;
 
                     return (

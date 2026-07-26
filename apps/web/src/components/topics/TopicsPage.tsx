@@ -76,6 +76,8 @@ export function TopicsPage() {
   const canCreateTopic = isAuthenticated && !hasReachedTopicLimit;
   const topics = data?.topics ?? [];
   const hasTopics = topics.length > 0;
+  const showPaginationControls =
+    data !== undefined && data.pagination.total_pages > 1;
   const deleteTopicLabel = deleteTopic.isPending
     ? DELETING_TOPIC_LABEL
     : DELETE_TOPIC_LABEL;
@@ -199,7 +201,7 @@ export function TopicsPage() {
         </div>
       )}
 
-      {data && data.pagination.total_pages > 1 && (
+      {showPaginationControls && (
         <PaginationControls
           pagination={data.pagination}
           onPageChange={changePage}

@@ -78,6 +78,9 @@ export function FilePackageList() {
   }
 
   const packages = filePackages.data?.file_packages ?? [];
+  const hasPackages = packages.length > 0;
+  const showEmptyPackages = !filePackages.isLoading && !hasPackages;
+  const showPackageList = !filePackages.isLoading && hasPackages;
 
   return (
     <>
@@ -91,11 +94,9 @@ export function FilePackageList() {
         </Card>
       )}
 
-      {!filePackages.isLoading && packages.length === 0 && (
-        <EmptyState title="No file packages yet" />
-      )}
+      {showEmptyPackages && <EmptyState title="No file packages yet" />}
 
-      {!filePackages.isLoading && packages.length > 0 && (
+      {showPackageList && (
         <ul className={listClass}>
           {packages.map((filePackage) => {
             function copyCurrentPackageLink(downloadUrl: string) {

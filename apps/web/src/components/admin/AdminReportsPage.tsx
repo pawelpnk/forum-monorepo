@@ -45,6 +45,10 @@ export function AdminReportsPage() {
   const reviewReport = useReviewAdminReport();
   const deleteReportable = useDeleteAdminReportable();
   const error = reports.error ?? reviewReport.error ?? deleteReportable.error;
+  const reportItems = reports.data?.reports ?? [];
+  const hasReports = reportItems.length > 0;
+  const showEmptyReports =
+    !reports.isLoading && reports.data !== undefined && !hasReports;
 
   async function review(report: AdminContentReport) {
     await reviewReport.mutateAsync({
@@ -91,9 +95,7 @@ export function AdminReportsPage() {
             </Card>
           )}
 
-          {!reports.isLoading && reports.data?.reports.length === 0 && (
-            <EmptyState title={NO_REPORTS_FOUND_TITLE} />
-          )}
+          {showEmptyReports && <EmptyState title={NO_REPORTS_FOUND_TITLE} />}
 
           {deletedReport && (
             <AdminReportDeletedActions
@@ -110,9 +112,9 @@ export function AdminReportsPage() {
             />
           )}
 
-          {reports.data && reports.data.reports.length > 0 && (
+          {hasReports && (
             <AdminReportsList
-              reports={reports.data.reports}
+              reports={reportItems}
               onReview={review}
               onDelete={setDeleteTarget}
               reviewPending={reviewReport.isPending}

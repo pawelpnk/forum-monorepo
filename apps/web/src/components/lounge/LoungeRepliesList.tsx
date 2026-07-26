@@ -85,7 +85,6 @@ export function LoungeRepliesList({
     deleteReply.error ??
     createBookmark.error ??
     deleteBookmark.error;
-  const showReplyActionError = Boolean(replyActionError);
   const hasReplies = replies.length > 0;
   const showLoadingReplies = expanded && isLoading;
   const showRepliesError = expanded && Boolean(error);
@@ -174,7 +173,7 @@ export function LoungeRepliesList({
     return (
       <>
         <p className={subtitleClass}>{LOADING_REPLIES_LABEL}</p>
-        {showReplyActionError && <ErrorState error={replyActionError} />}
+        {replyActionError && <ErrorState error={replyActionError} />}
       </>
     );
   }
@@ -183,7 +182,7 @@ export function LoungeRepliesList({
     return (
       <>
         <ErrorState error={error} />
-        {showReplyActionError && <ErrorState error={replyActionError} />}
+        {replyActionError && <ErrorState error={replyActionError} />}
       </>
     );
   }
@@ -192,7 +191,7 @@ export function LoungeRepliesList({
     return (
       <>
         <p className={noticeClass}>{EMPTY_REPLIES_LABEL}</p>
-        {showReplyActionError && <ErrorState error={replyActionError} />}
+        {replyActionError && <ErrorState error={replyActionError} />}
       </>
     );
   }
@@ -375,7 +374,7 @@ export function LoungeRepliesList({
         })}
       </ul>
 
-      {showReplyActionError && <ErrorState error={replyActionError} />}
+      {replyActionError && <ErrorState error={replyActionError} />}
     </>
   );
 }

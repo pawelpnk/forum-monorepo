@@ -43,6 +43,8 @@ export function ConversationMessagesList({
   conversationId,
 }: Props) {
   const toggleReaction = useToggleMessageReaction();
+  const loadOlderDisabled = isLoadingOlder || nextBeforeId === null;
+  const showEmptyMessages = messages.length === 0 && !isLoadingMessages;
 
   function toggleMessageHeart(messageId: number) {
     toggleReaction.mutate({ conversationId, messageId });
@@ -64,7 +66,7 @@ export function ConversationMessagesList({
             variant="secondary"
             size="sm"
             onClick={onLoadOlder}
-            disabled={isLoadingOlder || nextBeforeId === null}
+            disabled={loadOlderDisabled}
           >
             {isLoadingOlder
               ? LOADING_OLDER_MESSAGES_LABEL
@@ -73,9 +75,7 @@ export function ConversationMessagesList({
         </div>
       )}
 
-      {messages.length === 0 && !isLoadingMessages && (
-        <EmptyState title={EMPTY_MESSAGES_TITLE} />
-      )}
+      {showEmptyMessages && <EmptyState title={EMPTY_MESSAGES_TITLE} />}
 
       {messages.map((message) => (
         <MessageItem

@@ -99,10 +99,8 @@ export function ConversationView({
     markRead.error;
   const showAddMembersPanel = Boolean(canAddMembers && showAddMembers);
   const isInitialLoading = conversation.isLoading || latestMessages.isLoading;
-  const showErrorState = Boolean(error);
-  const showLoadingState = !showErrorState && isInitialLoading;
-  const showConversationContent =
-    !showErrorState && Boolean(activeConversation);
+  const showLoadingState = !error && isInitialLoading;
+  const showConversationContent = !error && activeConversation !== undefined;
   const isLoadingOlderMessages = activeOlderState?.isLoading ?? false;
   const canLoadOlderMessages = hasSelectedConversation && nextBeforeId !== null;
   const {
@@ -226,7 +224,7 @@ export function ConversationView({
         onToggleAddMembers={toggleAddMembers}
       />
 
-      {showErrorState && (
+      {error && (
         <div className={contentPaddingClass}>
           <ErrorState error={error} />
         </div>
@@ -236,7 +234,7 @@ export function ConversationView({
         <div className={loadingClass}>{LOADING_CONVERSATION_LABEL}</div>
       )}
 
-      {showConversationContent && activeConversation && (
+      {showConversationContent && (
         <>
           <ConversationMessagesList
             messages={messages}

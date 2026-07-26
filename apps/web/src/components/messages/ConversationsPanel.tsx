@@ -28,11 +28,10 @@ export function ConversationsPanel({
   isLoading,
   error,
 }: Props) {
-  const hasError = Boolean(error);
   const hasConversations = conversations.length > 0;
-  const showLoading = !hasError && isLoading;
-  const showEmpty = !hasError && !isLoading && !hasConversations;
-  const showList = !hasError && !isLoading && hasConversations;
+  const showLoading = !error && isLoading;
+  const showEmpty = !error && !isLoading && !hasConversations;
+  const showList = !error && !isLoading && hasConversations;
 
   return (
     <div className={panelClass}>

@@ -52,6 +52,8 @@ export function CategoriesPage() {
   const updateCategoryButtonLabel = updateCategory.isPending
     ? 'Saving...'
     : 'Save';
+  const categories = data ?? [];
+  const hasCategories = categories.length > 0;
 
   function changeNewCategoryName(event: ChangeEvent<HTMLInputElement>) {
     setNewCategoryName(event.target.value);
@@ -144,15 +146,15 @@ export function CategoriesPage() {
         </div>
       )}
 
-      {!data?.length && (
+      {!hasCategories && (
         <div className={emptyWrapperClass}>
           <EmptyState title="No categories yet." />
         </div>
       )}
 
-      {data && data.length > 0 && (
+      {hasCategories && (
         <ul className={listClass}>
-          {data.map((category) => {
+          {categories.map((category) => {
             const isEditing = editingCategoryId === category.id;
 
             function startEditingCurrentCategory() {
