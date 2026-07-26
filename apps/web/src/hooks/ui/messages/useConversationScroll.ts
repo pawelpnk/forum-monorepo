@@ -1,29 +1,21 @@
 import { useCallback, useLayoutEffect, useRef } from 'react';
 import type { Message } from '@forum/shared';
+import {
+  EMPTY_MESSAGE_WINDOW,
+  isNearBottom,
+  messageWindowFor,
+  scrollTo,
+  scrollToBottom,
+  type MessageWindow,
+  type ScrollSnapshot,
+} from '../../../utils/messages/conversationScroll';
 
 type UseConversationScrollParams = {
   conversationId: number | null;
   messages: Message[];
 };
 
-type MessageWindow = {
-  firstId: number | null;
-  lastId: number | null;
-  count: number;
-};
-
-type ScrollSnapshot = {
-  scrollHeight: number;
-  scrollTop: number;
-};
-
-const nearBottomThreshold = 96;
-const maxInitialScrollAttempts = 120;
-const emptyMessageWindow: MessageWindow = {
-  firstId: null,
-  lastId: null,
-  count: 0,
-};
+const MAX_INITIAL_SCROLL_ATTEMPTS = 120;
 
 export function useConversationScroll({
   conversationId,
@@ -36,7 +28,7 @@ export function useConversationScroll({
   const initialScrollAttemptsRef = useRef(0);
   const wasNearBottomRef = useRef(true);
   const previousConversationIdRef = useRef<number | null>(null);
-  const previousMessagesRef = useRef<MessageWindow>(emptyMessageWindow);
+  const previousMessagesRef = useRef<MessageWindow>(EMPTY_MESSAGE_WINDOW);
   const prependSnapshotRef = useRef<ScrollSnapshot | null>(null);
   const messageCountRef = useRef(messages.length);
 
@@ -97,7 +89,7 @@ export function useConversationScroll({
       if (tryCompleteInitialScroll()) return;
 
       initialScrollAttemptsRef.current += 1;
-      if (initialScrollAttemptsRef.current >= maxInitialScrollAttempts) {
+      if (initialScrollAttemptsRef.current >= MAX_INITIAL_SCROLL_ATTEMPTS) {
         stopInitialScroll();
         updateNearBottom();
         return;
@@ -246,29 +238,4 @@ export function useConversationScroll({
     handleMediaLoad,
     prepareForOlderMessages,
   };
-}
-
-function messageWindowFor(messages: Message[]): MessageWindow {
-  if (messages.length === 0) return emptyMessageWindow;
-
-  return {
-    firstId: messages[0].id,
-    lastId: messages[messages.length - 1].id,
-    count: messages.length,
-  };
-}
-
-function isNearBottom(element: HTMLElement) {
-  return (
-    element.scrollHeight - element.scrollTop - element.clientHeight <=
-    nearBottomThreshold
-  );
-}
-
-function scrollTo(element: HTMLElement, scrollTop: number) {
-  element.scrollTop = Math.max(scrollTop, 0);
-}
-
-function scrollToBottom(element: HTMLElement) {
-  scrollTo(element, element.scrollHeight - element.clientHeight);
 }

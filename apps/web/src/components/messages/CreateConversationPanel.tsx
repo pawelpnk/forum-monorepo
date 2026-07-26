@@ -9,7 +9,7 @@ import {
   type PickedUser,
   useUserSearchPicker,
 } from '../../hooks/ui/messages/useUserSearchPicker';
-import { UserSearchPicker } from '../../hooks/ui/messages/UserSearchPicker';
+import { UserSearchPicker } from '../users/UserSearchPicker';
 import {
   panelClass,
   headerClass,

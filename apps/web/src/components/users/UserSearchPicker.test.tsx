@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import type { ApiError, SearchResult } from '@forum/shared';
 import { describe, expect, it, vi } from 'vitest';
 import { UserSearchPicker } from './UserSearchPicker';
-import type { UserSearchPickerState } from './useUserSearchPicker';
+import type { UserSearchPickerState } from '../../hooks/ui/messages/useUserSearchPicker';
 
 describe('UserSearchPicker', () => {
   it('renders the search input', () => {
@@ -112,6 +112,23 @@ describe('UserSearchPicker', () => {
     await user.click(screen.getByRole('button', { name: 'Remove' }));
 
     expect(removeUser).toHaveBeenCalledWith(2);
+  });
+
+  it('disables input, Add, and Remove controls when disabled', () => {
+    renderPicker({
+      disabled: true,
+      picker: pickerState({
+        query: 'bo',
+        results: [searchResult({ record_id: 2, title: 'bob' })],
+        selectedUsers: [{ id: 3, username: 'cora' }],
+        selectedUserIds: [3],
+        showResults: true,
+      }),
+    });
+
+    expect(screen.getByLabelText('Search users')).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Add' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Remove' })).toBeDisabled();
   });
 });
 
