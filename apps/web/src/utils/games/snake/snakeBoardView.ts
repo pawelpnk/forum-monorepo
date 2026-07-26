@@ -1,8 +1,8 @@
-import type { SnakePosition, SnakeState } from './snakeTypes';
+import type { SnakeCellKind, SnakePosition, SnakeState } from './snakeTypes';
 
 export type SnakeBoardCell = {
   position: SnakePosition;
-  kind: 'empty' | 'snake' | 'food';
+  kind: SnakeCellKind;
 };
 
 export function boardCells(state: SnakeState): SnakeBoardCell[] {

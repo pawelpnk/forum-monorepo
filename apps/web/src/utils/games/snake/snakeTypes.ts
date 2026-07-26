@@ -1,5 +1,7 @@
 export type SnakeDirection = 'up' | 'down' | 'left' | 'right';
 
+export type SnakeCellKind = 'empty' | 'snake' | 'food';
+
 export type SnakePosition = {
   x: number;
   y: number;

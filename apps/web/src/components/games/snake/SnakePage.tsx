@@ -1,13 +1,13 @@
 import { useCallback, useState } from 'react';
 import type { SubmitGameScoreRequest } from '@forum/shared';
-import { SnakeGame } from '../../features/games/snake/SnakeGame';
-import { useGameLeaderboard } from '../../hooks/queries/games/useGameLeaderboard';
-import { useSubmitGameScore } from '../../hooks/queries/games/useSubmitGameScore';
-import { useAuthAccess } from '../../ui/auth/useAuthAccess';
-import { ErrorState } from '../../ui/feedback/ErrorState';
-import { GameLeaderboard } from './GameLeaderboard';
-import { GameOverPanel } from './GameOverPanel';
-import { GameScorePanel } from './GameScorePanel';
+import { SnakeGame } from './SnakeGame';
+import { useGameLeaderboard } from '../../../hooks/queries/games/useGameLeaderboard';
+import { useSubmitGameScore } from '../../../hooks/queries/games/useSubmitGameScore';
+import { useAuthAccess } from '../../../ui/auth/useAuthAccess';
+import { ErrorState } from '../../../ui/feedback/ErrorState';
+import { GameLeaderboard } from '../GameLeaderboard';
+import { GameOverPanel } from '../GameOverPanel';
+import { GameScorePanel } from '../GameScorePanel';
 import {
   pageClass,
   headerClass,
@@ -17,7 +17,7 @@ import {
   gameColumnClass,
   desktopScorePanelClass,
   mobileScorePanelClass,
-} from '../../styles/games/SnakePage';
+} from '../../../styles/games/SnakePage';
 
 type GameResult = {
   score: number;

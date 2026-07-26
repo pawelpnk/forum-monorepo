@@ -1,14 +1,33 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import type { MouseEvent, PointerEvent, ReactNode } from 'react';
 import { joinClasses } from '../../../helpers/joinClasses';
 import { Button } from '../../../ui/primitives/button/Button';
 import {
   changeDirection,
   createInitialSnakeState,
   nextSnakeState,
-} from './snakeEngine';
-import { boardCells } from './snakeBoardView';
-import type { SnakeDirection } from './snakeTypes';
+} from '../../../utils/games/snake/snakeEngine';
+import { boardCells } from '../../../utils/games/snake/snakeBoardView';
+import type { SnakeDirection } from '../../../utils/games/snake/snakeTypes';
+import {
+  wrapperClass,
+  playAreaClass,
+  controlsClass,
+  boardClass,
+  cellClass,
+  snakeCellClassFor,
+  statusClass,
+  mobileInfoClass,
+  mobileStatsClass,
+  mobileStatusClass,
+  mobileStatLabelClass,
+  mobileStatValueClass,
+  touchControlsClass,
+  touchControlsGridClass,
+  touchControlsBottomClass,
+  touchSpacerClass,
+  touchWideButtonClass,
+} from '../../../styles/games/SnakeGame';
+import { TouchControlButton } from './TouchControlButton';
 
 type Props = {
   onGameOver: (score: number, metadata: Record<string, unknown>) => void;
@@ -17,38 +36,9 @@ type Props = {
   boardHeight?: number;
 };
 
-const wrapperClass = 'space-y-4';
-const playAreaClass = 'flex flex-col items-center gap-3 lg:items-start';
-const controlsClass = 'hidden flex-wrap items-center gap-2 lg:flex';
-const boardClass =
-  'grid w-fit rounded-lg border-2 border-zinc-400 bg-zinc-100 p-1.5 shadow-sm dark:border-zinc-600 dark:bg-zinc-950 sm:p-2';
-const cellClass =
-  'h-4 w-4 border border-zinc-300 sm:h-5 sm:w-5 lg:h-6 lg:w-6 xl:h-7 xl:w-7 dark:border-zinc-700';
-const emptyCellClass = 'bg-white dark:bg-zinc-900';
-const snakeCellClass = 'bg-emerald-500 dark:bg-emerald-400';
-const foodCellClass = 'bg-rose-500';
-const statusClass = 'text-sm text-zinc-600 dark:text-zinc-400';
-const mobileInfoClass =
-  'flex max-w-full flex-wrap items-center gap-2 rounded-lg border border-zinc-300 bg-white p-2 dark:border-zinc-700 dark:bg-zinc-950 lg:hidden';
-const mobileStatsClass =
-  'grid grid-cols-3 gap-x-3 rounded-md bg-zinc-50 px-2 py-1 dark:bg-zinc-900';
-const mobileStatusClass =
-  'rounded-md bg-zinc-100 px-2 py-1 text-xs font-medium text-zinc-700 dark:bg-zinc-900 dark:text-zinc-300';
-const mobileStatLabelClass =
-  'text-[0.625rem] uppercase text-zinc-500 dark:text-zinc-400';
-const mobileStatValueClass =
-  'text-xs font-semibold text-zinc-950 dark:text-zinc-50';
-const touchControlsClass =
-  'mt-2 flex w-full max-w-xs flex-col items-center gap-2 lg:hidden';
-const touchControlsGridClass = 'grid w-fit grid-cols-3 gap-2';
-const touchControlsBottomClass = 'grid w-full grid-cols-2 gap-2';
-const touchSpacerClass = 'h-14 w-14';
-const touchButtonClass =
-  'flex h-14 w-14 touch-none select-none items-center justify-center rounded-lg border border-zinc-300 bg-white text-xl font-semibold text-zinc-950 shadow-sm transition active:scale-95 active:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-50 dark:active:bg-zinc-800';
-const touchWideButtonClass = 'w-full px-3 text-sm';
-const snakeTickMs = 220;
+const SNAKE_TICK_MS = 220;
 
-const keyDirections: Record<string, SnakeDirection> = {
+const KEY_DIRECTIONS: Record<string, SnakeDirection> = {
   ArrowUp: 'up',
   w: 'up',
   W: 'up',
@@ -62,6 +52,34 @@ const keyDirections: Record<string, SnakeDirection> = {
   d: 'right',
   D: 'right',
 };
+
+const RESUME_LABEL = 'Resume';
+const START_LABEL = 'Start';
+const PAUSE_LABEL = 'Pause';
+const RESTART_LABEL = 'Restart';
+
+const STATUS_PREFIX_LABEL = 'Status:';
+const COMPACT_GAME_STATUS_LABEL = 'Compact game status';
+const SNAKE_STATS_LABEL = 'Snake stats';
+const SCORE_LABEL = 'Score';
+const LENGTH_LABEL = 'Length';
+const BOARD_LABEL = 'Board';
+const SNAKE_BOARD_LABEL = 'Snake board';
+const TOUCH_CONTROLS_LABEL = 'Touch controls';
+
+const MOVE_UP_LABEL = 'Move up';
+const MOVE_DOWN_LABEL = 'Move down';
+const MOVE_LEFT_LABEL = 'Move left';
+const MOVE_RIGHT_LABEL = 'Move right';
+const START_GAME_LABEL = 'Start game';
+const RESUME_GAME_LABEL = 'Resume game';
+const PAUSE_GAME_LABEL = 'Pause game';
+const RESTART_GAME_LABEL = 'Restart game';
+
+const UP_ARROW_LABEL = '↑';
+const DOWN_ARROW_LABEL = '↓';
+const LEFT_ARROW_LABEL = '←';
+const RIGHT_ARROW_LABEL = '→';
 
 export function SnakeGame({
   onGameOver,
@@ -110,7 +128,7 @@ export function SnakeGame({
 
   useEffect(() => {
     function handleKeyDown(event: KeyboardEvent) {
-      const direction = keyDirections[event.key];
+      const direction = KEY_DIRECTIONS[event.key];
       if (!direction) return;
 
       event.preventDefault();
@@ -143,7 +161,7 @@ export function SnakeGame({
 
     const interval = window.setInterval(() => {
       setState((current) => nextSnakeState(current));
-    }, snakeTickMs);
+    }, SNAKE_TICK_MS);
 
     return () => window.clearInterval(interval);
   }, [state.status]);
@@ -162,11 +180,36 @@ export function SnakeGame({
   }, [onGameOver, onScoreChange, state]);
 
   const cells = useMemo(() => boardCells(state), [state]);
+  const startButtonLabel =
+    state.status === 'paused' ? RESUME_LABEL : START_LABEL;
+  const statusLabel = `${STATUS_PREFIX_LABEL} ${state.status}`;
+  const boardSizeLabel = `${state.boardWidth}x${state.boardHeight}`;
+  const touchPauseAriaLabel =
+    state.status === 'paused'
+      ? RESUME_GAME_LABEL
+      : state.status === 'ready'
+        ? START_GAME_LABEL
+        : PAUSE_GAME_LABEL;
+  const touchPauseTitle =
+    state.status === 'paused'
+      ? RESUME_LABEL
+      : state.status === 'ready'
+        ? START_LABEL
+        : PAUSE_LABEL;
+  const touchPauseLabel =
+    state.status === 'paused'
+      ? RESUME_LABEL
+      : state.status === 'ready'
+        ? START_LABEL
+        : PAUSE_LABEL;
+  const boardStyle = {
+    gridTemplateColumns: `repeat(${state.boardWidth}, minmax(0, 1fr))`,
+  };
 
   function startGame() {
     setState((current) => ({
       ...current,
-      status: current.status === 'paused' ? 'playing' : 'playing',
+      status: 'playing',
     }));
   }
 
@@ -188,37 +231,35 @@ export function SnakeGame({
     <div className={wrapperClass}>
       <div className={controlsClass}>
         <Button size="sm" onClick={startGame}>
-          {state.status === 'paused' ? 'Resume' : 'Start'}
+          {startButtonLabel}
         </Button>
         <Button variant="secondary" size="sm" onClick={pauseGame}>
-          Pause
+          {PAUSE_LABEL}
         </Button>
         <Button variant="secondary" size="sm" onClick={restartGame}>
-          Restart
+          {RESTART_LABEL}
         </Button>
-        <span className={statusClass}>Status: {state.status}</span>
+        <span className={statusClass}>{statusLabel}</span>
       </div>
 
       <div className={playAreaClass}>
         <div
           className={mobileInfoClass}
           role="group"
-          aria-label="Compact game status"
+          aria-label={COMPACT_GAME_STATUS_LABEL}
         >
-          <dl className={mobileStatsClass} aria-label="Snake stats">
+          <dl className={mobileStatsClass} aria-label={SNAKE_STATS_LABEL}>
             <div>
-              <dt className={mobileStatLabelClass}>Score</dt>
+              <dt className={mobileStatLabelClass}>{SCORE_LABEL}</dt>
               <dd className={mobileStatValueClass}>{state.score}</dd>
             </div>
             <div>
-              <dt className={mobileStatLabelClass}>Length</dt>
+              <dt className={mobileStatLabelClass}>{LENGTH_LABEL}</dt>
               <dd className={mobileStatValueClass}>{state.snake.length}</dd>
             </div>
             <div>
-              <dt className={mobileStatLabelClass}>Board</dt>
-              <dd className={mobileStatValueClass}>
-                {state.boardWidth}x{state.boardHeight}
-              </dd>
+              <dt className={mobileStatLabelClass}>{BOARD_LABEL}</dt>
+              <dd className={mobileStatValueClass}>{boardSizeLabel}</dd>
             </div>
           </dl>
 
@@ -227,152 +268,87 @@ export function SnakeGame({
 
         <div
           className={boardClass}
-          style={{
-            gridTemplateColumns: `repeat(${state.boardWidth}, minmax(0, 1fr))`,
-          }}
+          style={boardStyle}
           role="grid"
-          aria-label="Snake board"
+          aria-label={SNAKE_BOARD_LABEL}
         >
-          {cells.map((cell) => (
-            <div
-              key={`${cell.position.x}-${cell.position.y}`}
-              className={joinClasses(cellClass, cellClassFor(cell.kind))}
-              data-cell-kind={cell.kind}
-              role="gridcell"
-            />
-          ))}
+          {cells.map((cell) => {
+            const cellKey = `${cell.position.x}-${cell.position.y}`;
+            const cellClassName = joinClasses(
+              cellClass,
+              snakeCellClassFor(cell.kind),
+            );
+
+            return (
+              <div
+                key={cellKey}
+                className={cellClassName}
+                data-cell-kind={cell.kind}
+                role="gridcell"
+              />
+            );
+          })}
         </div>
 
         <div
           className={touchControlsClass}
           role="group"
-          aria-label="Touch controls"
+          aria-label={TOUCH_CONTROLS_LABEL}
         >
           <div className={touchControlsGridClass}>
             <span className={touchSpacerClass} aria-hidden="true" />
             <TouchControlButton
-              ariaLabel="Move up"
-              title="Move up"
+              ariaLabel={MOVE_UP_LABEL}
+              title={MOVE_UP_LABEL}
               onAction={moveUp}
             >
-              ↑
+              {UP_ARROW_LABEL}
             </TouchControlButton>
             <span className={touchSpacerClass} aria-hidden="true" />
 
             <TouchControlButton
-              ariaLabel="Move left"
-              title="Move left"
+              ariaLabel={MOVE_LEFT_LABEL}
+              title={MOVE_LEFT_LABEL}
               onAction={moveLeft}
             >
-              ←
+              {LEFT_ARROW_LABEL}
             </TouchControlButton>
             <TouchControlButton
-              ariaLabel="Move down"
-              title="Move down"
+              ariaLabel={MOVE_DOWN_LABEL}
+              title={MOVE_DOWN_LABEL}
               onAction={moveDown}
             >
-              ↓
+              {DOWN_ARROW_LABEL}
             </TouchControlButton>
             <TouchControlButton
-              ariaLabel="Move right"
-              title="Move right"
+              ariaLabel={MOVE_RIGHT_LABEL}
+              title={MOVE_RIGHT_LABEL}
               onAction={moveRight}
             >
-              →
+              {RIGHT_ARROW_LABEL}
             </TouchControlButton>
           </div>
 
           <div className={touchControlsBottomClass}>
             <TouchControlButton
-              ariaLabel={
-                state.status === 'paused'
-                  ? 'Resume game'
-                  : state.status === 'ready'
-                    ? 'Start game'
-                    : 'Pause game'
-              }
-              title={
-                state.status === 'paused'
-                  ? 'Resume'
-                  : state.status === 'ready'
-                    ? 'Start'
-                    : 'Pause'
-              }
+              ariaLabel={touchPauseAriaLabel}
+              title={touchPauseTitle}
               className={touchWideButtonClass}
               onAction={togglePause}
             >
-              {state.status === 'paused'
-                ? 'Resume'
-                : state.status === 'ready'
-                  ? 'Start'
-                  : 'Pause'}
+              {touchPauseLabel}
             </TouchControlButton>
             <TouchControlButton
-              ariaLabel="Restart game"
-              title="Restart"
+              ariaLabel={RESTART_GAME_LABEL}
+              title={RESTART_LABEL}
               className={touchWideButtonClass}
               onAction={restartGame}
             >
-              Restart
+              {RESTART_LABEL}
             </TouchControlButton>
           </div>
         </div>
       </div>
     </div>
-  );
-}
-
-function cellClassFor(kind: ReturnType<typeof boardCells>[number]['kind']) {
-  if (kind === 'snake') return snakeCellClass;
-  if (kind === 'food') return foodCellClass;
-
-  return emptyCellClass;
-}
-
-type TouchControlButtonProps = {
-  ariaLabel: string;
-  children: ReactNode;
-  className?: string;
-  onAction: () => void;
-  title: string;
-};
-
-function TouchControlButton({
-  ariaLabel,
-  children,
-  className,
-  onAction,
-  title,
-}: TouchControlButtonProps) {
-  const handledPointerRef = useRef(false);
-
-  function handlePointerDown(event: PointerEvent<HTMLButtonElement>) {
-    handledPointerRef.current = true;
-    event.preventDefault();
-    onAction();
-  }
-
-  function handleClick(event: MouseEvent<HTMLButtonElement>) {
-    event.preventDefault();
-
-    if (handledPointerRef.current) {
-      handledPointerRef.current = false;
-      return;
-    }
-
-    onAction();
-  }
-
-  return (
-    <button
-      aria-label={ariaLabel}
-      className={joinClasses(touchButtonClass, className)}
-      onClick={handleClick}
-      onPointerDown={handlePointerDown}
-      title={title}
-      type="button"
-    >
-      {children}
-    </button>
   );
 }
