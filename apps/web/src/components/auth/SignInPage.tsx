@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import type { FormEvent } from 'react';
+import type { ChangeEvent, FormEvent } from 'react';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { useSignIn } from '../../hooks/queries/auth/useSignIn';
@@ -16,6 +16,7 @@ import { Button } from '../../ui/primitives/button/Button';
 import { Input } from '../../ui/primitives/input/Input';
 import { Card } from '../../ui/primitives/card/Card';
 import { isTwoFactorResponse } from '../../utils/auth/isTwoFactorResponse';
+import { TwoFactorDemoMailbox } from './TwoFactorDemoMailbox';
 import {
   pageClass,
   headerClass,
@@ -30,14 +31,27 @@ import {
   submitButtonClass,
   secondaryActionsClass,
   helperTextClass,
-  demoMailboxClass,
-  demoMailboxTitleClass,
-  demoEmailListClass,
-  demoEmailItemClass,
-  demoEmailSubjectClass,
-  demoEmailMetaClass,
-  demoEmailBodyClass,
 } from '../../styles/auth/SignInPage';
+
+const SIGN_IN_TITLE = 'Sign in';
+const SIGN_IN_SUBTITLE = 'Welcome back. Sign in to continue.';
+const VERIFYING_LABEL = 'Verifying...';
+const VERIFY_LABEL = 'Verify';
+const SENDING_LABEL = 'Sending...';
+const RESEND_CODE_LABEL = 'Resend code';
+const HIDE_DEMO_MAILBOX_LABEL = 'Hide demo mailbox';
+const OPEN_DEMO_MAILBOX_LABEL = 'Open demo mailbox';
+const TWO_FACTOR_HELPER_TEXT = 'Enter the 6-digit code from your demo mailbox.';
+const CODE_EXPIRES_AT_LABEL = 'Code expires at';
+const TWO_FACTOR_CODE_INPUT_ID = 'two-factor-code';
+const VERIFICATION_CODE_LABEL = 'Verification code';
+const CANCEL_LABEL = 'Cancel';
+const EMAIL_INPUT_ID = 'email';
+const PASSWORD_INPUT_ID = 'password';
+const EMAIL_LABEL = 'Email';
+const PASSWORD_LABEL = 'Password';
+const SIGNING_IN_LABEL = 'Signing in...';
+const SIGN_IN_LABEL = 'Sign in';
 
 export function SignInPage() {
   const signIn = useSignIn();
@@ -58,6 +72,21 @@ export function SignInPage() {
     verifyTwoFactor.error ??
     resendTwoFactor.error ??
     (showDemoMailbox ? pendingDemoEmails.error : null);
+  const verificationDisabled =
+    verifyTwoFactor.isPending || verificationCode.trim().length === 0;
+  const verifyButtonLabel = verifyTwoFactor.isPending
+    ? VERIFYING_LABEL
+    : VERIFY_LABEL;
+  const resendButtonLabel = resendTwoFactor.isPending
+    ? SENDING_LABEL
+    : RESEND_CODE_LABEL;
+  const demoMailboxButtonLabel = showDemoMailbox
+    ? HIDE_DEMO_MAILBOX_LABEL
+    : OPEN_DEMO_MAILBOX_LABEL;
+  const formattedChallengeExpiry = challengeExpiresAt
+    ? new Date(challengeExpiresAt).toLocaleString()
+    : null;
+  const signInButtonLabel = signIn.isPending ? SIGNING_IN_LABEL : SIGN_IN_LABEL;
 
   const {
     register,
@@ -126,13 +155,17 @@ export function SignInPage() {
     setShowDemoMailbox((current) => !current);
   }
 
+  function changeVerificationCode(event: ChangeEvent<HTMLInputElement>) {
+    setVerificationCode(event.target.value);
+  }
+
   return (
     <GuestOnly>
       <div className={pageClass}>
         <Card className={cardClass}>
           <div className={headerClass}>
-            <h1 className={titleClass}>Sign in</h1>
-            <p className={subtitleClass}>Welcome back. Sign in to continue.</p>
+            <h1 className={titleClass}>{SIGN_IN_TITLE}</h1>
+            <p className={subtitleClass}>{SIGN_IN_SUBTITLE}</p>
           </div>
 
           {error && (
@@ -143,39 +176,36 @@ export function SignInPage() {
 
           {isTwoFactorStep ? (
             <form onSubmit={onVerifySubmit} className={formClass}>
-              <p className={helperTextClass}>
-                Enter the 6-digit code from your demo mailbox.
-              </p>
+              <p className={helperTextClass}>{TWO_FACTOR_HELPER_TEXT}</p>
               {challengeExpiresAt && (
                 <p className={helperTextClass}>
-                  Code expires at{' '}
-                  {new Date(challengeExpiresAt).toLocaleString()}
+                  {CODE_EXPIRES_AT_LABEL} {formattedChallengeExpiry}
                 </p>
               )}
 
               <div className={fieldClass}>
-                <label htmlFor="two-factor-code" className={labelClass}>
-                  Verification code
+                <label
+                  htmlFor={TWO_FACTOR_CODE_INPUT_ID}
+                  className={labelClass}
+                >
+                  {VERIFICATION_CODE_LABEL}
                 </label>
                 <Input
-                  id="two-factor-code"
+                  id={TWO_FACTOR_CODE_INPUT_ID}
                   inputMode="numeric"
                   maxLength={6}
                   value={verificationCode}
                   disabled={verifyTwoFactor.isPending}
-                  onChange={(event) => setVerificationCode(event.target.value)}
+                  onChange={changeVerificationCode}
                 />
               </div>
 
               <Button
                 type="submit"
-                disabled={
-                  verifyTwoFactor.isPending ||
-                  verificationCode.trim().length === 0
-                }
+                disabled={verificationDisabled}
                 className={submitButtonClass}
               >
-                {verifyTwoFactor.isPending ? 'Verifying...' : 'Verify'}
+                {verifyButtonLabel}
               </Button>
 
               <div className={secondaryActionsClass}>
@@ -186,7 +216,7 @@ export function SignInPage() {
                   disabled={resendTwoFactor.isPending}
                   onClick={resendCode}
                 >
-                  {resendTwoFactor.isPending ? 'Sending...' : 'Resend code'}
+                  {resendButtonLabel}
                 </Button>
                 <Button
                   type="button"
@@ -194,7 +224,7 @@ export function SignInPage() {
                   size="sm"
                   onClick={toggleDemoMailbox}
                 >
-                  {showDemoMailbox ? 'Hide demo mailbox' : 'Open demo mailbox'}
+                  {demoMailboxButtonLabel}
                 </Button>
                 <Button
                   type="button"
@@ -202,54 +232,22 @@ export function SignInPage() {
                   size="sm"
                   onClick={clearTwoFactorChallenge}
                 >
-                  Cancel
+                  {CANCEL_LABEL}
                 </Button>
               </div>
 
               {showDemoMailbox && (
-                <section className={demoMailboxClass}>
-                  <h2 className={demoMailboxTitleClass}>Demo mailbox</h2>
-                  {pendingDemoEmails.isLoading && (
-                    <p className={helperTextClass}>Loading code email...</p>
-                  )}
-                  {!pendingDemoEmails.isLoading &&
-                    pendingDemoEmails.data?.demo_emails.length === 0 && (
-                      <p className={helperTextClass}>
-                        No code email is available for this challenge yet.
-                      </p>
-                    )}
-                  {pendingDemoEmails.data &&
-                    pendingDemoEmails.data.demo_emails.length > 0 && (
-                      <div className={demoEmailListClass}>
-                        {pendingDemoEmails.data.demo_emails.map((email) => (
-                          <article
-                            key={email.id}
-                            className={demoEmailItemClass}
-                          >
-                            <h3 className={demoEmailSubjectClass}>
-                              {email.subject}
-                            </h3>
-                            <p className={demoEmailMetaClass}>
-                              To {email.recipient_email}
-                            </p>
-                            <pre className={demoEmailBodyClass}>
-                              {email.body_text}
-                            </pre>
-                          </article>
-                        ))}
-                      </div>
-                    )}
-                </section>
+                <TwoFactorDemoMailbox pendingDemoEmails={pendingDemoEmails} />
               )}
             </form>
           ) : (
             <form onSubmit={handleSubmit(onSubmit)} className={formClass}>
               <div className={fieldClass}>
-                <label htmlFor="email" className={labelClass}>
-                  Email
+                <label htmlFor={EMAIL_INPUT_ID} className={labelClass}>
+                  {EMAIL_LABEL}
                 </label>
                 <Input
-                  id="email"
+                  id={EMAIL_INPUT_ID}
                   type="email"
                   disabled={signIn.isPending}
                   {...register('email')}
@@ -260,11 +258,11 @@ export function SignInPage() {
               </div>
 
               <div className={fieldClass}>
-                <label htmlFor="password" className={labelClass}>
-                  Password
+                <label htmlFor={PASSWORD_INPUT_ID} className={labelClass}>
+                  {PASSWORD_LABEL}
                 </label>
                 <Input
-                  id="password"
+                  id={PASSWORD_INPUT_ID}
                   type="password"
                   disabled={signIn.isPending}
                   {...register('password')}
@@ -279,7 +277,7 @@ export function SignInPage() {
                 disabled={signIn.isPending}
                 className={submitButtonClass}
               >
-                {signIn.isPending ? 'Signing in...' : 'Sign in'}
+                {signInButtonLabel}
               </Button>
 
               {/* Password reset is intentionally disabled in demo mailbox mode.

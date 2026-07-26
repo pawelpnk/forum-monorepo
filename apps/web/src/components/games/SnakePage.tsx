@@ -25,6 +25,9 @@ type GameResult = {
   durationMs: number;
 };
 
+const SNAKE_TITLE = 'Snake';
+const SNAKE_SUBTITLE = 'Arrow keys or WASD to move. Eat, grow, survive.';
+
 export function SnakePage() {
   const { user, isAuthenticated } = useAuthAccess();
   const leaderboard = useGameLeaderboard('snake');
@@ -73,10 +76,8 @@ export function SnakePage() {
   return (
     <section className={pageClass}>
       <div className={headerClass}>
-        <h1 className={titleClass}>Snake</h1>
-        <p className={subtitleClass}>
-          Arrow keys or WASD to move. Eat, grow, survive.
-        </p>
+        <h1 className={titleClass}>{SNAKE_TITLE}</h1>
+        <p className={subtitleClass}>{SNAKE_SUBTITLE}</p>
       </div>
 
       <div className={layoutClass}>

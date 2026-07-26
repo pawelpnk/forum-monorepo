@@ -18,6 +18,14 @@ type Props = {
   onPlayAgain: () => void;
 };
 
+const SCORE_SUBMITTED_LABEL = 'Score submitted';
+const SUBMITTING_SCORE_LABEL = 'Submitting...';
+const SUBMIT_SCORE_LABEL = 'Submit score';
+const SIGN_IN_TO_SAVE_SCORE_LABEL = 'Sign in to save your score';
+const GAME_OVER_TITLE = 'Game over';
+const FINAL_SCORE_LABEL = 'Final score';
+const PLAY_AGAIN_LABEL = 'Play again';
+
 export function GameOverPanel({
   score,
   isAuthenticated,
@@ -26,27 +34,37 @@ export function GameOverPanel({
   onSubmit,
   onPlayAgain,
 }: Props) {
+  const submitDisabled = isSubmitting || submitted;
+  const submitButtonLabel = submitted
+    ? SCORE_SUBMITTED_LABEL
+    : isSubmitting
+      ? SUBMITTING_SCORE_LABEL
+      : SUBMIT_SCORE_LABEL;
+  let scoreAction = (
+    <Link to="/sign_in" className={linkClass}>
+      {SIGN_IN_TO_SAVE_SCORE_LABEL}
+    </Link>
+  );
+
+  if (isAuthenticated) {
+    scoreAction = (
+      <Button onClick={onSubmit} disabled={submitDisabled}>
+        {submitButtonLabel}
+      </Button>
+    );
+  }
+
   return (
     <Card className={cardClass}>
-      <h2 className={titleClass}>Game over</h2>
-      <p className={scoreClass}>Final score: {score}</p>
+      <h2 className={titleClass}>{GAME_OVER_TITLE}</h2>
+      <p className={scoreClass}>
+        {FINAL_SCORE_LABEL}: {score}
+      </p>
       <div className={actionsClass}>
         <Button variant="secondary" onClick={onPlayAgain}>
-          Play again
+          {PLAY_AGAIN_LABEL}
         </Button>
-        {isAuthenticated ? (
-          <Button onClick={onSubmit} disabled={isSubmitting || submitted}>
-            {submitted
-              ? 'Score submitted'
-              : isSubmitting
-                ? 'Submitting...'
-                : 'Submit score'}
-          </Button>
-        ) : (
-          <Link to="/sign_in" className={linkClass}>
-            Sign in to save your score
-          </Link>
-        )}
+        {scoreAction}
       </div>
     </Card>
   );

@@ -15,16 +15,20 @@ type Props = {
   onBackToReports: () => void;
 };
 
+const CONTENT_DELETED_LABEL = 'Content deleted';
+const REPORT_REVIEWED_NEXT_STEP_TEXT =
+  'The report was marked reviewed. Choose what to do next.';
+const BACK_TO_REPORTS_LABEL = 'Back to reports';
+const AUTHOR_RESTRICTIONS_LABEL = 'Go to author restrictions';
+
 export function AdminReportDeletedActions({ report, onBackToReports }: Props) {
   return (
     <Card className={cardClass}>
-      <span className={badgeClass}>Content deleted</span>
-      <p className={metaClass}>
-        The report was marked reviewed. Choose what to do next.
-      </p>
+      <span className={badgeClass}>{CONTENT_DELETED_LABEL}</span>
+      <p className={metaClass}>{REPORT_REVIEWED_NEXT_STEP_TEXT}</p>
       <div className={deletedActionsClass}>
         <Button variant="secondary" onClick={onBackToReports}>
-          Back to reports
+          {BACK_TO_REPORTS_LABEL}
         </Button>
         {report.reportable.author && (
           <Link
@@ -34,7 +38,7 @@ export function AdminReportDeletedActions({ report, onBackToReports }: Props) {
             }}
             className={linkClass}
           >
-            Go to author restrictions
+            {AUTHOR_RESTRICTIONS_LABEL}
           </Link>
         )}
       </div>

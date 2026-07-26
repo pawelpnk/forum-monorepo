@@ -1,8 +1,13 @@
-import { useState, type ReactNode } from 'react';
+import { useState } from 'react';
 import type { ApiError, ReactionKind } from '@forum/shared';
 import { ErrorState } from '../../ui/feedback/ErrorState';
 import { DislikeIcon, LikeIcon, ReactionsIcon } from '../../ui/icons';
 import { joinClasses } from '../../helpers/joinClasses';
+import {
+  useLoungeReactionDetails,
+  type LoungeReactionDetailsTarget,
+} from '../../hooks/queries/lounge/useLoungeReactionDetails';
+import { ReactionDetailsModal } from '../reactions/ReactionDetailsModal';
 import {
   containerClass,
   controlsClass,
@@ -15,38 +20,63 @@ import {
 
 type Props = {
   label: 'lounge post' | 'lounge reply';
-  reactionScore: number;
-  myReaction: ReactionKind | null;
-  canReact: boolean;
+  reactionable: Reactionable;
   isPending: boolean;
   error: ApiError | null;
   onReact: (kind: ReactionKind) => void;
-  renderDetailsModal: (props: {
-    open: boolean;
-    onClose: () => void;
-  }) => ReactNode;
+  detailsTarget: LoungeReactionDetailsTarget;
 };
+
+type Reactionable = {
+  reaction_score: number;
+  my_reaction: ReactionKind | null;
+  can_react: boolean;
+};
+
+const VIEW_REACTIONS_LABEL = 'View reactions';
+const LIKE_TITLE = 'Like';
+const DISLIKE_TITLE = 'Dislike';
+const REACTIONS_MODAL_TITLE = 'Reactions';
 
 export function LoungeReactionControls({
   label,
-  reactionScore,
-  myReaction,
-  canReact,
+  reactionable,
   isPending,
   error,
   onReact,
-  renderDetailsModal,
+  detailsTarget,
 }: Props) {
   const [isDetailsOpen, setIsDetailsOpen] = useState(false);
+  const reactionDetails = useLoungeReactionDetails(
+    detailsTarget,
+    isDetailsOpen,
+  );
 
+  const scoreAriaLabel = `${label[0].toUpperCase()}${label.slice(1)} reaction score`;
   const likeClass = joinClasses(
     iconButtonClass,
-    myReaction === 'like' ? activeLikeClass : null,
+    reactionable.my_reaction === 'like' ? activeLikeClass : null,
   );
   const dislikeClass = joinClasses(
     iconButtonClass,
-    myReaction === 'dislike' ? activeDislikeClass : null,
+    reactionable.my_reaction === 'dislike' ? activeDislikeClass : null,
   );
+
+  function closeDetails() {
+    setIsDetailsOpen(false);
+  }
+
+  function openDetails() {
+    setIsDetailsOpen(true);
+  }
+
+  function likeReactionable() {
+    onReact('like');
+  }
+
+  function dislikeReactionable() {
+    onReact('dislike');
+  }
 
   return (
     <div className={containerClass}>
@@ -54,28 +84,25 @@ export function LoungeReactionControls({
         <button
           type="button"
           className={iconButtonClass}
-          aria-label="View reactions"
-          title="View reactions"
-          onClick={() => setIsDetailsOpen(true)}
+          aria-label={VIEW_REACTIONS_LABEL}
+          title={VIEW_REACTIONS_LABEL}
+          onClick={openDetails}
         >
           <ReactionsIcon />
         </button>
 
-        <span
-          aria-label={`${label[0].toUpperCase()}${label.slice(1)} reaction score`}
-          className={scoreBadgeClass}
-        >
-          {reactionScore}
+        <span aria-label={scoreAriaLabel} className={scoreBadgeClass}>
+          {reactionable.reaction_score}
         </span>
 
-        {canReact && (
+        {reactionable.can_react && (
           <>
             <button
               type="button"
               aria-label={`Like ${label}`}
-              title="Like"
+              title={LIKE_TITLE}
               className={likeClass}
-              onClick={() => onReact('like')}
+              onClick={likeReactionable}
               disabled={isPending}
             >
               <LikeIcon />
@@ -83,9 +110,9 @@ export function LoungeReactionControls({
             <button
               type="button"
               aria-label={`Dislike ${label}`}
-              title="Dislike"
+              title={DISLIKE_TITLE}
               className={dislikeClass}
-              onClick={() => onReact('dislike')}
+              onClick={dislikeReactionable}
               disabled={isPending}
             >
               <DislikeIcon />
@@ -99,10 +126,15 @@ export function LoungeReactionControls({
           <ErrorState error={error} />
         </div>
       )}
-      {renderDetailsModal({
-        open: isDetailsOpen,
-        onClose: () => setIsDetailsOpen(false),
-      })}
+
+      <ReactionDetailsModal
+        open={isDetailsOpen}
+        onClose={closeDetails}
+        title={REACTIONS_MODAL_TITLE}
+        data={reactionDetails.data}
+        isLoading={reactionDetails.isLoading}
+        error={reactionDetails.error}
+      />
     </div>
   );
 }

@@ -16,6 +16,8 @@ type Props = {
   title: string;
 };
 
+const EMPTY_SUBSCRIPTIONS_LABEL = 'Nothing followed yet.';
+
 export function ProfileSubscriptionSection({
   isPending,
   items,
@@ -39,7 +41,7 @@ export function ProfileSubscriptionSection({
           ))}
         </ul>
       ) : (
-        <p className={emptyClass}>Nothing followed yet.</p>
+        <p className={emptyClass}>{EMPTY_SUBSCRIPTIONS_LABEL}</p>
       )}
     </section>
   );

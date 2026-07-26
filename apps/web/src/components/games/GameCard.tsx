@@ -16,8 +16,14 @@ type Props = {
   topScore?: number | null;
 };
 
+const TOP_SCORE_LABEL = 'Top score';
+const NO_SCORES_YET_LABEL = 'No scores yet';
+const PLAY_GAME_PREFIX = 'Play';
+
 export function GameCard({ gameKey, title, description, topScore }: Props) {
   const route = gameKey === 'snake' ? '/games/snake' : '/games/tetris';
+  const topScoreLabel = `${TOP_SCORE_LABEL}: ${topScore ?? NO_SCORES_YET_LABEL}`;
+  const playLabel = `${PLAY_GAME_PREFIX} ${title}`;
 
   return (
     <Card className={cardClass}>
@@ -25,9 +31,9 @@ export function GameCard({ gameKey, title, description, topScore }: Props) {
         <h2 className={titleClass}>{title}</h2>
         <p className={descriptionClass}>{description}</p>
       </div>
-      <div className={scoreClass}>Top score: {topScore ?? 'No scores yet'}</div>
+      <div className={scoreClass}>{topScoreLabel}</div>
       <Link to={route} className={linkClass}>
-        Play {title}
+        {playLabel}
       </Link>
     </Card>
   );

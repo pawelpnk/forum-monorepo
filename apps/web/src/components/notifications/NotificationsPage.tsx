@@ -11,6 +11,7 @@ import {
   describeNotification,
   excerptFor,
 } from '../../utils/notifications/notificationBell';
+import { buildNotificationTarget } from '../../utils/notifications/buildNotificationTarget';
 import {
   pageClass,
   titleClass,
@@ -26,6 +27,16 @@ import {
   notificationItemClass,
 } from '../../styles/notifications/NotificationsPage';
 
+const NOTIFICATIONS_TITLE = 'Notifications';
+const NOTIFICATIONS_SUBTITLE = 'Review your latest forum updates.';
+const LOADING_NOTIFICATIONS_LABEL = 'Loading notifications...';
+const EMPTY_NOTIFICATIONS_TITLE = 'No notifications yet.';
+const LOADING_MORE_LABEL = 'Loading more...';
+const LOAD_MORE_LABEL = 'Load more';
+const UNREAD_STATUS_LABEL = 'Unread';
+const READ_STATUS_LABEL = 'Read';
+const OPEN_NOTIFICATION_LABEL = 'Open';
+
 export function NotificationsPage() {
   return (
     <AuthenticatedOnly>
@@ -40,6 +51,15 @@ function NotificationsPageContent() {
   const notifications = useInfiniteNotifications(isAuthenticated);
   const markRead = useMarkNotificationRead();
   const error = notifications.error ?? markRead.error;
+  const hasNotifications = notifications.notifications.length > 0;
+  const showLoadingState = !error && notifications.isLoading;
+  const showEmptyState =
+    !error && !notifications.isLoading && !hasNotifications;
+  const showNotificationsList = !error && hasNotifications;
+  const loadMoreDisabled = notifications.isFetchingNextPage;
+  const loadMoreLabel = notifications.isFetchingNextPage
+    ? LOADING_MORE_LABEL
+    : LOAD_MORE_LABEL;
 
   async function openNotification(notification: Notification) {
     if (notification.read_at === null) {
@@ -50,109 +70,80 @@ function NotificationsPageContent() {
   }
 
   async function navigateForNotification(notification: Notification) {
-    const topicId = notification.metadata.topic_id;
-    const postId = notification.metadata.post_id;
-    const postPage = notification.metadata.post_page;
-    const loungePostId = notification.metadata.lounge_post_id;
-    const loungeReplyId = notification.metadata.lounge_reply_id;
-    const targetType = notification.metadata.target_type;
+    const target = buildNotificationTarget(notification);
 
-    if (targetType === 'lounge_post' && typeof loungePostId === 'number') {
-      await navigate({
-        to: '/lounge/posts/$loungePostId',
-        params: { loungePostId: String(loungePostId) },
-      });
-      return;
+    if (target) {
+      await navigate(target);
     }
+  }
 
-    if (
-      targetType === 'lounge_reply' &&
-      typeof loungePostId === 'number' &&
-      typeof loungeReplyId === 'number'
-    ) {
-      await navigate({
-        to: '/lounge/posts/$loungePostId',
-        params: { loungePostId: String(loungePostId) },
-        hash: `lounge-reply-${loungeReplyId}`,
-      });
-      return;
-    }
-
-    if (targetType === 'lounge_reply' && typeof loungeReplyId === 'number') {
-      await navigate({ to: '/lounge', hash: `lounge-reply-${loungeReplyId}` });
-      return;
-    }
-
-    if (typeof topicId === 'number') {
-      await navigate({
-        to: '/topics/$topicId/posts',
-        params: { topicId: String(topicId) },
-        search: typeof postPage === 'number' ? { page: postPage } : undefined,
-        hash: typeof postId === 'number' ? `post-${postId}` : undefined,
-      });
-    }
+  function handleLoadMore() {
+    void notifications.fetchNextPage();
   }
 
   return (
     <div className={pageClass}>
-      <h1 className={titleClass}>Notifications</h1>
-      <p className={subtitleClass}>Review your latest forum updates.</p>
+      <h1 className={titleClass}>{NOTIFICATIONS_TITLE}</h1>
+      <p className={subtitleClass}>{NOTIFICATIONS_SUBTITLE}</p>
 
       {error && <ErrorState error={error} />}
 
-      {!error && notifications.isLoading && (
-        <p className={loadingClass}>Loading notifications...</p>
+      {showLoadingState && (
+        <p className={loadingClass}>{LOADING_NOTIFICATIONS_LABEL}</p>
       )}
 
-      {!error &&
-        !notifications.isLoading &&
-        notifications.notifications.length === 0 && (
-          <div className={listClass}>
-            <EmptyState title="No notifications yet." />
-          </div>
-        )}
+      {showEmptyState && (
+        <div className={listClass}>
+          <EmptyState title={EMPTY_NOTIFICATIONS_TITLE} />
+        </div>
+      )}
 
-      {!error && notifications.notifications.length > 0 && (
+      {showNotificationsList && (
         <>
           <ul className={listClass}>
-            {notifications.notifications.map((notification) => (
-              <li key={notification.id}>
-                <article
-                  className={notificationItemClass(
-                    notification.read_at === null,
-                  )}
-                >
-                  <Link
-                    to="/users/$username"
-                    params={{ username: notification.actor.username }}
-                    className={actorLinkClass}
-                  >
-                    {notification.actor.username}
-                  </Link>
-                  <div className={itemTitleClass}>
-                    {describeNotification(notification)}
-                  </div>
-                  {excerptFor(notification) && (
-                    <div className={itemBodyClass}>
-                      {excerptFor(notification)}
-                    </div>
-                  )}
-                  <div className={itemFooterClass}>
-                    <span className={itemMetaClass}>
-                      {notification.read_at === null ? 'Unread' : 'Read'}
-                    </span>
-                    <Button
-                      variant="secondary"
-                      size="sm"
-                      onClick={() => void openNotification(notification)}
-                      disabled={markRead.isPending}
+            {notifications.notifications.map((notification) => {
+              const isUnread = notification.read_at === null;
+              const itemClassName = notificationItemClass(isUnread);
+              const actorParams = { username: notification.actor.username };
+              const notificationTitle = describeNotification(notification);
+              const notificationExcerpt = excerptFor(notification);
+              const statusLabel = isUnread
+                ? UNREAD_STATUS_LABEL
+                : READ_STATUS_LABEL;
+
+              function handleOpenNotification() {
+                void openNotification(notification);
+              }
+
+              return (
+                <li key={notification.id}>
+                  <article className={itemClassName}>
+                    <Link
+                      to="/users/$username"
+                      params={actorParams}
+                      className={actorLinkClass}
                     >
-                      Open
-                    </Button>
-                  </div>
-                </article>
-              </li>
-            ))}
+                      {notification.actor.username}
+                    </Link>
+                    <div className={itemTitleClass}>{notificationTitle}</div>
+                    {notificationExcerpt && (
+                      <div className={itemBodyClass}>{notificationExcerpt}</div>
+                    )}
+                    <div className={itemFooterClass}>
+                      <span className={itemMetaClass}>{statusLabel}</span>
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        onClick={handleOpenNotification}
+                        disabled={markRead.isPending}
+                      >
+                        {OPEN_NOTIFICATION_LABEL}
+                      </Button>
+                    </div>
+                  </article>
+                </li>
+              );
+            })}
           </ul>
 
           {notifications.hasNextPage && (
@@ -160,12 +151,10 @@ function NotificationsPageContent() {
               <Button
                 type="button"
                 variant="secondary"
-                onClick={() => void notifications.fetchNextPage()}
-                disabled={notifications.isFetchingNextPage}
+                onClick={handleLoadMore}
+                disabled={loadMoreDisabled}
               >
-                {notifications.isFetchingNextPage
-                  ? 'Loading more...'
-                  : 'Load more'}
+                {loadMoreLabel}
               </Button>
             </div>
           )}

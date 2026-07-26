@@ -22,6 +22,12 @@ type Props = {
   onToggleAddMembers: () => void;
 };
 
+const MESSAGES_TITLE = 'Messages';
+const PEOPLE_SUFFIX = 'people';
+const DIRECT_CONVERSATION_SUBTITLE = 'Direct conversation';
+const BACK_TO_CONVERSATIONS_LABEL = '\u2190 Conversations';
+const ADD_MEMBERS_LABEL = 'Add members';
+
 export function ConversationHeader({
   conversation,
   currentUserId,
@@ -30,8 +36,18 @@ export function ConversationHeader({
   onBack,
   onToggleAddMembers,
 }: Props) {
-  const canAddMembers =
-    conversation?.kind === 'room' && conversation.can_add_members;
+  const isRoomConversation = conversation?.kind === 'room';
+  const canAddMembers = Boolean(
+    isRoomConversation && conversation?.can_add_members,
+  );
+  const conversationTitle = conversation
+    ? conversationDisplayTitle(conversation, currentUserId)
+    : MESSAGES_TITLE;
+  const conversationSubtitle = conversation
+    ? isRoomConversation
+      ? `${conversation.participants.length} ${PEOPLE_SUFFIX}`
+      : DIRECT_CONVERSATION_SUBTITLE
+    : null;
   const hasOnlineParticipant =
     conversation?.participants.some(
       (participant) => participant.id !== currentUserId && participant.online,
@@ -46,26 +62,18 @@ export function ConversationHeader({
           className={backButtonClass}
           onClick={onBack}
         >
-          &larr; Conversations
+          {BACK_TO_CONVERSATIONS_LABEL}
         </Button>
       )}
 
       <div className={headerRowClass}>
         <div className={titleBlockClass}>
           <div className={titleRowClass}>
-            <h1 className={titleClass}>
-              {conversation
-                ? conversationDisplayTitle(conversation, currentUserId)
-                : 'Messages'}
-            </h1>
+            <h1 className={titleClass}>{conversationTitle}</h1>
             {conversation && <UserPresenceDot online={hasOnlineParticipant} />}
           </div>
-          {conversation && (
-            <p className={subtitleClass}>
-              {conversation.kind === 'room'
-                ? `${conversation.participants.length} people`
-                : 'Direct conversation'}
-            </p>
+          {conversationSubtitle && (
+            <p className={subtitleClass}>{conversationSubtitle}</p>
           )}
         </div>
 
@@ -77,7 +85,7 @@ export function ConversationHeader({
             aria-expanded={showAddMembers}
             onClick={onToggleAddMembers}
           >
-            Add members
+            {ADD_MEMBERS_LABEL}
           </Button>
         )}
       </div>

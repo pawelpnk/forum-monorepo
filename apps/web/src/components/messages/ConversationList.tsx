@@ -19,6 +19,10 @@ type Props = {
   currentUserId: number | null;
 };
 
+const EMPTY_CONVERSATION_PREVIEW = 'No messages yet.';
+const PEOPLE_SUFFIX = 'people';
+const DIRECT_CONVERSATION_META = 'Direct';
+
 export function ConversationList({
   conversations,
   activeConversationId,
@@ -31,52 +35,53 @@ export function ConversationList({
           (participant) =>
             participant.id !== currentUserId && participant.online,
         );
+        const isActiveConversation = conversation.id === activeConversationId;
+        const unreadCount = conversation.unread_count;
+        const hasUnreadMessages = unreadCount > 0;
+        const conversationTitle = conversationDisplayTitle(
+          conversation,
+          currentUserId,
+        );
+        const conversationParams = {
+          conversationId: String(conversation.id),
+        };
+        const ariaCurrent = isActiveConversation ? 'page' : undefined;
+        const previewText = conversation.last_message
+          ? conversation.last_message.body
+          : EMPTY_CONVERSATION_PREVIEW;
+        const isRoomConversation = conversation.kind === 'room';
+        const metaText = isRoomConversation
+          ? `${conversation.participants.length} ${PEOPLE_SUFFIX}`
+          : DIRECT_CONVERSATION_META;
+        const itemClassName = conversationItemClass(
+          isActiveConversation,
+          hasUnreadMessages,
+        );
+        const titleClassName = conversationTitleClass(hasUnreadMessages);
 
         return (
           <li key={conversation.id}>
             <Link
               to="/messages/$conversationId"
-              params={{ conversationId: String(conversation.id) }}
-              aria-current={
-                conversation.id === activeConversationId ? 'page' : undefined
-              }
-              data-unread={conversation.unread_count > 0 ? 'true' : undefined}
-              className={conversationItemClass(
-                conversation.id === activeConversationId,
-                conversation.unread_count > 0,
-              )}
+              params={conversationParams}
+              aria-current={ariaCurrent}
+              className={itemClassName}
             >
               <div className={rowClass}>
                 <div>
                   <div className={titleRowClass}>
-                    <div
-                      className={conversationTitleClass(
-                        conversation.unread_count > 0,
-                      )}
-                    >
-                      {conversationDisplayTitle(conversation, currentUserId)}
-                    </div>
+                    <div className={titleClassName}>{conversationTitle}</div>
                     <UserPresenceDot online={hasOnlineParticipant} />
                   </div>
-                  <div className={previewClass}>
-                    {conversation.last_message
-                      ? conversation.last_message.body
-                      : 'No messages yet.'}
-                  </div>
+                  <div className={previewClass}>{previewText}</div>
                 </div>
 
-                {conversation.unread_count > 0 && (
-                  <span className={badgeClass}>
-                    {conversation.unread_count}
-                  </span>
+                {hasUnreadMessages && (
+                  <span className={badgeClass}>{unreadCount}</span>
                 )}
               </div>
 
-              <div className={metaClass}>
-                {conversation.kind === 'room'
-                  ? `${conversation.participants.length} people`
-                  : 'Direct'}
-              </div>
+              <div className={metaClass}>{metaText}</div>
             </Link>
           </li>
         );

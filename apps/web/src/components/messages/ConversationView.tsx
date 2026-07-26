@@ -1,22 +1,19 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { getMessages, type Message } from '@forum/shared';
-import { useQueryClient } from '@tanstack/react-query';
+import type { Message } from '@forum/shared';
 import { ErrorState } from '../../ui/feedback/ErrorState';
 import { EmptyState } from '../../ui/feedback/EmptyState';
 import { useAuthAccess } from '../../ui/auth/useAuthAccess';
 import { mergeById } from '../../helpers/mergeById';
 import { useConversation } from '../../hooks/queries/messages/useConversation';
 import { useMessages } from '../../hooks/queries/messages/useMessages';
-import { useCreateMessage } from '../../hooks/queries/messages/useCreateMessage';
+import { useFetchMessagesPage } from '../../hooks/queries/messages/useFetchMessagesPage';
 import { useMarkConversationRead } from '../../hooks/queries/messages/useMarkConversationRead';
-import { useToggleMessageReaction } from '../../hooks/queries/messages/useToggleMessageReaction';
 import { useConversationSocket } from '../../hooks/ui/messages/useConversationSocket';
 import { useConversationScroll } from '../../hooks/ui/messages/useConversationScroll';
 import { AddMembersPanel } from './AddMembersPanel';
 import { ConversationHeader } from './ConversationHeader';
 import { ConversationMessagesList } from './ConversationMessagesList';
 import { MessageComposer } from './MessageComposer';
-import { api } from '../../app/api';
 import {
   shellClass,
   contentPaddingClass,
@@ -40,16 +37,19 @@ type OlderMessagesState = {
   error: unknown;
 };
 
+const NO_CONVERSATION_SELECTED_TITLE = 'No conversation selected.';
+const NO_CONVERSATION_SELECTED_DESCRIPTION =
+  'Pick a conversation or start a new one.';
+const LOADING_CONVERSATION_LABEL = 'Loading conversation...';
+
 export function ConversationView({
   conversationId,
   currentUserId,
   showBackButton = false,
   onBack,
 }: Props) {
-  const queryClient = useQueryClient();
+  const fetchMessagesPage = useFetchMessagesPage();
   const { isAuthenticated } = useAuthAccess();
-  const [body, setBody] = useState('');
-  const [images, setImages] = useState<File[]>([]);
   const [addMembersConversationId, setAddMembersConversationId] = useState<
     number | null
   >(null);
@@ -65,16 +65,17 @@ export function ConversationView({
 
   const conversation = useConversation(conversationId, isAuthenticated);
   const latestMessages = useMessages(conversationId, null, isAuthenticated);
-  const createMessage = useCreateMessage();
   const markRead = useMarkConversationRead();
-  const toggleReaction = useToggleMessageReaction();
 
   useConversationSocket(conversationId);
 
   const activeConversation = conversation.data?.conversation;
+  const hasSelectedConversation = conversationId !== null;
   const showAddMembers = addMembersConversationId === conversationId;
-  const canAddMembers =
-    activeConversation?.kind === 'room' && activeConversation.can_add_members;
+  const isRoomConversation = activeConversation?.kind === 'room';
+  const canAddMembers = Boolean(
+    isRoomConversation && activeConversation?.can_add_members,
+  );
   const activeOlderState =
     olderState.conversationId === conversationId ? olderState : null;
   const messages = useMemo(
@@ -95,9 +96,13 @@ export function ConversationView({
     conversation.error ??
     latestMessages.error ??
     activeOlderState?.error ??
-    createMessage.error ??
-    markRead.error ??
-    toggleReaction.error;
+    markRead.error;
+  const showAddMembersPanel = Boolean(canAddMembers && showAddMembers);
+  const isInitialLoading = conversation.isLoading || latestMessages.isLoading;
+  const showLoadingState = !error && isInitialLoading;
+  const showConversationContent = !error && activeConversation !== undefined;
+  const isLoadingOlderMessages = activeOlderState?.isLoading ?? false;
+  const canLoadOlderMessages = hasSelectedConversation && nextBeforeId !== null;
   const {
     messagesRef,
     handleMessagesScroll,
@@ -122,74 +127,86 @@ export function ConversationView({
     markRead.mutate({ conversationId, messageId: newestMessageId });
   }, [conversationId, markRead, newestMessageId]);
 
-  async function sendMessage() {
-    if (createMessage.isPending) return;
-    if (!conversationId || (body.trim().length === 0 && images.length === 0))
-      return;
-
-    const variables = {
-      conversationId,
-      body: body.trim(),
-      ...(images.length > 0 ? { images } : {}),
-    };
-
-    await createMessage.mutateAsync(variables);
-    setBody('');
-    setImages([]);
-  }
-
   async function loadOlderMessages() {
-    if (!conversationId || nextBeforeId === null) return;
+    if (
+      !canLoadOlderMessages ||
+      conversationId === null ||
+      nextBeforeId === null
+    ) {
+      return;
+    }
 
-    setOlderState((current) => ({
-      conversationId,
-      messages:
-        current.conversationId === conversationId ? current.messages : [],
-      hasMore,
-      nextBeforeId,
-      isLoading: true,
-      error: null,
-    }));
+    setOlderState((current) => {
+      const currentMessages =
+        current.conversationId === conversationId ? current.messages : [];
 
-    try {
-      const data = await queryClient.fetchQuery({
-        queryKey: ['messages', conversationId, nextBeforeId],
-        queryFn: () =>
-          getMessages(api, conversationId, { beforeId: nextBeforeId }),
-      });
-
-      prepareForOlderMessages();
-      setOlderState((current) => ({
+      return {
         conversationId,
-        messages: mergeById(
-          data.messages,
-          current.conversationId === conversationId ? current.messages : [],
-        ),
-        hasMore: data.has_more,
-        nextBeforeId: data.next_before_id,
-        isLoading: false,
-        error: null,
-      }));
-    } catch (loadError) {
-      setOlderState((current) => ({
-        conversationId,
-        messages:
-          current.conversationId === conversationId ? current.messages : [],
+        messages: currentMessages,
         hasMore,
         nextBeforeId,
-        isLoading: false,
-        error: loadError,
-      }));
+        isLoading: true,
+        error: null,
+      };
+    });
+
+    try {
+      const data = await fetchMessagesPage(conversationId, nextBeforeId);
+
+      prepareForOlderMessages();
+      setOlderState((current) => {
+        const currentMessages =
+          current.conversationId === conversationId ? current.messages : [];
+
+        return {
+          conversationId,
+          messages: mergeById(data.messages, currentMessages),
+          hasMore: data.has_more,
+          nextBeforeId: data.next_before_id,
+          isLoading: false,
+          error: null,
+        };
+      });
+    } catch (loadError) {
+      setOlderState((current) => {
+        const currentMessages =
+          current.conversationId === conversationId ? current.messages : [];
+
+        return {
+          conversationId,
+          messages: currentMessages,
+          hasMore,
+          nextBeforeId,
+          isLoading: false,
+          error: loadError,
+        };
+      });
     }
   }
 
-  if (!conversationId) {
+  function handleLoadOlderMessages() {
+    void loadOlderMessages();
+  }
+
+  function closeAddMembersPanel() {
+    setAddMembersConversationId(null);
+  }
+
+  function toggleAddMembers() {
+    setAddMembersConversationId((current) =>
+      activeConversation && current === activeConversation.id
+        ? null
+        : (activeConversation?.id ?? null),
+    );
+  }
+
+  if (!hasSelectedConversation) {
     return (
       <div className={shellClass}>
         <div className={contentPaddingClass}>
           <EmptyState
-            title="No conversation selected."
-            description="Pick a conversation or start a new one."
+            title={NO_CONVERSATION_SELECTED_TITLE}
+            description={NO_CONVERSATION_SELECTED_DESCRIPTION}
           />
         </div>
       </div>
@@ -204,13 +221,7 @@ export function ConversationView({
         showAddMembers={showAddMembers}
         showBackButton={showBackButton}
         onBack={onBack}
-        onToggleAddMembers={() =>
-          setAddMembersConversationId((current) =>
-            activeConversation && current === activeConversation.id
-              ? null
-              : (activeConversation?.id ?? null),
-          )
-        }
+        onToggleAddMembers={toggleAddMembers}
       />
 
       {error && (
@@ -219,48 +230,37 @@ export function ConversationView({
         </div>
       )}
 
-      {!error && (conversation.isLoading || latestMessages.isLoading) && (
-        <div className={loadingClass}>Loading conversation...</div>
+      {showLoadingState && (
+        <div className={loadingClass}>{LOADING_CONVERSATION_LABEL}</div>
       )}
 
-      {!error && activeConversation && (
+      {showConversationContent && (
         <>
           <ConversationMessagesList
             messages={messages}
             hasMore={hasMore}
             isLoadingMessages={latestMessages.isLoading}
-            isLoadingOlder={activeOlderState?.isLoading ?? false}
+            isLoadingOlder={isLoadingOlderMessages}
             nextBeforeId={nextBeforeId}
             messagesRef={messagesRef}
             onScroll={handleMessagesScroll}
             onMediaLoad={handleMediaLoad}
-            onLoadOlder={() => void loadOlderMessages()}
+            onLoadOlder={handleLoadOlderMessages}
             conversationKind={activeConversation.kind}
             conversationId={conversationId}
-            onToggleHeart={(messageId) =>
-              toggleReaction.mutate({ conversationId, messageId })
-            }
-            reactionPending={toggleReaction.isPending}
           />
 
-          {canAddMembers && showAddMembers && (
+          {showAddMembersPanel && (
             <div className={addMembersWrapperClass}>
               <AddMembersPanel
                 conversation={activeConversation}
-                onAdded={() => setAddMembersConversationId(null)}
-                onCancel={() => setAddMembersConversationId(null)}
+                onAdded={closeAddMembersPanel}
+                onCancel={closeAddMembersPanel}
               />
             </div>
           )}
 
-          <MessageComposer
-            body={body}
-            images={images}
-            isPending={createMessage.isPending}
-            onBodyChange={setBody}
-            onImagesChange={setImages}
-            onSubmit={() => void sendMessage()}
-          />
+          <MessageComposer conversationId={conversationId} />
         </>
       )}
     </div>

@@ -12,12 +12,24 @@ type FilePackageTabsProps = {
   onChange: (panel: ActivePanel) => void;
 };
 
+const FILE_PACKAGE_SECTIONS_LABEL = 'File package sections';
+const UPLOAD_PACKAGE_TAB_LABEL = 'Upload new package';
+const PACKAGE_LIST_TAB_LABEL = 'My packages list';
+
 export function FilePackageTabs({
   activePanel,
   onChange,
 }: FilePackageTabsProps) {
+  function selectUploadPanel() {
+    onChange('upload');
+  }
+
+  function selectListPanel() {
+    onChange('list');
+  }
+
   return (
-    <div className={tabsClass} aria-label="File package sections">
+    <div className={tabsClass} aria-label={FILE_PACKAGE_SECTIONS_LABEL}>
       <button
         type="button"
         className={joinClasses(
@@ -25,9 +37,9 @@ export function FilePackageTabs({
           activePanel === 'upload' ? activeTabClass : '',
         )}
         aria-pressed={activePanel === 'upload'}
-        onClick={() => onChange('upload')}
+        onClick={selectUploadPanel}
       >
-        Upload new package
+        {UPLOAD_PACKAGE_TAB_LABEL}
       </button>
       <button
         type="button"
@@ -36,9 +48,9 @@ export function FilePackageTabs({
           activePanel === 'list' ? activeTabClass : '',
         )}
         aria-pressed={activePanel === 'list'}
-        onClick={() => onChange('list')}
+        onClick={selectListPanel}
       >
-        My packages list
+        {PACKAGE_LIST_TAB_LABEL}
       </button>
     </div>
   );

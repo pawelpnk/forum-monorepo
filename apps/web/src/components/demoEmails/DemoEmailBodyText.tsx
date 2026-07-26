@@ -11,29 +11,28 @@ type DemoEmailBodyTextProps = {
 export function DemoEmailBodyText({ body }: DemoEmailBodyTextProps) {
   return (
     <div className={bodyClass}>
-      {body.split('\n').map((line, index) => (
-        <p key={`${line}-${index}`}>{renderBodyLine(line)}</p>
-      ))}
+      {body.split('\n').map((line, index) => {
+        const downloadUrl = getDemoEmailDownloadUrl(line);
+        const key = `${line}-${index}`;
+
+        if (downloadUrl) {
+          return (
+            <p key={key}>
+              Download:{' '}
+              <a
+                href={downloadUrl}
+                className={downloadLinkClass}
+                target="_blank"
+                rel="noreferrer"
+              >
+                Download package
+              </a>
+            </p>
+          );
+        }
+
+        return <p key={key}>{line}</p>;
+      })}
     </div>
-  );
-}
-
-function renderBodyLine(line: string) {
-  const downloadUrl = getDemoEmailDownloadUrl(line);
-
-  if (!downloadUrl) return line;
-
-  return (
-    <>
-      Download:{' '}
-      <a
-        href={downloadUrl}
-        className={downloadLinkClass}
-        target="_blank"
-        rel="noreferrer"
-      >
-        Download package
-      </a>
-    </>
   );
 }

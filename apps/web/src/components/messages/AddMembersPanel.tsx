@@ -18,16 +18,33 @@ type Props = {
   onCancel: () => void;
 };
 
+const MAX_CONVERSATION_SLOTS = 10;
+const ADD_PEOPLE_TITLE = 'Add people';
+const ADDING_PEOPLE_LABEL = 'Adding...';
+const ADD_PEOPLE_LABEL = 'Add people';
+const CANCEL_LABEL = 'Cancel';
+
 export function AddMembersPanel({ conversation, onAdded, onCancel }: Props) {
   const addMembers = useAddConversationMembers();
-  const remainingSlots = 10 - conversation.participants.length;
+  const participantIds = conversation.participants.map(
+    (participant) => participant.id,
+  );
+  const remainingSlots =
+    MAX_CONVERSATION_SLOTS - conversation.participants.length;
   const userPicker = useUserSearchPicker({
-    excludeUserIds: conversation.participants.map(
-      (participant) => participant.id,
-    ),
+    excludeUserIds: participantIds,
     maxSelected: remainingSlots,
   });
-  const disabled = addMembers.isPending || remainingSlots <= 0;
+  const selectedUsersCount = userPicker.selectedUsers.length;
+  const pickerBaseDisabled = addMembers.isPending || remainingSlots <= 0;
+  const maxSlotsSelected = selectedUsersCount >= remainingSlots;
+  const pickerDisabled = pickerBaseDisabled || maxSlotsSelected;
+  const pickerInputId = `add-members-${conversation.id}`;
+  const cancelDisabled = addMembers.isPending;
+  const submitDisabled = addMembers.isPending || selectedUsersCount === 0;
+  const submitLabel = addMembers.isPending
+    ? ADDING_PEOPLE_LABEL
+    : ADD_PEOPLE_LABEL;
 
   async function submit() {
     await addMembers.mutateAsync({
@@ -38,19 +55,21 @@ export function AddMembersPanel({ conversation, onAdded, onCancel }: Props) {
     onAdded?.();
   }
 
+  function handleSubmit() {
+    void submit();
+  }
+
   return (
     <div className={panelClass}>
-      <h3 className={titleClass}>Add people</h3>
+      <h3 className={titleClass}>{ADD_PEOPLE_TITLE}</h3>
 
       {addMembers.error && <ErrorState error={addMembers.error} />}
 
       <div className={pickerWrapperClass}>
         <UserSearchPicker
-          inputId={`add-members-${conversation.id}`}
+          inputId={pickerInputId}
           picker={userPicker}
-          disabled={
-            disabled || userPicker.selectedUsers.length >= remainingSlots
-          }
+          disabled={pickerDisabled}
         />
       </div>
 
@@ -59,18 +78,13 @@ export function AddMembersPanel({ conversation, onAdded, onCancel }: Props) {
           <Button
             variant="secondary"
             onClick={onCancel}
-            disabled={addMembers.isPending}
+            disabled={cancelDisabled}
           >
-            Cancel
+            {CANCEL_LABEL}
           </Button>
 
-          <Button
-            onClick={() => void submit()}
-            disabled={
-              addMembers.isPending || userPicker.selectedUsers.length === 0
-            }
-          >
-            {addMembers.isPending ? 'Adding...' : 'Add people'}
+          <Button onClick={handleSubmit} disabled={submitDisabled}>
+            {submitLabel}
           </Button>
         </div>
       </div>

@@ -2,9 +2,16 @@ import { createRef } from 'react';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { Message } from '@forum/shared';
+import type { ApiError, Message } from '@forum/shared';
 import { ConversationMessagesList } from './ConversationMessagesList';
 import { message } from '../../hooks/queries/messages/messageHookTestFixtures';
+import { useToggleMessageReaction } from '../../hooks/queries/messages/useToggleMessageReaction';
+
+type UseToggleMessageReactionReturn = ReturnType<
+  typeof useToggleMessageReaction
+>;
+
+const toggleReactionMutateMock = vi.fn();
 
 vi.mock('../../hooks/queries/messages/useMessageReactionDetails', () => ({
   useMessageReactionDetails: vi.fn(() => ({
@@ -13,9 +20,27 @@ vi.mock('../../hooks/queries/messages/useMessageReactionDetails', () => ({
   })),
 }));
 
+vi.mock('../../hooks/queries/messages/useToggleMessageReaction', () => ({
+  useToggleMessageReaction: vi.fn(),
+}));
+
+function mutationResult<T>(overrides: Partial<T> = {}) {
+  return {
+    mutate: toggleReactionMutateMock,
+    mutateAsync: vi.fn(),
+    error: null,
+    isPending: false,
+    ...overrides,
+  } as T;
+}
+
 describe('ConversationMessagesList', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    toggleReactionMutateMock.mockReset();
+    vi.mocked(useToggleMessageReaction).mockReturnValue(
+      mutationResult<UseToggleMessageReactionReturn>(),
+    );
   });
 
   it('renders messages', () => {
@@ -50,20 +75,40 @@ describe('ConversationMessagesList', () => {
     expect(onLoadOlder).toHaveBeenCalledOnce();
   });
 
-  it('passes heart toggle to MessageItem', async () => {
+  it('toggles hearts for messages in the current conversation', async () => {
     const user = userEvent.setup();
-    const onToggleHeart = vi.fn();
     const otherMessage: Message = {
       ...message,
       author: { id: 2, username: 'bob', role: 'member' },
       mine: false,
     };
 
-    renderMessagesList({ messages: [otherMessage], onToggleHeart });
+    renderMessagesList({ messages: [otherMessage] });
 
     await user.click(screen.getByRole('button', { name: 'Heart message' }));
 
-    expect(onToggleHeart).toHaveBeenCalledWith(10);
+    expect(toggleReactionMutateMock).toHaveBeenCalledWith({
+      conversationId: 3,
+      messageId: 10,
+    });
+  });
+
+  it('shows message reaction errors locally', () => {
+    const error: ApiError = {
+      error: {
+        code: 'validation_error',
+        message: 'Reaction failed',
+        details: {},
+      },
+    };
+
+    vi.mocked(useToggleMessageReaction).mockReturnValue(
+      mutationResult<UseToggleMessageReactionReturn>({ error }),
+    );
+
+    renderMessagesList();
+
+    expect(screen.getByText('Reaction failed')).toBeInTheDocument();
   });
 });
 
@@ -74,7 +119,6 @@ function renderMessagesList({
   isLoadingOlder = false,
   nextBeforeId = null,
   onLoadOlder = vi.fn(),
-  onToggleHeart = vi.fn(),
 }: {
   messages?: Message[];
   hasMore?: boolean;
@@ -82,8 +126,7 @@ function renderMessagesList({
   isLoadingOlder?: boolean;
   nextBeforeId?: number | null;
   onLoadOlder?: () => void;
-  onToggleHeart?: (messageId: number) => void;
-}) {
+} = {}) {
   return render(
     <ConversationMessagesList
       messages={messages}
@@ -96,8 +139,6 @@ function renderMessagesList({
       onLoadOlder={onLoadOlder}
       conversationKind="direct"
       conversationId={3}
-      onToggleHeart={onToggleHeart}
-      reactionPending={false}
     />,
   );
 }

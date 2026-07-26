@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { PostBodyWithMentions } from './PostBodyWithMentions';
+import { BodyWithMentions } from './BodyWithMentions';
 
 vi.mock('@tanstack/react-router', () => ({
   Link: ({
@@ -19,10 +19,10 @@ vi.mock('@tanstack/react-router', () => ({
   ),
 }));
 
-describe('PostBodyWithMentions', () => {
+describe('BodyWithMentions', () => {
   it('highlights active mention', () => {
     render(
-      <PostBodyWithMentions
+      <BodyWithMentions
         body="Hello @alice"
         mentionedUsers={[{ id: 1, username: 'alice' }]}
       />,
@@ -37,7 +37,7 @@ describe('PostBodyWithMentions', () => {
 
   it('does not highlight unknown mention', () => {
     const { container } = render(
-      <PostBodyWithMentions body="Hello @ghost" mentionedUsers={[]} />,
+      <BodyWithMentions body="Hello @ghost" mentionedUsers={[]} />,
     );
 
     expect(container).toHaveTextContent('Hello @ghost');
@@ -46,7 +46,7 @@ describe('PostBodyWithMentions', () => {
 
   it('does not highlight ignored mention when not included', () => {
     const { container } = render(
-      <PostBodyWithMentions
+      <BodyWithMentions
         body="Hello @author"
         mentionedUsers={[{ id: 2, username: 'alice' }]}
       />,
@@ -58,10 +58,7 @@ describe('PostBodyWithMentions', () => {
 
   it('preserves normal text', () => {
     render(
-      <PostBodyWithMentions
-        body="Welcome to the thread."
-        mentionedUsers={[]}
-      />,
+      <BodyWithMentions body="Welcome to the thread." mentionedUsers={[]} />,
     );
 
     expect(screen.getByText('Welcome to the thread.')).toBeInTheDocument();
@@ -69,7 +66,7 @@ describe('PostBodyWithMentions', () => {
 
   it('preserves line breaks and repeated active mentions', () => {
     const { container } = render(
-      <PostBodyWithMentions
+      <BodyWithMentions
         body={`Hi @alice\nThanks @alice`}
         mentionedUsers={[{ id: 1, username: 'alice' }]}
       />,

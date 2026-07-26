@@ -16,6 +16,8 @@ type Props = {
   title: string;
 };
 
+const EMPTY_USER_FOLLOWS_LABEL = 'No followed users yet.';
+
 export function ProfileUserFollowSection({
   isPending,
   items,
@@ -39,7 +41,7 @@ export function ProfileUserFollowSection({
           ))}
         </ul>
       ) : (
-        <p className={emptyClass}>No followed users yet.</p>
+        <p className={emptyClass}>{EMPTY_USER_FOLLOWS_LABEL}</p>
       )}
     </section>
   );

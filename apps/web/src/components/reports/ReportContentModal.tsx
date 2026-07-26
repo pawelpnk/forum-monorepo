@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ChangeEvent } from 'react';
 import type { ReportableType } from '@forum/shared';
 import { useCreateReport } from '../../hooks/queries/reports/useCreateReport';
 import { reportableLabel } from '../../utils/reports/reportableLabel';
@@ -21,6 +21,17 @@ type Props = {
   onClose: () => void;
 };
 
+const REPORT_CONTENT_TITLE_ID = 'report-content-title';
+const REPORT_REASON_INPUT_ID = 'report-reason';
+const REPORT_TITLE_PREFIX = 'Report';
+const REPORT_DESCRIPTION =
+  'Tell the moderation team what looks wrong. A reason is optional.';
+const REASON_LABEL = 'Reason';
+const REASON_PLACEHOLDER = 'Spam, harassment, or other concern...';
+const CANCEL_LABEL = 'Cancel';
+const REPORTING_LABEL = 'Reporting...';
+const SUBMIT_REPORT_LABEL = 'Submit report';
+
 export function ReportContentModal({
   reportableType,
   reportableId,
@@ -28,6 +39,10 @@ export function ReportContentModal({
 }: Props) {
   const [reason, setReason] = useState('');
   const createReport = useCreateReport();
+  const reportTitle = `${REPORT_TITLE_PREFIX} ${reportableLabel(reportableType)}`;
+  const submitReportLabel = createReport.isPending
+    ? REPORTING_LABEL
+    : SUBMIT_REPORT_LABEL;
 
   async function submitReport() {
     await createReport.mutateAsync({
@@ -38,33 +53,35 @@ export function ReportContentModal({
     onClose();
   }
 
+  function changeReason(event: ChangeEvent<HTMLTextAreaElement>) {
+    setReason(event.target.value);
+  }
+
   return (
     <div className={backdropClass} role="presentation">
       <div
         aria-modal="true"
         className={modalClass}
         role="dialog"
-        aria-labelledby="report-content-title"
+        aria-labelledby={REPORT_CONTENT_TITLE_ID}
       >
-        <h2 id="report-content-title" className={titleClass}>
-          Report {reportableLabel(reportableType)}
+        <h2 id={REPORT_CONTENT_TITLE_ID} className={titleClass}>
+          {reportTitle}
         </h2>
-        <p className={descriptionClass}>
-          Tell the moderation team what looks wrong. A reason is optional.
-        </p>
+        <p className={descriptionClass}>{REPORT_DESCRIPTION}</p>
 
         <div className={formClass}>
           {createReport.error && <ErrorState error={createReport.error} />}
 
-          <label className={labelClass} htmlFor="report-reason">
-            Reason
+          <label className={labelClass} htmlFor={REPORT_REASON_INPUT_ID}>
+            {REASON_LABEL}
           </label>
           <textarea
-            id="report-reason"
+            id={REPORT_REASON_INPUT_ID}
             className={textareaClass}
             maxLength={500}
-            onChange={(event) => setReason(event.target.value)}
-            placeholder="Spam, harassment, or other concern..."
+            onChange={changeReason}
+            placeholder={REASON_PLACEHOLDER}
             value={reason}
             disabled={createReport.isPending}
           />
@@ -75,10 +92,10 @@ export function ReportContentModal({
               onClick={onClose}
               disabled={createReport.isPending}
             >
-              Cancel
+              {CANCEL_LABEL}
             </Button>
             <Button onClick={submitReport} disabled={createReport.isPending}>
-              {createReport.isPending ? 'Reporting...' : 'Submit report'}
+              {submitReportLabel}
             </Button>
           </div>
         </div>

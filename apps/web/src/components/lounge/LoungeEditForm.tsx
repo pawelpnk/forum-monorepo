@@ -1,3 +1,4 @@
+import type { ChangeEvent } from 'react';
 import { useEmojiTextarea } from '../../hooks/ui/emoji/useEmojiTextarea';
 import { EmojiPickerButton } from '../../ui/emoji/EmojiPickerButton';
 import { Button } from '../../ui/primitives/button/Button';
@@ -17,6 +18,10 @@ type Props = {
   onSave: () => void;
 };
 
+const SAVING_LABEL = 'Saving...';
+const SAVE_LABEL = 'Save';
+const CANCEL_LABEL = 'Cancel';
+
 export function LoungeEditForm({
   ariaLabel,
   body,
@@ -29,6 +34,12 @@ export function LoungeEditForm({
     value: body,
     onChange: onBodyChange,
   });
+  const saveDisabled = isPending || body.trim().length === 0;
+  const saveButtonLabel = isPending ? SAVING_LABEL : SAVE_LABEL;
+
+  function changeBody(event: ChangeEvent<HTMLTextAreaElement>) {
+    onBodyChange(event.target.value);
+  }
 
   return (
     <div className={editFormClass}>
@@ -36,7 +47,7 @@ export function LoungeEditForm({
         ref={textareaRef}
         aria-label={ariaLabel}
         value={body}
-        onChange={(event) => onBodyChange(event.target.value)}
+        onChange={changeBody}
         disabled={isPending}
       />
 
@@ -51,14 +62,10 @@ export function LoungeEditForm({
           onClick={onCancel}
           disabled={isPending}
         >
-          Cancel
+          {CANCEL_LABEL}
         </Button>
-        <Button
-          size="sm"
-          onClick={onSave}
-          disabled={isPending || body.trim().length === 0}
-        >
-          {isPending ? 'Saving...' : 'Save'}
+        <Button size="sm" onClick={onSave} disabled={saveDisabled}>
+          {saveButtonLabel}
         </Button>
       </div>
     </div>

@@ -15,12 +15,23 @@ type Props = {
   onUnfollow: (item: SubscriptionItem) => void;
 };
 
+const UNFOLLOW_LABEL = 'Unfollow';
+const UNREAD_SUFFIX = 'unread';
+
 export function ProfileSubscriptionItem({
   isPending,
   item,
   onOpenUrl,
   onUnfollow,
 }: Props) {
+  function openCurrentUrl(event: MouseEvent<HTMLAnchorElement>) {
+    onOpenUrl(event, item.last_target_url);
+  }
+
+  function unfollowCurrentItem() {
+    onUnfollow(item);
+  }
+
   return (
     <li className={itemClass}>
       <div className={itemHeaderClass}>
@@ -28,20 +39,22 @@ export function ProfileSubscriptionItem({
           <a
             href={item.last_target_url}
             className={itemLinkClass}
-            onClick={(event) => onOpenUrl(event, item.last_target_url)}
+            onClick={openCurrentUrl}
           >
             {item.title ?? item.excerpt ?? `${item.type} #${item.id}`}
           </a>
-          <div className={itemMetaClass}>{item.unread_count} unread</div>
+          <div className={itemMetaClass}>
+            {item.unread_count} {UNREAD_SUFFIX}
+          </div>
         </div>
 
         <Button
           variant="secondary"
           size="sm"
-          onClick={() => onUnfollow(item)}
+          onClick={unfollowCurrentItem}
           disabled={isPending}
         >
-          Unfollow
+          {UNFOLLOW_LABEL}
         </Button>
       </div>
     </li>

@@ -13,23 +13,31 @@ type Props = {
   onCancel: () => void;
 };
 
+const DELETE_REPORT_CONTENT_MESSAGE =
+  'Delete this reported content and mark the report reviewed?';
+const DELETING_CONTENT_LABEL = 'Deleting...';
+const DELETE_CONTENT_LABEL = 'Delete content';
+const CANCEL_LABEL = 'Cancel';
+
 export function AdminReportDeleteDialog({
   isPending,
   onConfirm,
   onCancel,
 }: Props) {
+  const deleteContentLabel = isPending
+    ? DELETING_CONTENT_LABEL
+    : DELETE_CONTENT_LABEL;
+
   return (
     <div className={confirmBackdropClass} role="presentation">
       <Card aria-modal="true" className={confirmClass} role="dialog">
-        <p className={metaClass}>
-          Delete this reported content and mark the report reviewed?
-        </p>
+        <p className={metaClass}>{DELETE_REPORT_CONTENT_MESSAGE}</p>
         <div className={actionsClass}>
           <Button onClick={onConfirm} disabled={isPending}>
-            {isPending ? 'Deleting...' : 'Delete content'}
+            {deleteContentLabel}
           </Button>
           <Button variant="secondary" onClick={onCancel}>
-            Cancel
+            {CANCEL_LABEL}
           </Button>
         </div>
       </Card>

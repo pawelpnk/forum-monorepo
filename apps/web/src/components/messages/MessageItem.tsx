@@ -38,6 +38,19 @@ type Props = {
   reactionPending?: boolean;
 };
 
+const SEEN_LABEL = 'Seen';
+const SENT_LABEL = 'Sent';
+const REMOVE_HEART_LABEL = 'Remove heart';
+const HEART_MESSAGE_LABEL = 'Heart message';
+const NOBODY_YET_LABEL = 'Nobody yet';
+const NOBODY_LABEL = 'Nobody';
+const LOADING_DETAILS_LABEL = 'Loading...';
+const SHOW_HEART_REACTIONS_LABEL = 'Show heart reactions';
+const SHOW_SEEN_DETAILS_LABEL = 'Show seen details';
+const READ_BY_TITLE = 'Read by';
+const UNREAD_BY_TITLE = 'Unread by';
+const HEARTS_TITLE = 'Hearts';
+
 export function MessageItem({
   conversationKind,
   message,
@@ -53,66 +66,87 @@ export function MessageItem({
     showReactionDetails,
   );
 
+  const messageImages = message.images ?? [];
+  const messageTimestamp = formatMessageTimestamp(message.created_at);
+  const authorOnline = message.author.online ?? false;
+  const heartCount = message.heart_count;
+  const isHeartedByCurrentUser = message.hearted_by_current_user;
   const otherReaders = message.read_by.filter(
     (participant) => participant.id !== message.author.id,
   );
   const directSeen = message.mine && otherReaders.length > 0;
   const directMessageStatus =
     conversationKind === 'direct' && message.mine
-      ? ` - ${directSeen ? 'Seen' : 'Sent'}`
+      ? ` - ${directSeen ? SEEN_LABEL : SENT_LABEL}`
       : '';
-  const showHeartSection = !message.mine || message.heart_count > 0;
+  const showHeartSection = !message.mine || heartCount > 0;
   const showHeartAction = !message.mine;
-  const showHeartCount = message.heart_count > 0;
+  const showHeartCount = heartCount > 0;
   const showSeenDetailsAction = conversationKind === 'room';
-  const heartButtonLabel = message.hearted_by_current_user
-    ? 'Remove heart'
-    : 'Heart message';
+  const heartButtonLabel = isHeartedByCurrentUser
+    ? REMOVE_HEART_LABEL
+    : HEART_MESSAGE_LABEL;
+  const rowClassName = joinClasses(
+    rowBaseClass,
+    message.mine ? mineRowClass : otherRowClass,
+  );
+  const bubbleClassName = joinClasses(
+    bubbleBaseClass,
+    message.mine ? mineBubbleClass : otherBubbleClass,
+  );
+  const heartButtonClassName = joinClasses(
+    iconButtonClass,
+    isHeartedByCurrentUser ? activeIconButtonClass : null,
+  );
   const readByNames = message.read_by
     .map((participant) => participant.username)
     .join(', ');
   const unreadByNames = message.unread_by
     .map((participant) => participant.username)
     .join(', ');
+  const readDetailsText = readByNames || NOBODY_YET_LABEL;
+  const unreadDetailsText = unreadByNames || NOBODY_LABEL;
   const heartReactionNames = (reactionDetails.data?.hearts ?? [])
     .map((participant) => participant.username)
     .join(', ');
   const reactionDetailsText = reactionDetails.isLoading
-    ? 'Loading...'
-    : heartReactionNames || 'Nobody yet';
+    ? LOADING_DETAILS_LABEL
+    : heartReactionNames || NOBODY_YET_LABEL;
+
+  function handleToggleHeart() {
+    onToggleHeart(message.id);
+  }
+
+  function toggleReactionDetails() {
+    setShowReactionDetails((current) => !current);
+  }
+
+  function toggleReadDetails() {
+    setShowReadDetails((current) => !current);
+  }
 
   return (
-    <div
-      className={joinClasses(
-        rowBaseClass,
-        message.mine ? mineRowClass : otherRowClass,
-      )}
-    >
+    <div className={rowClassName}>
       {!message.mine && (
         <div className={avatarWrapperClass}>
           <Avatar user={message.author} size="xs" />
         </div>
       )}
-      <div
-        className={joinClasses(
-          bubbleBaseClass,
-          message.mine ? mineBubbleClass : otherBubbleClass,
-        )}
-      >
+      <div className={bubbleClassName}>
         {!message.mine && (
           <div className={authorClass}>
             <span>{message.author.username}</span>
-            <UserPresenceDot online={message.author.online ?? false} />
+            <UserPresenceDot online={authorOnline} />
           </div>
         )}
         {message.body && <div className={bodyClass}>{message.body}</div>}
         <ImageGrid
-          images={message.images ?? []}
+          images={messageImages}
           variant="message"
           onMediaLoad={onMediaLoad}
         />
         <div className={metaClass}>
-          {formatMessageTimestamp(message.created_at)}
+          {messageTimestamp}
           {directMessageStatus}
         </div>
 
@@ -122,15 +156,10 @@ export function MessageItem({
               {showHeartAction ? (
                 <button
                   type="button"
-                  className={joinClasses(
-                    iconButtonClass,
-                    message.hearted_by_current_user
-                      ? activeIconButtonClass
-                      : null,
-                  )}
+                  className={heartButtonClassName}
                   aria-label={heartButtonLabel}
-                  aria-pressed={message.hearted_by_current_user}
-                  onClick={() => onToggleHeart(message.id)}
+                  aria-pressed={isHeartedByCurrentUser}
+                  onClick={handleToggleHeart}
                   disabled={reactionPending}
                 >
                   ♥
@@ -145,10 +174,10 @@ export function MessageItem({
                 <button
                   type="button"
                   className={countButtonClass}
-                  aria-label="Show heart reactions"
-                  onClick={() => setShowReactionDetails((current) => !current)}
+                  aria-label={SHOW_HEART_REACTIONS_LABEL}
+                  onClick={toggleReactionDetails}
                 >
-                  {message.heart_count}
+                  {heartCount}
                 </button>
               )}
             </span>
@@ -158,10 +187,10 @@ export function MessageItem({
             <button
               type="button"
               className={seenButtonClass}
-              aria-label="Show seen details"
-              onClick={() => setShowReadDetails((current) => !current)}
+              aria-label={SHOW_SEEN_DETAILS_LABEL}
+              onClick={toggleReadDetails}
             >
-              Seen
+              {SEEN_LABEL}
             </button>
           )}
         </div>
@@ -169,23 +198,19 @@ export function MessageItem({
         {showReadDetails && (
           <div className={detailsClass}>
             <div>
-              <div className={detailsTitleClass}>Read by</div>
-              <div className={detailsListClass}>
-                {readByNames || 'Nobody yet'}
-              </div>
+              <div className={detailsTitleClass}>{READ_BY_TITLE}</div>
+              <div className={detailsListClass}>{readDetailsText}</div>
             </div>
             <div className={unreadDetailsClass}>
-              <div className={detailsTitleClass}>Unread by</div>
-              <div className={detailsListClass}>
-                {unreadByNames || 'Nobody'}
-              </div>
+              <div className={detailsTitleClass}>{UNREAD_BY_TITLE}</div>
+              <div className={detailsListClass}>{unreadDetailsText}</div>
             </div>
           </div>
         )}
 
         {showReactionDetails && (
           <div className={detailsClass}>
-            <div className={detailsTitleClass}>Hearts</div>
+            <div className={detailsTitleClass}>{HEARTS_TITLE}</div>
             <div className={detailsListClass}>{reactionDetailsText}</div>
           </div>
         )}

@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import type { Post } from '@forum/shared';
+import { usePostReactionDetails } from '../../hooks/queries/posts/usePostReactionDetails';
 import { useTogglePostReaction } from '../../hooks/queries/posts/useTogglePostReaction';
 import { ErrorState } from '../../ui/feedback/ErrorState';
 import { DislikeIcon, LikeIcon, ReactionsIcon } from '../../ui/icons';
 import { joinClasses } from '../../helpers/joinClasses';
-import { PostReactionDetailsModal } from './PostReactionDetailsModal';
+import { ReactionDetailsModal } from '../reactions/ReactionDetailsModal';
 import {
   containerClass,
   controlsClass,
@@ -20,9 +21,22 @@ type Props = {
   post: Post;
 };
 
+const VIEW_REACTIONS_LABEL = 'View reactions';
+const POST_REACTION_SCORE_LABEL = 'Post reaction score';
+const LIKE_POST_LABEL = 'Like post';
+const DISLIKE_POST_LABEL = 'Dislike post';
+const LIKE_TITLE = 'Like';
+const DISLIKE_TITLE = 'Dislike';
+const REACTIONS_MODAL_TITLE = 'Reactions';
+
 export function PostReactionControls({ topicId, post }: Props) {
   const toggleReaction = useTogglePostReaction(topicId);
   const [isDetailsOpen, setIsDetailsOpen] = useState(false);
+  const reactionDetails = usePostReactionDetails(
+    topicId,
+    post.id,
+    isDetailsOpen,
+  );
 
   const likeClass = joinClasses(
     iconButtonClass,
@@ -33,20 +47,39 @@ export function PostReactionControls({ topicId, post }: Props) {
     post.my_reaction === 'dislike' ? activeDislikeClass : null,
   );
 
+  function closeReactionDetails() {
+    setIsDetailsOpen(false);
+  }
+
+  function openReactionDetails() {
+    setIsDetailsOpen(true);
+  }
+
+  function likePost() {
+    toggleReaction.mutate({ postId: post.id, kind: 'like' });
+  }
+
+  function dislikePost() {
+    toggleReaction.mutate({ postId: post.id, kind: 'dislike' });
+  }
+
   return (
     <div className={containerClass}>
       <div className={controlsClass}>
         <button
           type="button"
           className={iconButtonClass}
-          aria-label="View reactions"
-          title="View reactions"
-          onClick={() => setIsDetailsOpen(true)}
+          aria-label={VIEW_REACTIONS_LABEL}
+          title={VIEW_REACTIONS_LABEL}
+          onClick={openReactionDetails}
         >
           <ReactionsIcon />
         </button>
 
-        <span aria-label="Post reaction score" className={scoreBadgeClass}>
+        <span
+          aria-label={POST_REACTION_SCORE_LABEL}
+          className={scoreBadgeClass}
+        >
           {post.reaction_score}
         </span>
 
@@ -54,12 +87,10 @@ export function PostReactionControls({ topicId, post }: Props) {
           <>
             <button
               type="button"
-              aria-label="Like post"
-              title="Like"
+              aria-label={LIKE_POST_LABEL}
+              title={LIKE_TITLE}
               className={likeClass}
-              onClick={() =>
-                toggleReaction.mutate({ postId: post.id, kind: 'like' })
-              }
+              onClick={likePost}
               disabled={toggleReaction.isPending}
             >
               <LikeIcon />
@@ -67,12 +98,10 @@ export function PostReactionControls({ topicId, post }: Props) {
 
             <button
               type="button"
-              aria-label="Dislike post"
-              title="Dislike"
+              aria-label={DISLIKE_POST_LABEL}
+              title={DISLIKE_TITLE}
               className={dislikeClass}
-              onClick={() =>
-                toggleReaction.mutate({ postId: post.id, kind: 'dislike' })
-              }
+              onClick={dislikePost}
               disabled={toggleReaction.isPending}
             >
               <DislikeIcon />
@@ -87,12 +116,16 @@ export function PostReactionControls({ topicId, post }: Props) {
         </div>
       )}
 
-      <PostReactionDetailsModal
-        topicId={topicId}
-        postId={post.id}
-        open={isDetailsOpen}
-        onClose={() => setIsDetailsOpen(false)}
-      />
+      {isDetailsOpen && (
+        <ReactionDetailsModal
+          open={isDetailsOpen}
+          onClose={closeReactionDetails}
+          title={REACTIONS_MODAL_TITLE}
+          data={reactionDetails.data}
+          isLoading={reactionDetails.isLoading}
+          error={reactionDetails.error}
+        />
+      )}
     </div>
   );
 }

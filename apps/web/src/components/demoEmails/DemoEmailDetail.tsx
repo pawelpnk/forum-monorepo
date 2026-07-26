@@ -18,6 +18,16 @@ type DemoEmailDetailProps = {
   isMarkingRead: boolean;
 };
 
+const LOADING_EMAIL_LABEL = 'Loading email...';
+const SELECT_EMAIL_TITLE = 'Select an email';
+const TO_LABEL = 'To';
+const KIND_LABEL = 'Kind';
+const CREATED_LABEL = 'Created';
+const STATUS_LABEL = 'Status';
+const UNREAD_STATUS_LABEL = 'Unread';
+const READ_STATUS_LABEL = 'Read';
+const MARKING_READ_LABEL = 'Marking read...';
+
 export function DemoEmailDetail({
   email,
   isLoading,
@@ -27,15 +37,21 @@ export function DemoEmailDetail({
     return (
       <Card>
         <div className={detailClass}>
-          <p className={loadingClass}>Loading email...</p>
+          <p className={loadingClass}>{LOADING_EMAIL_LABEL}</p>
         </div>
       </Card>
     );
   }
 
   if (!email) {
-    return <EmptyState title="Select an email" />;
+    return <EmptyState title={SELECT_EMAIL_TITLE} />;
   }
+
+  const statusLabel =
+    email.read_at === null ? UNREAD_STATUS_LABEL : READ_STATUS_LABEL;
+  const readBadgeLabel = isMarkingRead
+    ? MARKING_READ_LABEL
+    : UNREAD_STATUS_LABEL;
 
   return (
     <Card>
@@ -43,16 +59,24 @@ export function DemoEmailDetail({
         <div>
           <h2 className={detailTitleClass}>{email.subject}</h2>
           <div className={detailMetaClass}>
-            <div>To: {email.recipient_email}</div>
-            <div>Kind: {email.kind}</div>
-            <div>Created: {formatTimestamp(email.created_at)}</div>
-            <div>Status: {email.read_at === null ? 'Unread' : 'Read'}</div>
+            <div>
+              {TO_LABEL}: {email.recipient_email}
+            </div>
+            <div>
+              {KIND_LABEL}: {email.kind}
+            </div>
+            <div>
+              {CREATED_LABEL}: {formatTimestamp(email.created_at)}
+            </div>
+            <div>
+              {STATUS_LABEL}: {statusLabel}
+            </div>
           </div>
         </div>
 
         {email.read_at === null && (
           <Button type="button" variant="secondary" size="sm" disabled>
-            {isMarkingRead ? 'Marking read...' : 'Unread'}
+            {readBadgeLabel}
           </Button>
         )}
 

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ChangeEvent } from 'react';
 import { Link } from '@tanstack/react-router';
 import type { Post } from '@forum/shared';
 import { useCreateBookmark } from '../../hooks/queries/bookmarks/useCreateBookmark';
@@ -10,7 +10,6 @@ import { joinClasses } from '../../helpers/joinClasses';
 import { formatPostTimestamp } from '../../utils/posts/formatPostTimestamp';
 import { EmojiPickerButton } from '../../ui/emoji/EmojiPickerButton';
 import { ErrorState } from '../../ui/feedback/ErrorState';
-import { BookmarkIcon, DeleteIcon, EditIcon, ReportIcon } from '../../ui/icons';
 import { Button } from '../../ui/primitives/button/Button';
 import { Card } from '../../ui/primitives/card/Card';
 import { Textarea } from '../../ui/primitives/textarea/Textarea';
@@ -18,7 +17,8 @@ import { Avatar } from '../../ui/media/Avatar';
 import { ImageGrid } from '../../ui/media/ImageGrid';
 import { ReportContentModal } from '../reports/ReportContentModal';
 import { PollView } from '../polls/PollView';
-import { PostBodyWithMentions } from './PostBodyWithMentions';
+import { BodyWithMentions } from './BodyWithMentions';
+import { PostActions } from './PostActions';
 import { PostReactionControls } from './PostReactionControls';
 import {
   postCardClass,
@@ -38,8 +38,6 @@ import {
   contentClass,
   dividerClass,
   actionBarClass,
-  moderationActionsClass,
-  iconActionButtonClass,
   editFormClass,
   editFooterClass,
   editToolsClass,
@@ -53,6 +51,14 @@ type Props = {
   topicId: number;
 };
 
+const ONLINE_LABEL = 'Online';
+const OFFLINE_LABEL = 'Offline';
+const SAVING_POST_LABEL = 'Saving...';
+const SAVE_POST_LABEL = 'Save';
+const CANCEL_LABEL = 'Cancel';
+const DELETE_POST_CONFIRM_MESSAGE = 'Delete this post?';
+const ADMIN_BADGE_LABEL = 'Admin';
+
 export function PostCard({
   displayNumber,
   isHighlighted,
@@ -62,7 +68,6 @@ export function PostCard({
   const [isEditing, setIsEditing] = useState(false);
   const [reportOpen, setReportOpen] = useState(false);
   const [draftBody, setDraftBody] = useState(post.body);
-  const authorStatus = post.author.online ? 'Online' : 'Offline';
   const updatePost = useUpdatePost(topicId);
   const deletePost = useDeletePost(topicId);
   const createBookmark = useCreateBookmark();
@@ -77,6 +82,31 @@ export function PostCard({
     deletePost.error ??
     createBookmark.error ??
     deleteBookmark.error;
+  const postElementId = `post-${post.id}`;
+  const postCardClassName = joinClasses(
+    postCardClass,
+    isHighlighted ? highlightedPostClass : '',
+  );
+  const authorParams = { username: post.author.username };
+  const isAuthorAdmin = post.author.role === 'admin';
+  const authorStatus = post.author.online ? ONLINE_LABEL : OFFLINE_LABEL;
+  const authorPresenceClassName = joinClasses(
+    presenceDotClass,
+    post.author.online ? onlinePresenceDotClass : offlinePresenceDotClass,
+  );
+  const formattedTimestamp = formatPostTimestamp(post.created_at);
+  const postImages = post.images ?? [];
+  const isUpdatingPost = updatePost.isPending;
+  const trimmedDraftBody = draftBody.trim();
+  const savePostDisabled = isUpdatingPost || trimmedDraftBody.length === 0;
+  const savePostLabel = isUpdatingPost ? SAVING_POST_LABEL : SAVE_POST_LABEL;
+  const editPostAriaLabel = `Edit post ${displayNumber}`;
+  const postBookmarkVariables = {
+    bookmarkableType: 'Post' as const,
+    bookmarkableId: post.id,
+  };
+  const bookmarkPending = createBookmark.isPending || deleteBookmark.isPending;
+  const deletePostDisabled = deletePost.isPending;
 
   function startEditing() {
     setIsEditing(true);
@@ -102,46 +132,47 @@ export function PostCard({
   }
 
   function confirmDelete() {
-    if (!window.confirm('Delete this post?')) return;
+    if (!window.confirm(DELETE_POST_CONFIRM_MESSAGE)) return;
 
     deletePost.mutate(post.id);
   }
 
   function togglePostBookmark() {
-    const variables = {
-      bookmarkableType: 'Post' as const,
-      bookmarkableId: post.id,
-    };
-
     if (post.bookmarked) {
-      deleteBookmark.mutate(variables);
+      deleteBookmark.mutate(postBookmarkVariables);
     } else {
-      createBookmark.mutate(variables);
+      createBookmark.mutate(postBookmarkVariables);
     }
+  }
+
+  function openReportModal() {
+    setReportOpen(true);
+  }
+
+  function closeReportModal() {
+    setReportOpen(false);
+  }
+
+  function changeDraftBody(event: ChangeEvent<HTMLTextAreaElement>) {
+    setDraftBody(event.target.value);
   }
 
   return (
     <li>
-      <Card
-        id={`post-${post.id}`}
-        className={joinClasses(
-          postCardClass,
-          isHighlighted ? highlightedPostClass : '',
-        )}
-      >
+      <Card id={postElementId} className={postCardClassName}>
         {isEditing ? (
           <div className={editFormClass}>
             <Textarea
               ref={textareaRef}
-              aria-label={`Edit post ${displayNumber}`}
+              aria-label={editPostAriaLabel}
               value={draftBody}
-              onChange={(event) => setDraftBody(event.target.value)}
-              disabled={updatePost.isPending}
+              onChange={changeDraftBody}
+              disabled={isUpdatingPost}
             />
 
             <div className={editToolsClass}>
               <EmojiPickerButton
-                disabled={updatePost.isPending}
+                disabled={isUpdatingPost}
                 onEmojiSelect={insertEmoji}
               />
             </div>
@@ -151,16 +182,12 @@ export function PostCard({
                 variant="secondary"
                 size="sm"
                 onClick={cancelEditing}
-                disabled={updatePost.isPending}
+                disabled={isUpdatingPost}
               >
-                Cancel
+                {CANCEL_LABEL}
               </Button>
-              <Button
-                size="sm"
-                onClick={savePost}
-                disabled={updatePost.isPending || draftBody.trim().length === 0}
-              >
-                {updatePost.isPending ? 'Saving...' : 'Save'}
+              <Button size="sm" onClick={savePost} disabled={savePostDisabled}>
+                {savePostLabel}
               </Button>
             </div>
           </div>
@@ -174,26 +201,23 @@ export function PostCard({
                   <div className={authorRowClass}>
                     <Link
                       to="/users/$username"
-                      params={{ username: post.author.username }}
+                      params={authorParams}
                       className={authorLinkClass}
                     >
                       {post.author.username}
                     </Link>
 
-                    {post.author.role === 'admin' && (
-                      <span className={adminBadgeClass}>Admin</span>
+                    {isAuthorAdmin && (
+                      <span className={adminBadgeClass}>
+                        {ADMIN_BADGE_LABEL}
+                      </span>
                     )}
                   </div>
 
                   <div className={authorStatusClass}>
                     <span
                       aria-hidden="true"
-                      className={joinClasses(
-                        presenceDotClass,
-                        post.author.online
-                          ? onlinePresenceDotClass
-                          : offlinePresenceDotClass,
-                      )}
+                      className={authorPresenceClassName}
                     />
                     <span aria-label={authorStatus}>{authorStatus}</span>
                   </div>
@@ -204,85 +228,35 @@ export function PostCard({
                 <time
                   className={timestampClass}
                   dateTime={post.created_at}
-                  title={formatPostTimestamp(post.created_at)}
+                  title={formattedTimestamp}
                 >
-                  {formatPostTimestamp(post.created_at)}
+                  {formattedTimestamp}
                 </time>
                 <span className={postNumberClass}>{displayNumber}</span>
               </div>
             </div>
 
             <div className={contentClass}>
-              <PostBodyWithMentions
+              <BodyWithMentions
                 body={post.body}
                 mentionedUsers={post.mentioned_users}
               />
-              <ImageGrid images={post.images ?? []} />
+              <ImageGrid images={postImages} />
               {post.poll && <PollView poll={post.poll} topicId={topicId} />}
             </div>
 
             <div className={dividerClass} />
 
             <div className={actionBarClass}>
-              <div className={moderationActionsClass}>
-                {post.can_bookmark && (
-                  <Button
-                    variant="secondary"
-                    size="sm"
-                    className={iconActionButtonClass}
-                    aria-label={
-                      post.bookmarked ? 'Remove bookmark' : 'Save post'
-                    }
-                    title={post.bookmarked ? 'Saved' : 'Save'}
-                    onClick={togglePostBookmark}
-                    disabled={
-                      createBookmark.isPending || deleteBookmark.isPending
-                    }
-                  >
-                    <BookmarkIcon filled={post.bookmarked} />
-                  </Button>
-                )}
-
-                {post.can_edit && (
-                  <Button
-                    variant="secondary"
-                    size="sm"
-                    className={iconActionButtonClass}
-                    aria-label="Edit post"
-                    title="Edit"
-                    onClick={startEditing}
-                  >
-                    <EditIcon />
-                  </Button>
-                )}
-
-                {post.can_report && (
-                  <Button
-                    variant="secondary"
-                    size="sm"
-                    className={iconActionButtonClass}
-                    aria-label="Report post"
-                    title="Report"
-                    onClick={() => setReportOpen(true)}
-                  >
-                    <ReportIcon />
-                  </Button>
-                )}
-
-                {post.can_delete && (
-                  <Button
-                    variant="secondary"
-                    size="sm"
-                    className={iconActionButtonClass}
-                    aria-label="Delete post"
-                    title="Delete"
-                    onClick={confirmDelete}
-                    disabled={deletePost.isPending}
-                  >
-                    <DeleteIcon />
-                  </Button>
-                )}
-              </div>
+              <PostActions
+                bookmarkDisabled={bookmarkPending}
+                deleteDisabled={deletePostDisabled}
+                post={post}
+                onDelete={confirmDelete}
+                onReport={openReportModal}
+                onStartEditing={startEditing}
+                onToggleBookmark={togglePostBookmark}
+              />
 
               <PostReactionControls topicId={topicId} post={post} />
             </div>
@@ -295,7 +269,7 @@ export function PostCard({
           <ReportContentModal
             reportableType="Post"
             reportableId={post.id}
-            onClose={() => setReportOpen(false)}
+            onClose={closeReportModal}
           />
         )}
       </Card>
