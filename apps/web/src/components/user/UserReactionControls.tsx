@@ -17,44 +17,62 @@ type Props = {
   user: PublicUser;
 };
 
+const USER_REACTION_SCORE_LABEL = 'User reaction score';
+const LIKE_USER_LABEL = 'Like user';
+const DISLIKE_USER_LABEL = 'Dislike user';
+const LIKE_BUTTON_TEXT = '▲ Like';
+const DISLIKE_BUTTON_TEXT = '▼ Dislike';
+
 export function UserReactionControls({ username, user }: Props) {
   const toggleReaction = useToggleUserReaction(username);
+  const isTogglingReaction = toggleReaction.isPending;
+  const hasLikedUser = user.my_reaction === 'like';
+  const hasDislikedUser = user.my_reaction === 'dislike';
+  const reactionScoreLabel = `Score ${user.reaction_score}`;
 
   const likeClass = joinClasses(
     buttonBaseClass,
-    user.my_reaction === 'like' ? activeLikeClass : inactiveButtonClass,
+    hasLikedUser ? activeLikeClass : inactiveButtonClass,
   );
 
   const dislikeClass = joinClasses(
     buttonBaseClass,
-    user.my_reaction === 'dislike' ? activeDislikeClass : inactiveButtonClass,
+    hasDislikedUser ? activeDislikeClass : inactiveButtonClass,
   );
+
+  function likeUser() {
+    toggleReaction.mutate({ kind: 'like' });
+  }
+
+  function dislikeUser() {
+    toggleReaction.mutate({ kind: 'dislike' });
+  }
 
   return (
     <div className={containerClass}>
-      <div aria-label="User reaction score" className={scoreClass}>
-        Score {user.reaction_score}
+      <div aria-label={USER_REACTION_SCORE_LABEL} className={scoreClass}>
+        {reactionScoreLabel}
       </div>
 
       {user.can_react && (
         <div className={controlsClass}>
           <button
             type="button"
-            aria-label="Like user"
+            aria-label={LIKE_USER_LABEL}
             className={likeClass}
-            onClick={() => toggleReaction.mutate({ kind: 'like' })}
-            disabled={toggleReaction.isPending}
+            onClick={likeUser}
+            disabled={isTogglingReaction}
           >
-            ▲ Like
+            {LIKE_BUTTON_TEXT}
           </button>
           <button
             type="button"
-            aria-label="Dislike user"
+            aria-label={DISLIKE_USER_LABEL}
             className={dislikeClass}
-            onClick={() => toggleReaction.mutate({ kind: 'dislike' })}
-            disabled={toggleReaction.isPending}
+            onClick={dislikeUser}
+            disabled={isTogglingReaction}
           >
-            ▼ Dislike
+            {DISLIKE_BUTTON_TEXT}
           </button>
         </div>
       )}
