@@ -18,6 +18,9 @@ type DemoEmailListItemProps = {
   onOpenEmail: (email: DemoEmail) => void;
 };
 
+const UNREAD_EMAIL_LABEL = 'Unread';
+const EMAIL_META_SEPARATOR = ' - ';
+
 export function DemoEmailListItem({
   email,
   isSelected,
@@ -40,10 +43,15 @@ export function DemoEmailListItem({
       >
         <span className={listItemHeaderClass}>
           <span className={subjectClass}>{email.subject}</span>
-          {email.read_at === null && <span className={badgeClass}>Unread</span>}
+          {email.read_at === null && (
+            <span className={badgeClass}>{UNREAD_EMAIL_LABEL}</span>
+          )}
         </span>
         <span className={metaClass}>
-          {email.recipient_email} - {email.kind} -{' '}
+          {email.recipient_email}
+          {EMAIL_META_SEPARATOR}
+          {email.kind}
+          {EMAIL_META_SEPARATOR}
           {formatTimestamp(email.created_at)}
         </span>
       </button>

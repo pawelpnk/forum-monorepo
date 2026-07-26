@@ -34,6 +34,20 @@ type FilePackageCardProps = {
   onToggleVisibility: () => void;
 };
 
+const PUBLIC_VISIBILITY_LABEL = 'Public';
+const PRIVATE_VISIBILITY_LABEL = 'Private';
+const MAKE_PRIVATE_LABEL = 'Make private';
+const MAKE_PUBLIC_LABEL = 'Make public';
+const NEVER_DOWNLOADED_LABEL = 'Never';
+const CREATED_LABEL = 'Created';
+const DOWNLOADS_LABEL = 'Downloads';
+const LAST_DOWNLOADED_LABEL = 'Last downloaded';
+const ARCHIVE_LABEL = 'Archive';
+const DOWNLOAD_LABEL = 'Download';
+const COPY_LINK_LABEL = 'Copy link';
+const COPIED_LABEL = 'Copied!';
+const DELETE_LABEL = 'Delete';
+
 export function FilePackageCard({
   filePackage,
   isCopied,
@@ -48,13 +62,15 @@ export function FilePackageCard({
   const isReady = filePackage.status === 'ready';
   const canCopyPublicLink =
     isReady && filePackage.public_access && Boolean(downloadUrl);
-  const visibilityLabel = filePackage.public_access ? 'Public' : 'Private';
+  const visibilityLabel = filePackage.public_access
+    ? PUBLIC_VISIBILITY_LABEL
+    : PRIVATE_VISIBILITY_LABEL;
   const visibilityActionLabel = filePackage.public_access
-    ? 'Make private'
-    : 'Make public';
+    ? MAKE_PRIVATE_LABEL
+    : MAKE_PUBLIC_LABEL;
   const lastDownloadedLabel = filePackage.last_downloaded_at
     ? formatTimestamp(filePackage.last_downloaded_at)
-    : 'Never';
+    : NEVER_DOWNLOADED_LABEL;
 
   function downloadCurrentPackage(event: MouseEvent<HTMLAnchorElement>) {
     onDownload(event, downloadUrl);
@@ -88,19 +104,19 @@ export function FilePackageCard({
 
       <dl className={metadataGridClass}>
         <div>
-          <dt className={metadataLabelClass}>Created</dt>
+          <dt className={metadataLabelClass}>{CREATED_LABEL}</dt>
           <dd>{formatTimestamp(filePackage.created_at)}</dd>
         </div>
         <div>
-          <dt className={metadataLabelClass}>Downloads</dt>
+          <dt className={metadataLabelClass}>{DOWNLOADS_LABEL}</dt>
           <dd>{filePackage.download_count}</dd>
         </div>
         <div>
-          <dt className={metadataLabelClass}>Last downloaded</dt>
+          <dt className={metadataLabelClass}>{LAST_DOWNLOADED_LABEL}</dt>
           <dd>{lastDownloadedLabel}</dd>
         </div>
         <div>
-          <dt className={metadataLabelClass}>Archive</dt>
+          <dt className={metadataLabelClass}>{ARCHIVE_LABEL}</dt>
           <dd>{filePackage.zip_filename}</dd>
         </div>
       </dl>
@@ -113,7 +129,7 @@ export function FilePackageCard({
             className={downloadLinkClass}
             onClick={downloadCurrentPackage}
           >
-            Download
+            {DOWNLOAD_LABEL}
           </a>
         )}
 
@@ -125,9 +141,11 @@ export function FilePackageCard({
               size="sm"
               onClick={copyCurrentLink}
             >
-              Copy link
+              {COPY_LINK_LABEL}
             </Button>
-            {isCopied && <span className={copiedTextClass}>Copied!</span>}
+            {isCopied && (
+              <span className={copiedTextClass}>{COPIED_LABEL}</span>
+            )}
           </>
         )}
 
@@ -148,7 +166,7 @@ export function FilePackageCard({
           disabled={deletePending}
           onClick={onDelete}
         >
-          Delete
+          {DELETE_LABEL}
         </Button>
       </div>
     </Card>

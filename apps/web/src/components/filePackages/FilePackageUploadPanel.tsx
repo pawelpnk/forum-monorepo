@@ -38,6 +38,22 @@ const defaultUploadFormValues: FilePackageUploadFormValues = {
   public_access: true,
 };
 
+const PACKAGE_NAME_INPUT_ID = 'file-package-name';
+const PACKAGE_FILES_INPUT_ID = 'file-package-files';
+const PACKAGE_PASSWORD_INPUT_ID = 'file-package-password';
+const PACKAGE_NAME_LABEL = 'Package name';
+const FILES_LABEL = 'Files';
+const SELECTED_FILES_SUFFIX = 'selected';
+const TOTAL_UPLOAD_LIMIT_LABEL = 'of 30 MB';
+const PASSWORD_LABEL = 'Password';
+const GENERATED_PASSWORD_HELPER =
+  'Leave blank to receive a generated password.';
+const PUBLIC_ACCESS_LABEL = 'Anyone with the token link can download';
+const PUBLIC_TOKEN_LINK_LABEL = 'Public token link';
+const PRIVATE_TOKEN_LINK_LABEL = 'Private token link';
+const CREATING_PACKAGE_LABEL = 'Creating...';
+const CREATE_PACKAGE_LABEL = 'Create package';
+
 export function FilePackageUploadPanel({
   onCreateStart,
   onCreated,
@@ -63,9 +79,14 @@ export function FilePackageUploadPanel({
   const publicAccessError = errors.public_access?.message;
   const hasSelectedFiles = files.length > 0;
   const publicAccessLabel = publicAccess
-    ? 'Public token link'
-    : 'Private token link';
-  const submitButtonLabel = isPending ? 'Creating...' : 'Create package';
+    ? PUBLIC_TOKEN_LINK_LABEL
+    : PRIVATE_TOKEN_LINK_LABEL;
+  const submitButtonLabel = isPending
+    ? CREATING_PACKAGE_LABEL
+    : CREATE_PACKAGE_LABEL;
+  const selectedFilesSummary = `${files.length} ${SELECTED_FILES_SUFFIX} - ${formatBytes(
+    totalSelectedSize,
+  )} ${TOTAL_UPLOAD_LIMIT_LABEL}`;
 
   async function submitForm(values: FilePackageUploadFormValues) {
     onCreateStart();
@@ -115,11 +136,11 @@ export function FilePackageUploadPanel({
         {createPackage.error && <ErrorState error={createPackage.error} />}
 
         <div className={fieldClass}>
-          <label htmlFor="file-package-name" className={labelClass}>
-            Package name
+          <label htmlFor={PACKAGE_NAME_INPUT_ID} className={labelClass}>
+            {PACKAGE_NAME_LABEL}
           </label>
           <Input
-            id="file-package-name"
+            id={PACKAGE_NAME_INPUT_ID}
             disabled={isPending}
             {...register('name')}
           />
@@ -127,20 +148,18 @@ export function FilePackageUploadPanel({
         </div>
 
         <div className={fieldClass}>
-          <label htmlFor="file-package-files" className={labelClass}>
-            Files
+          <label htmlFor={PACKAGE_FILES_INPUT_ID} className={labelClass}>
+            {FILES_LABEL}
           </label>
           <input
-            id="file-package-files"
+            id={PACKAGE_FILES_INPUT_ID}
             type="file"
             multiple
             className={fileInputClass}
             disabled={isPending}
             onChange={selectFiles}
           />
-          <p className={helperClass}>
-            {files.length} selected - {formatBytes(totalSelectedSize)} of 30 MB
-          </p>
+          <p className={helperClass}>{selectedFilesSummary}</p>
           {filesError && <p className={errorClass}>{filesError}</p>}
           {hasSelectedFiles && (
             <SelectedFilesList
@@ -152,18 +171,16 @@ export function FilePackageUploadPanel({
         </div>
 
         <div className={fieldClass}>
-          <label htmlFor="file-package-password" className={labelClass}>
-            Password
+          <label htmlFor={PACKAGE_PASSWORD_INPUT_ID} className={labelClass}>
+            {PASSWORD_LABEL}
           </label>
           <Input
-            id="file-package-password"
+            id={PACKAGE_PASSWORD_INPUT_ID}
             type="password"
             disabled={isPending}
             {...register('password')}
           />
-          <p className={helperClass}>
-            Leave blank to receive a generated password.
-          </p>
+          <p className={helperClass}>{GENERATED_PASSWORD_HELPER}</p>
         </div>
 
         <label className={checkboxLabelClass}>
@@ -172,7 +189,7 @@ export function FilePackageUploadPanel({
             disabled={isPending}
             {...register('public_access')}
           />
-          Anyone with the token link can download
+          {PUBLIC_ACCESS_LABEL}
         </label>
         {publicAccessError && <p className={errorClass}>{publicAccessError}</p>}
 

@@ -14,33 +14,46 @@ type TwoFactorDemoMailboxProps = {
   pendingDemoEmails: ReturnType<typeof useTwoFactorDemoEmails>;
 };
 
+const DEMO_MAILBOX_TITLE = 'Demo mailbox';
+const LOADING_CODE_EMAIL_LABEL = 'Loading code email...';
+const NO_CODE_EMAIL_MESSAGE =
+  'No code email is available for this challenge yet.';
+const EMAIL_RECIPIENT_PREFIX = 'To';
+
 export function TwoFactorDemoMailbox({
   pendingDemoEmails,
 }: TwoFactorDemoMailboxProps) {
+  const demoEmails = pendingDemoEmails.data?.demo_emails ?? [];
+  const hasDemoEmails = demoEmails.length > 0;
+  const showEmptyMailbox =
+    !pendingDemoEmails.isLoading &&
+    pendingDemoEmails.data !== undefined &&
+    !hasDemoEmails;
+  const showDemoEmailList =
+    pendingDemoEmails.data !== undefined && hasDemoEmails;
+
   return (
     <section className={demoMailboxClass}>
-      <h2 className={demoMailboxTitleClass}>Demo mailbox</h2>
+      <h2 className={demoMailboxTitleClass}>{DEMO_MAILBOX_TITLE}</h2>
       {pendingDemoEmails.isLoading && (
-        <p className={helperTextClass}>Loading code email...</p>
+        <p className={helperTextClass}>{LOADING_CODE_EMAIL_LABEL}</p>
       )}
-      {!pendingDemoEmails.isLoading &&
-        pendingDemoEmails.data?.demo_emails.length === 0 && (
-          <p className={helperTextClass}>
-            No code email is available for this challenge yet.
-          </p>
-        )}
-      {pendingDemoEmails.data &&
-        pendingDemoEmails.data.demo_emails.length > 0 && (
-          <div className={demoEmailListClass}>
-            {pendingDemoEmails.data.demo_emails.map((email) => (
-              <article key={email.id} className={demoEmailItemClass}>
-                <h3 className={demoEmailSubjectClass}>{email.subject}</h3>
-                <p className={demoEmailMetaClass}>To {email.recipient_email}</p>
-                <pre className={demoEmailBodyClass}>{email.body_text}</pre>
-              </article>
-            ))}
-          </div>
-        )}
+      {showEmptyMailbox && (
+        <p className={helperTextClass}>{NO_CODE_EMAIL_MESSAGE}</p>
+      )}
+      {showDemoEmailList && (
+        <div className={demoEmailListClass}>
+          {demoEmails.map((email) => (
+            <article key={email.id} className={demoEmailItemClass}>
+              <h3 className={demoEmailSubjectClass}>{email.subject}</h3>
+              <p className={demoEmailMetaClass}>
+                {EMAIL_RECIPIENT_PREFIX} {email.recipient_email}
+              </p>
+              <pre className={demoEmailBodyClass}>{email.body_text}</pre>
+            </article>
+          ))}
+        </div>
+      )}
     </section>
   );
 }

@@ -13,6 +13,12 @@ import {
 
 type ActivePanel = 'upload' | 'list';
 
+const FILES_TITLE = 'Files';
+const FILES_SUBTITLE =
+  'Create password-protected ZIP packages and manage your downloads.';
+const PACKAGE_CREATED_NOTICE =
+  'Your ZIP is being prepared. The password will be sent to your demo mailbox.';
+
 export function FilePackagesPage() {
   return (
     <AuthenticatedOnly>
@@ -32,19 +38,15 @@ function FilePackagesPageContent() {
   }
 
   function showCreatedNotice() {
-    setNotice(
-      'Your ZIP is being prepared. The password will be sent to your demo mailbox.',
-    );
+    setNotice(PACKAGE_CREATED_NOTICE);
     setActivePanel('list');
   }
 
   return (
     <section className={pageClass}>
       <div className={headerClass}>
-        <h1 className={titleClass}>Files</h1>
-        <p className={subtitleClass}>
-          Create password-protected ZIP packages and manage your downloads.
-        </p>
+        <h1 className={titleClass}>{FILES_TITLE}</h1>
+        <p className={subtitleClass}>{FILES_SUBTITLE}</p>
       </div>
 
       <FilePackageTabs activePanel={activePanel} onChange={setActivePanel} />

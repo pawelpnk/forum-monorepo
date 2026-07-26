@@ -18,6 +18,12 @@ import {
 } from '../../styles/filePackages/FilePackageList';
 import { errorClass } from '../../styles/filePackages/FilePackagesPage';
 
+const DELETE_PACKAGE_CONFIRM_PREFIX = 'Delete';
+const COULD_NOT_COPY_LINK_MESSAGE = 'Could not copy the download link.';
+const DOWNLOAD_FAILED_MESSAGE = 'Download failed.';
+const LOADING_PACKAGES_LABEL = 'Loading packages...';
+const NO_FILE_PACKAGES_TITLE = 'No file packages yet';
+
 export function FilePackageList() {
   const { isAuthenticated } = useAuthAccess();
   const [copiedPackageId, setCopiedPackageId] = useState<number | null>(null);
@@ -35,7 +41,10 @@ export function FilePackageList() {
   }
 
   function deleteFilePackageRecord(filePackage: FilePackage) {
-    if (!window.confirm(`Delete ${filePackage.name}?`)) return;
+    if (
+      !window.confirm(`${DELETE_PACKAGE_CONFIRM_PREFIX} ${filePackage.name}?`)
+    )
+      return;
 
     deletePackage.mutate(filePackage.id);
   }
@@ -56,7 +65,7 @@ export function FilePackageList() {
         );
       }, 2000);
     } catch {
-      setDownloadError('Could not copy the download link.');
+      setDownloadError(COULD_NOT_COPY_LINK_MESSAGE);
     }
   }
 
@@ -72,7 +81,7 @@ export function FilePackageList() {
       await downloadFilePackageArchive(filePackage, downloadUrl);
     } catch (error) {
       setDownloadError(
-        error instanceof Error ? error.message : 'Download failed.',
+        error instanceof Error ? error.message : DOWNLOAD_FAILED_MESSAGE,
       );
     }
   }
@@ -90,11 +99,11 @@ export function FilePackageList() {
 
       {filePackages.isLoading && (
         <Card className={cardClass}>
-          <p className={helperClass}>Loading packages...</p>
+          <p className={helperClass}>{LOADING_PACKAGES_LABEL}</p>
         </Card>
       )}
 
-      {showEmptyPackages && <EmptyState title="No file packages yet" />}
+      {showEmptyPackages && <EmptyState title={NO_FILE_PACKAGES_TITLE} />}
 
       {showPackageList && (
         <ul className={listClass}>

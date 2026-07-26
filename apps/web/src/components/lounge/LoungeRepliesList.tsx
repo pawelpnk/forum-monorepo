@@ -56,6 +56,7 @@ const DELETE_REPLY_LABEL = 'Delete reply';
 const EDIT_TITLE = 'Edit';
 const REPORT_TITLE = 'Report';
 const DELETE_TITLE = 'Delete';
+const LOUNGE_REPLY_REACTION_LABEL = 'lounge reply';
 
 export function LoungeRepliesList({
   expanded,
@@ -350,7 +351,7 @@ export function LoungeRepliesList({
                       </div>
 
                       <LoungeReactionControls
-                        label="lounge reply"
+                        label={LOUNGE_REPLY_REACTION_LABEL}
                         reactionable={reply}
                         isPending={reactionPending}
                         error={reactionError}

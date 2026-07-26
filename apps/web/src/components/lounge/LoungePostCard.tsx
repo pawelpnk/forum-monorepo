@@ -44,6 +44,7 @@ type Props = {
 type PostBookmarkableType = 'LoungePost';
 
 const DELETE_LOUNGE_POST_CONFIRM_MESSAGE = 'Delete this lounge post?';
+const LOUNGE_POST_REACTION_LABEL = 'lounge post';
 
 export function LoungePostCard({
   post,
@@ -212,7 +213,7 @@ export function LoungePostCard({
               />
 
               <LoungeReactionControls
-                label="lounge post"
+                label={LOUNGE_POST_REACTION_LABEL}
                 reactionable={post}
                 isPending={togglePostReaction.isPending}
                 error={togglePostReaction.error}

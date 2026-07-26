@@ -25,6 +25,9 @@ type GameResult = {
   durationMs: number;
 };
 
+const TETRIS_TITLE = 'Tetris';
+const TETRIS_SUBTITLE = 'Arrow keys move and rotate. Space drops the active piece.';
+
 export function TetrisPage() {
   const { user, isAuthenticated } = useAuthAccess();
   const leaderboard = useGameLeaderboard('tetris');
@@ -73,10 +76,8 @@ export function TetrisPage() {
   return (
     <section className={pageClass}>
       <div className={headerClass}>
-        <h1 className={titleClass}>Tetris</h1>
-        <p className={subtitleClass}>
-          Arrow keys move and rotate. Space drops the active piece.
-        </p>
+        <h1 className={titleClass}>{TETRIS_TITLE}</h1>
+        <p className={subtitleClass}>{TETRIS_SUBTITLE}</p>
       </div>
 
       <div className={layoutClass}>

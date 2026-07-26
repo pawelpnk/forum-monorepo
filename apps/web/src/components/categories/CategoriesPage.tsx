@@ -28,6 +28,22 @@ import {
   errorWrapperClass,
 } from '../../styles/categories/CategoriesPage';
 
+const CATEGORIES_TITLE = 'Categories';
+const LOADING_CATEGORIES_LABEL = 'Loading categories...';
+const CATEGORIES_SUBTITLE =
+  'Browse discussion areas and pick a topic to explore.';
+const NEW_CATEGORY_NAME_PLACEHOLDER = 'New category name';
+const DELETE_CATEGORY_CONFIRM_MESSAGE = 'Delete this category?';
+const CREATING_CATEGORY_LABEL = 'Creating...';
+const CREATE_CATEGORY_LABEL = 'Create category';
+const SAVING_CATEGORY_LABEL = 'Saving...';
+const SAVE_CATEGORY_LABEL = 'Save';
+const NO_CATEGORIES_TITLE = 'No categories yet.';
+const OPEN_TOPICS_META_LABEL = 'Open topics in this category';
+const CANCEL_LABEL = 'Cancel';
+const EDIT_LABEL = 'Edit';
+const DELETE_LABEL = 'Delete';
+
 export function CategoriesPage() {
   const { isAdmin } = useAuthAccess();
   const { data, isLoading, error } = useCategories();
@@ -47,11 +63,11 @@ export function CategoriesPage() {
   const updateCategoryDisabled =
     updateCategory.isPending || editingCategoryName.trim().length === 0;
   const createCategoryButtonLabel = createCategory.isPending
-    ? 'Creating...'
-    : 'Create category';
+    ? CREATING_CATEGORY_LABEL
+    : CREATE_CATEGORY_LABEL;
   const updateCategoryButtonLabel = updateCategory.isPending
-    ? 'Saving...'
-    : 'Save';
+    ? SAVING_CATEGORY_LABEL
+    : SAVE_CATEGORY_LABEL;
   const categories = data ?? [];
   const hasCategories = categories.length > 0;
 
@@ -101,7 +117,7 @@ export function CategoriesPage() {
   }
 
   function confirmDeleteCategory(categoryId: number) {
-    if (!window.confirm('Delete this category?')) return;
+    if (!window.confirm(DELETE_CATEGORY_CONFIRM_MESSAGE)) return;
 
     deleteCategory.mutate(categoryId);
   }
@@ -109,8 +125,8 @@ export function CategoriesPage() {
   if (isLoading) {
     return (
       <div className={pageClass}>
-        <h1 className={titleClass}>Categories</h1>
-        <p className={subtitleClass}>Loading categories...</p>
+        <h1 className={titleClass}>{CATEGORIES_TITLE}</h1>
+        <p className={subtitleClass}>{LOADING_CATEGORIES_LABEL}</p>
       </div>
     );
   }
@@ -120,10 +136,8 @@ export function CategoriesPage() {
   return (
     <div className={pageClass}>
       <div>
-        <h1 className={titleClass}>Categories</h1>
-        <p className={subtitleClass}>
-          Browse discussion areas and pick a topic to explore.
-        </p>
+        <h1 className={titleClass}>{CATEGORIES_TITLE}</h1>
+        <p className={subtitleClass}>{CATEGORIES_SUBTITLE}</p>
       </div>
 
       {isAdmin && (
@@ -131,7 +145,7 @@ export function CategoriesPage() {
           <Input
             value={newCategoryName}
             onChange={changeNewCategoryName}
-            placeholder="New category name"
+            placeholder={NEW_CATEGORY_NAME_PLACEHOLDER}
             disabled={createCategory.isPending}
           />
           <Button type="submit" disabled={createCategoryDisabled}>
@@ -148,7 +162,7 @@ export function CategoriesPage() {
 
       {!hasCategories && (
         <div className={emptyWrapperClass}>
-          <EmptyState title="No categories yet." />
+          <EmptyState title={NO_CATEGORIES_TITLE} />
         </div>
       )}
 
@@ -192,7 +206,7 @@ export function CategoriesPage() {
                           variant="secondary"
                           onClick={cancelEditingCategory}
                         >
-                          Cancel
+                          {CANCEL_LABEL}
                         </Button>
                       </div>
                     </form>
@@ -206,9 +220,7 @@ export function CategoriesPage() {
                         className={categoryLinkClass}
                       >
                         <span className={linkClass}>{category.name}</span>
-                        <p className={metaClass}>
-                          Open topics in this category
-                        </p>
+                        <p className={metaClass}>{OPEN_TOPICS_META_LABEL}</p>
                       </Link>
 
                       {isAdmin && (
@@ -218,7 +230,7 @@ export function CategoriesPage() {
                             variant="secondary"
                             onClick={startEditingCurrentCategory}
                           >
-                            Edit
+                            {EDIT_LABEL}
                           </Button>
                           <Button
                             size="sm"
@@ -226,7 +238,7 @@ export function CategoriesPage() {
                             onClick={deleteCurrentCategory}
                             disabled={deleteCategory.isPending}
                           >
-                            Delete
+                            {DELETE_LABEL}
                           </Button>
                         </div>
                       )}

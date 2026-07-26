@@ -24,8 +24,23 @@ import {
   submitButtonClass,
 } from '../../styles/auth/SignUpPage';
 
+const SIGN_UP_TITLE = 'Sign up';
+const SIGN_UP_SUBTITLE = 'Create your account to join the forum.';
+const EMAIL_INPUT_ID = 'email';
+const USERNAME_INPUT_ID = 'username';
+const PASSWORD_INPUT_ID = 'password';
+const PASSWORD_CONFIRMATION_INPUT_ID = 'passwordConfirmation';
+const EMAIL_LABEL = 'Email';
+const USERNAME_LABEL = 'Username';
+const PASSWORD_LABEL = 'Password';
+const CONFIRM_PASSWORD_LABEL = 'Confirm password';
+const CREATING_ACCOUNT_LABEL = 'Creating account...';
+const SIGN_UP_LABEL = 'Sign up';
+
 export function SignUpPage() {
   const signUp = useSignUp();
+
+  const signUpButtonLabel = signUp.isPending ? CREATING_ACCOUNT_LABEL : SIGN_UP_LABEL
 
   const {
     register,
@@ -57,10 +72,8 @@ export function SignUpPage() {
       <div className={pageClass}>
         <Card className={cardClass}>
           <div className={headerClass}>
-            <h1 className={titleClass}>Sign up</h1>
-            <p className={subtitleClass}>
-              Create your account to join the forum.
-            </p>
+            <h1 className={titleClass}>{SIGN_UP_TITLE}</h1>
+            <p className={subtitleClass}>{SIGN_UP_SUBTITLE}</p>
           </div>
 
           {signUp.error && (
@@ -71,11 +84,11 @@ export function SignUpPage() {
 
           <form onSubmit={handleSubmit(onSubmit)} className={formClass}>
             <div className={fieldClass}>
-              <label htmlFor="email" className={labelClass}>
-                Email
+              <label htmlFor={EMAIL_INPUT_ID} className={labelClass}>
+                {EMAIL_LABEL}
               </label>
               <Input
-                id="email"
+                id={EMAIL_INPUT_ID}
                 type="email"
                 disabled={signUp.isPending}
                 {...register('email')}
@@ -86,11 +99,11 @@ export function SignUpPage() {
             </div>
 
             <div className={fieldClass}>
-              <label htmlFor="username" className={labelClass}>
-                Username
+              <label htmlFor={USERNAME_INPUT_ID} className={labelClass}>
+                {USERNAME_LABEL}
               </label>
               <Input
-                id="username"
+                id={USERNAME_INPUT_ID}
                 type="text"
                 disabled={signUp.isPending}
                 {...register('username')}
@@ -101,11 +114,11 @@ export function SignUpPage() {
             </div>
 
             <div className={fieldClass}>
-              <label htmlFor="password" className={labelClass}>
-                Password
+              <label htmlFor={PASSWORD_INPUT_ID} className={labelClass}>
+                {PASSWORD_LABEL}
               </label>
               <Input
-                id="password"
+                id={PASSWORD_INPUT_ID}
                 type="password"
                 disabled={signUp.isPending}
                 {...register('password')}
@@ -116,11 +129,14 @@ export function SignUpPage() {
             </div>
 
             <div className={fieldClass}>
-              <label htmlFor="passwordConfirmation" className={labelClass}>
-                Confirm password
+              <label
+                htmlFor={PASSWORD_CONFIRMATION_INPUT_ID}
+                className={labelClass}
+              >
+                {CONFIRM_PASSWORD_LABEL}
               </label>
               <Input
-                id="passwordConfirmation"
+                id={PASSWORD_CONFIRMATION_INPUT_ID}
                 type="password"
                 disabled={signUp.isPending}
                 {...register('passwordConfirmation')}
@@ -137,7 +153,7 @@ export function SignUpPage() {
               disabled={signUp.isPending}
               className={submitButtonClass}
             >
-              {signUp.isPending ? 'Creating account...' : 'Sign up'}
+              {signUpButtonLabel}
             </Button>
           </form>
         </Card>

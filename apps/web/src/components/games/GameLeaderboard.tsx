@@ -25,6 +25,11 @@ type Props = {
   error: ApiError | null;
 };
 
+const LEADERBOARD_TITLE = 'Leaderboard';
+const LOADING_LEADERBOARD_LABEL = 'Loading leaderboard...';
+const EMPTY_LEADERBOARD_TITLE = 'No scores yet';
+const EMPTY_LEADERBOARD_DESCRIPTION = 'Be the first to submit one.';
+
 export function GameLeaderboard({
   items,
   currentUserId,
@@ -37,13 +42,15 @@ export function GameLeaderboard({
 
   return (
     <Card className={cardClass}>
-      <h2 className={titleClass}>Leaderboard</h2>
+      <h2 className={titleClass}>{LEADERBOARD_TITLE}</h2>
       {error && <ErrorState error={error} />}
-      {isLoading && <div className={loadingClass}>Loading leaderboard...</div>}
+      {isLoading && (
+        <div className={loadingClass}>{LOADING_LEADERBOARD_LABEL}</div>
+      )}
       {showEmptyState && (
         <EmptyState
-          title="No scores yet"
-          description="Be the first to submit one."
+          title={EMPTY_LEADERBOARD_TITLE}
+          description={EMPTY_LEADERBOARD_DESCRIPTION}
         />
       )}
       {showLeaderboard && (
