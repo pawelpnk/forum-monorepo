@@ -22,7 +22,7 @@ import { AdminReportsPage } from '../components/admin/AdminReportsPage';
 import { NotificationsPage } from '../components/notifications/NotificationsPage';
 import { GamesPage } from '../components/games/GamesPage';
 import { SnakePage } from '../components/games/snake/SnakePage';
-import { TetrisPage } from '../components/games/TetrisPage';
+import { TetrisPage } from '../components/games/tetris/TetrisPage';
 import { DemoMailboxPage } from '../components/demoMailbox/DemoMailboxPage';
 import { FilePackagesPage } from '../components/filePackages/FilePackagesPage';
 

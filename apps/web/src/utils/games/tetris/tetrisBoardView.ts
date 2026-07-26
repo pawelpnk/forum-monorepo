@@ -1,7 +1,7 @@
 import type { TetrisCell, TetrisState } from './tetrisTypes';
 import { landingPieceForState } from './tetrisEngine';
 
-export type TetrisBoardViewCell = TetrisCell | 'active' | 'ghost';
+export type TetrisBoardCell = TetrisCell | 'active' | 'ghost';
 
 type BoardViewOptions = {
   showGhost?: boolean;
@@ -10,8 +10,8 @@ type BoardViewOptions = {
 export function boardWithActivePiece(
   state: TetrisState,
   { showGhost = false }: BoardViewOptions = {},
-): TetrisBoardViewCell[][] {
-  const board: TetrisBoardViewCell[][] = state.board.map((row) => [...row]);
+): TetrisBoardCell[][] {
+  const board: TetrisBoardCell[][] = state.board.map((row) => [...row]);
 
   if (showGhost && state.status !== 'game_over') {
     overlayPiece(board, state, 'ghost');
@@ -23,7 +23,7 @@ export function boardWithActivePiece(
 }
 
 function overlayPiece(
-  board: TetrisBoardViewCell[][],
+  board: TetrisBoardCell[][],
   state: TetrisState,
   cellType: 'active' | 'ghost',
 ) {
