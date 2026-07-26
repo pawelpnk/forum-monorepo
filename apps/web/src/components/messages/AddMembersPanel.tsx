@@ -3,7 +3,7 @@ import { Button } from '../../ui/primitives/button/Button';
 import { ErrorState } from '../../ui/feedback/ErrorState';
 import { useAddConversationMembers } from '../../hooks/queries/messages/useAddConversationMembers';
 import { useUserSearchPicker } from '../../hooks/ui/messages/useUserSearchPicker';
-import { UserSearchPicker } from '../../hooks/ui/messages/UserSearchPicker';
+import { UserSearchPicker } from '../users/UserSearchPicker';
 import {
   panelClass,
   titleClass,

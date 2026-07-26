@@ -35,7 +35,7 @@ vi.mock('../../hooks/ui/messages/useUserSearchPicker', () => ({
   useUserSearchPicker: vi.fn(),
 }));
 
-vi.mock('../../hooks/ui/messages/UserSearchPicker', () => ({
+vi.mock('../users/UserSearchPicker', () => ({
   UserSearchPicker: userSearchPickerComponentMock,
 }));
 
