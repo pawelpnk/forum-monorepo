@@ -64,6 +64,14 @@ export function AdminReportsPage() {
     setDeleteTarget(null);
   }
 
+  function clearDeletedReport() {
+    setDeletedReport(null);
+  }
+
+  function clearDeleteTarget() {
+    setDeleteTarget(null);
+  }
+
   return (
     <AuthenticatedOnly>
       <section className={pageClass}>
@@ -90,7 +98,7 @@ export function AdminReportsPage() {
           {deletedReport && (
             <AdminReportDeletedActions
               report={deletedReport}
-              onBackToReports={() => setDeletedReport(null)}
+              onBackToReports={clearDeletedReport}
             />
           )}
 
@@ -98,7 +106,7 @@ export function AdminReportsPage() {
             <AdminReportDeleteDialog
               isPending={deleteReportable.isPending}
               onConfirm={deleteContent}
-              onCancel={() => setDeleteTarget(null)}
+              onCancel={clearDeleteTarget}
             />
           )}
 

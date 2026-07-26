@@ -56,6 +56,14 @@ export function FilePackageCard({
     ? formatTimestamp(filePackage.last_downloaded_at)
     : 'Never';
 
+  function downloadCurrentPackage(event: MouseEvent<HTMLAnchorElement>) {
+    onDownload(event, downloadUrl);
+  }
+
+  function copyCurrentLink() {
+    onCopyLink(downloadUrl);
+  }
+
   return (
     <Card className={cardClass}>
       <div className={packageHeaderClass}>
@@ -103,7 +111,7 @@ export function FilePackageCard({
             href={downloadUrl}
             download={filePackage.zip_filename}
             className={downloadLinkClass}
-            onClick={(event) => onDownload(event, downloadUrl)}
+            onClick={downloadCurrentPackage}
           >
             Download
           </a>
@@ -115,7 +123,7 @@ export function FilePackageCard({
               type="button"
               variant="secondary"
               size="sm"
-              onClick={() => onCopyLink(downloadUrl)}
+              onClick={copyCurrentLink}
             >
               Copy link
             </Button>

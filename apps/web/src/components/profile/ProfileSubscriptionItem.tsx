@@ -24,6 +24,14 @@ export function ProfileSubscriptionItem({
   onOpenUrl,
   onUnfollow,
 }: Props) {
+  function openCurrentUrl(event: MouseEvent<HTMLAnchorElement>) {
+    onOpenUrl(event, item.last_target_url);
+  }
+
+  function unfollowCurrentItem() {
+    onUnfollow(item);
+  }
+
   return (
     <li className={itemClass}>
       <div className={itemHeaderClass}>
@@ -31,7 +39,7 @@ export function ProfileSubscriptionItem({
           <a
             href={item.last_target_url}
             className={itemLinkClass}
-            onClick={(event) => onOpenUrl(event, item.last_target_url)}
+            onClick={openCurrentUrl}
           >
             {item.title ?? item.excerpt ?? `${item.type} #${item.id}`}
           </a>
@@ -43,7 +51,7 @@ export function ProfileSubscriptionItem({
         <Button
           variant="secondary"
           size="sm"
-          onClick={() => onUnfollow(item)}
+          onClick={unfollowCurrentItem}
           disabled={isPending}
         >
           {UNFOLLOW_LABEL}

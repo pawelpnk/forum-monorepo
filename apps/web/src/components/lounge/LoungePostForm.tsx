@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ChangeEvent } from 'react';
 import { useEmojiTextarea } from '../../hooks/ui/emoji/useEmojiTextarea';
 import { useCreateLoungePost } from '../../hooks/queries/lounge/useCreateLoungePost';
 import { useAuthAccess } from '../../ui/auth/useAuthAccess';
@@ -67,6 +67,10 @@ export function LoungePostForm() {
     });
   }
 
+  function changeBody(event: ChangeEvent<HTMLTextAreaElement>) {
+    setBody(event.target.value);
+  }
+
   if (!isAuthenticated) {
     return (
       <Card className={formCardClass}>
@@ -84,7 +88,7 @@ export function LoungePostForm() {
           ref={textareaRef}
           aria-label={CREATE_LOUNGE_POST_LABEL}
           value={body}
-          onChange={(event) => setBody(event.target.value)}
+          onChange={changeBody}
           disabled={isPending}
           placeholder={LOUNGE_POST_PLACEHOLDER}
         />

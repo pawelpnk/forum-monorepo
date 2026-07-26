@@ -72,6 +72,14 @@ export function AdminReportCard({
       </span>
     ) : null;
 
+  function reviewCurrentReport() {
+    onReview(report);
+  }
+
+  function deleteCurrentReport() {
+    onDelete(report);
+  }
+
   return (
     <Card className={cardClass}>
       <div className={actionsClass}>
@@ -105,7 +113,7 @@ export function AdminReportCard({
           <Button
             variant="secondary"
             size="sm"
-            onClick={() => onReview(report)}
+            onClick={reviewCurrentReport}
             disabled={reviewPending}
           >
             {MARK_REVIEWED_LABEL}
@@ -113,11 +121,7 @@ export function AdminReportCard({
         )}
 
         {showDeleteAction && (
-          <Button
-            variant="secondary"
-            size="sm"
-            onClick={() => onDelete(report)}
-          >
+          <Button variant="secondary" size="sm" onClick={deleteCurrentReport}>
             {DELETE_CONTENT_LABEL}
           </Button>
         )}

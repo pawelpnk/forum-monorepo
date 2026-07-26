@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ChangeEvent } from 'react';
 import { useCreatePost } from '../../hooks/queries/posts/useCreatePost';
 import { useEmojiTextarea } from '../../hooks/ui/emoji/useEmojiTextarea';
 import { EmojiPickerButton } from '../../ui/emoji/EmojiPickerButton';
@@ -44,6 +44,10 @@ export function NewPostForm({ topicId }: Props) {
     });
   }
 
+  function changeBody(event: ChangeEvent<HTMLTextAreaElement>) {
+    setBody(event.target.value);
+  }
+
   return (
     <div className={containerClass}>
       {create.error && <ErrorState error={create.error} />}
@@ -52,7 +56,7 @@ export function NewPostForm({ topicId }: Props) {
         <Textarea
           ref={textareaRef}
           value={body}
-          onChange={(e) => setBody(e.target.value)}
+          onChange={changeBody}
           disabled={create.isPending}
           placeholder={RESPONSE_PLACEHOLDER}
         />

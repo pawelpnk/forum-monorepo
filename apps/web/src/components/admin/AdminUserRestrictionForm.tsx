@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useState, type ChangeEvent, type FormEvent } from 'react';
 import type {
   PostingRestrictionArea,
   RestrictionDurationOption,
@@ -68,6 +68,18 @@ export function AdminUserRestrictionForm({ userId }: Props) {
     );
   }
 
+  function changeKind(event: ChangeEvent<HTMLSelectElement>) {
+    setKind(event.target.value as RestrictionKind);
+  }
+
+  function changeDuration(event: ChangeEvent<HTMLSelectElement>) {
+    setDuration(event.target.value as RestrictionDurationOption);
+  }
+
+  function changeReason(event: ChangeEvent<HTMLTextAreaElement>) {
+    setReason(event.target.value);
+  }
+
   function submitRestriction(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
@@ -108,7 +120,7 @@ export function AdminUserRestrictionForm({ userId }: Props) {
             className={selectClass}
             value={kind}
             disabled={isCreatingRestriction}
-            onChange={(event) => setKind(event.target.value as RestrictionKind)}
+            onChange={changeKind}
           >
             <option value="login_ban">{LOGIN_BAN_LABEL}</option>
             <option value="posting_ban">{POSTING_BAN_LABEL}</option>
@@ -124,9 +136,7 @@ export function AdminUserRestrictionForm({ userId }: Props) {
             className={selectClass}
             value={duration}
             disabled={isCreatingRestriction}
-            onChange={(event) =>
-              setDuration(event.target.value as RestrictionDurationOption)
-            }
+            onChange={changeDuration}
           >
             {restrictionDurationOptions.map((durationOption) => (
               <option key={durationOption.value} value={durationOption.value}>
@@ -165,7 +175,7 @@ export function AdminUserRestrictionForm({ userId }: Props) {
             className={textareaClass}
             value={reason}
             disabled={isCreatingRestriction}
-            onChange={(event) => setReason(event.target.value)}
+            onChange={changeReason}
           />
         </div>
 

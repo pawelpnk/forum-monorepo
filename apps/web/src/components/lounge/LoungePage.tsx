@@ -53,6 +53,10 @@ export function LoungePage() {
       loungePosts,
     });
 
+  function loadMorePosts() {
+    void fetchNextPage();
+  }
+
   return (
     <div className={pageClass}>
       <div>
@@ -100,7 +104,7 @@ export function LoungePage() {
               <button
                 type="button"
                 className={subtitleClass}
-                onClick={() => void fetchNextPage()}
+                onClick={loadMorePosts}
                 disabled={isFetchingNextPage}
               >
                 {loadMoreButtonLabel}

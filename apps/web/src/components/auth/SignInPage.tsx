@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import type { FormEvent } from 'react';
+import type { ChangeEvent, FormEvent } from 'react';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { useSignIn } from '../../hooks/queries/auth/useSignIn';
@@ -131,6 +131,10 @@ export function SignInPage() {
     setShowDemoMailbox((current) => !current);
   }
 
+  function changeVerificationCode(event: ChangeEvent<HTMLInputElement>) {
+    setVerificationCode(event.target.value);
+  }
+
   return (
     <GuestOnly>
       <div className={pageClass}>
@@ -168,7 +172,7 @@ export function SignInPage() {
                   maxLength={6}
                   value={verificationCode}
                   disabled={verifyTwoFactor.isPending}
-                  onChange={(event) => setVerificationCode(event.target.value)}
+                  onChange={changeVerificationCode}
                 />
               </div>
 

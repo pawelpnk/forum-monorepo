@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ChangeEvent, type FormEvent } from 'react';
 import { Link } from '@tanstack/react-router';
 import { useCategories } from '../../hooks/queries/categories/useCategories';
 import { useAuthAccess } from '../../ui/auth/useAuthAccess';
@@ -53,7 +53,15 @@ export function CategoriesPage() {
     ? 'Saving...'
     : 'Save';
 
-  function submitCreateCategory(event: React.FormEvent<HTMLFormElement>) {
+  function changeNewCategoryName(event: ChangeEvent<HTMLInputElement>) {
+    setNewCategoryName(event.target.value);
+  }
+
+  function changeEditingCategoryName(event: ChangeEvent<HTMLInputElement>) {
+    setEditingCategoryName(event.target.value);
+  }
+
+  function submitCreateCategory(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
     createCategory.mutate(newCategoryName, {
@@ -75,7 +83,7 @@ export function CategoriesPage() {
     updateCategory.reset();
   }
 
-  function submitUpdateCategory(event: React.FormEvent<HTMLFormElement>) {
+  function submitUpdateCategory(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (editingCategoryId === null) return;
 
@@ -120,7 +128,7 @@ export function CategoriesPage() {
         <form className={formClass} onSubmit={submitCreateCategory}>
           <Input
             value={newCategoryName}
-            onChange={(event) => setNewCategoryName(event.target.value)}
+            onChange={changeNewCategoryName}
             placeholder="New category name"
             disabled={createCategory.isPending}
           />
@@ -147,6 +155,14 @@ export function CategoriesPage() {
           {data.map((category) => {
             const isEditing = editingCategoryId === category.id;
 
+            function startEditingCurrentCategory() {
+              startEditingCategory(category.id, category.name);
+            }
+
+            function deleteCurrentCategory() {
+              confirmDeleteCategory(category.id);
+            }
+
             return (
               <li key={category.id}>
                 <Card className={cardClass}>
@@ -157,9 +173,7 @@ export function CategoriesPage() {
                     >
                       <Input
                         value={editingCategoryName}
-                        onChange={(event) =>
-                          setEditingCategoryName(event.target.value)
-                        }
+                        onChange={changeEditingCategoryName}
                         disabled={updateCategory.isPending}
                       />
                       <div className={editControlsClass}>
@@ -200,16 +214,14 @@ export function CategoriesPage() {
                           <Button
                             size="sm"
                             variant="secondary"
-                            onClick={() =>
-                              startEditingCategory(category.id, category.name)
-                            }
+                            onClick={startEditingCurrentCategory}
                           >
                             Edit
                           </Button>
                           <Button
                             size="sm"
                             variant="secondary"
-                            onClick={() => confirmDeleteCategory(category.id)}
+                            onClick={deleteCurrentCategory}
                             disabled={deleteCategory.isPending}
                           >
                             Delete

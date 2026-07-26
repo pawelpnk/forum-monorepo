@@ -23,6 +23,10 @@ export function DemoEmailListItem({
   isSelected,
   onOpenEmail,
 }: DemoEmailListItemProps) {
+  function openCurrentEmail() {
+    onOpenEmail(email);
+  }
+
   return (
     <li>
       <button
@@ -32,7 +36,7 @@ export function DemoEmailListItem({
           email.read_at === null ? unreadListButtonClass : readListButtonClass,
           isSelected ? selectedListButtonClass : '',
         )}
-        onClick={() => onOpenEmail(email)}
+        onClick={openCurrentEmail}
       >
         <span className={listItemHeaderClass}>
           <span className={subjectClass}>{email.subject}</span>

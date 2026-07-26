@@ -23,15 +23,19 @@ export function ProfileUserFollowItem({
   onOpenUrl,
   onUnfollow,
 }: Props) {
+  function openCurrentUrl(event: MouseEvent<HTMLAnchorElement>) {
+    onOpenUrl(event, item.url);
+  }
+
+  function unfollowCurrentUser() {
+    onUnfollow(item);
+  }
+
   return (
     <li className={itemClass}>
       <div className={itemHeaderClass}>
         <div>
-          <a
-            href={item.url}
-            className={itemLinkClass}
-            onClick={(event) => onOpenUrl(event, item.url)}
-          >
+          <a href={item.url} className={itemLinkClass} onClick={openCurrentUrl}>
             {item.username}
           </a>
           <div className={itemMetaClass}>{item.role}</div>
@@ -40,7 +44,7 @@ export function ProfileUserFollowItem({
         <Button
           variant="secondary"
           size="sm"
-          onClick={() => onUnfollow(item)}
+          onClick={unfollowCurrentUser}
           disabled={isPending}
         >
           {UNFOLLOW_USER_LABEL}

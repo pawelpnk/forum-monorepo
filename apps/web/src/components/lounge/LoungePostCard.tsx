@@ -111,6 +111,10 @@ export function LoungePostCard({
     setReportOpen(true);
   }
 
+  function closeReportModal() {
+    setReportOpen(false);
+  }
+
   function toggleBookmark(
     _bookmarkableType: PostBookmarkableType,
     bookmarkableId: number,
@@ -143,6 +147,10 @@ export function LoungePostCard({
 
   function toggleReaction(loungePostId: number, kind: ReactionKind) {
     togglePostReaction.mutate({ loungePostId, kind });
+  }
+
+  function reactToPost(kind: ReactionKind) {
+    toggleReaction(post.id, kind);
   }
 
   return (
@@ -208,7 +216,7 @@ export function LoungePostCard({
                 reactionable={post}
                 isPending={togglePostReaction.isPending}
                 error={togglePostReaction.error}
-                onReact={(kind) => toggleReaction(post.id, kind)}
+                onReact={reactToPost}
                 detailsTarget={{ type: 'lounge_post', loungePostId: post.id }}
               />
             </div>
@@ -221,7 +229,7 @@ export function LoungePostCard({
           <ReportContentModal
             reportableType="LoungePost"
             reportableId={post.id}
-            onClose={() => setReportOpen(false)}
+            onClose={closeReportModal}
           />
         )}
 

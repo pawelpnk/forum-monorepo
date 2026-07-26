@@ -66,6 +66,18 @@ export function LoungeReactionControls({
     setIsDetailsOpen(false);
   }
 
+  function openDetails() {
+    setIsDetailsOpen(true);
+  }
+
+  function likeReactionable() {
+    onReact('like');
+  }
+
+  function dislikeReactionable() {
+    onReact('dislike');
+  }
+
   return (
     <div className={containerClass}>
       <div className={controlsClass}>
@@ -74,7 +86,7 @@ export function LoungeReactionControls({
           className={iconButtonClass}
           aria-label={VIEW_REACTIONS_LABEL}
           title={VIEW_REACTIONS_LABEL}
-          onClick={() => setIsDetailsOpen(true)}
+          onClick={openDetails}
         >
           <ReactionsIcon />
         </button>
@@ -90,7 +102,7 @@ export function LoungeReactionControls({
               aria-label={`Like ${label}`}
               title={LIKE_TITLE}
               className={likeClass}
-              onClick={() => onReact('like')}
+              onClick={likeReactionable}
               disabled={isPending}
             >
               <LikeIcon />
@@ -100,7 +112,7 @@ export function LoungeReactionControls({
               aria-label={`Dislike ${label}`}
               title={DISLIKE_TITLE}
               className={dislikeClass}
-              onClick={() => onReact('dislike')}
+              onClick={dislikeReactionable}
               disabled={isPending}
             >
               <DislikeIcon />

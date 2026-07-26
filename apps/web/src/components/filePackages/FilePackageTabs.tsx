@@ -16,6 +16,14 @@ export function FilePackageTabs({
   activePanel,
   onChange,
 }: FilePackageTabsProps) {
+  function selectUploadPanel() {
+    onChange('upload');
+  }
+
+  function selectListPanel() {
+    onChange('list');
+  }
+
   return (
     <div className={tabsClass} aria-label="File package sections">
       <button
@@ -25,7 +33,7 @@ export function FilePackageTabs({
           activePanel === 'upload' ? activeTabClass : '',
         )}
         aria-pressed={activePanel === 'upload'}
-        onClick={() => onChange('upload')}
+        onClick={selectUploadPanel}
       >
         Upload new package
       </button>
@@ -36,7 +44,7 @@ export function FilePackageTabs({
           activePanel === 'list' ? activeTabClass : '',
         )}
         aria-pressed={activePanel === 'list'}
-        onClick={() => onChange('list')}
+        onClick={selectListPanel}
       >
         My packages list
       </button>

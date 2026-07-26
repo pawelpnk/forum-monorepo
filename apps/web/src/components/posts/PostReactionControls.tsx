@@ -51,6 +51,18 @@ export function PostReactionControls({ topicId, post }: Props) {
     setIsDetailsOpen(false);
   }
 
+  function openReactionDetails() {
+    setIsDetailsOpen(true);
+  }
+
+  function likePost() {
+    toggleReaction.mutate({ postId: post.id, kind: 'like' });
+  }
+
+  function dislikePost() {
+    toggleReaction.mutate({ postId: post.id, kind: 'dislike' });
+  }
+
   return (
     <div className={containerClass}>
       <div className={controlsClass}>
@@ -59,7 +71,7 @@ export function PostReactionControls({ topicId, post }: Props) {
           className={iconButtonClass}
           aria-label={VIEW_REACTIONS_LABEL}
           title={VIEW_REACTIONS_LABEL}
-          onClick={() => setIsDetailsOpen(true)}
+          onClick={openReactionDetails}
         >
           <ReactionsIcon />
         </button>
@@ -78,9 +90,7 @@ export function PostReactionControls({ topicId, post }: Props) {
               aria-label={LIKE_POST_LABEL}
               title={LIKE_TITLE}
               className={likeClass}
-              onClick={() =>
-                toggleReaction.mutate({ postId: post.id, kind: 'like' })
-              }
+              onClick={likePost}
               disabled={toggleReaction.isPending}
             >
               <LikeIcon />
@@ -91,9 +101,7 @@ export function PostReactionControls({ topicId, post }: Props) {
               aria-label={DISLIKE_POST_LABEL}
               title={DISLIKE_TITLE}
               className={dislikeClass}
-              onClick={() =>
-                toggleReaction.mutate({ postId: post.id, kind: 'dislike' })
-              }
+              onClick={dislikePost}
               disabled={toggleReaction.isPending}
             >
               <DislikeIcon />

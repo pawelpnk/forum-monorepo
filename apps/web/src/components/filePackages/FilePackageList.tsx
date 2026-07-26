@@ -97,24 +97,41 @@ export function FilePackageList() {
 
       {!filePackages.isLoading && packages.length > 0 && (
         <ul className={listClass}>
-          {packages.map((filePackage) => (
-            <li key={filePackage.id}>
-              <FilePackageCard
-                deletePending={deletePackage.isPending}
-                filePackage={filePackage}
-                isCopied={copiedPackageId === filePackage.id}
-                togglePending={toggleVisibility.isPending}
-                onCopyLink={(downloadUrl) =>
-                  void copyDownloadLink(filePackage, downloadUrl)
-                }
-                onDelete={() => deleteFilePackageRecord(filePackage)}
-                onDownload={(event, downloadUrl) =>
-                  void downloadPackage(event, filePackage, downloadUrl)
-                }
-                onToggleVisibility={() => togglePackageVisibility(filePackage)}
-              />
-            </li>
-          ))}
+          {packages.map((filePackage) => {
+            function copyCurrentPackageLink(downloadUrl: string) {
+              void copyDownloadLink(filePackage, downloadUrl);
+            }
+
+            function deleteCurrentPackage() {
+              deleteFilePackageRecord(filePackage);
+            }
+
+            function downloadCurrentPackage(
+              event: MouseEvent<HTMLAnchorElement>,
+              downloadUrl: string,
+            ) {
+              void downloadPackage(event, filePackage, downloadUrl);
+            }
+
+            function toggleCurrentPackageVisibility() {
+              togglePackageVisibility(filePackage);
+            }
+
+            return (
+              <li key={filePackage.id}>
+                <FilePackageCard
+                  deletePending={deletePackage.isPending}
+                  filePackage={filePackage}
+                  isCopied={copiedPackageId === filePackage.id}
+                  togglePending={toggleVisibility.isPending}
+                  onCopyLink={copyCurrentPackageLink}
+                  onDelete={deleteCurrentPackage}
+                  onDownload={downloadCurrentPackage}
+                  onToggleVisibility={toggleCurrentPackageVisibility}
+                />
+              </li>
+            );
+          })}
         </ul>
       )}
     </>

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ChangeEvent } from 'react';
 import type { ReportableType } from '@forum/shared';
 import { useCreateReport } from '../../hooks/queries/reports/useCreateReport';
 import { reportableLabel } from '../../utils/reports/reportableLabel';
@@ -38,6 +38,10 @@ export function ReportContentModal({
     onClose();
   }
 
+  function changeReason(event: ChangeEvent<HTMLTextAreaElement>) {
+    setReason(event.target.value);
+  }
+
   return (
     <div className={backdropClass} role="presentation">
       <div
@@ -63,7 +67,7 @@ export function ReportContentModal({
             id="report-reason"
             className={textareaClass}
             maxLength={500}
-            onChange={(event) => setReason(event.target.value)}
+            onChange={changeReason}
             placeholder="Spam, harassment, or other concern..."
             value={reason}
             disabled={createReport.isPending}

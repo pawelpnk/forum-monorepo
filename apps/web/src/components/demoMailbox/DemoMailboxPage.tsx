@@ -51,6 +51,10 @@ function DemoMailboxPageContent() {
     }
   }
 
+  function handleOpenEmail(email: DemoEmail) {
+    void openEmail(email);
+  }
+
   return (
     <section className={pageClass}>
       <div className={headerClass}>
@@ -81,7 +85,7 @@ function DemoMailboxPageContent() {
           <DemoEmailList
             emails={demoEmails.data.demo_emails}
             selectedEmailId={selectedEmailId}
-            onOpenEmail={(email) => void openEmail(email)}
+            onOpenEmail={handleOpenEmail}
           />
 
           <DemoEmailDetail

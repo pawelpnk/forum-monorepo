@@ -138,6 +138,10 @@ export function LoungeRepliesList({
     toggleReplyReaction.mutate({ loungePostId, replyId, kind });
   }
 
+  function closeReplyReportModal() {
+    setReportingReplyId(null);
+  }
+
   useEffect(() => {
     const targetIsReply = targetElementId?.startsWith('lounge-reply-') ?? false;
     const targetReplyExists = replies.some(
@@ -225,6 +229,30 @@ export function LoungeRepliesList({
           };
           const showReportModal = reportingReplyId === replyId;
 
+          function saveCurrentReply() {
+            saveReply(replyId);
+          }
+
+          function toggleCurrentBookmark() {
+            toggleBookmark(replyId, isReplyBookmarked);
+          }
+
+          function startEditingCurrentReply() {
+            startEditingReply(reply);
+          }
+
+          function reportCurrentReply() {
+            setReportingReplyId(replyId);
+          }
+
+          function deleteCurrentReply() {
+            confirmDeleteReply(replyId);
+          }
+
+          function reactToCurrentReply(kind: ReactionKind) {
+            toggleReaction(replyId, kind);
+          }
+
           return (
             <li key={replyId}>
               <div id={replyElementId} className={replyClasses}>
@@ -235,7 +263,7 @@ export function LoungeRepliesList({
                     isPending={updatePending}
                     onBodyChange={setDraftBody}
                     onCancel={cancelEditingReply}
-                    onSave={() => saveReply(replyId)}
+                    onSave={saveCurrentReply}
                   />
                 )}
 
@@ -274,9 +302,7 @@ export function LoungeRepliesList({
                             className={iconActionButtonClass}
                             aria-label={bookmarkAriaLabel}
                             title={bookmarkTitle}
-                            onClick={() =>
-                              toggleBookmark(replyId, isReplyBookmarked)
-                            }
+                            onClick={toggleCurrentBookmark}
                             disabled={bookmarkPending}
                           >
                             <BookmarkIcon filled={isReplyBookmarked} />
@@ -290,7 +316,7 @@ export function LoungeRepliesList({
                             className={iconActionButtonClass}
                             aria-label={EDIT_REPLY_LABEL}
                             title={EDIT_TITLE}
-                            onClick={() => startEditingReply(reply)}
+                            onClick={startEditingCurrentReply}
                           >
                             <EditIcon />
                           </Button>
@@ -303,7 +329,7 @@ export function LoungeRepliesList({
                             className={iconActionButtonClass}
                             aria-label={REPORT_REPLY_LABEL}
                             title={REPORT_TITLE}
-                            onClick={() => setReportingReplyId(replyId)}
+                            onClick={reportCurrentReply}
                           >
                             <ReportIcon />
                           </Button>
@@ -316,7 +342,7 @@ export function LoungeRepliesList({
                             className={iconActionButtonClass}
                             aria-label={DELETE_REPLY_LABEL}
                             title={DELETE_TITLE}
-                            onClick={() => confirmDeleteReply(replyId)}
+                            onClick={deleteCurrentReply}
                             disabled={deletePending}
                           >
                             <DeleteIcon />
@@ -329,7 +355,7 @@ export function LoungeRepliesList({
                         reactionable={reply}
                         isPending={reactionPending}
                         error={reactionError}
-                        onReact={(kind) => toggleReaction(replyId, kind)}
+                        onReact={reactToCurrentReply}
                         detailsTarget={reactionDetailsTarget}
                       />
                     </div>
@@ -340,7 +366,7 @@ export function LoungeRepliesList({
                   <ReportContentModal
                     reportableType="LoungeReply"
                     reportableId={replyId}
-                    onClose={() => setReportingReplyId(null)}
+                    onClose={closeReplyReportModal}
                   />
                 )}
               </div>

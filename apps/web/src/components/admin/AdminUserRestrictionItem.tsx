@@ -29,6 +29,10 @@ export function AdminUserRestrictionItem({
     restriction.kind === 'login_ban' ? LOGIN_BAN_TITLE : POSTING_BAN_TITLE;
   const reasonText = restriction.reason || NO_REASON_PROVIDED_LABEL;
 
+  function revokeRestriction() {
+    onRevoke(restriction.id);
+  }
+
   return (
     <article className={itemClass}>
       <div className={headerClass}>
@@ -46,7 +50,7 @@ export function AdminUserRestrictionItem({
             variant="secondary"
             size="sm"
             disabled={isPending}
-            onClick={() => onRevoke(restriction.id)}
+            onClick={revokeRestriction}
           >
             {REVOKE_LABEL}
           </Button>

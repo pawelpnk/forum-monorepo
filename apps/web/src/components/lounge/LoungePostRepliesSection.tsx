@@ -72,6 +72,10 @@ export function LoungePostRepliesSection({
     setRepliesExpanded(true);
   }
 
+  function toggleRepliesExpanded() {
+    setRepliesExpanded((current) => !current);
+  }
+
   return (
     <div className={repliesClass}>
       <div className={repliesHeaderClass}>
@@ -82,7 +86,7 @@ export function LoungePostRepliesSection({
             <Button
               variant="secondary"
               size="sm"
-              onClick={() => setRepliesExpanded((current) => !current)}
+              onClick={toggleRepliesExpanded}
             >
               {toggleRepliesLabel}
             </Button>

@@ -69,6 +69,26 @@ export function LoungePostActions({
     : FOLLOW_POST_LABEL;
   const subscriptionTitle = post.subscribed ? FOLLOWING_TITLE : FOLLOW_TITLE;
 
+  function toggleCurrentBookmark() {
+    onToggleBookmark('LoungePost', post.id, post.bookmarked);
+  }
+
+  function toggleCurrentSubscription() {
+    onToggleSubscription(post);
+  }
+
+  function startEditingCurrentPost() {
+    onStartEditing(post);
+  }
+
+  function reportCurrentPost() {
+    onReport(post);
+  }
+
+  function deleteCurrentPost() {
+    onDelete(post.id);
+  }
+
   if (!hasActions) {
     return <div aria-hidden="true" className={actionsClass} />;
   }
@@ -82,9 +102,7 @@ export function LoungePostActions({
           className={iconActionButtonClass}
           aria-label={bookmarkAriaLabel}
           title={bookmarkTitle}
-          onClick={() =>
-            onToggleBookmark('LoungePost', post.id, post.bookmarked)
-          }
+          onClick={toggleCurrentBookmark}
           disabled={bookmarkPending}
         >
           <BookmarkIcon filled={post.bookmarked} />
@@ -98,7 +116,7 @@ export function LoungePostActions({
           className={iconActionButtonClass}
           aria-label={subscriptionAriaLabel}
           title={subscriptionTitle}
-          onClick={() => onToggleSubscription(post)}
+          onClick={toggleCurrentSubscription}
           disabled={subscriptionPending}
         >
           <FollowIcon />
@@ -112,7 +130,7 @@ export function LoungePostActions({
           className={iconActionButtonClass}
           aria-label={EDIT_LOUNGE_POST_LABEL}
           title={EDIT_TITLE}
-          onClick={() => onStartEditing(post)}
+          onClick={startEditingCurrentPost}
         >
           <EditIcon />
         </Button>
@@ -125,7 +143,7 @@ export function LoungePostActions({
           className={iconActionButtonClass}
           aria-label={REPORT_LOUNGE_POST_LABEL}
           title={REPORT_TITLE}
-          onClick={() => onReport(post)}
+          onClick={reportCurrentPost}
         >
           <ReportIcon />
         </Button>
@@ -138,7 +156,7 @@ export function LoungePostActions({
           className={iconActionButtonClass}
           aria-label={DELETE_LOUNGE_POST_LABEL}
           title={DELETE_TITLE}
-          onClick={() => onDelete(post.id)}
+          onClick={deleteCurrentPost}
           disabled={deletePending}
         >
           <DeleteIcon />

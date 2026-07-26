@@ -1,3 +1,4 @@
+import type { ChangeEvent } from 'react';
 import { useEmojiTextarea } from '../../hooks/ui/emoji/useEmojiTextarea';
 import { EmojiPickerButton } from '../../ui/emoji/EmojiPickerButton';
 import { Button } from '../../ui/primitives/button/Button';
@@ -36,13 +37,17 @@ export function LoungeEditForm({
   const saveDisabled = isPending || body.trim().length === 0;
   const saveButtonLabel = isPending ? SAVING_LABEL : SAVE_LABEL;
 
+  function changeBody(event: ChangeEvent<HTMLTextAreaElement>) {
+    onBodyChange(event.target.value);
+  }
+
   return (
     <div className={editFormClass}>
       <Textarea
         ref={textareaRef}
         aria-label={ariaLabel}
         value={body}
-        onChange={(event) => onBodyChange(event.target.value)}
+        onChange={changeBody}
         disabled={isPending}
       />
 

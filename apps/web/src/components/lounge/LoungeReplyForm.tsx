@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ChangeEvent } from 'react';
 import { useEmojiTextarea } from '../../hooks/ui/emoji/useEmojiTextarea';
 import { useCreateLoungeReply } from '../../hooks/queries/lounge/useCreateLoungeReply';
 import { EmojiPickerButton } from '../../ui/emoji/EmojiPickerButton';
@@ -57,6 +57,10 @@ export function LoungeReplyForm({ loungePostId, onCancel, onCreated }: Props) {
     });
   }
 
+  function changeBody(event: ChangeEvent<HTMLTextAreaElement>) {
+    setBody(event.target.value);
+  }
+
   return (
     <div className={replyFormClass}>
       {error && <ErrorState error={error} />}
@@ -65,7 +69,7 @@ export function LoungeReplyForm({ loungePostId, onCancel, onCreated }: Props) {
         ref={textareaRef}
         aria-label={replyAriaLabel}
         value={body}
-        onChange={(event) => setBody(event.target.value)}
+        onChange={changeBody}
         disabled={isPending}
         placeholder={LOUNGE_REPLY_PLACEHOLDER}
       />
