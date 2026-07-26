@@ -79,7 +79,8 @@ export function AdminUsersPage() {
                 </thead>
                 <tbody>
                   {adminUsers.map((adminUser) => {
-                    const activeRestrictionsCount = adminUser.active_restrictions.length;
+                    const activeRestrictionsCount =
+                      adminUser.active_restrictions.length;
                     const activeRestrictionsLabel = `${activeRestrictionsCount} ${ACTIVE_RESTRICTIONS_SUFFIX}`;
 
                     return (

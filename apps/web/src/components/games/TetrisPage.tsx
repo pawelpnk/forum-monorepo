@@ -26,7 +26,8 @@ type GameResult = {
 };
 
 const TETRIS_TITLE = 'Tetris';
-const TETRIS_SUBTITLE = 'Arrow keys move and rotate. Space drops the active piece.';
+const TETRIS_SUBTITLE =
+  'Arrow keys move and rotate. Space drops the active piece.';
 
 export function TetrisPage() {
   const { user, isAuthenticated } = useAuthAccess();

@@ -40,7 +40,9 @@ const SIGN_UP_LABEL = 'Sign up';
 export function SignUpPage() {
   const signUp = useSignUp();
 
-  const signUpButtonLabel = signUp.isPending ? CREATING_ACCOUNT_LABEL : SIGN_UP_LABEL
+  const signUpButtonLabel = signUp.isPending
+    ? CREATING_ACCOUNT_LABEL
+    : SIGN_UP_LABEL;
 
   const {
     register,

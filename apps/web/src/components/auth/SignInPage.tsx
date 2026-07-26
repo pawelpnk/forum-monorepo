@@ -83,10 +83,10 @@ export function SignInPage() {
   const demoMailboxButtonLabel = showDemoMailbox
     ? HIDE_DEMO_MAILBOX_LABEL
     : OPEN_DEMO_MAILBOX_LABEL;
-  const formattedChallengeExpiry = challengeExpiresAt ? new Date(challengeExpiresAt).toLocaleString() : null;
-  const signInButtonLabel = signIn.isPending
-    ? SIGNING_IN_LABEL
-    : SIGN_IN_LABEL;
+  const formattedChallengeExpiry = challengeExpiresAt
+    ? new Date(challengeExpiresAt).toLocaleString()
+    : null;
+  const signInButtonLabel = signIn.isPending ? SIGNING_IN_LABEL : SIGN_IN_LABEL;
 
   const {
     register,
@@ -179,8 +179,7 @@ export function SignInPage() {
               <p className={helperTextClass}>{TWO_FACTOR_HELPER_TEXT}</p>
               {challengeExpiresAt && (
                 <p className={helperTextClass}>
-                  {CODE_EXPIRES_AT_LABEL}{' '}
-                  {formattedChallengeExpiry}
+                  {CODE_EXPIRES_AT_LABEL} {formattedChallengeExpiry}
                 </p>
               )}
 

@@ -1,7 +1,7 @@
 import type { CreateFilePackageInput } from '@forum/shared';
 import { zodResolver } from '@hookform/resolvers/zod';
 import type { ChangeEvent } from 'react';
-import { useForm } from 'react-hook-form';
+import { useForm, useWatch } from 'react-hook-form';
 import { useCreateFilePackage } from '../../hooks/queries/filePackages/useCreateFilePackage';
 import { ErrorState } from '../../ui/feedback/ErrorState';
 import { Button } from '../../ui/primitives/button/Button';
@@ -62,7 +62,7 @@ export function FilePackageUploadPanel({
   const {
     register,
     handleSubmit,
-    watch,
+    control,
     setValue,
     reset,
     formState: { errors },
@@ -70,8 +70,16 @@ export function FilePackageUploadPanel({
     resolver: zodResolver(filePackageUploadSchema),
     defaultValues: defaultUploadFormValues,
   });
-  const files = watch('files');
-  const publicAccess = watch('public_access');
+  const files = useWatch({
+    control,
+    name: 'files',
+    defaultValue: defaultUploadFormValues.files,
+  });
+  const publicAccess = useWatch({
+    control,
+    name: 'public_access',
+    defaultValue: defaultUploadFormValues.public_access,
+  });
   const totalSelectedSize = files.reduce((total, file) => total + file.size, 0);
   const isPending = createPackage.isPending;
   const nameError = errors.name?.message;
