@@ -1,6 +1,5 @@
-import { useCallback, useState } from 'react';
-import type { SubmitGameScoreRequest } from '@forum/shared';
-import { SnakeGame } from '../../features/games/snake/SnakeGame';
+import { useCallback, useState, type ComponentType } from 'react';
+import type { GameKey, SubmitGameScoreRequest } from '@forum/shared';
 import { useGameLeaderboard } from '../../hooks/queries/games/useGameLeaderboard';
 import { useSubmitGameScore } from '../../hooks/queries/games/useSubmitGameScore';
 import { useAuthAccess } from '../../ui/auth/useAuthAccess';
@@ -17,7 +16,12 @@ import {
   gameColumnClass,
   desktopScorePanelClass,
   mobileScorePanelClass,
-} from '../../styles/games/SnakePage';
+} from '../../styles/games/GamePage';
+
+type GameComponentProps = {
+  onGameOver: (score: number, metadata: Record<string, unknown>) => void;
+  onScoreChange: (score: number) => void;
+};
 
 type GameResult = {
   score: number;
@@ -25,12 +29,21 @@ type GameResult = {
   durationMs: number;
 };
 
-const SNAKE_TITLE = 'Snake';
-const SNAKE_SUBTITLE = 'Arrow keys or WASD to move. Eat, grow, survive.';
+type Props = {
+  gameKey: GameKey;
+  title: string;
+  subtitle: string;
+  GameComponent: ComponentType<GameComponentProps>;
+};
 
-export function SnakePage() {
+export function GameSessionPage({
+  gameKey,
+  title,
+  subtitle,
+  GameComponent,
+}: Props) {
   const { user, isAuthenticated } = useAuthAccess();
-  const leaderboard = useGameLeaderboard('snake');
+  const leaderboard = useGameLeaderboard(gameKey);
   const submitScore = useSubmitGameScore();
   const [score, setScore] = useState(0);
   const [resetSignal, setResetSignal] = useState(0);
@@ -61,7 +74,7 @@ export function SnakePage() {
       },
     };
 
-    await submitScore.mutateAsync({ gameKey: 'snake', payload });
+    await submitScore.mutateAsync({ gameKey, payload });
     setSubmitted(true);
   }
 
@@ -76,8 +89,8 @@ export function SnakePage() {
   return (
     <section className={pageClass}>
       <div className={headerClass}>
-        <h1 className={titleClass}>{SNAKE_TITLE}</h1>
-        <p className={subtitleClass}>{SNAKE_SUBTITLE}</p>
+        <h1 className={titleClass}>{title}</h1>
+        <p className={subtitleClass}>{subtitle}</p>
       </div>
 
       <div className={layoutClass}>
@@ -88,7 +101,7 @@ export function SnakePage() {
               personalBest={leaderboard.data?.personal_best ?? null}
             />
           </div>
-          <SnakeGame
+          <GameComponent
             key={resetSignal}
             onGameOver={handleGameOver}
             onScoreChange={setScore}
