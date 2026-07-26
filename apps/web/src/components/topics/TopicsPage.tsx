@@ -44,6 +44,9 @@ const DELETE_TOPIC_CONFIRM_MESSAGE = 'Delete this topic?';
 const DELETE_TOPIC_LABEL = 'Delete';
 const DELETING_TOPIC_LABEL = 'Deleting...';
 const TOPIC_META_LABEL = 'Open posts in this topic';
+const CATEGORIES_BREADCRUMB_LABEL = 'Categories';
+const EMPTY_TOPICS_TITLE = 'No topics yet.';
+const EMPTY_TOPICS_DESCRIPTION = 'Start the first discussion in this category.';
 
 export function TopicsPage() {
   const location = useLocation();
@@ -77,7 +80,7 @@ export function TopicsPage() {
     ? DELETING_TOPIC_LABEL
     : DELETE_TOPIC_LABEL;
   const breadcrumbsItems = [
-    { label: 'Categories', to: '/categories' },
+    { label: CATEGORIES_BREADCRUMB_LABEL, to: '/categories' },
     { label: categoryName },
     { label: TOPICS_TITLE },
   ];
@@ -190,8 +193,8 @@ export function TopicsPage() {
       ) : (
         <div className={emptyWrapperClass}>
           <EmptyState
-            title="No topics yet."
-            description="Start the first discussion in this category."
+            title={EMPTY_TOPICS_TITLE}
+            description={EMPTY_TOPICS_DESCRIPTION}
           />
         </div>
       )}

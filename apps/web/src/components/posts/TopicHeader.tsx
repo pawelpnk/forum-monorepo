@@ -20,6 +20,13 @@ type Props = {
   topic: Topic;
 };
 
+const CATEGORIES_BREADCRUMB_LABEL = 'Categories';
+const POSTS_TITLE = 'Posts';
+const SAVED_LABEL = 'Saved';
+const SAVE_TOPIC_LABEL = 'Save topic';
+const FOLLOWING_LABEL = 'Following';
+const FOLLOW_TOPIC_LABEL = 'Follow topic';
+
 export function TopicHeader({ categoryName, isAuthenticated, topic }: Props) {
   const createBookmark = useCreateBookmark();
   const deleteBookmark = useDeleteBookmark();
@@ -32,14 +39,14 @@ export function TopicHeader({ categoryName, isAuthenticated, topic }: Props) {
     createSubscription.error ??
     deleteSubscription.error;
   const breadcrumbsItems = [
-    { label: 'Categories', to: '/categories' },
+    { label: CATEGORIES_BREADCRUMB_LABEL, to: '/categories' },
     {
       label: categoryName,
       to: '/categories/$categoryId/topics',
       params: { categoryId: String(topic.category_id) },
     },
     { label: topic.title },
-    { label: 'Posts' },
+    { label: POSTS_TITLE },
   ];
   const topicBookmarkVariables = {
     bookmarkableType: 'Topic' as const,
@@ -52,8 +59,10 @@ export function TopicHeader({ categoryName, isAuthenticated, topic }: Props) {
   const bookmarkPending = createBookmark.isPending || deleteBookmark.isPending;
   const subscriptionPending =
     createSubscription.isPending || deleteSubscription.isPending;
-  const bookmarkLabel = topic.bookmarked ? 'Saved' : 'Save topic';
-  const subscriptionLabel = topic.subscribed ? 'Following' : 'Follow topic';
+  const bookmarkLabel = topic.bookmarked ? SAVED_LABEL : SAVE_TOPIC_LABEL;
+  const subscriptionLabel = topic.subscribed
+    ? FOLLOWING_LABEL
+    : FOLLOW_TOPIC_LABEL;
 
   function toggleTopicBookmark() {
     if (topic.bookmarked) {
@@ -78,7 +87,7 @@ export function TopicHeader({ categoryName, isAuthenticated, topic }: Props) {
       </div>
 
       <div>
-        <h1 className={titleClass}>Posts</h1>
+        <h1 className={titleClass}>{POSTS_TITLE}</h1>
         <p className={subtitleClass}>
           Reading discussion in{' '}
           <span className={topicNameClass}>{topic.title}</span>.

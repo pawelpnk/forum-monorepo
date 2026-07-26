@@ -28,7 +28,12 @@ type Props = {
 
 const REACTIONS_MODAL_TITLE_ID = 'reactions-modal-title';
 const CLOSE_REACTIONS_MODAL_LABEL = 'Close reactions modal';
+const CLOSE_REACTIONS_MODAL_TEXT = 'Close';
 const LOADING_REACTIONS_LABEL = 'Loading reactions...';
+const LIKES_SECTION_TITLE = 'Likes';
+const DISLIKES_SECTION_TITLE = 'Dislikes';
+const EMPTY_LIKES_LABEL = 'No likes yet.';
+const EMPTY_DISLIKES_LABEL = 'No dislikes yet.';
 
 export function ReactionDetailsModal({
   open,
@@ -44,15 +49,15 @@ export function ReactionDetailsModal({
   const reactionSections = [
     {
       key: 'likes',
-      title: 'Likes',
+      title: LIKES_SECTION_TITLE,
       users: data?.likes ?? [],
-      emptyLabel: 'No likes yet.',
+      emptyLabel: EMPTY_LIKES_LABEL,
     },
     {
       key: 'dislikes',
-      title: 'Dislikes',
+      title: DISLIKES_SECTION_TITLE,
       users: data?.dislikes ?? [],
-      emptyLabel: 'No dislikes yet.',
+      emptyLabel: EMPTY_DISLIKES_LABEL,
     },
   ] as const;
 
@@ -74,7 +79,7 @@ export function ReactionDetailsModal({
             className={closeButtonClass}
             onClick={onClose}
           >
-            Close
+            {CLOSE_REACTIONS_MODAL_TEXT}
           </button>
         </div>
 

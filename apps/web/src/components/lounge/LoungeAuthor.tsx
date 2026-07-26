@@ -20,8 +20,12 @@ type Props = {
   author: LoungeAuthorUser;
 };
 
+const ONLINE_LABEL = 'Online';
+const OFFLINE_LABEL = 'Offline';
+const ADMIN_BADGE_LABEL = 'Admin';
+
 export function LoungeAuthor({ author }: Props) {
-  const authorStatus = author.online ? 'Online' : 'Offline';
+  const authorStatus = author.online ? ONLINE_LABEL : OFFLINE_LABEL;
 
   return (
     <div className={authorMetaClass}>
@@ -38,7 +42,7 @@ export function LoungeAuthor({ author }: Props) {
           </Link>
 
           {author.role === 'admin' && (
-            <span className={adminBadgeClass}>Admin</span>
+            <span className={adminBadgeClass}>{ADMIN_BADGE_LABEL}</span>
           )}
         </div>
 

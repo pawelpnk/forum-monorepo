@@ -22,6 +22,9 @@ type Props = {
   onTargetHandled: () => void;
 };
 
+const REPLY_BUTTON_LABEL = 'Reply';
+const SIGN_IN_TO_REPLY_MESSAGE = 'Sign in to reply.';
+
 export function LoungePostRepliesSection({
   isAuthenticated,
   post,
@@ -87,7 +90,7 @@ export function LoungePostRepliesSection({
 
           {showReplyButton && (
             <Button variant="secondary" size="sm" onClick={startReplying}>
-              Reply
+              {REPLY_BUTTON_LABEL}
             </Button>
           )}
         </div>
@@ -108,7 +111,9 @@ export function LoungePostRepliesSection({
         />
       )}
 
-      {showSignInNotice && <div className={noticeClass}>Sign in to reply.</div>}
+      {showSignInNotice && (
+        <div className={noticeClass}>{SIGN_IN_TO_REPLY_MESSAGE}</div>
+      )}
     </div>
   );
 }

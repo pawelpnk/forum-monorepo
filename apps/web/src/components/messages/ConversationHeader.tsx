@@ -22,6 +22,12 @@ type Props = {
   onToggleAddMembers: () => void;
 };
 
+const MESSAGES_TITLE = 'Messages';
+const PEOPLE_SUFFIX = 'people';
+const DIRECT_CONVERSATION_SUBTITLE = 'Direct conversation';
+const BACK_TO_CONVERSATIONS_LABEL = '\u2190 Conversations';
+const ADD_MEMBERS_LABEL = 'Add members';
+
 export function ConversationHeader({
   conversation,
   currentUserId,
@@ -36,11 +42,11 @@ export function ConversationHeader({
   );
   const conversationTitle = conversation
     ? conversationDisplayTitle(conversation, currentUserId)
-    : 'Messages';
+    : MESSAGES_TITLE;
   const conversationSubtitle = conversation
     ? isRoomConversation
-      ? `${conversation.participants.length} people`
-      : 'Direct conversation'
+      ? `${conversation.participants.length} ${PEOPLE_SUFFIX}`
+      : DIRECT_CONVERSATION_SUBTITLE
     : null;
   const hasOnlineParticipant =
     conversation?.participants.some(
@@ -56,7 +62,7 @@ export function ConversationHeader({
           className={backButtonClass}
           onClick={onBack}
         >
-          &larr; Conversations
+          {BACK_TO_CONVERSATIONS_LABEL}
         </Button>
       )}
 
@@ -79,7 +85,7 @@ export function ConversationHeader({
             aria-expanded={showAddMembers}
             onClick={onToggleAddMembers}
           >
-            Add members
+            {ADD_MEMBERS_LABEL}
           </Button>
         )}
       </div>

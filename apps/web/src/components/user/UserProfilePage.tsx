@@ -47,11 +47,17 @@ const FOLLOWING_LABEL = 'Following';
 const MESSAGE_LABEL = 'Message';
 const OPENING_MESSAGE_LABEL = 'Opening...';
 const TOPICS_CREATED_TITLE = 'Topics created';
+const POSTS_CREATED_TITLE = 'Posts created';
+const POST_REPUTATION_TITLE = 'Post reputation';
+const USER_REPUTATION_TITLE = 'User reputation';
+const FOLLOWERS_TITLE = 'Followers';
+const FOLLOWING_TITLE = 'Following';
 const RECENT_POSTS_TITLE = 'Recent posts';
 const NEWEST_TOPICS_SUBTITLE = 'Newest topics first.';
 const NEWEST_POSTS_SUBTITLE = 'Newest posts first.';
 const NO_TOPICS_LABEL = 'No topics yet.';
 const NO_POSTS_LABEL = 'No posts yet.';
+const SCORE_LABEL = 'Score';
 
 export function UserProfilePage() {
   const { username } = useParams({ from: '/users/$username' });
@@ -102,14 +108,14 @@ export function UserProfilePage() {
     : MESSAGE_LABEL;
   const statsItems = [
     { label: TOPICS_CREATED_TITLE, value: profileStats.topics_count },
-    { label: 'Posts created', value: profileStats.posts_count },
+    { label: POSTS_CREATED_TITLE, value: profileStats.posts_count },
     {
-      label: 'Post reputation',
+      label: POST_REPUTATION_TITLE,
       value: profileStats.posts_reaction_score,
     },
-    { label: 'User reputation', value: profileUser.reaction_score },
-    { label: 'Followers', value: profileUser.followers_count },
-    { label: 'Following', value: profileUser.following_count },
+    { label: USER_REPUTATION_TITLE, value: profileUser.reaction_score },
+    { label: FOLLOWERS_TITLE, value: profileUser.followers_count },
+    { label: FOLLOWING_TITLE, value: profileUser.following_count },
   ];
 
   function toggleUserFollow() {
@@ -234,7 +240,7 @@ export function UserProfilePage() {
               {data.recent_posts.map((post) => {
                 const postParams = { topicId: String(post.topic_id) };
                 const postHash = `post-${post.id}`;
-                const postMeta = `${post.category_name} · Score ${post.reaction_score} · ${post.created_at}`;
+                const postMeta = `${post.category_name} · ${SCORE_LABEL} ${post.reaction_score} · ${post.created_at}`;
 
                 return (
                   <li key={post.id} className={itemClass}>

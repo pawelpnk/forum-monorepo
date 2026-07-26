@@ -15,6 +15,8 @@ type Props = {
   onUnfollow: (item: UserFollow) => void;
 };
 
+const UNFOLLOW_USER_LABEL = 'Unfollow user';
+
 export function ProfileUserFollowItem({
   isPending,
   item,
@@ -41,7 +43,7 @@ export function ProfileUserFollowItem({
           onClick={() => onUnfollow(item)}
           disabled={isPending}
         >
-          Unfollow user
+          {UNFOLLOW_USER_LABEL}
         </Button>
       </div>
     </li>

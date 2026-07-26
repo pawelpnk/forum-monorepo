@@ -24,6 +24,11 @@ type Props = {
   conversationId: number;
 };
 
+const MESSAGES_LOG_LABEL = 'Messages';
+const LOADING_OLDER_MESSAGES_LABEL = 'Loading...';
+const LOAD_OLDER_MESSAGES_LABEL = 'Load older';
+const EMPTY_MESSAGES_TITLE = 'No messages yet.';
+
 export function ConversationMessagesList({
   messages,
   hasMore,
@@ -48,7 +53,7 @@ export function ConversationMessagesList({
       ref={messagesRef}
       className={messagesClass}
       role="log"
-      aria-label="Messages"
+      aria-label={MESSAGES_LOG_LABEL}
       aria-live="polite"
       data-conversation-id={conversationId}
       onScroll={onScroll}
@@ -61,13 +66,15 @@ export function ConversationMessagesList({
             onClick={onLoadOlder}
             disabled={isLoadingOlder || nextBeforeId === null}
           >
-            {isLoadingOlder ? 'Loading...' : 'Load older'}
+            {isLoadingOlder
+              ? LOADING_OLDER_MESSAGES_LABEL
+              : LOAD_OLDER_MESSAGES_LABEL}
           </Button>
         </div>
       )}
 
       {messages.length === 0 && !isLoadingMessages && (
-        <EmptyState title="No messages yet." />
+        <EmptyState title={EMPTY_MESSAGES_TITLE} />
       )}
 
       {messages.map((message) => (

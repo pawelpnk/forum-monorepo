@@ -16,6 +16,13 @@ import {
 } from '../../styles/lounge/LoungePage';
 
 const emptyLoungePosts: LoungePost[] = [];
+const LOUNGE_TITLE = 'Lounge';
+const LOUNGE_SUBTITLE =
+  'Free-form discussion for whatever does not need a category or topic.';
+const LOADING_LOUNGE_POSTS_LABEL = 'Loading lounge posts...';
+const EMPTY_LOUNGE_POSTS_TITLE = 'No lounge posts yet.';
+const LOADING_MORE_LABEL = 'Loading more...';
+const LOAD_MORE_LABEL = 'Load more';
 
 export function LoungePage() {
   const location = useLocation();
@@ -37,8 +44,8 @@ export function LoungePage() {
   const showLoungePosts = !isLoading && !error && hasLoungePosts;
   const showLoadMore = showLoungePosts && hasNextPage;
   const loadMoreButtonLabel = isFetchingNextPage
-    ? 'Loading more...'
-    : 'Load more';
+    ? LOADING_MORE_LABEL
+    : LOAD_MORE_LABEL;
   const { clearTargetElement, targetElementId, targetLoungePostId } =
     useLoungeTargetHighlight({
       locationHash: location.hash,
@@ -49,21 +56,21 @@ export function LoungePage() {
   return (
     <div className={pageClass}>
       <div>
-        <h1 className={titleClass}>Lounge</h1>
-        <p className={subtitleClass}>
-          Free-form discussion for whatever does not need a category or topic.
-        </p>
+        <h1 className={titleClass}>{LOUNGE_TITLE}</h1>
+        <p className={subtitleClass}>{LOUNGE_SUBTITLE}</p>
       </div>
 
       <LoungePostForm />
 
-      {isLoading && <p className={subtitleClass}>Loading lounge posts...</p>}
+      {isLoading && (
+        <p className={subtitleClass}>{LOADING_LOUNGE_POSTS_LABEL}</p>
+      )}
 
       {error && <ErrorState error={error} />}
 
       {showEmptyState && (
         <div className={listClass}>
-          <EmptyState title="No lounge posts yet." />
+          <EmptyState title={EMPTY_LOUNGE_POSTS_TITLE} />
         </div>
       )}
 

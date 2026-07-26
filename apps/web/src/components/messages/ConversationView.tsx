@@ -37,6 +37,11 @@ type OlderMessagesState = {
   error: unknown;
 };
 
+const NO_CONVERSATION_SELECTED_TITLE = 'No conversation selected.';
+const NO_CONVERSATION_SELECTED_DESCRIPTION =
+  'Pick a conversation or start a new one.';
+const LOADING_CONVERSATION_LABEL = 'Loading conversation...';
+
 export function ConversationView({
   conversationId,
   currentUserId,
@@ -202,8 +207,8 @@ export function ConversationView({
       <div className={shellClass}>
         <div className={contentPaddingClass}>
           <EmptyState
-            title="No conversation selected."
-            description="Pick a conversation or start a new one."
+            title={NO_CONVERSATION_SELECTED_TITLE}
+            description={NO_CONVERSATION_SELECTED_DESCRIPTION}
           />
         </div>
       </div>
@@ -228,7 +233,7 @@ export function ConversationView({
       )}
 
       {showLoadingState && (
-        <div className={loadingClass}>Loading conversation...</div>
+        <div className={loadingClass}>{LOADING_CONVERSATION_LABEL}</div>
       )}
 
       {showConversationContent && activeConversation && (

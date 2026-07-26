@@ -14,12 +14,20 @@ type Props = {
   onRevoke: (restrictionId: number) => void;
 };
 
+const LOGIN_BAN_TITLE = 'Login ban';
+const POSTING_BAN_TITLE = 'Posting ban';
+const REVOKED_LABEL = 'Revoked';
+const REVOKE_LABEL = 'Revoke';
+const NO_REASON_PROVIDED_LABEL = 'No reason provided';
+
 export function AdminUserRestrictionItem({
   restriction,
   isPending,
   onRevoke,
 }: Props) {
-  const title = restriction.kind === 'login_ban' ? 'Login ban' : 'Posting ban';
+  const title =
+    restriction.kind === 'login_ban' ? LOGIN_BAN_TITLE : POSTING_BAN_TITLE;
+  const reasonText = restriction.reason || NO_REASON_PROVIDED_LABEL;
 
   return (
     <article className={itemClass}>
@@ -32,7 +40,7 @@ export function AdminUserRestrictionItem({
         </div>
 
         {restriction.revoked_at ? (
-          <span className={mutedTextClass}>Revoked</span>
+          <span className={mutedTextClass}>{REVOKED_LABEL}</span>
         ) : (
           <Button
             variant="secondary"
@@ -40,13 +48,11 @@ export function AdminUserRestrictionItem({
             disabled={isPending}
             onClick={() => onRevoke(restriction.id)}
           >
-            Revoke
+            {REVOKE_LABEL}
           </Button>
         )}
       </div>
-      <p className={mutedTextClass}>
-        {restriction.reason || 'No reason provided'}
-      </p>
+      <p className={mutedTextClass}>{reasonText}</p>
     </article>
   );
 }

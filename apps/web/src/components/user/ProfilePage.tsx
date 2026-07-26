@@ -57,6 +57,13 @@ const USERNAME_LABEL = 'Username';
 const EMAIL_LABEL = 'Email';
 const SECURITY_TITLE = 'Security';
 const LOADING_PROFILE_ITEMS_LABEL = 'Loading saved and followed items...';
+const SAVED_TOPICS_TITLE = 'Saved topics';
+const SAVED_FORUM_POSTS_TITLE = 'Saved forum posts';
+const SAVED_LOUNGE_POSTS_TITLE = 'Saved lounge posts';
+const SAVED_LOUNGE_REPLIES_TITLE = 'Saved lounge replies';
+const FOLLOWED_TOPICS_TITLE = 'Followed topics';
+const FOLLOWED_LOUNGE_POSTS_TITLE = 'Followed lounge posts';
+const FOLLOWED_USERS_TITLE = 'Followed users';
 
 export function ProfilePage() {
   const [avatarFile, setAvatarFile] = useState<File | null>(null);
@@ -214,49 +221,49 @@ export function ProfilePage() {
                 items={savedTopics}
                 onOpenUrl={openUrl}
                 onUnsave={unsaveBookmark}
-                title="Saved topics"
+                title={SAVED_TOPICS_TITLE}
               />
               <ProfileBookmarkSection
                 isPending={deleteBookmark.isPending}
                 items={savedPosts}
                 onOpenUrl={openUrl}
                 onUnsave={unsaveBookmark}
-                title="Saved forum posts"
+                title={SAVED_FORUM_POSTS_TITLE}
               />
               <ProfileBookmarkSection
                 isPending={deleteBookmark.isPending}
                 items={savedLoungePosts}
                 onOpenUrl={openUrl}
                 onUnsave={unsaveBookmark}
-                title="Saved lounge posts"
+                title={SAVED_LOUNGE_POSTS_TITLE}
               />
               <ProfileBookmarkSection
                 isPending={deleteBookmark.isPending}
                 items={savedLoungeReplies}
                 onOpenUrl={openUrl}
                 onUnsave={unsaveBookmark}
-                title="Saved lounge replies"
+                title={SAVED_LOUNGE_REPLIES_TITLE}
               />
               <ProfileSubscriptionSection
                 isPending={deleteSubscription.isPending}
                 items={followedTopics}
                 onOpenUrl={openUrl}
                 onUnfollow={unfollowSubscription}
-                title="Followed topics"
+                title={FOLLOWED_TOPICS_TITLE}
               />
               <ProfileSubscriptionSection
                 isPending={deleteSubscription.isPending}
                 items={followedLoungePosts}
                 onOpenUrl={openUrl}
                 onUnfollow={unfollowSubscription}
-                title="Followed lounge posts"
+                title={FOLLOWED_LOUNGE_POSTS_TITLE}
               />
               <ProfileUserFollowSection
                 isPending={deleteUserFollow.isPending}
                 items={followedUsers}
                 onOpenUrl={openUrl}
                 onUnfollow={unfollowUser}
-                title="Followed users"
+                title={FOLLOWED_USERS_TITLE}
               />
             </div>
           )}

@@ -15,6 +15,9 @@ type Props = {
   onUnfollow: (item: SubscriptionItem) => void;
 };
 
+const UNFOLLOW_LABEL = 'Unfollow';
+const UNREAD_SUFFIX = 'unread';
+
 export function ProfileSubscriptionItem({
   isPending,
   item,
@@ -32,7 +35,9 @@ export function ProfileSubscriptionItem({
           >
             {item.title ?? item.excerpt ?? `${item.type} #${item.id}`}
           </a>
-          <div className={itemMetaClass}>{item.unread_count} unread</div>
+          <div className={itemMetaClass}>
+            {item.unread_count} {UNREAD_SUFFIX}
+          </div>
         </div>
 
         <Button
@@ -41,7 +46,7 @@ export function ProfileSubscriptionItem({
           onClick={() => onUnfollow(item)}
           disabled={isPending}
         >
-          Unfollow
+          {UNFOLLOW_LABEL}
         </Button>
       </div>
     </li>

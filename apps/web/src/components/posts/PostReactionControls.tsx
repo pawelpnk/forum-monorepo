@@ -21,6 +21,14 @@ type Props = {
   post: Post;
 };
 
+const VIEW_REACTIONS_LABEL = 'View reactions';
+const POST_REACTION_SCORE_LABEL = 'Post reaction score';
+const LIKE_POST_LABEL = 'Like post';
+const DISLIKE_POST_LABEL = 'Dislike post';
+const LIKE_TITLE = 'Like';
+const DISLIKE_TITLE = 'Dislike';
+const REACTIONS_MODAL_TITLE = 'Reactions';
+
 export function PostReactionControls({ topicId, post }: Props) {
   const toggleReaction = useTogglePostReaction(topicId);
   const [isDetailsOpen, setIsDetailsOpen] = useState(false);
@@ -49,14 +57,17 @@ export function PostReactionControls({ topicId, post }: Props) {
         <button
           type="button"
           className={iconButtonClass}
-          aria-label="View reactions"
-          title="View reactions"
+          aria-label={VIEW_REACTIONS_LABEL}
+          title={VIEW_REACTIONS_LABEL}
           onClick={() => setIsDetailsOpen(true)}
         >
           <ReactionsIcon />
         </button>
 
-        <span aria-label="Post reaction score" className={scoreBadgeClass}>
+        <span
+          aria-label={POST_REACTION_SCORE_LABEL}
+          className={scoreBadgeClass}
+        >
           {post.reaction_score}
         </span>
 
@@ -64,8 +75,8 @@ export function PostReactionControls({ topicId, post }: Props) {
           <>
             <button
               type="button"
-              aria-label="Like post"
-              title="Like"
+              aria-label={LIKE_POST_LABEL}
+              title={LIKE_TITLE}
               className={likeClass}
               onClick={() =>
                 toggleReaction.mutate({ postId: post.id, kind: 'like' })
@@ -77,8 +88,8 @@ export function PostReactionControls({ topicId, post }: Props) {
 
             <button
               type="button"
-              aria-label="Dislike post"
-              title="Dislike"
+              aria-label={DISLIKE_POST_LABEL}
+              title={DISLIKE_TITLE}
               className={dislikeClass}
               onClick={() =>
                 toggleReaction.mutate({ postId: post.id, kind: 'dislike' })
@@ -101,7 +112,7 @@ export function PostReactionControls({ topicId, post }: Props) {
         <ReactionDetailsModal
           open={isDetailsOpen}
           onClose={closeReactionDetails}
-          title="Reactions"
+          title={REACTIONS_MODAL_TITLE}
           data={reactionDetails.data}
           isLoading={reactionDetails.isLoading}
           error={reactionDetails.error}

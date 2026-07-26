@@ -20,7 +20,11 @@ type Props = {
   onCreated: () => void;
 };
 
-const maxLoungeReplyImages = 5;
+const MAX_LOUNGE_REPLY_IMAGES = 5;
+const LOUNGE_REPLY_PLACEHOLDER = 'Write a reply...';
+const REPLYING_LABEL = 'Replying...';
+const POST_REPLY_LABEL = 'Post reply';
+const CANCEL_LABEL = 'Cancel';
 
 export function LoungeReplyForm({ loungePostId, onCancel, onCreated }: Props) {
   const [body, setBody] = useState('');
@@ -35,7 +39,9 @@ export function LoungeReplyForm({ loungePostId, onCancel, onCreated }: Props) {
   const error = createReply.error;
   const hasImages = images.length > 0;
   const submitDisabled = isPending || body.trim().length === 0;
-  const submitButtonLabel = isPending ? 'Replying...' : 'Post reply';
+  const submitButtonLabel = isPending ? REPLYING_LABEL : POST_REPLY_LABEL;
+  const replyAriaLabel = `Reply to lounge post ${loungePostId}`;
+  const characterCountLabel = `${body.length} characters`;
 
   function submitReply() {
     const variables = hasImages
@@ -57,11 +63,11 @@ export function LoungeReplyForm({ loungePostId, onCancel, onCreated }: Props) {
 
       <Textarea
         ref={textareaRef}
-        aria-label={`Reply to lounge post ${loungePostId}`}
+        aria-label={replyAriaLabel}
         value={body}
         onChange={(event) => setBody(event.target.value)}
         disabled={isPending}
-        placeholder="Write a reply..."
+        placeholder={LOUNGE_REPLY_PLACEHOLDER}
       />
 
       <div className={textareaActionsClass}>
@@ -71,13 +77,13 @@ export function LoungeReplyForm({ loungePostId, onCancel, onCreated }: Props) {
       <ImageUploadInput
         files={images}
         inputId={inputId}
-        maxCount={maxLoungeReplyImages}
+        maxCount={MAX_LOUNGE_REPLY_IMAGES}
         disabled={isPending}
         onFilesChange={setImages}
       />
 
       <div className={footerClass}>
-        <span className={counterClass}>{body.length} characters</span>
+        <span className={counterClass}>{characterCountLabel}</span>
 
         <div className={editFooterClass}>
           <Button
@@ -86,7 +92,7 @@ export function LoungeReplyForm({ loungePostId, onCancel, onCreated }: Props) {
             onClick={onCancel}
             disabled={isPending}
           >
-            Cancel
+            {CANCEL_LABEL}
           </Button>
           <Button size="sm" onClick={submitReply} disabled={submitDisabled}>
             {submitButtonLabel}

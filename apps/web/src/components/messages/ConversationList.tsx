@@ -19,6 +19,10 @@ type Props = {
   currentUserId: number | null;
 };
 
+const EMPTY_CONVERSATION_PREVIEW = 'No messages yet.';
+const PEOPLE_SUFFIX = 'people';
+const DIRECT_CONVERSATION_META = 'Direct';
+
 export function ConversationList({
   conversations,
   activeConversationId,
@@ -44,11 +48,11 @@ export function ConversationList({
         const ariaCurrent = isActiveConversation ? 'page' : undefined;
         const previewText = conversation.last_message
           ? conversation.last_message.body
-          : 'No messages yet.';
+          : EMPTY_CONVERSATION_PREVIEW;
         const isRoomConversation = conversation.kind === 'room';
         const metaText = isRoomConversation
-          ? `${conversation.participants.length} people`
-          : 'Direct';
+          ? `${conversation.participants.length} ${PEOPLE_SUFFIX}`
+          : DIRECT_CONVERSATION_META;
         const itemClassName = conversationItemClass(
           isActiveConversation,
           hasUnreadMessages,

@@ -24,8 +24,13 @@ import {
   textareaActionsClass,
 } from '../../styles/lounge/LoungePostForm';
 
-const imageInputId = 'lounge-post-images';
-const maxLoungePostImages = 5;
+const IMAGE_INPUT_ID = 'lounge-post-images';
+const MAX_LOUNGE_POST_IMAGES = 5;
+const SIGN_IN_TO_CREATE_POST_MESSAGE = 'Sign in to create a lounge post.';
+const CREATE_LOUNGE_POST_LABEL = 'Create lounge post';
+const LOUNGE_POST_PLACEHOLDER = 'Start a lounge post...';
+const POSTING_LABEL = 'Posting...';
+const POST_LABEL = 'Post';
 
 export function LoungePostForm() {
   const { isAuthenticated } = useAuthAccess();
@@ -42,7 +47,7 @@ export function LoungePostForm() {
   const characterCountLabel = `${body.length} characters`;
   const submitDisabled =
     isPending || body.trim().length === 0 || !pollFormIsValid(poll);
-  const submitButtonLabel = isPending ? 'Posting...' : 'Post';
+  const submitButtonLabel = isPending ? POSTING_LABEL : POST_LABEL;
 
   function submitPost() {
     const pollParams = pollParamsFromForm(poll);
@@ -65,7 +70,7 @@ export function LoungePostForm() {
   if (!isAuthenticated) {
     return (
       <Card className={formCardClass}>
-        <p className={subtitleClass}>Sign in to create a lounge post.</p>
+        <p className={subtitleClass}>{SIGN_IN_TO_CREATE_POST_MESSAGE}</p>
       </Card>
     );
   }
@@ -77,11 +82,11 @@ export function LoungePostForm() {
 
         <Textarea
           ref={textareaRef}
-          aria-label="Create lounge post"
+          aria-label={CREATE_LOUNGE_POST_LABEL}
           value={body}
           onChange={(event) => setBody(event.target.value)}
           disabled={isPending}
-          placeholder="Start a lounge post..."
+          placeholder={LOUNGE_POST_PLACEHOLDER}
         />
 
         <div className={textareaActionsClass}>
@@ -90,8 +95,8 @@ export function LoungePostForm() {
 
         <ImageUploadInput
           files={images}
-          inputId={imageInputId}
-          maxCount={maxLoungePostImages}
+          inputId={IMAGE_INPUT_ID}
+          maxCount={MAX_LOUNGE_POST_IMAGES}
           disabled={isPending}
           onFilesChange={setImages}
         />

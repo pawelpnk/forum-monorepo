@@ -19,6 +19,10 @@ type Props = {
 };
 
 const MAX_CONVERSATION_SLOTS = 10;
+const ADD_PEOPLE_TITLE = 'Add people';
+const ADDING_PEOPLE_LABEL = 'Adding...';
+const ADD_PEOPLE_LABEL = 'Add people';
+const CANCEL_LABEL = 'Cancel';
 
 export function AddMembersPanel({ conversation, onAdded, onCancel }: Props) {
   const addMembers = useAddConversationMembers();
@@ -38,7 +42,9 @@ export function AddMembersPanel({ conversation, onAdded, onCancel }: Props) {
   const pickerInputId = `add-members-${conversation.id}`;
   const cancelDisabled = addMembers.isPending;
   const submitDisabled = addMembers.isPending || selectedUsersCount === 0;
-  const submitLabel = addMembers.isPending ? 'Adding...' : 'Add people';
+  const submitLabel = addMembers.isPending
+    ? ADDING_PEOPLE_LABEL
+    : ADD_PEOPLE_LABEL;
 
   async function submit() {
     await addMembers.mutateAsync({
@@ -55,7 +61,7 @@ export function AddMembersPanel({ conversation, onAdded, onCancel }: Props) {
 
   return (
     <div className={panelClass}>
-      <h3 className={titleClass}>Add people</h3>
+      <h3 className={titleClass}>{ADD_PEOPLE_TITLE}</h3>
 
       {addMembers.error && <ErrorState error={addMembers.error} />}
 
@@ -74,7 +80,7 @@ export function AddMembersPanel({ conversation, onAdded, onCancel }: Props) {
             onClick={onCancel}
             disabled={cancelDisabled}
           >
-            Cancel
+            {CANCEL_LABEL}
           </Button>
 
           <Button onClick={handleSubmit} disabled={submitDisabled}>

@@ -43,6 +43,19 @@ type Props = {
 };
 
 const emptyReplies: LoungeReply[] = [];
+const DELETE_LOUNGE_REPLY_CONFIRM_MESSAGE = 'Delete this lounge reply?';
+const LOADING_REPLIES_LABEL = 'Loading replies...';
+const EMPTY_REPLIES_LABEL = 'No replies yet.';
+const REMOVE_BOOKMARK_LABEL = 'Remove bookmark';
+const SAVE_REPLY_LABEL = 'Save reply';
+const SAVED_TITLE = 'Saved';
+const SAVE_TITLE = 'Save';
+const EDIT_REPLY_LABEL = 'Edit reply';
+const REPORT_REPLY_LABEL = 'Report reply';
+const DELETE_REPLY_LABEL = 'Delete reply';
+const EDIT_TITLE = 'Edit';
+const REPORT_TITLE = 'Report';
+const DELETE_TITLE = 'Delete';
 
 export function LoungeRepliesList({
   expanded,
@@ -103,7 +116,7 @@ export function LoungeRepliesList({
   }
 
   function confirmDeleteReply(replyId: number) {
-    if (!window.confirm('Delete this lounge reply?')) return;
+    if (!window.confirm(DELETE_LOUNGE_REPLY_CONFIRM_MESSAGE)) return;
 
     deleteReply.mutate({ loungePostId, replyId });
   }
@@ -156,7 +169,7 @@ export function LoungeRepliesList({
   if (showLoadingReplies) {
     return (
       <>
-        <p className={subtitleClass}>Loading replies...</p>
+        <p className={subtitleClass}>{LOADING_REPLIES_LABEL}</p>
         {showReplyActionError && <ErrorState error={replyActionError} />}
       </>
     );
@@ -174,7 +187,7 @@ export function LoungeRepliesList({
   if (showEmptyReplies) {
     return (
       <>
-        <p className={noticeClass}>No replies yet.</p>
+        <p className={noticeClass}>{EMPTY_REPLIES_LABEL}</p>
         {showReplyActionError && <ErrorState error={replyActionError} />}
       </>
     );
@@ -195,9 +208,9 @@ export function LoungeRepliesList({
           const isReplyBookmarked = reply.bookmarked;
           const showReplyContent = !isEditingReply;
           const bookmarkAriaLabel = isReplyBookmarked
-            ? 'Remove bookmark'
-            : 'Save reply';
-          const bookmarkTitle = isReplyBookmarked ? 'Saved' : 'Save';
+            ? REMOVE_BOOKMARK_LABEL
+            : SAVE_REPLY_LABEL;
+          const bookmarkTitle = isReplyBookmarked ? SAVED_TITLE : SAVE_TITLE;
           const editAriaLabel = `Edit lounge reply ${replyId}`;
           const createdAtLabel = formatLoungeReplyTimestamp(reply.created_at);
           const replyImages = reply.images ?? [];
@@ -275,8 +288,8 @@ export function LoungeRepliesList({
                             variant="secondary"
                             size="sm"
                             className={iconActionButtonClass}
-                            aria-label="Edit reply"
-                            title="Edit"
+                            aria-label={EDIT_REPLY_LABEL}
+                            title={EDIT_TITLE}
                             onClick={() => startEditingReply(reply)}
                           >
                             <EditIcon />
@@ -288,8 +301,8 @@ export function LoungeRepliesList({
                             variant="secondary"
                             size="sm"
                             className={iconActionButtonClass}
-                            aria-label="Report reply"
-                            title="Report"
+                            aria-label={REPORT_REPLY_LABEL}
+                            title={REPORT_TITLE}
                             onClick={() => setReportingReplyId(replyId)}
                           >
                             <ReportIcon />
@@ -301,8 +314,8 @@ export function LoungeRepliesList({
                             variant="secondary"
                             size="sm"
                             className={iconActionButtonClass}
-                            aria-label="Delete reply"
-                            title="Delete"
+                            aria-label={DELETE_REPLY_LABEL}
+                            title={DELETE_TITLE}
                             onClick={() => confirmDeleteReply(replyId)}
                             disabled={deletePending}
                           >

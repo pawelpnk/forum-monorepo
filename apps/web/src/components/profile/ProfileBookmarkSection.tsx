@@ -16,6 +16,8 @@ type Props = {
   title: string;
 };
 
+const EMPTY_BOOKMARKS_LABEL = 'Nothing saved yet.';
+
 export function ProfileBookmarkSection({
   isPending,
   items,
@@ -39,7 +41,7 @@ export function ProfileBookmarkSection({
           ))}
         </ul>
       ) : (
-        <p className={emptyClass}>Nothing saved yet.</p>
+        <p className={emptyClass}>{EMPTY_BOOKMARKS_LABEL}</p>
       )}
     </section>
   );

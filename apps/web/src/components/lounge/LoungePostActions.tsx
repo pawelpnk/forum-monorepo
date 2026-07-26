@@ -28,6 +28,21 @@ type Props = {
   onToggleSubscription: (post: LoungePost) => void;
 };
 
+const REMOVE_BOOKMARK_LABEL = 'Remove bookmark';
+const SAVE_LOUNGE_POST_LABEL = 'Save lounge post';
+const SAVED_TITLE = 'Saved';
+const SAVE_TITLE = 'Save';
+const UNFOLLOW_POST_LABEL = 'Unfollow post';
+const FOLLOW_POST_LABEL = 'Follow post';
+const FOLLOWING_TITLE = 'Following';
+const FOLLOW_TITLE = 'Follow';
+const EDIT_LOUNGE_POST_LABEL = 'Edit lounge post';
+const REPORT_LOUNGE_POST_LABEL = 'Report lounge post';
+const DELETE_LOUNGE_POST_LABEL = 'Delete lounge post';
+const EDIT_TITLE = 'Edit';
+const REPORT_TITLE = 'Report';
+const DELETE_TITLE = 'Delete';
+
 export function LoungePostActions({
   bookmarkPending,
   deletePending,
@@ -46,13 +61,13 @@ export function LoungePostActions({
     post.can_edit ||
     post.can_delete;
   const bookmarkAriaLabel = post.bookmarked
-    ? 'Remove bookmark'
-    : 'Save lounge post';
-  const bookmarkTitle = post.bookmarked ? 'Saved' : 'Save';
+    ? REMOVE_BOOKMARK_LABEL
+    : SAVE_LOUNGE_POST_LABEL;
+  const bookmarkTitle = post.bookmarked ? SAVED_TITLE : SAVE_TITLE;
   const subscriptionAriaLabel = post.subscribed
-    ? 'Unfollow post'
-    : 'Follow post';
-  const subscriptionTitle = post.subscribed ? 'Following' : 'Follow';
+    ? UNFOLLOW_POST_LABEL
+    : FOLLOW_POST_LABEL;
+  const subscriptionTitle = post.subscribed ? FOLLOWING_TITLE : FOLLOW_TITLE;
 
   if (!hasActions) {
     return <div aria-hidden="true" className={actionsClass} />;
@@ -95,8 +110,8 @@ export function LoungePostActions({
           variant="secondary"
           size="sm"
           className={iconActionButtonClass}
-          aria-label="Edit lounge post"
-          title="Edit"
+          aria-label={EDIT_LOUNGE_POST_LABEL}
+          title={EDIT_TITLE}
           onClick={() => onStartEditing(post)}
         >
           <EditIcon />
@@ -108,8 +123,8 @@ export function LoungePostActions({
           variant="secondary"
           size="sm"
           className={iconActionButtonClass}
-          aria-label="Report lounge post"
-          title="Report"
+          aria-label={REPORT_LOUNGE_POST_LABEL}
+          title={REPORT_TITLE}
           onClick={() => onReport(post)}
         >
           <ReportIcon />
@@ -121,8 +136,8 @@ export function LoungePostActions({
           variant="secondary"
           size="sm"
           className={iconActionButtonClass}
-          aria-label="Delete lounge post"
-          title="Delete"
+          aria-label={DELETE_LOUNGE_POST_LABEL}
+          title={DELETE_TITLE}
           onClick={() => onDelete(post.id)}
           disabled={deletePending}
         >

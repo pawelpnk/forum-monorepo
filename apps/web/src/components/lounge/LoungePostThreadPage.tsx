@@ -15,6 +15,12 @@ import {
   listClass,
 } from '../../styles/lounge/LoungePostThreadPage';
 
+const BACK_TO_LOUNGE_LABEL = '← Back to Lounge';
+const LOUNGE_POST_TITLE = 'Lounge post';
+const INVALID_LOUNGE_POST_MESSAGE = 'Invalid lounge post id.';
+const LOADING_LOUNGE_POST_MESSAGE = 'Loading lounge post...';
+const LOUNGE_POST_NOT_FOUND_TITLE = 'Lounge post not found.';
+
 export function LoungePostThreadPage() {
   const location = useLocation();
   const { loungePostId } = useParams({ from: '/lounge/posts/$loungePostId' });
@@ -32,11 +38,11 @@ export function LoungePostThreadPage() {
   const threadNav = (
     <nav className={navClass}>
       <Link to="/lounge" className={backLinkClass}>
-        ← Back to Lounge
+        {BACK_TO_LOUNGE_LABEL}
       </Link>
     </nav>
   );
-  const pageTitle = <h1 className={titleClass}>Lounge post</h1>;
+  const pageTitle = <h1 className={titleClass}>{LOUNGE_POST_TITLE}</h1>;
   const targetIsReply = targetElementId?.startsWith('lounge-reply-') ?? false;
   const targetLoungePostId = targetIsReply ? loungePostIdOrNull : null;
 
@@ -55,7 +61,7 @@ export function LoungePostThreadPage() {
       <div className={pageClass}>
         {threadNav}
         {pageTitle}
-        <p className={subtitleClass}>Invalid lounge post id.</p>
+        <p className={subtitleClass}>{INVALID_LOUNGE_POST_MESSAGE}</p>
       </div>
     );
   }
@@ -65,7 +71,7 @@ export function LoungePostThreadPage() {
       <div className={pageClass}>
         {threadNav}
         {pageTitle}
-        <p className={subtitleClass}>Loading lounge post...</p>
+        <p className={subtitleClass}>{LOADING_LOUNGE_POST_MESSAGE}</p>
       </div>
     );
   }
@@ -73,7 +79,7 @@ export function LoungePostThreadPage() {
   if (error) return <ErrorState error={error} />;
 
   if (!data) {
-    return <EmptyState title="Lounge post not found." />;
+    return <EmptyState title={LOUNGE_POST_NOT_FOUND_TITLE} />;
   }
 
   const loungePost = data.lounge_post;

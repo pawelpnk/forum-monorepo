@@ -15,6 +15,10 @@ type Props = {
   user: AdminUser;
 };
 
+const NO_RESTRICTIONS_TITLE = 'No restrictions';
+const NO_RESTRICTIONS_DESCRIPTION = 'This user has no moderation history yet.';
+const RESTRICTIONS_TITLE = 'Restrictions';
+
 export function AdminUserRestrictionsList({ user }: Props) {
   const revokeRestriction = useRevokeUserRestriction();
   const restrictions = user.restrictions ?? [];
@@ -29,15 +33,15 @@ export function AdminUserRestrictionsList({ user }: Props) {
   if (restrictions.length === 0) {
     return (
       <EmptyState
-        title="No restrictions"
-        description="This user has no moderation history yet."
+        title={NO_RESTRICTIONS_TITLE}
+        description={NO_RESTRICTIONS_DESCRIPTION}
       />
     );
   }
 
   return (
     <Card className={cardClass}>
-      <h2 className={sectionTitleClass}>Restrictions</h2>
+      <h2 className={sectionTitleClass}>{RESTRICTIONS_TITLE}</h2>
       <div className={listClass}>
         {restrictions.map((restriction) => (
           <AdminUserRestrictionItem

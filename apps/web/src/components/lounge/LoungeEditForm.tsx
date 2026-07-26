@@ -17,6 +17,10 @@ type Props = {
   onSave: () => void;
 };
 
+const SAVING_LABEL = 'Saving...';
+const SAVE_LABEL = 'Save';
+const CANCEL_LABEL = 'Cancel';
+
 export function LoungeEditForm({
   ariaLabel,
   body,
@@ -30,7 +34,7 @@ export function LoungeEditForm({
     onChange: onBodyChange,
   });
   const saveDisabled = isPending || body.trim().length === 0;
-  const saveButtonLabel = isPending ? 'Saving...' : 'Save';
+  const saveButtonLabel = isPending ? SAVING_LABEL : SAVE_LABEL;
 
   return (
     <div className={editFormClass}>
@@ -53,7 +57,7 @@ export function LoungeEditForm({
           onClick={onCancel}
           disabled={isPending}
         >
-          Cancel
+          {CANCEL_LABEL}
         </Button>
         <Button size="sm" onClick={onSave} disabled={saveDisabled}>
           {saveButtonLabel}

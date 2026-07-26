@@ -51,6 +51,14 @@ type Props = {
   topicId: number;
 };
 
+const ONLINE_LABEL = 'Online';
+const OFFLINE_LABEL = 'Offline';
+const SAVING_POST_LABEL = 'Saving...';
+const SAVE_POST_LABEL = 'Save';
+const CANCEL_LABEL = 'Cancel';
+const DELETE_POST_CONFIRM_MESSAGE = 'Delete this post?';
+const ADMIN_BADGE_LABEL = 'Admin';
+
 export function PostCard({
   displayNumber,
   isHighlighted,
@@ -81,7 +89,7 @@ export function PostCard({
   );
   const authorParams = { username: post.author.username };
   const isAuthorAdmin = post.author.role === 'admin';
-  const authorStatus = post.author.online ? 'Online' : 'Offline';
+  const authorStatus = post.author.online ? ONLINE_LABEL : OFFLINE_LABEL;
   const authorPresenceClassName = joinClasses(
     presenceDotClass,
     post.author.online ? onlinePresenceDotClass : offlinePresenceDotClass,
@@ -91,7 +99,7 @@ export function PostCard({
   const isUpdatingPost = updatePost.isPending;
   const trimmedDraftBody = draftBody.trim();
   const savePostDisabled = isUpdatingPost || trimmedDraftBody.length === 0;
-  const savePostLabel = isUpdatingPost ? 'Saving...' : 'Save';
+  const savePostLabel = isUpdatingPost ? SAVING_POST_LABEL : SAVE_POST_LABEL;
   const editPostAriaLabel = `Edit post ${displayNumber}`;
   const postBookmarkVariables = {
     bookmarkableType: 'Post' as const,
@@ -124,7 +132,7 @@ export function PostCard({
   }
 
   function confirmDelete() {
-    if (!window.confirm('Delete this post?')) return;
+    if (!window.confirm(DELETE_POST_CONFIRM_MESSAGE)) return;
 
     deletePost.mutate(post.id);
   }
@@ -176,7 +184,7 @@ export function PostCard({
                 onClick={cancelEditing}
                 disabled={isUpdatingPost}
               >
-                Cancel
+                {CANCEL_LABEL}
               </Button>
               <Button size="sm" onClick={savePost} disabled={savePostDisabled}>
                 {savePostLabel}
@@ -200,7 +208,9 @@ export function PostCard({
                     </Link>
 
                     {isAuthorAdmin && (
-                      <span className={adminBadgeClass}>Admin</span>
+                      <span className={adminBadgeClass}>
+                        {ADMIN_BADGE_LABEL}
+                      </span>
                     )}
                   </div>
 

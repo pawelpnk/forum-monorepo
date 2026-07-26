@@ -23,6 +23,21 @@ import {
   restrictionBadgeClass,
 } from '../../styles/admin/AdminUsersPage';
 
+const ADMIN_USERS_ONLY_DESCRIPTION =
+  'Only admins can manage user restrictions.';
+const ADMIN_USERS_TITLE = 'Admin users';
+const ADMIN_USERS_SUBTITLE =
+  'Review accounts, apply restrictions, and revoke active bans.';
+const LOADING_USERS_LABEL = 'Loading users...';
+const NO_USERS_FOUND_TITLE = 'No users found';
+const USER_HEADER = 'User';
+const ROLE_HEADER = 'Role';
+const ACTIVE_RESTRICTIONS_HEADER = 'Active restrictions';
+const ACTIONS_HEADER = 'Actions';
+const ACTIVE_RESTRICTIONS_SUFFIX = 'active';
+const NO_ACTIVE_RESTRICTIONS_LABEL = 'None';
+const MANAGE_USER_LABEL = 'Manage';
+
 export function AdminUsersPage() {
   const { isAdmin } = useAuthAccess();
   const users = useAdminUsers(isAdmin);
@@ -30,24 +45,22 @@ export function AdminUsersPage() {
   return (
     <AuthenticatedOnly>
       <section className={pageClass}>
-        <AdminOnly description="Only admins can manage user restrictions.">
+        <AdminOnly description={ADMIN_USERS_ONLY_DESCRIPTION}>
           <div className={headerClass}>
-            <h1 className={titleClass}>Admin users</h1>
-            <p className={subtitleClass}>
-              Review accounts, apply restrictions, and revoke active bans.
-            </p>
+            <h1 className={titleClass}>{ADMIN_USERS_TITLE}</h1>
+            <p className={subtitleClass}>{ADMIN_USERS_SUBTITLE}</p>
           </div>
 
           {users.error && <ErrorState error={users.error} />}
 
           {users.isLoading && (
             <Card className={cardClass}>
-              <div className={loadingClass}>Loading users...</div>
+              <div className={loadingClass}>{LOADING_USERS_LABEL}</div>
             </Card>
           )}
 
           {users.data?.users.length === 0 && (
-            <EmptyState title="No users found" />
+            <EmptyState title={NO_USERS_FOUND_TITLE} />
           )}
 
           {users.data && users.data.users.length > 0 && (
@@ -55,42 +68,50 @@ export function AdminUsersPage() {
               <table className={tableClass}>
                 <thead>
                   <tr className={headerRowClass}>
-                    <th className={headerCellClass}>User</th>
-                    <th className={headerCellClass}>Role</th>
-                    <th className={headerCellClass}>Active restrictions</th>
-                    <th className={headerCellClass}>Actions</th>
+                    <th className={headerCellClass}>{USER_HEADER}</th>
+                    <th className={headerCellClass}>{ROLE_HEADER}</th>
+                    <th className={headerCellClass}>
+                      {ACTIVE_RESTRICTIONS_HEADER}
+                    </th>
+                    <th className={headerCellClass}>{ACTIONS_HEADER}</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {users.data.users.map((adminUser) => (
-                    <tr key={adminUser.id} className={rowClass}>
-                      <td className={cellClass}>
-                        <div className={usernameClass}>
-                          {adminUser.username}
-                        </div>
-                        <div>{adminUser.email}</div>
-                      </td>
-                      <td className={cellClass}>{adminUser.role}</td>
-                      <td className={cellClass}>
-                        {adminUser.active_restrictions.length > 0 ? (
-                          <span className={restrictionBadgeClass}>
-                            {adminUser.active_restrictions.length} active
-                          </span>
-                        ) : (
-                          'None'
-                        )}
-                      </td>
-                      <td className={cellClass}>
-                        <Link
-                          to="/admin/users/$userId"
-                          params={{ userId: String(adminUser.id) }}
-                          className={linkClass}
-                        >
-                          Manage
-                        </Link>
-                      </td>
-                    </tr>
-                  ))}
+                  {users.data.users.map((adminUser) => {
+                    const activeRestrictionsCount =
+                      adminUser.active_restrictions.length;
+                    const activeRestrictionsLabel = `${activeRestrictionsCount} ${ACTIVE_RESTRICTIONS_SUFFIX}`;
+
+                    return (
+                      <tr key={adminUser.id} className={rowClass}>
+                        <td className={cellClass}>
+                          <div className={usernameClass}>
+                            {adminUser.username}
+                          </div>
+                          <div>{adminUser.email}</div>
+                        </td>
+                        <td className={cellClass}>{adminUser.role}</td>
+                        <td className={cellClass}>
+                          {activeRestrictionsCount > 0 ? (
+                            <span className={restrictionBadgeClass}>
+                              {activeRestrictionsLabel}
+                            </span>
+                          ) : (
+                            NO_ACTIVE_RESTRICTIONS_LABEL
+                          )}
+                        </td>
+                        <td className={cellClass}>
+                          <Link
+                            to="/admin/users/$userId"
+                            params={{ userId: String(adminUser.id) }}
+                            className={linkClass}
+                          >
+                            {MANAGE_USER_LABEL}
+                          </Link>
+                        </td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             </Card>

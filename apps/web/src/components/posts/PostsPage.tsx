@@ -18,6 +18,12 @@ import {
   listClass,
 } from '../../styles/posts/PostsPage';
 
+const POSTS_TITLE = 'Posts';
+const INVALID_TOPIC_MESSAGE = 'Invalid topic id.';
+const LOADING_POSTS_MESSAGE = 'Loading posts...';
+const TOPIC_NOT_FOUND_TITLE = 'Topic not found.';
+const EMPTY_POSTS_TITLE = 'No posts yet.';
+
 export function PostsPage() {
   const location = useLocation();
   const navigate = useNavigate();
@@ -59,8 +65,8 @@ export function PostsPage() {
   if (!topicIdOrNull) {
     return (
       <div className={pageClass}>
-        <h1 className={titleClass}>Posts</h1>
-        <p className={subtitleClass}>Invalid topic id.</p>
+        <h1 className={titleClass}>{POSTS_TITLE}</h1>
+        <p className={subtitleClass}>{INVALID_TOPIC_MESSAGE}</p>
       </div>
     );
   }
@@ -68,8 +74,8 @@ export function PostsPage() {
   if (isLoading) {
     return (
       <div className={pageClass}>
-        <h1 className={titleClass}>Posts</h1>
-        <p className={subtitleClass}>Loading posts...</p>
+        <h1 className={titleClass}>{POSTS_TITLE}</h1>
+        <p className={subtitleClass}>{LOADING_POSTS_MESSAGE}</p>
       </div>
     );
   }
@@ -77,7 +83,7 @@ export function PostsPage() {
   if (error) return <ErrorState error={error} />;
 
   if (!topicAndPosts) {
-    return <EmptyState title="Topic not found." />;
+    return <EmptyState title={TOPIC_NOT_FOUND_TITLE} />;
   }
 
   function changePage(nextPage: number) {
@@ -110,7 +116,7 @@ export function PostsPage() {
         </ul>
       ) : (
         <div className={listClass}>
-          <EmptyState title="No posts yet." />
+          <EmptyState title={EMPTY_POSTS_TITLE} />
         </div>
       )}
 

@@ -38,6 +38,19 @@ type Props = {
   reactionPending?: boolean;
 };
 
+const SEEN_LABEL = 'Seen';
+const SENT_LABEL = 'Sent';
+const REMOVE_HEART_LABEL = 'Remove heart';
+const HEART_MESSAGE_LABEL = 'Heart message';
+const NOBODY_YET_LABEL = 'Nobody yet';
+const NOBODY_LABEL = 'Nobody';
+const LOADING_DETAILS_LABEL = 'Loading...';
+const SHOW_HEART_REACTIONS_LABEL = 'Show heart reactions';
+const SHOW_SEEN_DETAILS_LABEL = 'Show seen details';
+const READ_BY_TITLE = 'Read by';
+const UNREAD_BY_TITLE = 'Unread by';
+const HEARTS_TITLE = 'Hearts';
+
 export function MessageItem({
   conversationKind,
   message,
@@ -64,15 +77,15 @@ export function MessageItem({
   const directSeen = message.mine && otherReaders.length > 0;
   const directMessageStatus =
     conversationKind === 'direct' && message.mine
-      ? ` - ${directSeen ? 'Seen' : 'Sent'}`
+      ? ` - ${directSeen ? SEEN_LABEL : SENT_LABEL}`
       : '';
   const showHeartSection = !message.mine || heartCount > 0;
   const showHeartAction = !message.mine;
   const showHeartCount = heartCount > 0;
   const showSeenDetailsAction = conversationKind === 'room';
   const heartButtonLabel = isHeartedByCurrentUser
-    ? 'Remove heart'
-    : 'Heart message';
+    ? REMOVE_HEART_LABEL
+    : HEART_MESSAGE_LABEL;
   const rowClassName = joinClasses(
     rowBaseClass,
     message.mine ? mineRowClass : otherRowClass,
@@ -91,14 +104,14 @@ export function MessageItem({
   const unreadByNames = message.unread_by
     .map((participant) => participant.username)
     .join(', ');
-  const readDetailsText = readByNames || 'Nobody yet';
-  const unreadDetailsText = unreadByNames || 'Nobody';
+  const readDetailsText = readByNames || NOBODY_YET_LABEL;
+  const unreadDetailsText = unreadByNames || NOBODY_LABEL;
   const heartReactionNames = (reactionDetails.data?.hearts ?? [])
     .map((participant) => participant.username)
     .join(', ');
   const reactionDetailsText = reactionDetails.isLoading
-    ? 'Loading...'
-    : heartReactionNames || 'Nobody yet';
+    ? LOADING_DETAILS_LABEL
+    : heartReactionNames || NOBODY_YET_LABEL;
 
   function handleToggleHeart() {
     onToggleHeart(message.id);
@@ -161,7 +174,7 @@ export function MessageItem({
                 <button
                   type="button"
                   className={countButtonClass}
-                  aria-label="Show heart reactions"
+                  aria-label={SHOW_HEART_REACTIONS_LABEL}
                   onClick={toggleReactionDetails}
                 >
                   {heartCount}
@@ -174,10 +187,10 @@ export function MessageItem({
             <button
               type="button"
               className={seenButtonClass}
-              aria-label="Show seen details"
+              aria-label={SHOW_SEEN_DETAILS_LABEL}
               onClick={toggleReadDetails}
             >
-              Seen
+              {SEEN_LABEL}
             </button>
           )}
         </div>
@@ -185,11 +198,11 @@ export function MessageItem({
         {showReadDetails && (
           <div className={detailsClass}>
             <div>
-              <div className={detailsTitleClass}>Read by</div>
+              <div className={detailsTitleClass}>{READ_BY_TITLE}</div>
               <div className={detailsListClass}>{readDetailsText}</div>
             </div>
             <div className={unreadDetailsClass}>
-              <div className={detailsTitleClass}>Unread by</div>
+              <div className={detailsTitleClass}>{UNREAD_BY_TITLE}</div>
               <div className={detailsListClass}>{unreadDetailsText}</div>
             </div>
           </div>
@@ -197,7 +210,7 @@ export function MessageItem({
 
         {showReactionDetails && (
           <div className={detailsClass}>
-            <div className={detailsTitleClass}>Hearts</div>
+            <div className={detailsTitleClass}>{HEARTS_TITLE}</div>
             <div className={detailsListClass}>{reactionDetailsText}</div>
           </div>
         )}

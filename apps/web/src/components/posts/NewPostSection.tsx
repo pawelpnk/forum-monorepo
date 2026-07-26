@@ -12,11 +12,15 @@ type Props = {
   topicId: number;
 };
 
+const SIGN_IN_TO_REPLY_MESSAGE = 'Sign in to add a reply.';
+const ADD_REPLY_TITLE = 'Add a reply';
+const ADD_REPLY_SUBTITLE = 'Join the conversation and post your response.';
+
 export function NewPostSection({ isAuthenticated, topicId }: Props) {
   if (!isAuthenticated) {
     return (
       <Card className={replyCardClass}>
-        <p className={replySubtitleClass}>Sign in to add a reply.</p>
+        <p className={replySubtitleClass}>{SIGN_IN_TO_REPLY_MESSAGE}</p>
       </Card>
     );
   }
@@ -24,10 +28,8 @@ export function NewPostSection({ isAuthenticated, topicId }: Props) {
   return (
     <Card className={replyCardClass}>
       <div className={replyHeaderClass}>
-        <h2 className={replyTitleClass}>Add a reply</h2>
-        <p className={replySubtitleClass}>
-          Join the conversation and post your response.
-        </p>
+        <h2 className={replyTitleClass}>{ADD_REPLY_TITLE}</h2>
+        <p className={replySubtitleClass}>{ADD_REPLY_SUBTITLE}</p>
       </div>
 
       <NewPostForm topicId={topicId} />

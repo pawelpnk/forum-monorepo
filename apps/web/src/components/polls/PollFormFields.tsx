@@ -35,10 +35,15 @@ const POLL_DURATION_OPTIONS = [
 ] satisfies Array<{ value: PollDuration; label: string }>;
 
 const POLL_HINT = 'Single-choice poll, 2-8 options.';
+const POLL_TITLE = 'Poll';
 const POLL_QUESTION_PLACEHOLDER = 'Poll question';
 const POLL_QUESTION_ARIA_LABEL = 'Poll question';
 const DURATION_LABEL = 'Duration';
 const VOTE_LOCK_HINT = 'Votes cannot be changed after submission.';
+const REMOVE_POLL_LABEL = 'Remove poll';
+const ADD_POLL_LABEL = 'Add poll';
+const REMOVE_OPTION_LABEL = 'Remove';
+const ADD_OPTION_LABEL = 'Add option';
 
 export function PollFormFields({ value, disabled = false, onChange }: Props) {
   const durationSelectId = useId();
@@ -47,7 +52,7 @@ export function PollFormFields({ value, disabled = false, onChange }: Props) {
   const canAddOption = optionCount < MAX_OPTIONS;
   const removeOptionDisabled = disabled || !canRemoveOption;
   const addOptionDisabled = disabled || !canAddOption;
-  const togglePollLabel = value.enabled ? 'Remove poll' : 'Add poll';
+  const togglePollLabel = value.enabled ? REMOVE_POLL_LABEL : ADD_POLL_LABEL;
 
   function update(nextValue: Partial<PollFormValue>) {
     onChange({ ...value, ...nextValue });
@@ -93,7 +98,7 @@ export function PollFormFields({ value, disabled = false, onChange }: Props) {
     <div className={wrapperClass}>
       <div className={headerClass}>
         <div>
-          <div className={titleClass}>Poll</div>
+          <div className={titleClass}>{POLL_TITLE}</div>
           <p className={hintClass}>{POLL_HINT}</p>
         </div>
 
@@ -165,7 +170,7 @@ export function PollFormFields({ value, disabled = false, onChange }: Props) {
                   disabled={removeOptionDisabled}
                   onClick={removeCurrentOption}
                 >
-                  Remove
+                  {REMOVE_OPTION_LABEL}
                 </Button>
               </div>
             );
@@ -179,7 +184,7 @@ export function PollFormFields({ value, disabled = false, onChange }: Props) {
               disabled={addOptionDisabled}
               onClick={addOption}
             >
-              Add option
+              {ADD_OPTION_LABEL}
             </Button>
           </div>
         </div>

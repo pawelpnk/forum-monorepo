@@ -17,6 +17,10 @@ type Props = {
   error: ApiError | null;
 };
 
+const CONVERSATIONS_TITLE = 'Conversations';
+const LOADING_CONVERSATIONS_LABEL = 'Loading conversations...';
+const EMPTY_CONVERSATIONS_TITLE = 'No conversations yet.';
+
 export function ConversationsPanel({
   conversations,
   activeConversationId,
@@ -32,15 +36,17 @@ export function ConversationsPanel({
 
   return (
     <div className={panelClass}>
-      <h2 className={panelTitleClass}>Conversations</h2>
+      <h2 className={panelTitleClass}>{CONVERSATIONS_TITLE}</h2>
 
       {error && <ErrorState error={error} />}
 
-      {showLoading && <p className={loadingClass}>Loading conversations...</p>}
+      {showLoading && (
+        <p className={loadingClass}>{LOADING_CONVERSATIONS_LABEL}</p>
+      )}
 
       {showEmpty && (
         <div className={panelContentClass}>
-          <EmptyState title="No conversations yet." />
+          <EmptyState title={EMPTY_CONVERSATIONS_TITLE} />
         </div>
       )}
 

@@ -15,6 +15,8 @@ type Props = {
   onUnsave: (item: BookmarkItem) => void;
 };
 
+const UNSAVE_LABEL = 'Unsave';
+
 export function ProfileBookmarkItem({
   isPending,
   item,
@@ -41,7 +43,7 @@ export function ProfileBookmarkItem({
           onClick={() => onUnsave(item)}
           disabled={isPending}
         >
-          Unsave
+          {UNSAVE_LABEL}
         </Button>
       </div>
     </li>

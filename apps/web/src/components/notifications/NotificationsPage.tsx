@@ -27,6 +27,16 @@ import {
   notificationItemClass,
 } from '../../styles/notifications/NotificationsPage';
 
+const NOTIFICATIONS_TITLE = 'Notifications';
+const NOTIFICATIONS_SUBTITLE = 'Review your latest forum updates.';
+const LOADING_NOTIFICATIONS_LABEL = 'Loading notifications...';
+const EMPTY_NOTIFICATIONS_TITLE = 'No notifications yet.';
+const LOADING_MORE_LABEL = 'Loading more...';
+const LOAD_MORE_LABEL = 'Load more';
+const UNREAD_STATUS_LABEL = 'Unread';
+const READ_STATUS_LABEL = 'Read';
+const OPEN_NOTIFICATION_LABEL = 'Open';
+
 export function NotificationsPage() {
   return (
     <AuthenticatedOnly>
@@ -50,8 +60,8 @@ function NotificationsPageContent() {
   const showLoadMoreButton = notifications.hasNextPage;
   const loadMoreDisabled = notifications.isFetchingNextPage;
   const loadMoreLabel = notifications.isFetchingNextPage
-    ? 'Loading more...'
-    : 'Load more';
+    ? LOADING_MORE_LABEL
+    : LOAD_MORE_LABEL;
 
   async function openNotification(notification: Notification) {
     if (notification.read_at === null) {
@@ -75,18 +85,18 @@ function NotificationsPageContent() {
 
   return (
     <div className={pageClass}>
-      <h1 className={titleClass}>Notifications</h1>
-      <p className={subtitleClass}>Review your latest forum updates.</p>
+      <h1 className={titleClass}>{NOTIFICATIONS_TITLE}</h1>
+      <p className={subtitleClass}>{NOTIFICATIONS_SUBTITLE}</p>
 
       {showErrorState && <ErrorState error={error} />}
 
       {showLoadingState && (
-        <p className={loadingClass}>Loading notifications...</p>
+        <p className={loadingClass}>{LOADING_NOTIFICATIONS_LABEL}</p>
       )}
 
       {showEmptyState && (
         <div className={listClass}>
-          <EmptyState title="No notifications yet." />
+          <EmptyState title={EMPTY_NOTIFICATIONS_TITLE} />
         </div>
       )}
 
@@ -99,7 +109,9 @@ function NotificationsPageContent() {
               const actorParams = { username: notification.actor.username };
               const notificationTitle = describeNotification(notification);
               const notificationExcerpt = excerptFor(notification);
-              const statusLabel = isUnread ? 'Unread' : 'Read';
+              const statusLabel = isUnread
+                ? UNREAD_STATUS_LABEL
+                : READ_STATUS_LABEL;
 
               function handleOpenNotification() {
                 void openNotification(notification);
@@ -127,7 +139,7 @@ function NotificationsPageContent() {
                         onClick={handleOpenNotification}
                         disabled={markRead.isPending}
                       >
-                        Open
+                        {OPEN_NOTIFICATION_LABEL}
                       </Button>
                     </div>
                   </article>

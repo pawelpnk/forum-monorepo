@@ -23,6 +23,9 @@ import {
   inactiveConversationColumnClass,
 } from '../../styles/messages/MessagesPage';
 
+const MESSAGES_TITLE = 'Messages';
+const MESSAGES_SUBTITLE = 'Direct chats and small room conversations.';
+
 export function MessagesPage() {
   const params = useParams({ strict: false });
   const navigate = useNavigate();
@@ -61,10 +64,8 @@ export function MessagesPage() {
     <AuthenticatedOnly>
       <div className={pageClass}>
         <div className={headerClass}>
-          <h1 className={titleClass}>Messages</h1>
-          <p className={subtitleClass}>
-            Direct chats and small room conversations.
-          </p>
+          <h1 className={titleClass}>{MESSAGES_TITLE}</h1>
+          <p className={subtitleClass}>{MESSAGES_SUBTITLE}</p>
         </div>
 
         <div className={layoutClasses}>

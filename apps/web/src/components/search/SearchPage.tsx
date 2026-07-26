@@ -21,8 +21,12 @@ import {
 const SEARCH_QUERY_INPUT_ID = 'search-query';
 const MIN_SEARCH_QUERY_LENGTH = 2;
 const SEARCH_QUERY_LABEL = 'Search query';
+const SEARCH_TITLE = 'Search';
+const SEARCH_SUBTITLE = 'Search users, topics, posts, and lounge discussions.';
 const MIN_QUERY_HINT = 'Type at least 2 characters to search.';
 const LOADING_RESULTS_LABEL = 'Loading search results...';
+const EMPTY_RESULTS_TITLE = 'No results found.';
+const EMPTY_RESULTS_DESCRIPTION = 'Try a different search query.';
 
 export function SearchPage() {
   const [query, setQuery] = useState(getInitialSearchQueryFromUrl);
@@ -49,10 +53,8 @@ export function SearchPage() {
   return (
     <div className={pageClass}>
       <div>
-        <h1 className={titleClass}>Search</h1>
-        <p className={subtitleClass}>
-          Search users, topics, posts, and lounge discussions.
-        </p>
+        <h1 className={titleClass}>{SEARCH_TITLE}</h1>
+        <p className={subtitleClass}>{SEARCH_SUBTITLE}</p>
       </div>
 
       <div className={formClass}>
@@ -77,8 +79,8 @@ export function SearchPage() {
       {showEmptyResults && (
         <div className={resultsClass}>
           <EmptyState
-            title="No results found."
-            description="Try a different search query."
+            title={EMPTY_RESULTS_TITLE}
+            description={EMPTY_RESULTS_DESCRIPTION}
           />
         </div>
       )}

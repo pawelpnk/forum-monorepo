@@ -32,6 +32,11 @@ type Props = {
   topicId?: number;
 };
 
+const VOTING_LABEL = 'Voting...';
+const VOTE_LABEL = 'Vote';
+const SIGN_IN_TO_VOTE_LABEL = 'Sign in to vote';
+const TOTAL_VOTES_SUFFIX = 'total votes';
+
 export function PollView({ poll, topicId }: Props) {
   const { isAuthenticated } = useAuthAccess();
   const votePoll = useVotePoll();
@@ -46,10 +51,10 @@ export function PollView({ poll, topicId }: Props) {
   const hasSelectedOption = selectedOptionId !== null;
   const voteDisabled = !canVote || !hasSelectedOption || isVoting;
   const optionInputDisabled = !canVote || isVoting;
-  const voteButtonLabel = isVoting ? 'Voting...' : 'Vote';
+  const voteButtonLabel = isVoting ? VOTING_LABEL : VOTE_LABEL;
   const footerHint = isAuthenticated
-    ? `${displayedPoll.total_votes} total votes`
-    : 'Sign in to vote';
+    ? `${displayedPoll.total_votes} ${TOTAL_VOTES_SUFFIX}`
+    : SIGN_IN_TO_VOTE_LABEL;
 
   function submitVote() {
     if (!canVote || selectedOptionId === null) return;

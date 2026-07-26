@@ -27,6 +27,8 @@ const IMAGE_INPUT_ID = 'message-composer-images';
 const MAX_MESSAGE_IMAGES = 3;
 const MESSAGE_MAX_LENGTH = 5000;
 const MESSAGE_PLACEHOLDER = 'Write a message';
+const SENDING_MESSAGE_LABEL = 'Sending...';
+const SEND_MESSAGE_LABEL = 'Send';
 
 export function MessageComposer({ conversationId }: Props) {
   const [body, setBody] = useState('');
@@ -37,7 +39,9 @@ export function MessageComposer({ conversationId }: Props) {
   const hasImages = images.length > 0;
   const isPending = createMessage.isPending;
   const canSubmit = !isPending && (hasMessageBody || hasImages);
-  const sendButtonLabel = isPending ? 'Sending...' : 'Send';
+  const sendButtonLabel = isPending
+    ? SENDING_MESSAGE_LABEL
+    : SEND_MESSAGE_LABEL;
   const { textareaRef, insertEmoji } = useEmojiTextarea({
     value: body,
     onChange: setBody,

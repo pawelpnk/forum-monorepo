@@ -25,6 +25,18 @@ type Props = {
   reviewPending: boolean;
 };
 
+const UNKNOWN_AUTHOR_LABEL = 'unknown author';
+const NO_REASON_PROVIDED_LABEL = 'No reason provided';
+const CONTENT_DELETED_LABEL = 'Content deleted';
+const CONTENT_KEPT_LABEL = 'Content kept';
+const REPORTED_LABEL = 'Reported';
+const REVIEWED_LABEL = 'Reviewed';
+const REASON_LABEL = 'Reason';
+const VIEW_REPORTED_CONTENT_LABEL = 'View reported content';
+const MARK_REVIEWED_LABEL = 'Mark reviewed';
+const DELETE_CONTENT_LABEL = 'Delete content';
+const AUTHOR_RESTRICTIONS_LABEL = 'Author restrictions';
+
 export function AdminReportCard({
   report,
   onReview,
@@ -33,11 +45,22 @@ export function AdminReportCard({
 }: Props) {
   const statusBadgeClass =
     report.status === 'pending' ? pendingBadgeClass : badgeClass;
-  const authorName = report.reportable.author?.username ?? 'unknown author';
-  const reasonText = report.reason || 'No reason provided';
+  const authorName = report.reportable.author?.username ?? UNKNOWN_AUTHOR_LABEL;
+  const reasonText = report.reason || NO_REASON_PROVIDED_LABEL;
   const showPendingActions = report.status === 'pending';
   const showDeleteAction = showPendingActions && !report.reportable.deleted;
   const reviewedAt = report.status === 'reviewed' ? report.reviewed_at : null;
+  const contentStatusLabel = report.reportable.deleted
+    ? CONTENT_DELETED_LABEL
+    : CONTENT_KEPT_LABEL;
+  const reporterAuthorLabel = `Reported by ${report.reporter.username}; author ${authorName}`;
+  const reportedAtLabel = `${REPORTED_LABEL}: ${formatReportTimestamp(
+    report.created_at,
+  )}`;
+  const reviewedAtLabel = reviewedAt
+    ? `${REVIEWED_LABEL}: ${formatReportTimestamp(reviewedAt)}`
+    : null;
+  const reasonLabel = `${REASON_LABEL}: ${reasonText}`;
   const contentStatusBadge =
     report.status === 'reviewed' ? (
       <span
@@ -45,7 +68,7 @@ export function AdminReportCard({
           report.reportable.deleted ? deletedBadgeClass : keptBadgeClass
         }
       >
-        {report.reportable.deleted ? 'Content deleted' : 'Content kept'}
+        {contentStatusLabel}
       </span>
     ) : null;
 
@@ -58,29 +81,23 @@ export function AdminReportCard({
       </div>
 
       <div className={reportMetaGroupClass}>
-        <div className={metaClass}>
-          Reported by {report.reporter.username}; author {authorName}
-        </div>
+        <div className={metaClass}>{reporterAuthorLabel}</div>
         <div className={timestampMetaClass}>
-          <time dateTime={report.created_at}>
-            Reported: {formatReportTimestamp(report.created_at)}
-          </time>
-          {reviewedAt && (
-            <time dateTime={reviewedAt}>
-              Reviewed: {formatReportTimestamp(reviewedAt)}
-            </time>
+          <time dateTime={report.created_at}>{reportedAtLabel}</time>
+          {reviewedAt && reviewedAtLabel && (
+            <time dateTime={reviewedAt}>{reviewedAtLabel}</time>
           )}
         </div>
       </div>
 
       <div className={contentClass}>{report.reportable.excerpt}</div>
 
-      <div className={metaClass}>Reason: {reasonText}</div>
+      <div className={metaClass}>{reasonLabel}</div>
 
       <div className={actionsClass}>
         {report.reportable.url && (
           <a className={linkClass} href={report.reportable.url}>
-            View reported content
+            {VIEW_REPORTED_CONTENT_LABEL}
           </a>
         )}
 
@@ -91,7 +108,7 @@ export function AdminReportCard({
             onClick={() => onReview(report)}
             disabled={reviewPending}
           >
-            Mark reviewed
+            {MARK_REVIEWED_LABEL}
           </Button>
         )}
 
@@ -101,7 +118,7 @@ export function AdminReportCard({
             size="sm"
             onClick={() => onDelete(report)}
           >
-            Delete content
+            {DELETE_CONTENT_LABEL}
           </Button>
         )}
 
@@ -113,7 +130,7 @@ export function AdminReportCard({
             }}
             className={linkClass}
           >
-            Author restrictions
+            {AUTHOR_RESTRICTIONS_LABEL}
           </Link>
         )}
       </div>

@@ -33,6 +33,11 @@ type Reactionable = {
   can_react: boolean;
 };
 
+const VIEW_REACTIONS_LABEL = 'View reactions';
+const LIKE_TITLE = 'Like';
+const DISLIKE_TITLE = 'Dislike';
+const REACTIONS_MODAL_TITLE = 'Reactions';
+
 export function LoungeReactionControls({
   label,
   reactionable,
@@ -67,8 +72,8 @@ export function LoungeReactionControls({
         <button
           type="button"
           className={iconButtonClass}
-          aria-label="View reactions"
-          title="View reactions"
+          aria-label={VIEW_REACTIONS_LABEL}
+          title={VIEW_REACTIONS_LABEL}
           onClick={() => setIsDetailsOpen(true)}
         >
           <ReactionsIcon />
@@ -83,7 +88,7 @@ export function LoungeReactionControls({
             <button
               type="button"
               aria-label={`Like ${label}`}
-              title="Like"
+              title={LIKE_TITLE}
               className={likeClass}
               onClick={() => onReact('like')}
               disabled={isPending}
@@ -93,7 +98,7 @@ export function LoungeReactionControls({
             <button
               type="button"
               aria-label={`Dislike ${label}`}
-              title="Dislike"
+              title={DISLIKE_TITLE}
               className={dislikeClass}
               onClick={() => onReact('dislike')}
               disabled={isPending}
@@ -113,7 +118,7 @@ export function LoungeReactionControls({
       <ReactionDetailsModal
         open={isDetailsOpen}
         onClose={closeDetails}
-        title="Reactions"
+        title={REACTIONS_MODAL_TITLE}
         data={reactionDetails.data}
         isLoading={reactionDetails.isLoading}
         error={reactionDetails.error}

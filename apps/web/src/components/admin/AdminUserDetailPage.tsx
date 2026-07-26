@@ -20,6 +20,12 @@ import {
   loadingTextClass,
 } from '../../styles/admin/AdminUserDetailPage';
 
+const ADMIN_USER_DETAIL_ONLY_DESCRIPTION =
+  'Only admins can manage user restrictions.';
+const BACK_TO_USERS_LABEL = 'Back to users';
+const INVALID_USER_ID_TITLE = 'Invalid user id';
+const LOADING_USER_LABEL = 'Loading user...';
+
 export function AdminUserDetailPage() {
   const params = useParams({ strict: false });
   const userId = userIdFromParams(params);
@@ -29,18 +35,18 @@ export function AdminUserDetailPage() {
   return (
     <AuthenticatedOnly>
       <section className={pageClass}>
-        <AdminOnly description="Only admins can manage user restrictions.">
+        <AdminOnly description={ADMIN_USER_DETAIL_ONLY_DESCRIPTION}>
           <Link to="/admin/users" className={backLinkClass}>
-            Back to users
+            {BACK_TO_USERS_LABEL}
           </Link>
 
-          {userId === null && <EmptyState title="Invalid user id" />}
+          {userId === null && <EmptyState title={INVALID_USER_ID_TITLE} />}
 
           {adminUser.error && <ErrorState error={adminUser.error} />}
 
           {adminUser.isLoading && (
             <Card className={loadingCardClass}>
-              <div className={loadingTextClass}>Loading user...</div>
+              <div className={loadingTextClass}>{LOADING_USER_LABEL}</div>
             </Card>
           )}
 

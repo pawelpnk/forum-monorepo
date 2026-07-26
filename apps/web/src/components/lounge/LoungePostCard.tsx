@@ -43,6 +43,8 @@ type Props = {
 
 type PostBookmarkableType = 'LoungePost';
 
+const DELETE_LOUNGE_POST_CONFIRM_MESSAGE = 'Delete this lounge post?';
+
 export function LoungePostCard({
   post,
   isAuthenticated,
@@ -100,7 +102,7 @@ export function LoungePostCard({
   }
 
   function confirmDeletePost() {
-    if (!window.confirm('Delete this lounge post?')) return;
+    if (!window.confirm(DELETE_LOUNGE_POST_CONFIRM_MESSAGE)) return;
 
     deletePost.mutate(post.id);
   }

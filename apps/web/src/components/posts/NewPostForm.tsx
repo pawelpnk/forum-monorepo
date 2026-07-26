@@ -17,8 +17,11 @@ type Props = {
   topicId: number;
 };
 
-const imageInputId = 'new-post-images';
-const maxPostImages = 5;
+const IMAGE_INPUT_ID = 'new-post-images';
+const MAX_POST_IMAGES = 5;
+const RESPONSE_PLACEHOLDER = 'Write your response…';
+const ADDING_POST_LABEL = 'Adding…';
+const ADD_POST_LABEL = 'Add post';
 
 export function NewPostForm({ topicId }: Props) {
   const [body, setBody] = useState('');
@@ -28,6 +31,9 @@ export function NewPostForm({ topicId }: Props) {
     value: body,
     onChange: setBody,
   });
+  const characterCountLabel = `${body.length} characters`;
+  const submitDisabled = create.isPending || body.trim().length === 0;
+  const submitLabel = create.isPending ? ADDING_POST_LABEL : ADD_POST_LABEL;
 
   function submitPost() {
     create.mutate(images.length > 0 ? { body, images } : body, {
@@ -48,7 +54,7 @@ export function NewPostForm({ topicId }: Props) {
           value={body}
           onChange={(e) => setBody(e.target.value)}
           disabled={create.isPending}
-          placeholder="Write your response…"
+          placeholder={RESPONSE_PLACEHOLDER}
         />
       </div>
 
@@ -61,20 +67,17 @@ export function NewPostForm({ topicId }: Props) {
 
       <ImageUploadInput
         files={images}
-        inputId={imageInputId}
-        maxCount={maxPostImages}
+        inputId={IMAGE_INPUT_ID}
+        maxCount={MAX_POST_IMAGES}
         disabled={create.isPending}
         onFilesChange={setImages}
       />
 
       <div className={footerClass}>
-        <span className={counterClass}>{body.length} characters</span>
+        <span className={counterClass}>{characterCountLabel}</span>
 
-        <Button
-          disabled={create.isPending || body.trim().length === 0}
-          onClick={submitPost}
-        >
-          {create.isPending ? 'Adding…' : 'Add post'}
+        <Button disabled={submitDisabled} onClick={submitPost}>
+          {submitLabel}
         </Button>
       </div>
     </div>

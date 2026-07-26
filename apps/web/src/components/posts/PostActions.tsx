@@ -16,6 +16,17 @@ type Props = {
   onToggleBookmark: () => void;
 };
 
+const REMOVE_BOOKMARK_LABEL = 'Remove bookmark';
+const SAVE_POST_LABEL = 'Save post';
+const SAVED_TITLE = 'Saved';
+const SAVE_TITLE = 'Save';
+const EDIT_POST_LABEL = 'Edit post';
+const REPORT_POST_LABEL = 'Report post';
+const DELETE_POST_LABEL = 'Delete post';
+const EDIT_TITLE = 'Edit';
+const REPORT_TITLE = 'Report';
+const DELETE_TITLE = 'Delete';
+
 export function PostActions({
   bookmarkDisabled,
   deleteDisabled,
@@ -27,8 +38,10 @@ export function PostActions({
 }: Props) {
   const hasActions =
     post.can_bookmark || post.can_edit || post.can_report || post.can_delete;
-  const bookmarkAriaLabel = post.bookmarked ? 'Remove bookmark' : 'Save post';
-  const bookmarkTitle = post.bookmarked ? 'Saved' : 'Save';
+  const bookmarkAriaLabel = post.bookmarked
+    ? REMOVE_BOOKMARK_LABEL
+    : SAVE_POST_LABEL;
+  const bookmarkTitle = post.bookmarked ? SAVED_TITLE : SAVE_TITLE;
 
   if (!hasActions) {
     return <div aria-hidden="true" className={moderationActionsClass} />;
@@ -55,8 +68,8 @@ export function PostActions({
           variant="secondary"
           size="sm"
           className={iconActionButtonClass}
-          aria-label="Edit post"
-          title="Edit"
+          aria-label={EDIT_POST_LABEL}
+          title={EDIT_TITLE}
           onClick={onStartEditing}
         >
           <EditIcon />
@@ -68,8 +81,8 @@ export function PostActions({
           variant="secondary"
           size="sm"
           className={iconActionButtonClass}
-          aria-label="Report post"
-          title="Report"
+          aria-label={REPORT_POST_LABEL}
+          title={REPORT_TITLE}
           onClick={onReport}
         >
           <ReportIcon />
@@ -81,8 +94,8 @@ export function PostActions({
           variant="secondary"
           size="sm"
           className={iconActionButtonClass}
-          aria-label="Delete post"
-          title="Delete"
+          aria-label={DELETE_POST_LABEL}
+          title={DELETE_TITLE}
           onClick={onDelete}
           disabled={deleteDisabled}
         >
