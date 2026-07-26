@@ -1,3 +1,4 @@
+import type { MouseEvent } from 'react';
 import {
   Link,
   useLocation,
@@ -35,6 +36,15 @@ import {
   topicLinkClass,
 } from '../../styles/topics/TopicsPage';
 
+const TOPICS_TITLE = 'Topics';
+const INVALID_CATEGORY_MESSAGE = 'Invalid category id.';
+const LOADING_TOPICS_MESSAGE = 'Loading topics...';
+const GUEST_TOPIC_NOTICE = 'Sign in to start a new topic.';
+const DELETE_TOPIC_CONFIRM_MESSAGE = 'Delete this topic?';
+const DELETE_TOPIC_LABEL = 'Delete';
+const DELETING_TOPIC_LABEL = 'Deleting...';
+const TOPIC_META_LABEL = 'Open posts in this topic';
+
 export function TopicsPage() {
   const location = useLocation();
   const navigate = useNavigate();
@@ -60,12 +70,23 @@ export function TopicsPage() {
     isAuthenticated &&
     topicCreationLimit?.unlimited === false &&
     topicCreationLimit.remaining === 0;
+  const canCreateTopic = isAuthenticated && !hasReachedTopicLimit;
+  const topics = data?.topics ?? [];
+  const hasTopics = topics.length > 0;
+  const deleteTopicLabel = deleteTopic.isPending
+    ? DELETING_TOPIC_LABEL
+    : DELETE_TOPIC_LABEL;
+  const breadcrumbsItems = [
+    { label: 'Categories', to: '/categories' },
+    { label: categoryName },
+    { label: TOPICS_TITLE },
+  ];
 
   if (!categoryIdOrNull) {
     return (
       <div className={pageClass}>
-        <h1 className={titleClass}>Topics</h1>
-        <p className={subtitleClass}>Invalid category id.</p>
+        <h1 className={titleClass}>{TOPICS_TITLE}</h1>
+        <p className={subtitleClass}>{INVALID_CATEGORY_MESSAGE}</p>
       </div>
     );
   }
@@ -73,8 +94,8 @@ export function TopicsPage() {
   if (isLoading) {
     return (
       <div className={pageClass}>
-        <h1 className={titleClass}>Topics</h1>
-        <p className={subtitleClass}>Loading topics...</p>
+        <h1 className={titleClass}>{TOPICS_TITLE}</h1>
+        <p className={subtitleClass}>{LOADING_TOPICS_MESSAGE}</p>
       </div>
     );
   }
@@ -82,7 +103,7 @@ export function TopicsPage() {
   if (error) return <ErrorState error={error} />;
 
   function confirmDelete(topicId: number) {
-    if (!window.confirm('Delete this topic?')) return;
+    if (!window.confirm(DELETE_TOPIC_CONFIRM_MESSAGE)) return;
 
     deleteTopic.mutate(topicId);
   }
@@ -98,17 +119,11 @@ export function TopicsPage() {
   return (
     <div className={pageClass}>
       <div className={breadcrumbsWrapperClass}>
-        <Breadcrumbs
-          items={[
-            { label: 'Categories', to: '/categories' },
-            { label: categoryName },
-            { label: 'Topics' },
-          ]}
-        />
+        <Breadcrumbs items={breadcrumbsItems} />
       </div>
 
       <div>
-        <h1 className={titleClass}>Topics</h1>
+        <h1 className={titleClass}>{TOPICS_TITLE}</h1>
         <p className={subtitleClass}>
           Browse discussions inside {categoryName}.
         </p>
@@ -122,47 +137,55 @@ export function TopicsPage() {
         </div>
       )}
 
-      {isAuthenticated && !hasReachedTopicLimit ? (
+      {canCreateTopic && (
         <Card className={formCardClass}>
           <NewTopicForm categoryId={categoryIdNum} />
         </Card>
-      ) : !isAuthenticated ? (
-        <div className={guestNoticeClass}>Sign in to start a new topic.</div>
-      ) : null}
+      )}
 
-      {data?.topics.length ? (
+      {!isAuthenticated && (
+        <div className={guestNoticeClass}>{GUEST_TOPIC_NOTICE}</div>
+      )}
+
+      {hasTopics ? (
         <ul className={listClass}>
-          {data.topics.map((topic) => (
-            <li key={topic.id}>
-              <Card className={cardClass}>
-                <Link
-                  to="/topics/$topicId/posts"
-                  params={{ topicId: String(topic.id) }}
-                  className={topicLinkClass}
-                >
-                  <span className={linkClass}>{topic.title}</span>
-                  <p className={metaClass}>Open posts in this topic</p>
-                </Link>
+          {topics.map((topic) => {
+            const topicParams = { topicId: String(topic.id) };
 
-                {topic.can_delete && (
-                  <div className={topicActionsClass}>
-                    <Button
-                      variant="secondary"
-                      size="sm"
-                      onClick={(event) => {
-                        event.preventDefault();
-                        event.stopPropagation();
-                        confirmDelete(topic.id);
-                      }}
-                      disabled={deleteTopic.isPending}
-                    >
-                      {deleteTopic.isPending ? 'Deleting...' : 'Delete'}
-                    </Button>
-                  </div>
-                )}
-              </Card>
-            </li>
-          ))}
+            function deleteCurrentTopic(event: MouseEvent<HTMLButtonElement>) {
+              event.preventDefault();
+              event.stopPropagation();
+              confirmDelete(topic.id);
+            }
+
+            return (
+              <li key={topic.id}>
+                <Card className={cardClass}>
+                  <Link
+                    to="/topics/$topicId/posts"
+                    params={topicParams}
+                    className={topicLinkClass}
+                  >
+                    <span className={linkClass}>{topic.title}</span>
+                    <p className={metaClass}>{TOPIC_META_LABEL}</p>
+                  </Link>
+
+                  {topic.can_delete && (
+                    <div className={topicActionsClass}>
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        onClick={deleteCurrentTopic}
+                        disabled={deleteTopic.isPending}
+                      >
+                        {deleteTopicLabel}
+                      </Button>
+                    </div>
+                  )}
+                </Card>
+              </li>
+            );
+          })}
         </ul>
       ) : (
         <div className={emptyWrapperClass}>
