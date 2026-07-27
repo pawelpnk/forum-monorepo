@@ -7,22 +7,47 @@ module Messaging
     end
 
     def call
-      raise ForbiddenError, 'You cannot react to your own message' if message.user == current_user
+      validate_reaction
+      find_reaction
+      toggle_reaction
+      broadcast_message_reacted
 
-      reaction = message.message_reactions.find_by(user: current_user, kind: kind)
-
-      if reaction
-        reaction.destroy!
-      else
-        message.message_reactions.create!(user: current_user, kind: kind)
-      end
-
-      Messaging::Broadcaster.message_reacted(message.reload)
       message
     end
 
     private
 
-    attr_reader :current_user, :message, :kind
+    attr_reader :current_user, :message, :kind, :reaction
+
+    def validate_reaction
+      Messaging::ToggleMessageReactionValidator.new(
+        current_user: current_user,
+        message: message
+      ).call
+    end
+
+    def find_reaction
+      @reaction = message.message_reactions.find_by(user: current_user, kind: kind)
+    end
+
+    def toggle_reaction
+      if reaction
+        destroy_reaction
+      else
+        create_reaction
+      end
+    end
+
+    def destroy_reaction
+      reaction.destroy!
+    end
+
+    def create_reaction
+      message.message_reactions.create!(user: current_user, kind: kind)
+    end
+
+    def broadcast_message_reacted
+      Messaging::Broadcaster.message_reacted(message.reload)
+    end
   end
 end

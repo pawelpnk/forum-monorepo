@@ -3,16 +3,19 @@ class MessageReactionsController < ApplicationController
 
   def index
     render_payload(
-      {
-        hearts: Messages::HeartReactionUsersQuery.new(message: message).call
-      }
+      Messages::Reactions::IndexResponseBuilder.new(
+        user: current_user,
+        conversation_id: params[:conversation_id],
+        message_id: params[:message_id]
+      ).call
     )
   end
 
   def update
-    updated_message = Messaging::ToggleMessageReactionService.new(
+    updated_message = Messages::Reactions::UpdateService.new(
       current_user: current_user,
-      message: message,
+      conversation_id: params[:conversation_id],
+      message_id: params[:message_id],
       kind: reaction_params[:kind]
     ).call
 
@@ -29,19 +32,7 @@ class MessageReactionsController < ApplicationController
 
   private
 
-  def message
-    @message ||= Messages::FindForConversationQuery.new(
-      user: current_user,
-      conversation_id: params[:conversation_id],
-      message_id: params[:message_id]
-    ).call
-  end
-
   def reaction_params
     params.require(:reaction).permit(:kind)
-  end
-
-  def serialization_options
-    { current_user: current_user }
   end
 end

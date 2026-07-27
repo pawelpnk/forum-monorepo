@@ -21,29 +21,17 @@ module Topics
     end
 
     def bookmarked_topic_ids_by_current_user
-      return Set.new if current_user.blank? || topic_ids.empty?
-
-      Bookmark
-        .where(
-          user_id: current_user.id,
-          bookmarkable_type: 'Topic',
-          bookmarkable_id: topic_ids
-        )
-        .pluck(:bookmarkable_id)
-        .to_set
+      Topics::CurrentUserBookmarkedIdsQuery.new(
+        topic_ids: topic_ids,
+        current_user: current_user
+      ).call
     end
 
     def subscribed_topic_ids_by_current_user
-      return Set.new if current_user.blank? || topic_ids.empty?
-
-      Subscription
-        .where(
-          user_id: current_user.id,
-          subscribable_type: 'Topic',
-          subscribable_id: topic_ids
-        )
-        .pluck(:subscribable_id)
-        .to_set
+      Topics::CurrentUserSubscribedIdsQuery.new(
+        topic_ids: topic_ids,
+        current_user: current_user
+      ).call
     end
   end
 end

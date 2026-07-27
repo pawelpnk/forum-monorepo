@@ -3,27 +3,27 @@ module Users
     before_action :authenticate_user!
 
     def update
-      return render_forbidden(message: 'You cannot react to yourself') unless profile_user.reactable_by?(current_user)
-
-      Reactions::ToggleService.new(
-        user: current_user,
-        reactable: profile_user,
+      show_payload = Users::Reactions::UpdateService.new(
+        current_user: current_user,
+        username: params[:username],
         kind: reaction_params[:kind]
       ).call
 
       render_payload(
-        Users::PublicProfileBuilder.new(
-          user: profile_user.reload,
-          current_user: current_user
-        ).call
+        {
+          user: serialize_as_hash(
+            blueprint: PublicUserBlueprint,
+            value: show_payload[:user],
+            options: serialization_options
+          ),
+          stats: show_payload[:stats],
+          recent_topics: show_payload[:recent_topics],
+          recent_posts: show_payload[:recent_posts]
+        }
       )
     end
 
     private
-
-    def profile_user
-      @profile_user ||= User.find_by!(username: params[:username])
-    end
 
     def reaction_params
       params.require(:reaction).permit(:kind)

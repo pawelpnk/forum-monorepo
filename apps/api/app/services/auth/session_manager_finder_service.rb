@@ -1,7 +1,5 @@
 module Auth
   class SessionManagerFinderService
-    REFRESH_TOKEN_TTL = 30.days
-
     def initialize(refresh_token)
       @refresh_token = refresh_token
     end
@@ -17,7 +15,7 @@ module Auth
 
     private
 
-    attr_reader :user, :refresh_token, :digest, :user_session
+    attr_reader :refresh_token, :digest, :user_session
 
     def create_digest
       @digest = Digest::SHA256.hexdigest(refresh_token)

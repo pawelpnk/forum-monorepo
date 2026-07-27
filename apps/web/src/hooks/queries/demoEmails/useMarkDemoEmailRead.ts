@@ -14,6 +14,7 @@ export function useMarkDemoEmailRead() {
     mutationFn: (demoEmailId: number) => markDemoEmailRead(api, demoEmailId),
     onSuccess: (data) => {
       queryClient.setQueryData(['demoEmail', data.demo_email.id], data);
+
       queryClient.setQueriesData(
         { queryKey: ['demoEmails'] },
         (current: DemoEmailsResponse | undefined) => {

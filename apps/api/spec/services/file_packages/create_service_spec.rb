@@ -39,7 +39,7 @@ RSpec.describe FilePackages::CreateService do
 
     call_service
 
-    expect(FilePackages::SourceBlobsCreator).to have_received(:new).with(files: form.files)
+    expect(FilePackages::CreateSourceBlobsService).to have_received(:new).with(files: form.files)
   end
 
   it 'purges created source blobs and re-raises when an error happens before package persistence' do
@@ -115,9 +115,9 @@ RSpec.describe FilePackages::CreateService do
   end
 
   def stub_source_blobs_creator(source_blobs = [])
-    creator = instance_double(FilePackages::SourceBlobsCreator, call: source_blobs)
+    creator = instance_double(FilePackages::CreateSourceBlobsService, call: source_blobs)
 
-    allow(FilePackages::SourceBlobsCreator).to receive(:new).and_return(creator)
+    allow(FilePackages::CreateSourceBlobsService).to receive(:new).and_return(creator)
 
     creator
   end

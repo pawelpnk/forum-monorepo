@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ChangeEvent } from 'react';
 import { useCreatePost } from '../../hooks/queries/posts/useCreatePost';
 import { useEmojiTextarea } from '../../hooks/ui/emoji/useEmojiTextarea';
 import { EmojiPickerButton } from '../../ui/emoji/EmojiPickerButton';
@@ -6,19 +6,22 @@ import { ErrorState } from '../../ui/feedback/ErrorState';
 import { ImageUploadInput } from '../../ui/media/ImageUploadInput';
 import { Button } from '../../ui/primitives/button/Button';
 import { Textarea } from '../../ui/primitives/textarea/Textarea';
+import {
+  containerClass,
+  footerClass,
+  counterClass,
+  textareaActionsClass,
+} from '../../styles/posts/NewPostForm';
 
 type Props = {
   topicId: number;
 };
 
-const containerClass = 'space-y-4';
-
-const footerClass = 'flex items-center justify-between';
-
-const counterClass = 'text-xs text-zinc-500 dark:text-zinc-500';
-const textareaActionsClass = 'flex items-center justify-end';
-const imageInputId = 'new-post-images';
-const maxPostImages = 5;
+const IMAGE_INPUT_ID = 'new-post-images';
+const MAX_POST_IMAGES = 5;
+const RESPONSE_PLACEHOLDER = 'Write your response…';
+const ADDING_POST_LABEL = 'Adding…';
+const ADD_POST_LABEL = 'Add post';
 
 export function NewPostForm({ topicId }: Props) {
   const [body, setBody] = useState('');
@@ -28,6 +31,9 @@ export function NewPostForm({ topicId }: Props) {
     value: body,
     onChange: setBody,
   });
+  const characterCountLabel = `${body.length} characters`;
+  const submitDisabled = create.isPending || body.trim().length === 0;
+  const submitLabel = create.isPending ? ADDING_POST_LABEL : ADD_POST_LABEL;
 
   function submitPost() {
     create.mutate(images.length > 0 ? { body, images } : body, {
@@ -38,6 +44,10 @@ export function NewPostForm({ topicId }: Props) {
     });
   }
 
+  function changeBody(event: ChangeEvent<HTMLTextAreaElement>) {
+    setBody(event.target.value);
+  }
+
   return (
     <div className={containerClass}>
       {create.error && <ErrorState error={create.error} />}
@@ -46,9 +56,9 @@ export function NewPostForm({ topicId }: Props) {
         <Textarea
           ref={textareaRef}
           value={body}
-          onChange={(e) => setBody(e.target.value)}
+          onChange={changeBody}
           disabled={create.isPending}
-          placeholder="Write your response…"
+          placeholder={RESPONSE_PLACEHOLDER}
         />
       </div>
 
@@ -61,20 +71,17 @@ export function NewPostForm({ topicId }: Props) {
 
       <ImageUploadInput
         files={images}
-        inputId={imageInputId}
-        maxCount={maxPostImages}
+        inputId={IMAGE_INPUT_ID}
+        maxCount={MAX_POST_IMAGES}
         disabled={create.isPending}
         onFilesChange={setImages}
       />
 
       <div className={footerClass}>
-        <span className={counterClass}>{body.length} characters</span>
+        <span className={counterClass}>{characterCountLabel}</span>
 
-        <Button
-          disabled={create.isPending || body.trim().length === 0}
-          onClick={submitPost}
-        >
-          {create.isPending ? 'Adding…' : 'Add post'}
+        <Button disabled={submitDisabled} onClick={submitPost}>
+          {submitLabel}
         </Button>
       </div>
     </div>

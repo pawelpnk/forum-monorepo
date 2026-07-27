@@ -40,7 +40,7 @@ RSpec.describe Messaging::CreateMessageService do
         message = call_service
 
         expect(Messaging::Broadcaster).to have_received(:message_created).with(message)
-        expect(Messaging::Broadcaster).to have_received(:conversation_updated).with(conversation.reload)
+        expect(Messaging::Broadcaster).to have_received(:conversation_updated).with(conversation)
       end
 
       it 'notifies inactive recipients through the messaging notifier' do
@@ -54,8 +54,16 @@ RSpec.describe Messaging::CreateMessageService do
     context 'when sender is not a conversation member' do
       let(:current_user) { create(:user) }
 
-      it 'does not create a message' do
-        expect { call_service }.to raise_error(ActiveRecord::RecordInvalid)
+      before do
+        allow(Media::AttachImagesService).to receive(:new)
+      end
+
+      it 'raises record not found before message or image work begins' do
+        message_count = Message.count
+
+        expect { call_service }.to raise_error(ActiveRecord::RecordNotFound)
+        expect(Media::AttachImagesService).not_to have_received(:new)
+        expect(Message.count).to eq(message_count)
       end
     end
   end

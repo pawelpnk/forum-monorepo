@@ -1,8 +1,20 @@
-import { useId } from 'react';
+import { useId, type ChangeEvent } from 'react';
 import type { PollDuration } from '@forum/shared';
 import { Button } from '../../ui/primitives/button/Button';
 import { Input } from '../../ui/primitives/input/Input';
 import type { PollFormValue } from '../../utils/polls/pollForm';
+import {
+  wrapperClass,
+  headerClass,
+  titleClass,
+  fieldsClass,
+  fieldClass,
+  labelClass,
+  selectClass,
+  optionRowClass,
+  hintClass,
+  optionControlsClass,
+} from '../../styles/polls/PollFormFields';
 
 type Props = {
   value: PollFormValue;
@@ -10,22 +22,9 @@ type Props = {
   onChange: (value: PollFormValue) => void;
 };
 
-const wrapperClass =
-  'rounded-xl border border-zinc-200 bg-zinc-50 p-4 dark:border-zinc-800 dark:bg-zinc-950';
-const headerClass = 'flex items-center justify-between gap-3';
-const titleClass = 'text-sm font-medium text-zinc-900 dark:text-zinc-100';
-const fieldsClass = 'mt-4 space-y-3';
-const fieldClass = 'space-y-1.5';
-const labelClass = 'block text-xs font-medium text-zinc-600 dark:text-zinc-400';
-const selectClass = `block w-full rounded-xl border border-zinc-300 bg-white px-3 py-2.5 text-zinc-900 outline-none 
-  transition focus:border-zinc-400 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-100 dark:focus:border-zinc-600 disabled:cursor-not-allowed disabled:opacity-60`;
-const optionRowClass = 'flex items-center gap-2';
-const hintClass = 'text-xs text-zinc-500 dark:text-zinc-500';
-const optionControlsClass = 'flex items-center justify-between gap-3';
-
-const minOptions = 2;
-const maxOptions = 8;
-const pollDurationOptions = [
+const MIN_OPTIONS = 2;
+const MAX_OPTIONS = 8;
+const POLL_DURATION_OPTIONS = [
   { value: '1h', label: '1 hour' },
   { value: '3h', label: '3 hours' },
   { value: '6h', label: '6 hours' },
@@ -35,11 +34,40 @@ const pollDurationOptions = [
   { value: '7d', label: '7 days' },
 ] satisfies Array<{ value: PollDuration; label: string }>;
 
+const POLL_HINT = 'Single-choice poll, 2-8 options.';
+const POLL_TITLE = 'Poll';
+const POLL_QUESTION_PLACEHOLDER = 'Poll question';
+const POLL_QUESTION_ARIA_LABEL = 'Poll question';
+const DURATION_LABEL = 'Duration';
+const VOTE_LOCK_HINT = 'Votes cannot be changed after submission.';
+const REMOVE_POLL_LABEL = 'Remove poll';
+const ADD_POLL_LABEL = 'Add poll';
+const REMOVE_OPTION_LABEL = 'Remove';
+const ADD_OPTION_LABEL = 'Add option';
+
 export function PollFormFields({ value, disabled = false, onChange }: Props) {
   const durationSelectId = useId();
+  const optionCount = value.options.length;
+  const canRemoveOption = optionCount > MIN_OPTIONS;
+  const canAddOption = optionCount < MAX_OPTIONS;
+  const removeOptionDisabled = disabled || !canRemoveOption;
+  const addOptionDisabled = disabled || !canAddOption;
+  const togglePollLabel = value.enabled ? REMOVE_POLL_LABEL : ADD_POLL_LABEL;
 
   function update(nextValue: Partial<PollFormValue>) {
     onChange({ ...value, ...nextValue });
+  }
+
+  function togglePollEnabled() {
+    update({ enabled: !value.enabled });
+  }
+
+  function updateQuestion(event: ChangeEvent<HTMLInputElement>) {
+    update({ question: event.target.value });
+  }
+
+  function updateDuration(event: ChangeEvent<HTMLSelectElement>) {
+    update({ duration: event.target.value as PollDuration });
   }
 
   function updateOption(index: number, option: string) {
@@ -51,13 +79,13 @@ export function PollFormFields({ value, disabled = false, onChange }: Props) {
   }
 
   function addOption() {
-    if (value.options.length >= maxOptions) return;
+    if (!canAddOption) return;
 
     update({ options: [...value.options, ''] });
   }
 
   function removeOption(index: number) {
-    if (value.options.length <= minOptions) return;
+    if (!canRemoveOption) return;
 
     update({
       options: value.options.filter(
@@ -70,17 +98,17 @@ export function PollFormFields({ value, disabled = false, onChange }: Props) {
     <div className={wrapperClass}>
       <div className={headerClass}>
         <div>
-          <div className={titleClass}>Poll</div>
-          <p className={hintClass}>Single-choice poll, 2-8 options.</p>
+          <div className={titleClass}>{POLL_TITLE}</div>
+          <p className={hintClass}>{POLL_HINT}</p>
         </div>
 
         <Button
           variant="secondary"
           size="sm"
           disabled={disabled}
-          onClick={() => update({ enabled: !value.enabled })}
+          onClick={togglePollEnabled}
         >
-          {value.enabled ? 'Remove poll' : 'Add poll'}
+          {togglePollLabel}
         </Button>
       </div>
 
@@ -89,25 +117,23 @@ export function PollFormFields({ value, disabled = false, onChange }: Props) {
           <Input
             value={value.question}
             disabled={disabled}
-            placeholder="Poll question"
-            aria-label="Poll question"
-            onChange={(event) => update({ question: event.target.value })}
+            placeholder={POLL_QUESTION_PLACEHOLDER}
+            aria-label={POLL_QUESTION_ARIA_LABEL}
+            onChange={updateQuestion}
           />
 
           <div className={fieldClass}>
             <label htmlFor={durationSelectId} className={labelClass}>
-              Duration
+              {DURATION_LABEL}
             </label>
             <select
               id={durationSelectId}
               className={selectClass}
               value={value.duration}
               disabled={disabled}
-              onChange={(event) =>
-                update({ duration: event.target.value as PollDuration })
-              }
+              onChange={updateDuration}
             >
-              {pollDurationOptions.map((durationOption) => (
+              {POLL_DURATION_OPTIONS.map((durationOption) => (
                 <option key={durationOption.value} value={durationOption.value}>
                   {durationOption.label}
                 </option>
@@ -115,38 +141,50 @@ export function PollFormFields({ value, disabled = false, onChange }: Props) {
             </select>
           </div>
 
-          {value.options.map((option, index) => (
-            <div key={index} className={optionRowClass}>
-              <Input
-                value={option}
-                disabled={disabled}
-                placeholder={`Option ${index + 1}`}
-                aria-label={`Poll option ${index + 1}`}
-                onChange={(event) => updateOption(index, event.target.value)}
-              />
+          {value.options.map((option, index) => {
+            const optionNumber = index + 1;
+            const optionPlaceholder = `Option ${optionNumber}`;
+            const optionAriaLabel = `Poll option ${optionNumber}`;
 
-              <Button
-                variant="secondary"
-                size="sm"
-                disabled={disabled || value.options.length <= minOptions}
-                onClick={() => removeOption(index)}
-              >
-                Remove
-              </Button>
-            </div>
-          ))}
+            function updateCurrentOption(event: ChangeEvent<HTMLInputElement>) {
+              updateOption(index, event.target.value);
+            }
+
+            function removeCurrentOption() {
+              removeOption(index);
+            }
+
+            return (
+              <div key={index} className={optionRowClass}>
+                <Input
+                  value={option}
+                  disabled={disabled}
+                  placeholder={optionPlaceholder}
+                  aria-label={optionAriaLabel}
+                  onChange={updateCurrentOption}
+                />
+
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  disabled={removeOptionDisabled}
+                  onClick={removeCurrentOption}
+                >
+                  {REMOVE_OPTION_LABEL}
+                </Button>
+              </div>
+            );
+          })}
 
           <div className={optionControlsClass}>
-            <p className={hintClass}>
-              Votes cannot be changed after submission.
-            </p>
+            <p className={hintClass}>{VOTE_LOCK_HINT}</p>
             <Button
               variant="secondary"
               size="sm"
-              disabled={disabled || value.options.length >= maxOptions}
+              disabled={addOptionDisabled}
               onClick={addOption}
             >
-              Add option
+              {ADD_OPTION_LABEL}
             </Button>
           </div>
         </div>

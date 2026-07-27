@@ -71,4 +71,8 @@ class ApplicationController < ActionController::API
 
     same_site == :none && !secure ? :lax : same_site
   end
+
+  def serialization_options
+    { current_user: current_user }
+  end
 end

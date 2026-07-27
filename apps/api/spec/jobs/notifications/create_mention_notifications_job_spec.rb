@@ -26,25 +26,25 @@ RSpec.describe Notifications::CreateMentionNotificationsJob, type: :job do
     end
 
     it 'creates notifications' do
-      expect { described_class.new.perform(post_record.id) }.to change(Notification, :count).by(2)
+      expect { described_class.new.perform(Post.name, post_record.id) }.to change(Notification, :count).by(2)
     end
 
     it 'does not create duplicate notifications on retry' do
-      described_class.new.perform(post_record.id)
+      described_class.new.perform(Post.name, post_record.id)
 
-      expect { described_class.new.perform(post_record.id) }.not_to change(Notification, :count)
+      expect { described_class.new.perform(Post.name, post_record.id) }.not_to change(Notification, :count)
     end
 
     it 'ignores self mention' do
-      expect { described_class.new.perform(self_mention_post.id) }.not_to change(Notification, :count)
+      expect { described_class.new.perform(Post.name, self_mention_post.id) }.not_to change(Notification, :count)
     end
 
     it 'respects max 10 active mentioned users' do
-      expect { described_class.new.perform(capped_post.id) }.to change(Notification, :count).by(10)
+      expect { described_class.new.perform(Post.name, capped_post.id) }.to change(Notification, :count).by(10)
     end
 
     it 'publishes Redis event for each created notification' do
-      described_class.new.perform(post_record.id)
+      described_class.new.perform(Post.name, post_record.id)
 
       notification = Notification.find_by!(recipient: alice)
 
@@ -52,7 +52,7 @@ RSpec.describe Notifications::CreateMentionNotificationsJob, type: :job do
     end
 
     it 'publishes Redis event for each recipient' do
-      described_class.new.perform(post_record.id)
+      described_class.new.perform(Post.name, post_record.id)
 
       notification = Notification.find_by!(recipient: bob)
 
@@ -60,7 +60,7 @@ RSpec.describe Notifications::CreateMentionNotificationsJob, type: :job do
     end
 
     it 'saves notification in the database for offline users' do
-      described_class.new.perform(post_record.id)
+      described_class.new.perform(Post.name, post_record.id)
 
       notification = Notification.find_by!(recipient: alice)
 
@@ -68,7 +68,7 @@ RSpec.describe Notifications::CreateMentionNotificationsJob, type: :job do
     end
 
     it 'stores actor username and excerpt in notification metadata' do
-      described_class.new.perform(post_record.id)
+      described_class.new.perform(Post.name, post_record.id)
 
       notification = Notification.find_by!(recipient: alice)
 
@@ -77,7 +77,7 @@ RSpec.describe Notifications::CreateMentionNotificationsJob, type: :job do
     end
 
     it 'performs without TypeError' do
-      expect { described_class.new.perform(post_record.id) }.not_to raise_error
+      expect { described_class.new.perform(Post.name, post_record.id) }.not_to raise_error
     end
 
     it 'creates lounge post mention notifications' do

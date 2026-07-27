@@ -28,6 +28,15 @@ RSpec.describe Posts::IndexSerializationContextBuilder do
       create(:bookmark, user: reacting_user, bookmarkable: second_post)
     end
 
+    it 'returns serialization context keys' do
+      expect(result.keys).to contain_exactly(
+        :reaction_scores_by_post_id,
+        :current_user_reactions_by_post_id,
+        :bookmarked_post_ids_by_current_user,
+        :mentioned_users_by_post_id
+      )
+    end
+
     it 'builds reaction scores by post id' do
       expect(result[:reaction_scores_by_post_id]).to include(
         first_post.id => 1,
@@ -43,6 +52,7 @@ RSpec.describe Posts::IndexSerializationContextBuilder do
 
     it 'builds bookmarked post ids for current user' do
       expect(result[:bookmarked_post_ids_by_current_user]).to eq(Set[second_post.id])
+      expect(result[:bookmarked_post_ids_by_current_user]).to be_a(Set)
     end
 
     it 'builds mentioned users by post id' do # rubocop:disable RSpec/ExampleLength

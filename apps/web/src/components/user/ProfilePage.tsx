@@ -1,6 +1,12 @@
 import { type ChangeEvent, type MouseEvent, useState } from 'react';
 import { useNavigate } from '@tanstack/react-router';
-import { useAuth } from '../../ui/auth/useAuth';
+import type {
+  BookmarkItem,
+  SubscriptionItem,
+  UploadAvatarCrop,
+  UserFollow,
+} from '@forum/shared';
+import { useAuthAccess } from '../../ui/auth/useAuthAccess';
 import { AuthenticatedOnly } from '../../ui/auth/AuthenticatedOnly';
 import { Card } from '../../ui/primitives/card/Card';
 import { ErrorState } from '../../ui/feedback/ErrorState';
@@ -16,41 +22,53 @@ import { useUploadAvatar } from '../../hooks/queries/account/useUploadAvatar';
 import { useDeleteAvatar } from '../../hooks/queries/account/useDeleteAvatar';
 import { parseSearchResultUrl } from '../../utils/search/search';
 import { ProfileBookmarkSection } from '../profile/ProfileBookmarkSection';
-import { ProfileField } from '../profile/ProfileField';
 import { ProfileSubscriptionSection } from '../profile/ProfileSubscriptionSection';
 import { ProfileUserFollowSection } from '../profile/ProfileUserFollowSection';
 import { EmailTwoFactorSettingsCard } from './EmailTwoFactorSettingsCard';
+import {
+  fieldCardClass,
+  labelClass,
+  valueClass,
+} from '../../styles/profile/ProfileField';
+import {
+  pageClass,
+  cardClass,
+  headerClass,
+  titleClass,
+  subtitleClass,
+  listClass,
+  avatarSectionClass,
+  avatarActionsClass,
+  avatarInputClass,
+  avatarUploadLabelClass,
+  sectionsClass,
+  itemMetaClass,
+  securitySectionClass,
+  sectionTitleClass,
+} from '../../styles/user/ProfilePage';
 
-const pageClass = 'mx-auto w-full max-w-2xl';
-const cardClass = 'p-6 sm:p-8';
-
-const headerClass = 'mb-6';
-
-const titleClass =
-  'text-2xl font-semibold tracking-tight text-zinc-950 dark:text-zinc-50';
-
-const subtitleClass = 'mt-2 text-sm text-zinc-600 dark:text-zinc-400';
-
-const listClass = 'space-y-4';
-const avatarSectionClass =
-  'mb-6 flex flex-wrap items-center gap-4 rounded-xl border border-zinc-200 bg-zinc-50 p-4 dark:border-zinc-800 dark:bg-zinc-900';
-const avatarActionsClass = 'flex flex-wrap items-center gap-2';
-const avatarInputClass = 'sr-only';
-const avatarUploadLabelClass =
-  'inline-flex cursor-pointer rounded-md border border-zinc-300 bg-white px-3 py-2 text-sm font-medium text-zinc-800 transition hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-100 dark:hover:bg-zinc-900';
-
-const sectionsClass = 'mt-6 space-y-6';
-
-const itemMetaClass = 'mt-1 text-sm text-zinc-600 dark:text-zinc-400';
-const securitySectionClass = 'mt-6 space-y-3';
-const sectionTitleClass =
-  'text-lg font-semibold text-zinc-950 dark:text-zinc-50';
+const AVATAR_UPLOAD_INPUT_ID = 'avatar-upload';
+const AVATAR_ACCEPTED_TYPES = 'image/jpeg,image/png';
+const PROFILE_TITLE = 'Profile';
+const PROFILE_SUBTITLE = 'Your account details.';
+const UPLOAD_AVATAR_LABEL = 'Upload avatar';
+const REMOVE_AVATAR_LABEL = 'Remove avatar';
+const USERNAME_LABEL = 'Username';
+const EMAIL_LABEL = 'Email';
+const SECURITY_TITLE = 'Security';
+const LOADING_PROFILE_ITEMS_LABEL = 'Loading saved and followed items...';
+const SAVED_TOPICS_TITLE = 'Saved topics';
+const SAVED_FORUM_POSTS_TITLE = 'Saved forum posts';
+const SAVED_LOUNGE_POSTS_TITLE = 'Saved lounge posts';
+const SAVED_LOUNGE_REPLIES_TITLE = 'Saved lounge replies';
+const FOLLOWED_TOPICS_TITLE = 'Followed topics';
+const FOLLOWED_LOUNGE_POSTS_TITLE = 'Followed lounge posts';
+const FOLLOWED_USERS_TITLE = 'Followed users';
 
 export function ProfilePage() {
   const [avatarFile, setAvatarFile] = useState<File | null>(null);
-  const { user, status } = useAuth();
+  const { user, isAuthenticated } = useAuthAccess();
   const navigate = useNavigate();
-  const isAuthenticated = status === 'authenticated';
   const bookmarks = useBookmarks(isAuthenticated);
   const subscriptions = useSubscriptions(isAuthenticated);
   const userFollows = useUserFollows(isAuthenticated);
@@ -69,6 +87,15 @@ export function ProfilePage() {
     deleteUserFollow.error ??
     uploadAvatar.error ??
     deleteAvatar.error;
+  const isLoadingProfileItems =
+    bookmarks.isLoading || subscriptions.isLoading || userFollows.isLoading;
+  const savedTopics = bookmarks.data?.topics ?? [];
+  const savedPosts = bookmarks.data?.posts ?? [];
+  const savedLoungePosts = bookmarks.data?.lounge_posts ?? [];
+  const savedLoungeReplies = bookmarks.data?.lounge_replies ?? [];
+  const followedTopics = subscriptions.data?.topics ?? [];
+  const followedLoungePosts = subscriptions.data?.lounge_posts ?? [];
+  const followedUsers = userFollows.data?.users ?? [];
 
   function openUrl(event: MouseEvent<HTMLAnchorElement>, url: string) {
     const navigation = parseSearchResultUrl(url);
@@ -85,13 +112,50 @@ export function ProfilePage() {
     event.target.value = '';
   }
 
+  function unsaveBookmark(item: BookmarkItem) {
+    deleteBookmark.mutate({
+      bookmarkableType: item.type,
+      bookmarkableId: item.id,
+    });
+  }
+
+  function unfollowSubscription(item: SubscriptionItem) {
+    deleteSubscription.mutate({
+      subscribableType: item.type,
+      subscribableId: item.id,
+    });
+  }
+
+  function unfollowUser(item: UserFollow) {
+    deleteUserFollow.mutate({
+      followedId: item.id,
+    });
+  }
+
+  function removeAvatar() {
+    deleteAvatar.mutate();
+  }
+
+  function cancelAvatarCrop() {
+    setAvatarFile(null);
+  }
+
+  function confirmAvatarCrop(crop: UploadAvatarCrop) {
+    if (!avatarFile) return;
+
+    uploadAvatar.mutate(
+      { file: avatarFile, crop },
+      { onSuccess: cancelAvatarCrop },
+    );
+  }
+
   return (
     <AuthenticatedOnly>
       <div className={pageClass}>
         <Card className={cardClass}>
           <div className={headerClass}>
-            <h1 className={titleClass}>Profile</h1>
-            <p className={subtitleClass}>Your account details.</p>
+            <h1 className={titleClass}>{PROFILE_TITLE}</h1>
+            <p className={subtitleClass}>{PROFILE_SUBTITLE}</p>
           </div>
 
           {user && (
@@ -100,15 +164,15 @@ export function ProfilePage() {
                 <Avatar user={user} size="lg" />
                 <div className={avatarActionsClass}>
                   <label
-                    htmlFor="avatar-upload"
+                    htmlFor={AVATAR_UPLOAD_INPUT_ID}
                     className={avatarUploadLabelClass}
                   >
-                    Upload avatar
+                    {UPLOAD_AVATAR_LABEL}
                   </label>
                   <input
-                    id="avatar-upload"
+                    id={AVATAR_UPLOAD_INPUT_ID}
                     type="file"
-                    accept="image/jpeg,image/png"
+                    accept={AVATAR_ACCEPTED_TYPES}
                     className={avatarInputClass}
                     onChange={handleAvatarFile}
                     disabled={uploadAvatar.isPending}
@@ -117,22 +181,28 @@ export function ProfilePage() {
                     <button
                       type="button"
                       className={avatarUploadLabelClass}
-                      onClick={() => deleteAvatar.mutate()}
+                      onClick={removeAvatar}
                       disabled={deleteAvatar.isPending}
                     >
-                      Remove avatar
+                      {REMOVE_AVATAR_LABEL}
                     </button>
                   )}
                 </div>
               </div>
 
               <div className={listClass}>
-                <ProfileField label="Username" value={user.username} />
-                <ProfileField label="Email" value={user.email} />
+                <div className={fieldCardClass}>
+                  <div className={labelClass}>{USERNAME_LABEL}</div>
+                  <div className={valueClass}>{user.username}</div>
+                </div>
+                <div className={fieldCardClass}>
+                  <div className={labelClass}>{EMAIL_LABEL}</div>
+                  <div className={valueClass}>{user.email}</div>
+                </div>
               </div>
 
               <div className={securitySectionClass}>
-                <h2 className={sectionTitleClass}>Security</h2>
+                <h2 className={sectionTitleClass}>{SECURITY_TITLE}</h2>
                 <EmailTwoFactorSettingsCard user={user} />
               </div>
             </>
@@ -140,115 +210,70 @@ export function ProfilePage() {
 
           {error && <ErrorState error={error} />}
 
-          {(bookmarks.isLoading ||
-            subscriptions.isLoading ||
-            userFollows.isLoading) && (
-            <p className={itemMetaClass}>Loading saved and followed items...</p>
+          {isLoadingProfileItems && (
+            <p className={itemMetaClass}>{LOADING_PROFILE_ITEMS_LABEL}</p>
           )}
 
-          {!bookmarks.isLoading &&
-            !subscriptions.isLoading &&
-            !userFollows.isLoading && (
-              <div className={sectionsClass}>
-                <ProfileBookmarkSection
-                  isPending={deleteBookmark.isPending}
-                  items={bookmarks.data?.topics ?? []}
-                  onOpenUrl={openUrl}
-                  onUnsave={(item) =>
-                    deleteBookmark.mutate({
-                      bookmarkableType: item.type,
-                      bookmarkableId: item.id,
-                    })
-                  }
-                  title="Saved topics"
-                />
-                <ProfileBookmarkSection
-                  isPending={deleteBookmark.isPending}
-                  items={bookmarks.data?.posts ?? []}
-                  onOpenUrl={openUrl}
-                  onUnsave={(item) =>
-                    deleteBookmark.mutate({
-                      bookmarkableType: item.type,
-                      bookmarkableId: item.id,
-                    })
-                  }
-                  title="Saved forum posts"
-                />
-                <ProfileBookmarkSection
-                  isPending={deleteBookmark.isPending}
-                  items={bookmarks.data?.lounge_posts ?? []}
-                  onOpenUrl={openUrl}
-                  onUnsave={(item) =>
-                    deleteBookmark.mutate({
-                      bookmarkableType: item.type,
-                      bookmarkableId: item.id,
-                    })
-                  }
-                  title="Saved lounge posts"
-                />
-                <ProfileBookmarkSection
-                  isPending={deleteBookmark.isPending}
-                  items={bookmarks.data?.lounge_replies ?? []}
-                  onOpenUrl={openUrl}
-                  onUnsave={(item) =>
-                    deleteBookmark.mutate({
-                      bookmarkableType: item.type,
-                      bookmarkableId: item.id,
-                    })
-                  }
-                  title="Saved lounge replies"
-                />
-                <ProfileSubscriptionSection
-                  isPending={deleteSubscription.isPending}
-                  items={subscriptions.data?.topics ?? []}
-                  onOpenUrl={openUrl}
-                  onUnfollow={(item) =>
-                    deleteSubscription.mutate({
-                      subscribableType: item.type,
-                      subscribableId: item.id,
-                    })
-                  }
-                  title="Followed topics"
-                />
-                <ProfileSubscriptionSection
-                  isPending={deleteSubscription.isPending}
-                  items={subscriptions.data?.lounge_posts ?? []}
-                  onOpenUrl={openUrl}
-                  onUnfollow={(item) =>
-                    deleteSubscription.mutate({
-                      subscribableType: item.type,
-                      subscribableId: item.id,
-                    })
-                  }
-                  title="Followed lounge posts"
-                />
-                <ProfileUserFollowSection
-                  isPending={deleteUserFollow.isPending}
-                  items={userFollows.data?.users ?? []}
-                  onOpenUrl={openUrl}
-                  onUnfollow={(item) =>
-                    deleteUserFollow.mutate({
-                      followedId: item.id,
-                    })
-                  }
-                  title="Followed users"
-                />
-              </div>
-            )}
+          {!isLoadingProfileItems && (
+            <div className={sectionsClass}>
+              <ProfileBookmarkSection
+                isPending={deleteBookmark.isPending}
+                items={savedTopics}
+                onOpenUrl={openUrl}
+                onUnsave={unsaveBookmark}
+                title={SAVED_TOPICS_TITLE}
+              />
+              <ProfileBookmarkSection
+                isPending={deleteBookmark.isPending}
+                items={savedPosts}
+                onOpenUrl={openUrl}
+                onUnsave={unsaveBookmark}
+                title={SAVED_FORUM_POSTS_TITLE}
+              />
+              <ProfileBookmarkSection
+                isPending={deleteBookmark.isPending}
+                items={savedLoungePosts}
+                onOpenUrl={openUrl}
+                onUnsave={unsaveBookmark}
+                title={SAVED_LOUNGE_POSTS_TITLE}
+              />
+              <ProfileBookmarkSection
+                isPending={deleteBookmark.isPending}
+                items={savedLoungeReplies}
+                onOpenUrl={openUrl}
+                onUnsave={unsaveBookmark}
+                title={SAVED_LOUNGE_REPLIES_TITLE}
+              />
+              <ProfileSubscriptionSection
+                isPending={deleteSubscription.isPending}
+                items={followedTopics}
+                onOpenUrl={openUrl}
+                onUnfollow={unfollowSubscription}
+                title={FOLLOWED_TOPICS_TITLE}
+              />
+              <ProfileSubscriptionSection
+                isPending={deleteSubscription.isPending}
+                items={followedLoungePosts}
+                onOpenUrl={openUrl}
+                onUnfollow={unfollowSubscription}
+                title={FOLLOWED_LOUNGE_POSTS_TITLE}
+              />
+              <ProfileUserFollowSection
+                isPending={deleteUserFollow.isPending}
+                items={followedUsers}
+                onOpenUrl={openUrl}
+                onUnfollow={unfollowUser}
+                title={FOLLOWED_USERS_TITLE}
+              />
+            </div>
+          )}
         </Card>
 
         <AvatarCropModal
           file={avatarFile}
           isPending={uploadAvatar.isPending}
-          onCancel={() => setAvatarFile(null)}
-          onConfirm={(crop) => {
-            if (!avatarFile) return;
-
-            uploadAvatar.mutate(
-              { file: avatarFile, crop },
-              { onSuccess: () => setAvatarFile(null) },
-            );
-          }}
+          onCancel={cancelAvatarCrop}
+          onConfirm={confirmAvatarCrop}
         />
       </div>
     </AuthenticatedOnly>

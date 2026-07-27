@@ -9,6 +9,7 @@ import {
 } from '../../hooks/queries/messages/messageHookTestFixtures';
 import { useConversation } from '../../hooks/queries/messages/useConversation';
 import { useMessages } from '../../hooks/queries/messages/useMessages';
+import { useFetchMessagesPage } from '../../hooks/queries/messages/useFetchMessagesPage';
 import { useCreateMessage } from '../../hooks/queries/messages/useCreateMessage';
 import { useMarkConversationRead } from '../../hooks/queries/messages/useMarkConversationRead';
 import { useToggleMessageReaction } from '../../hooks/queries/messages/useToggleMessageReaction';
@@ -20,6 +21,10 @@ vi.mock('../../hooks/queries/messages/useConversation', () => ({
 
 vi.mock('../../hooks/queries/messages/useMessages', () => ({
   useMessages: vi.fn(),
+}));
+
+vi.mock('../../hooks/queries/messages/useFetchMessagesPage', () => ({
+  useFetchMessagesPage: vi.fn(),
 }));
 
 vi.mock('../../hooks/queries/messages/useCreateMessage', () => ({
@@ -70,6 +75,7 @@ vi.mock('./AddMembersPanel', () => ({
 }));
 
 const createMessageMutateAsyncMock = vi.fn();
+const fetchMessagesPageMock = vi.fn();
 const markReadMutateMock = vi.fn();
 const toggleReactionMutateMock = vi.fn();
 
@@ -95,6 +101,10 @@ function mutationResult<T>(overrides: Partial<T> = {}) {
 describe('ConversationView', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    createMessageMutateAsyncMock.mockReset();
+    fetchMessagesPageMock.mockReset();
+    markReadMutateMock.mockReset();
+    toggleReactionMutateMock.mockReset();
     vi.mocked(useConversation).mockReturnValue(
       queryResult<ReturnType<typeof useConversation>>({
         data: { conversation },
@@ -107,6 +117,7 @@ describe('ConversationView', () => {
         isLoading: false,
       }),
     );
+    vi.mocked(useFetchMessagesPage).mockReturnValue(fetchMessagesPageMock);
     vi.mocked(useCreateMessage).mockReturnValue(
       mutationResult<ReturnType<typeof useCreateMessage>>({
         mutateAsync: createMessageMutateAsyncMock,
@@ -269,6 +280,82 @@ describe('ConversationView', () => {
 
     expect(
       screen.getByRole('button', { name: 'Load older' }),
+    ).toBeInTheDocument();
+  });
+
+  it('toggles message hearts with the current conversation id', async () => {
+    const user = userEvent.setup();
+    vi.mocked(useMessages).mockReturnValue(
+      queryResult<ReturnType<typeof useMessages>>({
+        data: {
+          messages: [
+            {
+              ...message,
+              author: { id: 2, username: 'bob', role: 'member' },
+              mine: false,
+            },
+          ],
+          next_before_id: null,
+          has_more: false,
+        },
+        isLoading: false,
+      }),
+    );
+
+    renderConversationView(3);
+
+    await user.click(screen.getByRole('button', { name: 'Heart message' }));
+
+    expect(toggleReactionMutateMock).toHaveBeenCalledWith({
+      conversationId: 3,
+      messageId: 10,
+    });
+  });
+
+  it('loads older messages with the current conversation and before id', async () => {
+    const user = userEvent.setup();
+    const olderMessage = {
+      ...message,
+      id: 9,
+      body: 'Earlier hello',
+    };
+    fetchMessagesPageMock.mockResolvedValue({
+      messages: [olderMessage],
+      next_before_id: null,
+      has_more: false,
+    });
+    vi.mocked(useMessages).mockReturnValue(
+      queryResult<ReturnType<typeof useMessages>>({
+        data: { messages: [message], next_before_id: 10, has_more: true },
+        isLoading: false,
+      }),
+    );
+
+    renderConversationView(3);
+
+    await user.click(screen.getByRole('button', { name: 'Load older' }));
+
+    expect(fetchMessagesPageMock).toHaveBeenCalledWith(3, 10);
+    expect(await screen.findByText('Earlier hello')).toBeInTheDocument();
+  });
+
+  it('renders older message load errors through the conversation error state', async () => {
+    const user = userEvent.setup();
+    fetchMessagesPageMock.mockRejectedValue(new Error('Older messages failed'));
+    vi.mocked(useMessages).mockReturnValue(
+      queryResult<ReturnType<typeof useMessages>>({
+        data: { messages: [message], next_before_id: 10, has_more: true },
+        isLoading: false,
+      }),
+    );
+
+    renderConversationView(3);
+
+    await user.click(screen.getByRole('button', { name: 'Load older' }));
+
+    expect(fetchMessagesPageMock).toHaveBeenCalledWith(3, 10);
+    expect(
+      await screen.findByText('Older messages failed'),
     ).toBeInTheDocument();
   });
 

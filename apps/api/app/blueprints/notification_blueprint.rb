@@ -4,9 +4,11 @@ class NotificationBlueprint < Blueprinter::Base
   fields :kind, :read_at, :created_at, :metadata, :notifiable_type, :notifiable_id
 
   field :actor do |notification, _options|
+    actor = notification.actor
+
     {
-      id: notification.actor.id,
-      username: notification.actor.username
+      id: actor.id,
+      username: actor.username
     }
   end
 end

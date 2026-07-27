@@ -7,16 +7,23 @@ module Topics
     end
 
     def call
+      {
+        records: paginated_scope,
+        pagination_scope: scope
+      }
+    end
+
+    private
+
+    attr_reader :category, :page, :per_page
+
+    def paginated_scope
       scope.offset(offset).limit(per_page)
     end
 
     def scope
       category.topics.order(:id)
     end
-
-    private
-
-    attr_reader :category, :page, :per_page
 
     def offset
       (page - 1) * per_page

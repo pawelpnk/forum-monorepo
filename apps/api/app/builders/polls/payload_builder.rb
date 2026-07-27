@@ -16,22 +16,14 @@ module Polls
     attr_reader :poll, :current_user, :vote_counts, :user_vote
 
     def find_vote_counts
-      @vote_counts =
-        if poll.poll_votes.loaded?
-          loaded_vote_counts
-        else
-          poll.poll_votes.group(:poll_option_id).count
-        end
-    end
-
-    def loaded_vote_counts
-      poll.poll_votes.each_with_object(Hash.new(0)) do |vote, counts|
-        counts[vote.poll_option_id] += 1
-      end
+      @vote_counts = Polls::VoteCountsQuery.new(poll: poll).call
     end
 
     def find_user_vote
-      @user_vote = poll.vote_for(current_user)
+      @user_vote = Polls::CurrentUserVoteQuery.new(
+        poll: poll,
+        current_user: current_user
+      ).call
     end
 
     def build_payload

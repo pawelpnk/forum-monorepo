@@ -15,9 +15,10 @@ module Media
       process_image
       find_processed_dimensions
       create_blob
-      cleanup_processed_file
 
       blob
+    ensure
+      cleanup_processed_file
     end
 
     private
@@ -64,8 +65,12 @@ module Media
     end
 
     def cleanup_processed_file
-      processed_file.close
+      return unless processed_file
+
+      processed_file.close unless processed_file.closed?
       processed_file.unlink
+    rescue StandardError
+      nil
     end
   end
 end

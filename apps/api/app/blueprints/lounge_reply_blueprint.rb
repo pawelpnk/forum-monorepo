@@ -32,6 +32,9 @@ class LoungeReplyBlueprint < Blueprinter::Base
   end
 
   field :bookmarked do |lounge_reply, options|
+    bookmarked_ids = options[:bookmarked_lounge_reply_ids_by_current_user]
+    next bookmarked_ids.key?(lounge_reply.id) if bookmarked_ids
+
     lounge_reply.bookmarked_by?(options[:current_user])
   end
 
@@ -43,7 +46,10 @@ class LoungeReplyBlueprint < Blueprinter::Base
     lounge_reply.reportable_by?(options[:current_user])
   end
 
-  field :mentioned_users do |lounge_reply, _options|
+  field :mentioned_users do |lounge_reply, options|
+    mentioned_users = options[:mentioned_users_by_lounge_reply_id]
+    next mentioned_users.fetch(lounge_reply.id, []) if mentioned_users
+
     lounge_reply.mentioned_users.map do |user|
       {
         id: user.id,

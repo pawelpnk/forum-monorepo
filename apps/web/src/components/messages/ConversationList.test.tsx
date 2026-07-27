@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import type { Conversation } from '@forum/shared';
 import { ConversationList } from './ConversationList';
@@ -17,7 +17,6 @@ vi.mock('@tanstack/react-router', () => ({
     params: Record<string, string>;
     className?: string;
     'aria-current'?: 'page';
-    'data-unread'?: 'true';
   }) => (
     <a
       href={to.replace('$conversationId', params.conversationId)}
@@ -49,10 +48,10 @@ describe('ConversationList', () => {
 
     expect(screen.getByText('bob')).toBeInTheDocument();
     expect(screen.getByText('Hello')).toBeInTheDocument();
-    expect(screen.getByText('1')).toBeInTheDocument();
-    expect(screen.getByRole('link')).toHaveAttribute('href', '/messages/3');
-    expect(screen.getByRole('link')).toHaveAttribute('aria-current', 'page');
-    expect(screen.getByRole('link')).toHaveAttribute('data-unread', 'true');
+    const conversationLink = screen.getByRole('link');
+    expect(within(conversationLink).getByText('1')).toBeInTheDocument();
+    expect(conversationLink).toHaveAttribute('href', '/messages/3');
+    expect(conversationLink).toHaveAttribute('aria-current', 'page');
     expect(screen.getByLabelText('Online')).toBeInTheDocument();
   });
 
@@ -80,10 +79,10 @@ describe('ConversationList', () => {
       'aria-current',
       'page',
     );
-    expect(screen.getByRole('link', { name: /Newer message/ })).toHaveAttribute(
-      'data-unread',
-      'true',
-    );
+    const unreadConversationLink = screen.getByRole('link', {
+      name: /Newer message/,
+    });
+    expect(within(unreadConversationLink).getByText('3')).toBeInTheDocument();
   });
 
   it('renders room title from participant names when title is missing', () => {

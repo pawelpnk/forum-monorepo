@@ -1,33 +1,35 @@
 import { Card } from '../../ui/primitives/card/Card';
 import { NewPostForm } from './NewPostForm';
+import {
+  replyCardClass,
+  replyHeaderClass,
+  replyTitleClass,
+  replySubtitleClass,
+} from '../../styles/posts/NewPostSection';
 
 type Props = {
   isAuthenticated: boolean;
   topicId: number;
 };
 
-const replyHeaderClass = 'mb-4';
-
-const replyTitleClass = 'text-lg font-semibold text-zinc-950 dark:text-zinc-50';
-
-const replySubtitleClass = 'mt-1 text-sm text-zinc-600 dark:text-zinc-400';
+const SIGN_IN_TO_REPLY_MESSAGE = 'Sign in to add a reply.';
+const ADD_REPLY_TITLE = 'Add a reply';
+const ADD_REPLY_SUBTITLE = 'Join the conversation and post your response.';
 
 export function NewPostSection({ isAuthenticated, topicId }: Props) {
   if (!isAuthenticated) {
     return (
-      <Card className="mt-8 p-5">
-        <p className={replySubtitleClass}>Sign in to add a reply.</p>
+      <Card className={replyCardClass}>
+        <p className={replySubtitleClass}>{SIGN_IN_TO_REPLY_MESSAGE}</p>
       </Card>
     );
   }
 
   return (
-    <Card className="mt-8 p-5">
+    <Card className={replyCardClass}>
       <div className={replyHeaderClass}>
-        <h2 className={replyTitleClass}>Add a reply</h2>
-        <p className={replySubtitleClass}>
-          Join the conversation and post your response.
-        </p>
+        <h2 className={replyTitleClass}>{ADD_REPLY_TITLE}</h2>
+        <p className={replySubtitleClass}>{ADD_REPLY_SUBTITLE}</p>
       </div>
 
       <NewPostForm topicId={topicId} />

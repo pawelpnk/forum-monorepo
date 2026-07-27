@@ -14,7 +14,7 @@ module UserFollows
     attr_reader :user, :followed_id
 
     def followed
-      @followed ||= User.find(followed_id)
+      User.find(followed_id)
     end
   end
 end

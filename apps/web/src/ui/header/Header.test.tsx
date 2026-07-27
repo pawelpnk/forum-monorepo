@@ -1,5 +1,6 @@
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import type { MouseEvent, ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { Header } from './Header';
 import { useSignOut } from '../../hooks/queries/auth/useSignOut';
@@ -19,14 +20,24 @@ vi.mock('@tanstack/react-router', () => ({
     children,
     to,
     className,
+    onClick,
     ...props
   }: {
-    children: React.ReactNode;
+    children: ReactNode;
     to: string;
     className?: string;
+    onClick?: (event: MouseEvent<HTMLAnchorElement>) => void;
     'aria-label'?: string;
   }) => (
-    <a href={to} className={className} {...props}>
+    <a
+      href={to}
+      className={className}
+      {...props}
+      onClick={(event) => {
+        event.preventDefault();
+        onClick?.(event);
+      }}
+    >
       {children}
     </a>
   ),
@@ -227,6 +238,28 @@ describe('Header', () => {
       'justify-center',
       'text-center',
     );
+  });
+
+  it('closes the mobile menu when a mobile navigation link is clicked', async () => {
+    const user = userEvent.setup();
+
+    render(<Header />);
+
+    await user.click(
+      screen.getByRole('button', { name: 'Toggle navigation menu' }),
+    );
+
+    const mobileNavigation = screen.getByRole('navigation', {
+      name: 'Mobile navigation',
+    });
+
+    await user.click(
+      within(mobileNavigation).getByRole('link', { name: 'Home' }),
+    );
+
+    expect(
+      screen.queryByRole('navigation', { name: 'Mobile navigation' }),
+    ).not.toBeInTheDocument();
   });
 
   it('shows authenticated desktop profile access to the current user profile', () => {

@@ -10,7 +10,7 @@ module Search
       lounge_reply
     ].freeze
 
-    def initialize(query:, limit:, client: Search::Client.new)
+    def initialize(query:, limit:, client: Search::ElasticsearchAdapter.new)
       @query = query.to_s.strip
       @limit = limit
       @client = client
@@ -19,9 +19,7 @@ module Search
     def call
       return [] if query.length < 2
 
-      hits_from(search_response).map do |hit|
-        normalize_hit(hit)
-      end
+      hits_from(search_response)
     end
 
     private
@@ -33,21 +31,27 @@ module Search
         size: normalized_limit,
         query: {
           bool: {
-            filter: [
-              { terms: { type: SEARCH_TYPES } }
-            ],
-            should: [
-              exact_keyword_match('title.keyword'),
-              exact_keyword_match('author_username.keyword'),
-              prefix_keyword_match('title.keyword'),
-              prefix_keyword_match('author_username.keyword'),
-              ngram_match,
-              full_text_match
-            ],
+            filter: [ type_filter ],
+            should: should_queries,
             minimum_should_match: 1
           }
         }
       }
+    end
+
+    def type_filter
+      { terms: { type: SEARCH_TYPES } }
+    end
+
+    def should_queries
+      [
+        exact_keyword_match('title.keyword'),
+        exact_keyword_match('author_username.keyword'),
+        prefix_keyword_match('title.keyword'),
+        prefix_keyword_match('author_username.keyword'),
+        ngram_match,
+        full_text_match
+      ]
     end
 
     def exact_keyword_match(field)
@@ -118,28 +122,6 @@ module Search
 
     def hits_from(response)
       response.dig('hits', 'hits') || response.dig(:hits, :hits) || []
-    end
-
-    def normalize_hit(hit)
-      source = source_from(hit)
-      body = value_from(source, :body)
-
-      {
-        type: value_from(source, :type),
-        record_id: value_from(source, :record_id),
-        title: value_from(source, :title),
-        excerpt: body.present? ? body.truncate(160) : nil,
-        url: value_from(source, :url),
-        created_at: value_from(source, :created_at)
-      }
-    end
-
-    def source_from(hit)
-      hit['_source'] || hit[:_source] || {}
-    end
-
-    def value_from(source, key)
-      source[key.to_s] || source[key]
     end
   end
 end

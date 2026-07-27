@@ -20,6 +20,17 @@ RSpec.describe 'Message reactions', type: :request do
     let(:headers) { auth_headers }
 
     context 'when requester is a member' do
+      it 'calls update service and serializes returned message' do
+        updated_message = create(:message, conversation: conversation, user: user)
+        stub_message_reaction_update_service(updated_message)
+
+        perform_request
+
+        expect_message_reaction_update_service_with(other_user)
+        expect_message_blueprint_with(updated_message, other_user)
+        expect_message_response_for(updated_message)
+      end
+
       it 'allows a member to heart a message' do
         expect { perform_request }.to change(MessageReaction, :count).by(1)
 
@@ -66,6 +77,15 @@ RSpec.describe 'Message reactions', type: :request do
     let(:headers) { auth_headers }
 
     context 'when requester is a member' do
+      it 'renders index response builder result' do
+        stub_message_reactions_index_response_builder
+
+        perform_request
+
+        expect_message_reactions_index_response_builder_with(other_user)
+        expect_hearts_response_for(other_user)
+      end
+
       it 'returns users who hearted the message' do
         existing_reaction
 
@@ -95,5 +115,58 @@ RSpec.describe 'Message reactions', type: :request do
         expect(response).to have_http_status(:not_found)
       end
     end
+  end
+
+  def stub_message_reaction_update_service(updated_message)
+    update_service = instance_double(Messages::Reactions::UpdateService, call: updated_message)
+
+    allow(Messages::Reactions::UpdateService).to receive(:new).and_return(update_service)
+    allow(MessageBlueprint).to receive(:render_as_hash).and_return(id: updated_message.id)
+  end
+
+  def expect_message_reaction_update_service_with(current_user)
+    expect(Messages::Reactions::UpdateService).to have_received(:new).with(
+      current_user: current_user,
+      conversation_id: conversation.id.to_s,
+      message_id: message.id.to_s,
+      kind: 'heart'
+    )
+  end
+
+  def expect_message_blueprint_with(message, current_user)
+    expect(MessageBlueprint).to have_received(:render_as_hash).with(
+      message,
+      hash_including(current_user: current_user)
+    )
+  end
+
+  def expect_message_response_for(message)
+    expect(response_json).to eq('message' => { 'id' => message.id })
+  end
+
+  def stub_message_reactions_index_response_builder
+    payload = { hearts: [ { id: other_user.id, username: other_user.username } ] }
+    index_response_builder = instance_double(Messages::Reactions::IndexResponseBuilder, call: payload)
+
+    allow(Messages::Reactions::IndexResponseBuilder).to receive(:new).and_return(index_response_builder)
+  end
+
+  def expect_message_reactions_index_response_builder_with(user)
+    expect(Messages::Reactions::IndexResponseBuilder).to have_received(:new).with(
+      user: user,
+      conversation_id: conversation.id.to_s,
+      message_id: message.id.to_s
+    )
+  end
+
+  def expect_hearts_response_for(user)
+    expect(response_json).to eq(
+      'hearts' => [
+        {
+          'id' => user.id,
+          'username' => user.username
+        }
+      ]
+    )
   end
 end

@@ -2,6 +2,20 @@ import { Link } from '@tanstack/react-router';
 import type { ApiError, ReactionDetails } from '@forum/shared';
 import { Card } from '../../ui/primitives/card/Card';
 import { ErrorState } from '../../ui/feedback/ErrorState';
+import {
+  overlayClass,
+  panelClass,
+  headerClass,
+  titleClass,
+  closeButtonClass,
+  bodyClass,
+  sectionClass,
+  sectionTitleClass,
+  listClass,
+  userLinkClass,
+  emptyClass,
+  loadingClass,
+} from '../../styles/reactions/ReactionDetailsModal';
 
 type Props = {
   open: boolean;
@@ -12,33 +26,14 @@ type Props = {
   error: ApiError | null;
 };
 
-const overlayClass =
-  'fixed inset-0 z-50 flex items-center justify-center bg-zinc-950/60 p-4';
-
-const panelClass = 'w-full max-w-md p-6';
-
-const headerClass = 'flex items-center justify-between gap-4';
-
-const titleClass = 'text-lg font-semibold text-zinc-950 dark:text-zinc-50';
-
-const closeButtonClass =
-  'rounded-full border border-zinc-300 bg-white px-3 py-1 text-sm text-zinc-700 transition hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-200 dark:hover:bg-zinc-900';
-
-const bodyClass = 'mt-5 space-y-5';
-
-const sectionClass = 'space-y-2';
-
-const sectionTitleClass =
-  'text-sm font-semibold uppercase tracking-wide text-zinc-500 dark:text-zinc-400';
-
-const listClass = 'space-y-2 text-sm text-zinc-800 dark:text-zinc-200';
-
-const userLinkClass =
-  'font-medium text-sky-700 transition hover:text-sky-800 dark:text-sky-300 dark:hover:text-sky-200';
-
-const emptyClass = 'text-sm text-zinc-500 dark:text-zinc-400';
-
-const loadingClass = 'text-sm text-zinc-600 dark:text-zinc-300';
+const REACTIONS_MODAL_TITLE_ID = 'reactions-modal-title';
+const CLOSE_REACTIONS_MODAL_LABEL = 'Close reactions modal';
+const CLOSE_REACTIONS_MODAL_TEXT = 'Close';
+const LOADING_REACTIONS_LABEL = 'Loading reactions...';
+const LIKES_SECTION_TITLE = 'Likes';
+const DISLIKES_SECTION_TITLE = 'Dislikes';
+const EMPTY_LIKES_LABEL = 'No likes yet.';
+const EMPTY_DISLIKES_LABEL = 'No dislikes yet.';
 
 export function ReactionDetailsModal({
   open,
@@ -50,75 +45,79 @@ export function ReactionDetailsModal({
 }: Props) {
   if (!open) return null;
 
+  const showReactionSections = !isLoading && !error;
+  const reactionSections = [
+    {
+      key: 'likes',
+      title: LIKES_SECTION_TITLE,
+      users: data?.likes ?? [],
+      emptyLabel: EMPTY_LIKES_LABEL,
+    },
+    {
+      key: 'dislikes',
+      title: DISLIKES_SECTION_TITLE,
+      users: data?.dislikes ?? [],
+      emptyLabel: EMPTY_DISLIKES_LABEL,
+    },
+  ] as const;
+
   return (
     <div
       className={overlayClass}
       role="dialog"
       aria-modal="true"
-      aria-labelledby="reactions-modal-title"
+      aria-labelledby={REACTIONS_MODAL_TITLE_ID}
     >
       <Card className={panelClass}>
         <div className={headerClass}>
-          <h2 id="reactions-modal-title" className={titleClass}>
+          <h2 id={REACTIONS_MODAL_TITLE_ID} className={titleClass}>
             {title}
           </h2>
           <button
             type="button"
-            aria-label="Close reactions modal"
+            aria-label={CLOSE_REACTIONS_MODAL_LABEL}
             className={closeButtonClass}
             onClick={onClose}
           >
-            Close
+            {CLOSE_REACTIONS_MODAL_TEXT}
           </button>
         </div>
 
         <div className={bodyClass}>
-          {isLoading && <p className={loadingClass}>Loading reactions...</p>}
+          {isLoading && (
+            <p className={loadingClass}>{LOADING_REACTIONS_LABEL}</p>
+          )}
           {error && <ErrorState error={error} />}
 
-          {!isLoading && !error && (
+          {showReactionSections && (
             <>
-              <section className={sectionClass}>
-                <h3 className={sectionTitleClass}>Likes</h3>
-                {data?.likes.length ? (
-                  <ul className={listClass}>
-                    {data.likes.map((user) => (
-                      <li key={user.id}>
-                        <Link
-                          to="/users/$username"
-                          params={{ username: user.username }}
-                          className={userLinkClass}
-                        >
-                          {user.username}
-                        </Link>
-                      </li>
-                    ))}
-                  </ul>
-                ) : (
-                  <p className={emptyClass}>No likes yet.</p>
-                )}
-              </section>
+              {reactionSections.map((section) => (
+                <section key={section.key} className={sectionClass}>
+                  <h3 className={sectionTitleClass}>{section.title}</h3>
 
-              <section className={sectionClass}>
-                <h3 className={sectionTitleClass}>Dislikes</h3>
-                {data?.dislikes.length ? (
-                  <ul className={listClass}>
-                    {data.dislikes.map((user) => (
-                      <li key={user.id}>
-                        <Link
-                          to="/users/$username"
-                          params={{ username: user.username }}
-                          className={userLinkClass}
-                        >
-                          {user.username}
-                        </Link>
-                      </li>
-                    ))}
-                  </ul>
-                ) : (
-                  <p className={emptyClass}>No dislikes yet.</p>
-                )}
-              </section>
+                  {section.users.length > 0 ? (
+                    <ul className={listClass}>
+                      {section.users.map((user) => {
+                        const userParams = { username: user.username };
+
+                        return (
+                          <li key={user.id}>
+                            <Link
+                              to="/users/$username"
+                              params={userParams}
+                              className={userLinkClass}
+                            >
+                              {user.username}
+                            </Link>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  ) : (
+                    <p className={emptyClass}>{section.emptyLabel}</p>
+                  )}
+                </section>
+              ))}
             </>
           )}
         </div>

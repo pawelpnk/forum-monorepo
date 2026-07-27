@@ -14,7 +14,7 @@ module Mentions
         )
         next unless notification.new_record?
 
-        notification.metadata = Notifications::MentionMetadataBuilder.new(notifiable: notifiable).call
+        notification.metadata = mention_metadata
         notification.save!
 
         Notifications::Publisher.publish_created(notification)
@@ -31,6 +31,12 @@ module Mentions
 
     def author
       notifiable.user
+    end
+
+    def mention_metadata
+      @mention_metadata ||= Notifications::MentionMetadataBuilder.new(
+        notifiable: notifiable
+      ).call
     end
   end
 end

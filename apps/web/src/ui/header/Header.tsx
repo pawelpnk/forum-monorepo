@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link } from '@tanstack/react-router';
-import { useAuth } from '../auth/useAuth';
+import { useAuthAccess } from '../auth/useAuthAccess';
 import { useSignOut } from '../../hooks/queries/auth/useSignOut';
 import { useConversations } from '../../hooks/queries/messages/useConversations';
 import { useAdminReportsPendingCount } from '../../hooks/queries/reports/useAdminReportsPendingCount';
@@ -10,89 +10,90 @@ import { MessageIcon, ThemeIcon } from '../icons';
 import { Avatar } from '../media/Avatar';
 import { Button } from '../primitives/button/Button';
 import { NotificationBell } from './NotificationBell';
+import {
+  headerClass,
+  innerClass,
+  leftClass,
+  brandClass,
+  desktopNavClass,
+  navLinkClass,
+  navBadgeClass,
+  mobileMenuButtonClass,
+  mobileNavClass,
+  mobileNavLinksClass,
+  mobileActionsClass,
+  rightClass,
+  compactAuthenticatedActionsClass,
+  desktopThemeButtonClass,
+  compactIconLinkClass,
+  compactBadgeClass,
+  notificationWrapperClass,
+  secondaryButtonClass,
+  desktopProfileLinkClass,
+  desktopProfileAvatarWrapperClass,
+  desktopProfileAvatarClass,
+  subtleLinkClass,
+  primaryLinkClass,
+  statusTextClass,
+  signedInTextClass,
+  usernameClass,
+} from '../../styles/ui/Header';
 
-const headerClass = `sticky top-0 z-40 border-b border-zinc-200/80 bg-zinc-100/90 backdrop-blur
-  dark:border-zinc-800/80 dark:bg-zinc-950/90`;
+const BRAND_LABEL = 'Forum';
 
-const innerClass =
-  'mx-auto flex w-full max-w-6xl items-center justify-between gap-3 px-4 py-4 sm:px-6 lg:px-8';
+const HOME_LABEL = 'Home';
+const LOUNGE_LABEL = 'Lounge';
+const GAMES_LABEL = 'Games';
+const SEARCH_LABEL = 'Search';
+const FILES_LABEL = 'Files';
+const DEMO_MAILBOX_LABEL = 'Demo Mailbox';
+const ADMIN_LABEL = 'Admin';
+const REPORTS_LABEL = 'Reports';
 
-const leftClass = 'flex min-w-0 items-center gap-3 min-[1095px]:gap-6';
+const SIGN_IN_LABEL = 'Sign in';
+const SIGN_UP_LABEL = 'Sign up';
+const SIGN_OUT_LABEL = 'Sign out';
+const SIGNING_OUT_LABEL = 'Signing out...';
 
-const brandClass = `hidden text-lg font-semibold tracking-tight text-zinc-950 transition 
-  hover:text-black dark:text-zinc-50 dark:hover:text-white min-[480px]:inline`;
+const PROFILE_LABEL = 'Profile';
+const MESSAGES_LABEL = 'Messages';
+const LOADING_SESSION_LABEL = 'Loading session...';
 
-const desktopNavClass =
-  'hidden items-center gap-4 text-sm text-zinc-500 dark:text-zinc-400 min-[1095px]:flex';
+const MAIN_NAVIGATION_LABEL = 'Main navigation';
+const MOBILE_NAVIGATION_LABEL = 'Mobile navigation';
+const TOGGLE_NAVIGATION_MENU_LABEL = 'Toggle navigation menu';
 
-const navLinkClass = 'transition hover:text-zinc-900 dark:hover:text-zinc-100';
+const SWITCH_TO_LIGHT_MODE_LABEL = 'Switch to light mode';
+const SWITCH_TO_DARK_MODE_LABEL = 'Switch to dark mode';
 
-const navBadgeClass =
-  'ml-1 inline-flex min-w-5 justify-center rounded-full bg-rose-600 px-1.5 py-0.5 text-[11px] font-semibold text-white';
+const PENDING_REPORTS_LABEL = 'pending';
+const UNREAD_MESSAGES_LABEL = 'unread';
 
-const mobileMenuButtonClass = `inline-flex shrink-0 items-center rounded-md border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-900 transition
-  hover:bg-zinc-50 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-100 dark:hover:bg-zinc-800 min-[1095px]:hidden`;
+const baseNavigationItems = [
+  { to: '/categories', label: HOME_LABEL },
+  { to: '/lounge', label: LOUNGE_LABEL },
+  { to: '/games', label: GAMES_LABEL },
+  { to: '/search', label: SEARCH_LABEL },
+] as const;
 
-const mobileNavClass =
-  'mx-auto w-full max-w-6xl border-t border-zinc-200 px-4 py-3 sm:px-6 dark:border-zinc-800 min-[1095px]:hidden';
+const authenticatedNavigationItems = [
+  { to: '/files', label: FILES_LABEL },
+  { to: '/demo-mailbox', label: DEMO_MAILBOX_LABEL },
+] as const;
 
-const mobileNavLinksClass =
-  'flex flex-col gap-3 text-sm text-zinc-700 dark:text-zinc-300';
-
-const mobileActionsClass =
-  'mt-4 flex flex-col gap-3 border-t border-zinc-200 pt-4 text-sm dark:border-zinc-800';
-
-const rightClass =
-  'flex shrink-0 items-center gap-2 text-sm sm:gap-3 [&_a]:whitespace-nowrap [&_button]:whitespace-nowrap';
-
-const compactAuthenticatedActionsClass = 'flex shrink-0 items-center gap-2';
-
-const desktopThemeButtonClass = 'hidden min-[1095px]:block';
-
-const compactIconLinkClass = `relative inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-zinc-300 bg-white text-zinc-800 transition
-  hover:bg-zinc-50 hover:text-zinc-950 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-100 dark:hover:bg-zinc-800`;
-
-const compactBadgeClass =
-  'absolute -right-1 -top-1 inline-flex min-w-5 justify-center rounded-full bg-rose-600 px-1.5 py-0.5 text-[11px] font-semibold leading-none text-white';
-
-const notificationWrapperClass = 'shrink-0';
-
-const secondaryButtonClass = `inline-flex items-center justify-center rounded-md border border-zinc-300 bg-white px-3 py-2 text-center text-zinc-900 transition 
-  hover:bg-zinc-50 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-100 dark:hover:bg-zinc-800`;
-
-const desktopProfileLinkClass = `box-border hidden h-[38px] cursor-pointer items-center justify-center gap-2 rounded-xl border border-zinc-300 bg-white px-3 py-2 text-sm 
-  font-medium leading-5 text-zinc-900 transition hover:bg-zinc-50 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-100 dark:hover:bg-zinc-800 
-  min-[1095px]:inline-flex`;
-
-const desktopProfileAvatarWrapperClass =
-  'flex h-5 w-5 shrink-0 items-center justify-center overflow-hidden leading-none';
-
-const desktopProfileAvatarClass = 'max-h-full max-w-full';
-
-const subtleLinkClass = `rounded-md px-3 py-2 text-zinc-700 transition hover:bg-zinc-200 hover:text-zinc-950 
-  dark:text-zinc-300 dark:hover:bg-zinc-900 dark:hover:text-zinc-100`;
-
-const primaryLinkClass = `rounded-md bg-zinc-950 px-3 py-2 font-medium text-zinc-100 transition hover:bg-black 
-  dark:bg-zinc-100 dark:text-zinc-950 dark:hover:bg-white`;
-
-const statusTextClass = 'whitespace-nowrap text-zinc-500 dark:text-zinc-400';
-
-const signedInTextClass =
-  'max-w-28 truncate whitespace-nowrap text-zinc-500 dark:text-zinc-400 sm:max-w-none';
-
-const usernameClass = 'font-medium text-zinc-900 dark:text-zinc-100';
+const adminNavigationItems = [
+  { to: '/admin/users', label: ADMIN_LABEL },
+] as const;
 
 export function Header() {
-  const { user, status } = useAuth();
+  const { user, status, isAuthenticated, isAdmin } = useAuthAccess();
   const signOut = useSignOut();
   const { theme, toggleTheme } = useTheme();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
-  const isAuthenticated = status === 'authenticated' && user;
-  const isAdmin = isAuthenticated && user.role === 'admin';
   const isBootstrapping = status === 'bootstrapping';
-  const conversations = useConversations(Boolean(isAuthenticated));
-  const reportCount = useAdminReportsPendingCount(Boolean(isAdmin));
+  const conversations = useConversations(isAuthenticated);
+  const reportCount = useAdminReportsPendingCount(isAdmin);
   const pendingReportsCount = reportCount.data?.pending_count ?? 0;
   const chatUnreadTotal =
     conversations.data?.conversations.reduce(
@@ -103,214 +104,30 @@ export function Header() {
   useConversationsSocket();
 
   const themeButtonLabel =
-    theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode';
+    theme === 'dark' ? SWITCH_TO_LIGHT_MODE_LABEL : SWITCH_TO_DARK_MODE_LABEL;
+  const hasPendingReports = pendingReportsCount > 0;
+  const hasUnreadMessages = chatUnreadTotal > 0;
+  const reportsAriaLabel = hasPendingReports
+    ? `${REPORTS_LABEL}, ${pendingReportsCount} ${PENDING_REPORTS_LABEL}`
+    : undefined;
+  const messagesAriaLabel = hasUnreadMessages
+    ? `${MESSAGES_LABEL}, ${chatUnreadTotal} ${UNREAD_MESSAGES_LABEL}`
+    : MESSAGES_LABEL;
+  const signOutButtonLabel = signOut.isPending
+    ? SIGNING_OUT_LABEL
+    : SIGN_OUT_LABEL;
 
-  const loadingSessionSpan = (
-    <span className={statusTextClass}>Loading session...</span>
-  );
+  function closeMobileMenu() {
+    setIsMobileMenuOpen(false);
+  }
 
-  const desktopNavigationLinks = (
-    <>
-      <Link to="/categories" className={navLinkClass}>
-        Home
-      </Link>
-      <Link to="/lounge" className={navLinkClass}>
-        Lounge
-      </Link>
-      <Link to="/games" className={navLinkClass}>
-        Games
-      </Link>
-      <Link to="/search" className={navLinkClass}>
-        Search
-      </Link>
-      {isAuthenticated && (
-        <>
-          <Link to="/files" className={navLinkClass}>
-            Files
-          </Link>
-          <Link to="/demo-mailbox" className={navLinkClass}>
-            Demo Mailbox
-          </Link>
-        </>
-      )}
-      {isAdmin && (
-        <>
-          <Link to="/admin/users" className={navLinkClass}>
-            Admin
-          </Link>
-          <Link
-            to="/admin/reports"
-            className={navLinkClass}
-            aria-label={
-              pendingReportsCount > 0
-                ? `Reports, ${pendingReportsCount} pending`
-                : undefined
-            }
-          >
-            Reports
-            {pendingReportsCount > 0 && (
-              <span className={navBadgeClass}>{pendingReportsCount}</span>
-            )}
-          </Link>
-        </>
-      )}
-    </>
-  );
+  function toggleMobileMenu() {
+    setIsMobileMenuOpen((current) => !current);
+  }
 
-  const mobileNavigationLinks = (
-    <>
-      <Link
-        to="/categories"
-        className={navLinkClass}
-        onClick={() => setIsMobileMenuOpen(false)}
-      >
-        Home
-      </Link>
-      <Link
-        to="/lounge"
-        className={navLinkClass}
-        onClick={() => setIsMobileMenuOpen(false)}
-      >
-        Lounge
-      </Link>
-      <Link
-        to="/games"
-        className={navLinkClass}
-        onClick={() => setIsMobileMenuOpen(false)}
-      >
-        Games
-      </Link>
-      <Link
-        to="/search"
-        className={navLinkClass}
-        onClick={() => setIsMobileMenuOpen(false)}
-      >
-        Search
-      </Link>
-      {isAuthenticated && (
-        <>
-          <Link
-            to="/files"
-            className={navLinkClass}
-            onClick={() => setIsMobileMenuOpen(false)}
-          >
-            Files
-          </Link>
-          <Link
-            to="/demo-mailbox"
-            className={navLinkClass}
-            onClick={() => setIsMobileMenuOpen(false)}
-          >
-            Demo Mailbox
-          </Link>
-        </>
-      )}
-      {isAdmin && (
-        <>
-          <Link
-            to="/admin/users"
-            className={navLinkClass}
-            onClick={() => setIsMobileMenuOpen(false)}
-          >
-            Admin
-          </Link>
-          <Link
-            to="/admin/reports"
-            className={navLinkClass}
-            aria-label={
-              pendingReportsCount > 0
-                ? `Reports, ${pendingReportsCount} pending`
-                : undefined
-            }
-            onClick={() => setIsMobileMenuOpen(false)}
-          >
-            Reports
-            {pendingReportsCount > 0 && (
-              <span className={navBadgeClass}>{pendingReportsCount}</span>
-            )}
-          </Link>
-        </>
-      )}
-    </>
-  );
-
-  const compactMessagesLink = isAuthenticated ? (
-    <Link
-      to="/messages"
-      className={compactIconLinkClass}
-      aria-label={
-        chatUnreadTotal > 0 ? `Messages, ${chatUnreadTotal} unread` : 'Messages'
-      }
-    >
-      <MessageIcon />
-      {chatUnreadTotal > 0 && (
-        <span className={compactBadgeClass}>{chatUnreadTotal}</span>
-      )}
-    </Link>
-  ) : null;
-
-  const themeIconButton = (
-    <Button
-      variant="secondary"
-      size="sm"
-      onClick={toggleTheme}
-      aria-label={themeButtonLabel}
-    >
-      <ThemeIcon theme={theme} />
-    </Button>
-  );
-
-  const userLoggedOptions = (
-    <>
-      <span className={signedInTextClass}>
-        <span className={usernameClass}>{user?.username}</span>
-      </span>
-
-      <div className={compactAuthenticatedActionsClass}>
-        <Link
-          to="/profile"
-          className={desktopProfileLinkClass}
-          aria-label="Profile"
-        >
-          <span aria-hidden="true" className={desktopProfileAvatarWrapperClass}>
-            <Avatar
-              user={user}
-              size="xs"
-              className={desktopProfileAvatarClass}
-            />
-          </span>
-          Profile
-        </Link>
-
-        {compactMessagesLink}
-
-        <span className={notificationWrapperClass}>
-          <NotificationBell />
-        </span>
-
-        <Button
-          variant="secondary"
-          size="sm"
-          onClick={() => signOut.mutate()}
-          disabled={signOut.isPending}
-        >
-          {signOut.isPending ? 'Signing out...' : 'Sign out'}
-        </Button>
-      </div>
-    </>
-  );
-
-  const userLoggoutOptions = (
-    <>
-      <Link to="/sign_in" className={subtleLinkClass}>
-        Sign in
-      </Link>
-
-      <Link to="/sign_up" className={primaryLinkClass}>
-        Sign up
-      </Link>
-    </>
-  );
+  function signOutUser() {
+    signOut.mutate();
+  }
 
   return (
     <header className={headerClass}>
@@ -319,49 +136,207 @@ export function Header() {
           <button
             type="button"
             className={mobileMenuButtonClass}
-            aria-label="Toggle navigation menu"
+            aria-label={TOGGLE_NAVIGATION_MENU_LABEL}
             aria-expanded={isMobileMenuOpen}
-            onClick={() => setIsMobileMenuOpen((current) => !current)}
+            onClick={toggleMobileMenu}
           >
             ☰
           </button>
 
           <Link to="/categories" className={brandClass}>
-            Forum
+            {BRAND_LABEL}
           </Link>
 
-          <nav className={desktopNavClass} aria-label="Main navigation">
-            {desktopNavigationLinks}
+          <nav className={desktopNavClass} aria-label={MAIN_NAVIGATION_LABEL}>
+            {baseNavigationItems.map((item) => (
+              <Link key={item.to} to={item.to} className={navLinkClass}>
+                {item.label}
+              </Link>
+            ))}
+
+            {isAuthenticated &&
+              authenticatedNavigationItems.map((item) => (
+                <Link key={item.to} to={item.to} className={navLinkClass}>
+                  {item.label}
+                </Link>
+              ))}
+
+            {isAdmin &&
+              adminNavigationItems.map((item) => (
+                <Link key={item.to} to={item.to} className={navLinkClass}>
+                  {item.label}
+                </Link>
+              ))}
+
+            {isAdmin && (
+              <Link
+                to="/admin/reports"
+                className={navLinkClass}
+                aria-label={reportsAriaLabel}
+              >
+                {REPORTS_LABEL}
+                {hasPendingReports && (
+                  <span className={navBadgeClass}>{pendingReportsCount}</span>
+                )}
+              </Link>
+            )}
           </nav>
         </div>
 
         <div className={rightClass}>
-          <div className={desktopThemeButtonClass}>{themeIconButton}</div>
+          <div className={desktopThemeButtonClass}>
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={toggleTheme}
+              aria-label={themeButtonLabel}
+            >
+              <ThemeIcon theme={theme} />
+            </Button>
+          </div>
 
-          {isBootstrapping
-            ? loadingSessionSpan
-            : isAuthenticated
-              ? userLoggedOptions
-              : userLoggoutOptions}
+          {isBootstrapping && (
+            <span className={statusTextClass}>{LOADING_SESSION_LABEL}</span>
+          )}
+
+          {!isBootstrapping && isAuthenticated && (
+            <>
+              <span className={signedInTextClass}>
+                <span className={usernameClass}>{user?.username}</span>
+              </span>
+
+              <div className={compactAuthenticatedActionsClass}>
+                <Link
+                  to="/profile"
+                  className={desktopProfileLinkClass}
+                  aria-label={PROFILE_LABEL}
+                >
+                  <span
+                    aria-hidden="true"
+                    className={desktopProfileAvatarWrapperClass}
+                  >
+                    <Avatar
+                      user={user}
+                      size="xs"
+                      className={desktopProfileAvatarClass}
+                    />
+                  </span>
+                  {PROFILE_LABEL}
+                </Link>
+
+                <Link
+                  to="/messages"
+                  className={compactIconLinkClass}
+                  aria-label={messagesAriaLabel}
+                >
+                  <MessageIcon />
+                  {hasUnreadMessages && (
+                    <span className={compactBadgeClass}>{chatUnreadTotal}</span>
+                  )}
+                </Link>
+
+                <span className={notificationWrapperClass}>
+                  <NotificationBell />
+                </span>
+
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={signOutUser}
+                  disabled={signOut.isPending}
+                >
+                  {signOutButtonLabel}
+                </Button>
+              </div>
+            </>
+          )}
+
+          {!isBootstrapping && !isAuthenticated && (
+            <>
+              <Link to="/sign_in" className={subtleLinkClass}>
+                {SIGN_IN_LABEL}
+              </Link>
+
+              <Link to="/sign_up" className={primaryLinkClass}>
+                {SIGN_UP_LABEL}
+              </Link>
+            </>
+          )}
         </div>
       </div>
 
       {isMobileMenuOpen && (
-        <nav className={mobileNavClass} aria-label="Mobile navigation">
-          <div className={mobileNavLinksClass}>{mobileNavigationLinks}</div>
+        <nav className={mobileNavClass} aria-label={MOBILE_NAVIGATION_LABEL}>
+          <div className={mobileNavLinksClass}>
+            {baseNavigationItems.map((item) => (
+              <Link
+                key={item.to}
+                to={item.to}
+                className={navLinkClass}
+                onClick={closeMobileMenu}
+              >
+                {item.label}
+              </Link>
+            ))}
+
+            {isAuthenticated &&
+              authenticatedNavigationItems.map((item) => (
+                <Link
+                  key={item.to}
+                  to={item.to}
+                  className={navLinkClass}
+                  onClick={closeMobileMenu}
+                >
+                  {item.label}
+                </Link>
+              ))}
+
+            {isAdmin &&
+              adminNavigationItems.map((item) => (
+                <Link
+                  key={item.to}
+                  to={item.to}
+                  className={navLinkClass}
+                  onClick={closeMobileMenu}
+                >
+                  {item.label}
+                </Link>
+              ))}
+
+            {isAdmin && (
+              <Link
+                to="/admin/reports"
+                className={navLinkClass}
+                aria-label={reportsAriaLabel}
+                onClick={closeMobileMenu}
+              >
+                {REPORTS_LABEL}
+                {hasPendingReports && (
+                  <span className={navBadgeClass}>{pendingReportsCount}</span>
+                )}
+              </Link>
+            )}
+          </div>
 
           <div className={mobileActionsClass}>
             {isAuthenticated && (
               <Link
                 to="/profile"
                 className={secondaryButtonClass}
-                onClick={() => setIsMobileMenuOpen(false)}
+                onClick={closeMobileMenu}
               >
-                Profile
+                {PROFILE_LABEL}
               </Link>
             )}
 
-            {themeIconButton}
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={toggleTheme}
+              aria-label={themeButtonLabel}
+            >
+              <ThemeIcon theme={theme} />
+            </Button>
           </div>
         </nav>
       )}

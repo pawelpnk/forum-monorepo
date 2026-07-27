@@ -23,10 +23,12 @@ module Media
     end
 
     def payload_for(attachment)
+      url = image_url(attachment)
+
       {
         id: attachment.id,
-        url: image_url(attachment),
-        thumbnail_url: image_url(attachment),
+        url: url,
+        thumbnail_url: url,
         width: attachment.blob.metadata['width'],
         height: attachment.blob.metadata['height']
       }

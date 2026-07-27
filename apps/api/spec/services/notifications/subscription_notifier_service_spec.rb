@@ -99,5 +99,25 @@ RSpec.describe Notifications::SubscriptionNotifierService do
 
       expect(Notification.where(recipient: subscriber, notifiable: post_record, kind: 'topic_subscription').count).to eq(1)
     end
+
+    context 'with a subscription metadata builder' do
+      let(:metadata_builder) { instance_double(Notifications::SubscriptionMetadataBuilder, call: { source: 'builder' }) }
+      let(:notification) { Notification.find_by!(recipient: subscriber, kind: 'topic_subscription') }
+
+      before do
+        allow(Notifications::SubscriptionMetadataBuilder).to receive(:new).and_return(metadata_builder)
+        subscriber_subscription
+        notify_subscribers
+      end
+
+      it 'uses subscription metadata builder for notification metadata' do
+        expect(Notifications::SubscriptionMetadataBuilder).to have_received(:new).with(notifiable: post_record).once
+        expect(metadata_builder).to have_received(:call).with(subscription: subscriber_subscription)
+      end
+
+      it 'stores builder metadata' do
+        expect(notification.metadata).to include('source' => 'builder')
+      end
+    end
   end
 end

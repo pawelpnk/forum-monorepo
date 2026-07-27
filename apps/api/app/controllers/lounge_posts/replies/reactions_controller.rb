@@ -5,19 +5,18 @@ module LoungePosts
 
       def index
         render_payload(
-          {
-            likes: Reactions::UsersByKindQuery.new(reactable: lounge_reply, kind: 'like').call,
-            dislikes: Reactions::UsersByKindQuery.new(reactable: lounge_reply, kind: 'dislike').call
-          }
+          LoungePosts::Replies::Reactions::IndexPayloadResponseBuilder.new(
+            lounge_post_id: params[:lounge_post_id],
+            lounge_reply_id: params[:reply_id] || params[:id]
+          ).call
         )
       end
 
       def update
-        return render_forbidden(message: 'You cannot react to your own content') unless lounge_reply.reactable_by?(current_user)
-
-        Reactions::ToggleService.new(
+        updated_lounge_reply = LoungePosts::Replies::Reactions::UpdateService.new(
           user: current_user,
-          reactable: lounge_reply,
+          lounge_post_id: params[:lounge_post_id],
+          lounge_reply_id: params[:reply_id] || params[:id],
           kind: reaction_params[:kind]
         ).call
 
@@ -25,7 +24,7 @@ module LoungePosts
           {
             lounge_reply: serialize_as_hash(
               blueprint: LoungeReplyBlueprint,
-              value: lounge_reply.reload,
+              value: updated_lounge_reply,
               options: serialization_options
             )
           }
@@ -34,24 +33,8 @@ module LoungePosts
 
       private
 
-      def lounge_post
-        @lounge_post ||= LoungePost.find(params[:lounge_post_id])
-      end
-
-      def lounge_reply
-        @lounge_reply ||= lounge_post.lounge_replies.find(reply_id_param)
-      end
-
       def reaction_params
         params.require(:reaction).permit(:kind)
-      end
-
-      def serialization_options
-        { current_user: current_user }
-      end
-
-      def reply_id_param
-        params[:reply_id] || params[:id]
       end
     end
   end

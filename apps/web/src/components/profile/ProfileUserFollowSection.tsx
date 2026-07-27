@@ -1,6 +1,12 @@
 import type { MouseEvent } from 'react';
 import type { UserFollow } from '@forum/shared';
 import { ProfileUserFollowItem } from './ProfileUserFollowItem';
+import {
+  sectionClass,
+  sectionTitleClass,
+  itemListClass,
+  emptyClass,
+} from '../../styles/profile/ProfileUserFollowSection';
 
 type Props = {
   isPending: boolean;
@@ -10,14 +16,7 @@ type Props = {
   title: string;
 };
 
-const sectionClass = 'space-y-3';
-
-const sectionTitleClass =
-  'text-base font-semibold text-zinc-950 dark:text-zinc-50';
-
-const itemListClass = 'space-y-2';
-
-const emptyClass = 'text-sm text-zinc-500 dark:text-zinc-500';
+const EMPTY_USER_FOLLOWS_LABEL = 'No followed users yet.';
 
 export function ProfileUserFollowSection({
   isPending,
@@ -42,7 +41,7 @@ export function ProfileUserFollowSection({
           ))}
         </ul>
       ) : (
-        <p className={emptyClass}>No followed users yet.</p>
+        <p className={emptyClass}>{EMPTY_USER_FOLLOWS_LABEL}</p>
       )}
     </section>
   );

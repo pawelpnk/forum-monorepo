@@ -17,7 +17,6 @@ vi.mock('@tanstack/react-router', () => ({
     params: Record<string, string>;
     className?: string;
     'aria-current'?: 'page';
-    'data-unread'?: 'true';
   }) => (
     <a
       href={to.replace('$conversationId', params.conversationId)}

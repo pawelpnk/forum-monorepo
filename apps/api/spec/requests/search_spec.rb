@@ -12,6 +12,18 @@ RSpec.describe 'Search', type: :request do
         }
       ]
     end
+    let(:raw_hit) do
+      {
+        '_source' => {
+          'type' => 'lounge_post',
+          'record_id' => 1,
+          'title' => 'Lounge post by alice',
+          'body' => 'A useful Rails lounge note',
+          'url' => '/lounge#lounge-post-1',
+          'created_at' => '2026-05-10T12:00:00Z'
+        }
+      }
+    end
     let(:search_query) { instance_double(Search::GlobalQuery) }
     let(:unavailable_error) do
       {
@@ -25,6 +37,18 @@ RSpec.describe 'Search', type: :request do
         'Search is temporarily unavailable',
         code: 'search_unavailable'
       )
+    end
+
+    it 'renders index response builder payload' do
+      payload = { query: 'rails', results: results }
+      index_response_builder = instance_double(Search::IndexResponseBuilder, call: payload)
+
+      allow(Search::IndexResponseBuilder).to receive(:new).and_return(index_response_builder)
+
+      get '/search', params: { q: 'rails', limit: 5 }
+
+      expect(Search::IndexResponseBuilder).to have_received(:new).with(query: 'rails', limit: '5')
+      expect(response_json).to eq(JSON.parse(payload.to_json))
     end
 
     it 'returns empty results for blank query' do
@@ -42,7 +66,7 @@ RSpec.describe 'Search', type: :request do
     end
 
     it 'returns normalized search results' do
-      allow(Search::GlobalQuery).to receive(:new).and_return(instance_double(Search::GlobalQuery, call: results))
+      allow(Search::GlobalQuery).to receive(:new).and_return(instance_double(Search::GlobalQuery, call: [ raw_hit ]))
 
       get '/search', params: { q: 'rails' }
 

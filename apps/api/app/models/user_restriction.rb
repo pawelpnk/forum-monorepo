@@ -19,18 +19,23 @@ class UserRestriction < ApplicationRecord
       .where('starts_at <= ?', now)
       .where('expires_at IS NULL OR expires_at > ?', now)
   }
+  scope :newest_first, -> { order(created_at: :desc) }
+
   scope :login_bans, -> { where(kind: LOGIN_BAN) }
   scope :posting_bans, -> { where(kind: POSTING_BAN) }
 
   validates :kind, presence: true, inclusion: { in: KINDS }
   validates :starts_at, presence: true
+  validate :expires_at_after_starts_at
   validate :metadata_contains_only_posting_areas
   validate :posting_ban_blocks_at_least_one_area
 
   def active?
+    now = Time.current
+
     revoked_at.blank? &&
-      starts_at <= Time.current &&
-      (expires_at.blank? || expires_at > Time.current)
+      starts_at <= now &&
+      (expires_at.blank? || expires_at > now)
   end
 
   def revoked?
@@ -60,6 +65,13 @@ class UserRestriction < ApplicationRecord
   end
 
   private
+
+  def expires_at_after_starts_at
+    return if expires_at.blank? || starts_at.blank?
+    return if expires_at > starts_at
+
+    errors.add(:expires_at, 'must be after starts_at')
+  end
 
   def blocks_posting_area?(area)
     kind == POSTING_BAN && ActiveModel::Type::Boolean.new.cast(metadata[area])

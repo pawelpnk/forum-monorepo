@@ -48,6 +48,9 @@
     "shared:dev:web": "pnpm --filter web dev",
     "shared:typecheck:web": "pnpm --filter web typecheck",
 
-    "elasticsearch:rebuild:index": "docker compose -f infra/compose.yml exec api bundle exec rails search:index"
+    "elasticsearch:reindex": "docker compose -f infra/compose.yml exec api bundle exec rails search:reindex",
+    "elasticsearch:reset": "docker compose -f infra/compose.yml exec api bundle exec rails search:reset",
+    "elasticsearch:delete_index": "docker compose -f infra/compose.yml exec api bundle exec rails search:delete_index",
+    "elasticsearch:create_index": "docker compose -f infra/compose.yml exec api bundle exec rails search:create_index"
   }
 }

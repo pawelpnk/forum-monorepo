@@ -1,34 +1,53 @@
 module Notifications
   class ListQuery
-    def initialize(user:, before_id:, limit:, include_chat: false)
+    EXCLUDED_KINDS = %w[message content_report].freeze
+    EXCLUDED_TARGET_TYPES = %w[conversation admin_report].freeze
+
+    def initialize(user:, before_id:, limit:)
       @user = user
       @before_id = before_id
       @limit = limit
-      @include_chat = include_chat
     end
 
     def call
-      filtered_scope.limit(limit)
-    end
-
-    def scope
-      @scope ||= begin
-        relation = user.received_notifications.includes(:actor).order(created_at: :desc, id: :desc)
-        relation = relation.where('id < ?', before_id) if before_id
-        relation
-      end
-    end
-
-    def filtered_scope
-      return scope if include_chat
-
-      scope
-        .where.not(kind: %w[message content_report])
-        .where("metadata ->> 'target_type' IS NULL OR metadata ->> 'target_type' NOT IN (?)", %w[conversation admin_report])
+      {
+        records: limited_scope,
+        pagination_scope: filtered_scope
+      }
     end
 
     private
 
-    attr_reader :user, :before_id, :limit, :include_chat
+    attr_reader :user, :before_id, :limit
+
+    def limited_scope
+      filtered_scope.limit(limit)
+    end
+
+    def filtered_scope
+      cursor_scope
+        .where.not(kind: EXCLUDED_KINDS)
+        .where(
+          "metadata ->> 'target_type' IS NULL OR metadata ->> 'target_type' NOT IN (?)",
+          EXCLUDED_TARGET_TYPES
+        )
+    end
+
+    def cursor_scope
+      @cursor_scope ||= filtered_by_cursor_scope
+    end
+
+    def filtered_by_cursor_scope
+      return base_scope if before_id.blank?
+
+      base_scope.where('id < ?', before_id)
+    end
+
+    def base_scope
+      user
+        .received_notifications
+        .includes(:actor)
+        .order(created_at: :desc, id: :desc)
+    end
   end
 end

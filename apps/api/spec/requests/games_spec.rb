@@ -104,6 +104,16 @@ RSpec.describe 'Games', type: :request do
     end
 
     context 'when authenticated' do
+      it 'calls create response service and renders returned payload' do
+        stub_create_response_service
+
+        perform_request
+
+        expect_create_response_service_with_score_params
+        expect(response).to have_http_status(:created)
+        expect_create_response_payload
+      end
+
       it 'submits score' do
         expect { perform_request }.to change(GameScore, :count).by(1)
         expect(response).to have_http_status(:created)
@@ -128,5 +138,50 @@ RSpec.describe 'Games', type: :request do
         expect(response_json['error']).to include('code' => 'validation_error')
       end
     end
+  end
+
+  def stub_create_response_service
+    create_response_service = instance_double(
+      Games::Scores::CreateResponseService,
+      call: create_response_service_response
+    )
+
+    allow(Games::Scores::CreateResponseService).to receive(:new).and_return(create_response_service)
+  end
+
+  def create_response_service_response
+    {
+      score: { id: 123, game_key: 'snake', score: 1200 },
+      leaderboard: [],
+      personal_best: nil
+    }
+  end
+
+  def expect_create_response_service_with_score_params
+    expect(Games::Scores::CreateResponseService).to have_received(:new).with(
+      user: user,
+      game_key: 'snake',
+      attributes: expected_score_attributes
+    )
+  end
+
+  def expected_score_attributes
+    hash_including(
+      score: '1200',
+      duration_ms: '90000',
+      metadata: hash_including(
+        'length' => '8',
+        'board_width' => '20',
+        'board_height' => '20'
+      )
+    )
+  end
+
+  def expect_create_response_payload
+    expect(response_json).to include(
+      'score' => { 'id' => 123, 'game_key' => 'snake', 'score' => 1200 },
+      'leaderboard' => [],
+      'personal_best' => nil
+    )
   end
 end

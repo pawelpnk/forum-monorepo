@@ -2,25 +2,16 @@ class UserFollowsController < ApplicationController
   before_action :authenticate_user!
 
   def index
-    follows = UserFollows::ListQuery.new(user: current_user).call
-
-    render_payload(
-      {
-        users: follows.map { |follow| UserFollows::ItemBuilder.new(user_follow: follow).call }
-      }
-    )
+    render_payload(UserFollows::IndexResponseBuilder.new(user: current_user).call)
   end
 
   def create
-    result = UserFollows::CreateService.new(
+    response = UserFollows::CreateResponseService.new(
       user: current_user,
       followed_id: user_follow_params[:followed_id]
     ).call
 
-    render_payload(
-      { user: UserFollows::ItemBuilder.new(user_follow: result.user_follow).call },
-      status: result.status
-    )
+    render_payload(response[:payload], status: response[:status])
   end
 
   def destroy

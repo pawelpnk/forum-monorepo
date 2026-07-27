@@ -2,6 +2,16 @@ import { Link } from '@tanstack/react-router';
 import type { Conversation } from '@forum/shared';
 import { conversationDisplayTitle } from '../../utils/messages/conversationDisplayTitle';
 import { UserPresenceDot } from '../../ui/users/UserPresenceDot';
+import {
+  listClass,
+  rowClass,
+  titleRowClass,
+  previewClass,
+  metaClass,
+  badgeClass,
+  conversationItemClass,
+  conversationTitleClass,
+} from '../../styles/messages/ConversationList';
 
 type Props = {
   conversations: Conversation[];
@@ -9,34 +19,9 @@ type Props = {
   currentUserId: number | null;
 };
 
-const listClass = 'space-y-2';
-
-const itemClass =
-  'block rounded-xl border p-3 text-left transition hover:bg-zinc-50 dark:hover:bg-zinc-900';
-
-const activeItemClass =
-  'border-zinc-400 bg-zinc-50 dark:border-zinc-600 dark:bg-zinc-900';
-
-const inactiveItemClass =
-  'border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-950';
-
-const unreadItemClass =
-  'border-zinc-300 bg-zinc-50 shadow-sm dark:border-zinc-700 dark:bg-zinc-900';
-
-const rowClass = 'flex items-start justify-between gap-3';
-
-const titleClass = 'text-sm font-semibold text-zinc-950 dark:text-zinc-50';
-const titleRowClass = 'flex items-center gap-1.5';
-
-const unreadTitleClass = 'font-bold';
-
-const previewClass =
-  'mt-1 line-clamp-2 text-sm text-zinc-600 dark:text-zinc-400';
-
-const metaClass = 'mt-2 text-xs text-zinc-500 dark:text-zinc-500';
-
-const badgeClass =
-  'min-w-6 rounded-full bg-rose-600 px-2 py-0.5 text-center text-xs font-semibold text-white';
+const EMPTY_CONVERSATION_PREVIEW = 'No messages yet.';
+const PEOPLE_SUFFIX = 'people';
+const DIRECT_CONVERSATION_META = 'Direct';
 
 export function ConversationList({
   conversations,
@@ -50,55 +35,53 @@ export function ConversationList({
           (participant) =>
             participant.id !== currentUserId && participant.online,
         );
+        const isActiveConversation = conversation.id === activeConversationId;
+        const unreadCount = conversation.unread_count;
+        const hasUnreadMessages = unreadCount > 0;
+        const conversationTitle = conversationDisplayTitle(
+          conversation,
+          currentUserId,
+        );
+        const conversationParams = {
+          conversationId: String(conversation.id),
+        };
+        const ariaCurrent = isActiveConversation ? 'page' : undefined;
+        const previewText = conversation.last_message
+          ? conversation.last_message.body
+          : EMPTY_CONVERSATION_PREVIEW;
+        const isRoomConversation = conversation.kind === 'room';
+        const metaText = isRoomConversation
+          ? `${conversation.participants.length} ${PEOPLE_SUFFIX}`
+          : DIRECT_CONVERSATION_META;
+        const itemClassName = conversationItemClass(
+          isActiveConversation,
+          hasUnreadMessages,
+        );
+        const titleClassName = conversationTitleClass(hasUnreadMessages);
 
         return (
           <li key={conversation.id}>
             <Link
               to="/messages/$conversationId"
-              params={{ conversationId: String(conversation.id) }}
-              aria-current={
-                conversation.id === activeConversationId ? 'page' : undefined
-              }
-              data-unread={conversation.unread_count > 0 ? 'true' : undefined}
-              className={`${itemClass} ${
-                conversation.id === activeConversationId
-                  ? activeItemClass
-                  : conversation.unread_count > 0
-                    ? unreadItemClass
-                    : inactiveItemClass
-              }`}
+              params={conversationParams}
+              aria-current={ariaCurrent}
+              className={itemClassName}
             >
               <div className={rowClass}>
                 <div>
                   <div className={titleRowClass}>
-                    <div
-                      className={`${titleClass} ${
-                        conversation.unread_count > 0 ? unreadTitleClass : ''
-                      }`}
-                    >
-                      {conversationDisplayTitle(conversation, currentUserId)}
-                    </div>
+                    <div className={titleClassName}>{conversationTitle}</div>
                     <UserPresenceDot online={hasOnlineParticipant} />
                   </div>
-                  <div className={previewClass}>
-                    {conversation.last_message
-                      ? conversation.last_message.body
-                      : 'No messages yet.'}
-                  </div>
+                  <div className={previewClass}>{previewText}</div>
                 </div>
 
-                {conversation.unread_count > 0 && (
-                  <span className={badgeClass}>
-                    {conversation.unread_count}
-                  </span>
+                {hasUnreadMessages && (
+                  <span className={badgeClass}>{unreadCount}</span>
                 )}
               </div>
 
-              <div className={metaClass}>
-                {conversation.kind === 'room'
-                  ? `${conversation.participants.length} people`
-                  : 'Direct'}
-              </div>
+              <div className={metaClass}>{metaText}</div>
             </Link>
           </li>
         );

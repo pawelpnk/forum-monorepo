@@ -1,11 +1,16 @@
 RSpec.describe Posts::PageForPostQuery do
   describe '#call' do
     subject(:result) do
-      described_class.new(post: post_record, per_page: per_page).call
+      described_class.new(post: post_record).call
     end
 
     let(:topic) { create(:topic) }
-    let(:per_page) { 2 }
+
+    it 'exposes only call publicly' do
+      query = described_class.new(post: create(:post, topic: topic))
+
+      expect(query.public_methods(false)).to contain_exactly(:call)
+    end
 
     context 'when the post is on the first page' do
       let(:post_record) { create(:post, topic: topic) }
@@ -16,7 +21,7 @@ RSpec.describe Posts::PageForPostQuery do
     end
 
     context 'when the post is on the second page' do
-      let(:first_page_posts) { create_list(:post, 2, topic: topic) }
+      let(:first_page_posts) { create_list(:post, Posts::PaginatedListQuery::DEFAULT_PER_PAGE, topic: topic) }
       let(:post_record) { create(:post, topic: topic) }
 
       it 'returns page 2' do
@@ -38,15 +43,15 @@ RSpec.describe Posts::PageForPostQuery do
       end
     end
 
-    context 'with a different per page value' do
-      let(:per_page) { 3 }
-      let(:previous_posts) { create_list(:post, 3, topic: topic) }
+    context 'with posts from another topic' do
+      let(:other_topic) { create(:topic) }
+      let(:other_topic_posts) { create_list(:post, Posts::PaginatedListQuery::DEFAULT_PER_PAGE, topic: other_topic) }
       let(:post_record) { create(:post, topic: topic) }
 
-      it 'respects per_page' do
-        previous_posts
+      it 'counts posts in the same topic only' do
+        other_topic_posts
 
-        expect(result).to eq(2)
+        expect(result).to eq(1)
       end
     end
   end

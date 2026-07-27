@@ -27,6 +27,16 @@ RSpec.describe 'Messages', type: :request do
     let(:message_count) { 25 }
 
     context 'when requester is a member' do
+      it 'renders serialized messages and metadata from index payload builder' do
+        stub_messages_index_payload_builder([ first_message ])
+
+        perform_request
+
+        expect_messages_index_payload_builder_with(user)
+        expect_message_blueprint_with([ first_message ], user)
+        expect_messages_index_response_for(first_message)
+      end
+
       it 'lists messages oldest first' do
         first_message
         second_message
@@ -124,6 +134,18 @@ RSpec.describe 'Messages', type: :request do
     end
 
     context 'when requester is a member' do
+      it 'renders created message from create service with created status' do
+        message = create(:message, conversation: conversation, user: user)
+        stub_messages_create_service(message)
+
+        perform_request
+
+        expect_messages_create_service_with(user)
+        expect_message_blueprint_with(message, user)
+        expect(response).to have_http_status(:created)
+        expect(response_json).to eq('message' => { 'id' => message.id })
+      end
+
       it 'creates a message' do
         expect { perform_request }.to change(Message, :count).by(1)
 
@@ -250,6 +272,18 @@ RSpec.describe 'Messages', type: :request do
     let(:message) { create(:message, conversation: conversation, user: other_user) }
 
     context 'when requester is a member' do
+      it 'renders read response service payload' do
+        stub_messages_read_response_service
+
+        perform_request
+
+        expect_messages_read_response_service_with(user, message.id)
+        expect(response_json).to eq(
+          'last_read_message_id' => message.id,
+          'last_read_at' => '2035-01-01T12:00:00Z'
+        )
+      end
+
       it 'marks the current membership as read' do
         perform_request
 
@@ -318,5 +352,68 @@ RSpec.describe 'Messages', type: :request do
         expect(payload['unread_by'].pluck('id')).to eq([ third_user.id ])
       end
     end
+  end
+
+  def stub_messages_index_payload_builder(messages)
+    payload = { messages: messages, metadata: { next_before_id: messages.first.id, has_more: true } }
+    index_payload_builder = instance_double(Messages::IndexPayloadBuilder, call: payload)
+
+    allow(Messages::IndexPayloadBuilder).to receive(:new).and_return(index_payload_builder)
+    allow(MessageBlueprint).to receive(:render_as_hash).and_return(messages.map { |message| { id: message.id } })
+  end
+
+  def expect_messages_index_payload_builder_with(current_user)
+    expect(Messages::IndexPayloadBuilder).to have_received(:new).with(
+      current_user: current_user,
+      conversation_id: conversation.id.to_s,
+      before_id: nil,
+      limit: nil
+    )
+  end
+
+  def expect_message_blueprint_with(value, current_user)
+    expect(MessageBlueprint).to have_received(:render_as_hash).with(
+      value,
+      hash_including(current_user: current_user)
+    )
+  end
+
+  def expect_messages_index_response_for(message)
+    expect(response_json).to eq(
+      'messages' => [ { 'id' => message.id } ],
+      'next_before_id' => message.id,
+      'has_more' => true
+    )
+  end
+
+  def stub_messages_create_service(message)
+    create_service = instance_double(Messages::CreateService, call: message)
+
+    allow(Messages::CreateService).to receive(:new).and_return(create_service)
+    allow(MessageBlueprint).to receive(:render_as_hash).and_return(id: message.id)
+  end
+
+  def expect_messages_create_service_with(current_user)
+    expect(Messages::CreateService).to have_received(:new).with(
+      current_user: current_user,
+      conversation_id: conversation.id.to_s,
+      body: 'Hello in private',
+      images: nil
+    )
+  end
+
+  def stub_messages_read_response_service
+    payload = { last_read_message_id: message.id, last_read_at: '2035-01-01T12:00:00Z' }
+    read_response_service = instance_double(Messages::ReadResponseService, call: payload)
+
+    allow(Messages::ReadResponseService).to receive(:new).and_return(read_response_service)
+  end
+
+  def expect_messages_read_response_service_with(current_user, message_id)
+    expect(Messages::ReadResponseService).to have_received(:new).with(
+      current_user: current_user,
+      conversation_id: conversation.id.to_s,
+      message_id: message_id.to_s
+    )
   end
 end

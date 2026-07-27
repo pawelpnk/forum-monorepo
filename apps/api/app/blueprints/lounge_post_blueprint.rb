@@ -12,9 +12,10 @@ class LoungePostBlueprint < Blueprinter::Base
   end
 
   field :poll do |lounge_post, options|
-    next nil unless lounge_post.poll
+    poll = lounge_post.poll
+    next nil unless poll
 
-    Polls::PayloadBuilder.new(poll: lounge_post.poll, current_user: options[:current_user]).call
+    Polls::PayloadBuilder.new(poll: poll, current_user: options[:current_user]).call
   end
 
   field :can_edit do |lounge_post, options|

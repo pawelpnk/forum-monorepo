@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+COMPOSE_FILE="${COMPOSE_FILE:-infra/production/compose.yml}"
+ENV_FILE="${ENV_FILE:-.env.production}"
+
+docker compose --env-file "$ENV_FILE" -f "$COMPOSE_FILE" "$@"

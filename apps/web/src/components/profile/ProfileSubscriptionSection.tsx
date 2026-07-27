@@ -1,6 +1,12 @@
 import type { MouseEvent } from 'react';
 import type { SubscriptionItem } from '@forum/shared';
 import { ProfileSubscriptionItem } from './ProfileSubscriptionItem';
+import {
+  sectionClass,
+  sectionTitleClass,
+  itemListClass,
+  emptyClass,
+} from '../../styles/profile/ProfileSubscriptionSection';
 
 type Props = {
   isPending: boolean;
@@ -10,14 +16,7 @@ type Props = {
   title: string;
 };
 
-const sectionClass = 'space-y-3';
-
-const sectionTitleClass =
-  'text-base font-semibold text-zinc-950 dark:text-zinc-50';
-
-const itemListClass = 'space-y-2';
-
-const emptyClass = 'text-sm text-zinc-500 dark:text-zinc-500';
+const EMPTY_SUBSCRIPTIONS_LABEL = 'Nothing followed yet.';
 
 export function ProfileSubscriptionSection({
   isPending,
@@ -42,7 +41,7 @@ export function ProfileSubscriptionSection({
           ))}
         </ul>
       ) : (
-        <p className={emptyClass}>Nothing followed yet.</p>
+        <p className={emptyClass}>{EMPTY_SUBSCRIPTIONS_LABEL}</p>
       )}
     </section>
   );

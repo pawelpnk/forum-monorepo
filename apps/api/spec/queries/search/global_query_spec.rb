@@ -5,8 +5,9 @@ RSpec.describe Search::GlobalQuery do
     let(:query) { 'rails' }
     let(:limit) { 20 }
     let(:service) { described_class.new(query: query, limit: limit, client: search_client) }
-    let(:search_client) { instance_double(Search::Client) }
+    let(:search_client) { instance_double(Search::ElasticsearchAdapter) }
     let(:captured_search_body) { {} }
+    let(:body_text) { 'A useful Rails lounge note' }
     let(:unavailable_attributes) do
       {
         code: 'search_unavailable',
@@ -14,35 +15,26 @@ RSpec.describe Search::GlobalQuery do
         details: {}
       }
     end
-    let(:normalized_result) do
+    let(:raw_hit) do
       {
-        type: 'lounge_post',
-        record_id: 1,
-        title: 'Lounge post by alice',
-        excerpt: 'A useful Rails lounge note',
-        url: '/lounge#lounge-post-1',
-        created_at: '2026-05-10T12:00:00Z'
+        '_id' => 'lounge_post:1',
+        '_score' => 3.2,
+        '_source' => {
+          'type' => 'lounge_post',
+          'record_id' => 1,
+          'document_id' => 'lounge_post:1',
+          'title' => 'Lounge post by alice',
+          'body' => body_text,
+          'author_username' => 'alice',
+          'url' => '/lounge#lounge-post-1',
+          'created_at' => '2026-05-10T12:00:00Z'
+        }
       }
     end
     let(:search_response) do
       {
         'hits' => {
-          'hits' => [
-            {
-              '_id' => 'lounge_post:1',
-              '_score' => 3.2,
-              '_source' => {
-                'type' => 'lounge_post',
-                'record_id' => 1,
-                'document_id' => 'lounge_post:1',
-                'title' => 'Lounge post by alice',
-                'body' => 'A useful Rails lounge note',
-                'author_username' => 'alice',
-                'url' => '/lounge#lounge-post-1',
-                'created_at' => '2026-05-10T12:00:00Z'
-              }
-            }
-          ]
+          'hits' => [ raw_hit ]
         }
       }
     end
@@ -168,16 +160,39 @@ RSpec.describe Search::GlobalQuery do
     end
 
     context 'with Elasticsearch hits' do
-      it 'maps hits into normalized results' do
-        expect(result).to eq([ normalized_result ])
+      it 'returns raw hits from string-keyed response' do
+        expect(result).to eq([ raw_hit ])
       end
 
-      it 'does not expose raw Elasticsearch internals' do
-        expect(result.first.keys).to match_array(%i[type record_id title excerpt url created_at])
-        expect(result.first).not_to have_key(:_id)
-        expect(result.first).not_to have_key(:_score)
-        expect(result.first).not_to have_key(:document_id)
-        expect(result.first).not_to have_key(:author_username)
+      it 'does not build API result hashes' do
+        expect(result.first).to include('_id', '_score', '_source')
+        expect(result.first).not_to have_key(:type)
+        expect(result.first).not_to have_key(:record_id)
+      end
+    end
+
+    context 'with a symbol-keyed response' do
+      let(:symbol_hit) do
+        {
+          _id: 'topic:1',
+          _source: {
+            type: 'topic',
+            record_id: 1
+          }
+        }
+      end
+      let(:search_response) { { hits: { hits: [ symbol_hit ] } } }
+
+      it 'returns raw hits from symbol-keyed response' do
+        expect(result).to eq([ symbol_hit ])
+      end
+    end
+
+    context 'with a long body' do
+      let(:body_text) { 'a' * 200 }
+
+      it 'does not truncate body' do
+        expect(result.first.dig('_source', 'body')).to eq(body_text)
       end
     end
 

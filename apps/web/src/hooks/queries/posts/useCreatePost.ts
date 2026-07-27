@@ -20,29 +20,13 @@ export function useCreatePost(topicId: number) {
 
   return useMutation<CreatePostResponse, ApiError, MutationVariables>({
     mutationFn: (variables) => {
-      const normalizedVariables = normalizeVariables(variables);
+      const { body, images = [], poll } = normalizeVariables(variables);
 
-      if ((normalizedVariables.images ?? []).length > 0) {
-        return createPost(
-          api,
-          topicId,
-          normalizedVariables.body,
-          normalizedVariables.images,
-          normalizedVariables.poll,
-        );
+      if (images.length > 0 || poll) {
+        return createPost(api, topicId, body, images, poll);
       }
 
-      if (normalizedVariables.poll) {
-        return createPost(
-          api,
-          topicId,
-          normalizedVariables.body,
-          [],
-          normalizedVariables.poll,
-        );
-      }
-
-      return createPost(api, topicId, normalizedVariables.body);
+      return createPost(api, topicId, body);
     },
 
     onSuccess: () => {

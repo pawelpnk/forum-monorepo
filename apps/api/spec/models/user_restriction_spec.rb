@@ -76,6 +76,43 @@ RSpec.describe UserRestriction do
   describe 'validations' do
     subject(:result) { restriction.valid? }
 
+    context 'when expires_at is nil' do
+      let(:restriction) { build(:user_restriction, :permanent) }
+
+      it 'allows a permanent restriction' do
+        expect(result).to be(true)
+      end
+    end
+
+    context 'when expires_at is after starts_at' do
+      let(:starts_at) { Time.current }
+      let(:restriction) { build(:user_restriction, starts_at: starts_at, expires_at: starts_at + 1.hour) }
+
+      it 'allows the restriction' do
+        expect(result).to be(true)
+      end
+    end
+
+    context 'when expires_at equals starts_at' do
+      let(:starts_at) { Time.current }
+      let(:restriction) { build(:user_restriction, starts_at: starts_at, expires_at: starts_at) }
+
+      it 'rejects the restriction' do
+        expect(result).to be(false)
+        expect(restriction.errors[:expires_at]).to include('must be after starts_at')
+      end
+    end
+
+    context 'when expires_at is before starts_at' do
+      let(:starts_at) { Time.current }
+      let(:restriction) { build(:user_restriction, starts_at: starts_at, expires_at: starts_at - 1.hour) }
+
+      it 'rejects the restriction' do
+        expect(result).to be(false)
+        expect(restriction.errors[:expires_at]).to include('must be after starts_at')
+      end
+    end
+
     context 'when posting metadata contains reactions' do
       let(:restriction) do
         build(

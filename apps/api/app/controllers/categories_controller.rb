@@ -9,7 +9,7 @@ class CategoriesController < ApplicationController
   end
 
   def create
-    category = Category.create!(category_params)
+    category = Categories::CreateService.new(attributes: category_params).call
 
     render_payload(
       {
@@ -23,7 +23,7 @@ class CategoriesController < ApplicationController
   end
 
   def update
-    category.update!(category_params)
+    category = Categories::UpdateService.new(id: params[:id], attributes: category_params).call
 
     render_payload(
       {
@@ -36,16 +36,12 @@ class CategoriesController < ApplicationController
   end
 
   def destroy
-    category.destroy!
+    Categories::DestroyService.new(id: params[:id]).call
 
     render_no_content
   end
 
   private
-
-  def category
-    @category ||= Category.find(params[:id])
-  end
 
   def category_params
     params.require(:category).permit(:name)

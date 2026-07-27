@@ -150,7 +150,7 @@ RSpec.describe FilePackages::BuildArchiveService do
 
     it 'handles failure, logs the error, and does not re-raise' do
       expect { call_service }.not_to raise_error
-      expect(FilePackages::BuildFailureHandler).to have_received(:new).with(
+      expect(FilePackages::BuildFailureService).to have_received(:new).with(
         file_package: file_package,
         error: build_error
       )
@@ -172,7 +172,7 @@ RSpec.describe FilePackages::BuildArchiveService do
     allow(FilePackages::ArchivePasswordResolver).to receive(:new).and_return(password_resolver)
     allow(FilePackages::ArchiveBuilderService).to receive(:new).and_return(archive_builder_service)
     allow(FilePackages::ArchivePasswordEmailService).to receive(:new).and_return(archive_password_email_service)
-    allow(FilePackages::BuildFailureHandler).to receive(:new).and_return(build_failure_handler)
+    allow(FilePackages::BuildFailureService).to receive(:new).and_return(build_failure_handler)
   end
 
   def password_resolver
@@ -188,7 +188,7 @@ RSpec.describe FilePackages::BuildArchiveService do
   end
 
   def build_failure_handler
-    @build_failure_handler ||= instance_double(FilePackages::BuildFailureHandler, call: true)
+    @build_failure_handler ||= instance_double(FilePackages::BuildFailureService, call: true)
   end
 
   def attach_source_files(package)

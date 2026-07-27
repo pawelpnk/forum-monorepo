@@ -1,7 +1,7 @@
-import React from 'react';
-import { describe, expect, it, vi, beforeEach } from 'vitest';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { renderHook, act } from '@testing-library/react';
+import { act, renderHook } from '@testing-library/react';
+import type { CreatePollParams } from '@forum/shared';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { createTestQueryClient, createTestWrapper } from '../testQueryClient';
 import { useCreatePost } from './useCreatePost';
 
 vi.mock('@forum/shared', () => ({
@@ -17,9 +17,6 @@ import { createPost } from '@forum/shared';
 describe('useCreatePost', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-  });
-
-  it('calls createPost with api, topicId and body', async () => {
     vi.mocked(createPost).mockResolvedValue({
       post: {
         id: 1,
@@ -39,20 +36,13 @@ describe('useCreatePost', () => {
         mentioned_users: [],
       },
     });
+  });
 
-    const queryClient = new QueryClient({
-      defaultOptions: {
-        mutations: {
-          retry: false,
-        },
-      },
+  it('uses the body-only call for string input', async () => {
+    const queryClient = createTestQueryClient();
+    const { result } = renderHook(() => useCreatePost(7), {
+      wrapper: createTestWrapper(queryClient),
     });
-
-    const wrapper = ({ children }: React.PropsWithChildren) => (
-      <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
-    );
-
-    const { result } = renderHook(() => useCreatePost(7), { wrapper });
 
     await act(async () => {
       await result.current.mutateAsync('Hello');
@@ -60,5 +50,89 @@ describe('useCreatePost', () => {
 
     expect(createPost).toHaveBeenCalledTimes(1);
     expect(createPost).toHaveBeenCalledWith({}, 7, 'Hello');
+  });
+
+  it('uses the body-only call for object input without images or poll', async () => {
+    const queryClient = createTestQueryClient();
+    const { result } = renderHook(() => useCreatePost(7), {
+      wrapper: createTestWrapper(queryClient),
+    });
+
+    await act(async () => {
+      await result.current.mutateAsync({ body: 'Object body' });
+    });
+
+    expect(createPost).toHaveBeenCalledTimes(1);
+    expect(createPost).toHaveBeenCalledWith({}, 7, 'Object body');
+  });
+
+  it('passes images and an undefined poll for image input', async () => {
+    const queryClient = createTestQueryClient();
+    const image = new File(['image'], 'image.jpg', { type: 'image/jpeg' });
+    const images = [image];
+    const { result } = renderHook(() => useCreatePost(7), {
+      wrapper: createTestWrapper(queryClient),
+    });
+
+    await act(async () => {
+      await result.current.mutateAsync({ body: 'Post with image', images });
+    });
+
+    expect(createPost).toHaveBeenCalledTimes(1);
+    expect(createPost).toHaveBeenCalledWith(
+      {},
+      7,
+      'Post with image',
+      images,
+      undefined,
+    );
+  });
+
+  it('passes an empty images array and poll for poll-only input', async () => {
+    const queryClient = createTestQueryClient();
+    const poll: CreatePollParams = {
+      question: 'Favorite option?',
+      options: ['One', 'Two'],
+    };
+    const { result } = renderHook(() => useCreatePost(7), {
+      wrapper: createTestWrapper(queryClient),
+    });
+
+    await act(async () => {
+      await result.current.mutateAsync({ body: 'Post with poll', poll });
+    });
+
+    expect(createPost).toHaveBeenCalledTimes(1);
+    expect(createPost).toHaveBeenCalledWith({}, 7, 'Post with poll', [], poll);
+  });
+
+  it('passes images and poll when both are present', async () => {
+    const queryClient = createTestQueryClient();
+    const image = new File(['image'], 'image.jpg', { type: 'image/jpeg' });
+    const images = [image];
+    const poll: CreatePollParams = {
+      question: 'Favorite option?',
+      options: ['One', 'Two'],
+    };
+    const { result } = renderHook(() => useCreatePost(7), {
+      wrapper: createTestWrapper(queryClient),
+    });
+
+    await act(async () => {
+      await result.current.mutateAsync({
+        body: 'Post with image and poll',
+        images,
+        poll,
+      });
+    });
+
+    expect(createPost).toHaveBeenCalledTimes(1);
+    expect(createPost).toHaveBeenCalledWith(
+      {},
+      7,
+      'Post with image and poll',
+      images,
+      poll,
+    );
   });
 });

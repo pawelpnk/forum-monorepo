@@ -1,10 +1,7 @@
 module TwoFactor
   class DemoEmailsController < ApplicationController
     def index
-      demo_emails = EmailTwoFactor::DemoEmailsQuery.new(
-        challenge_token: challenge_token,
-        limit: params[:limit]
-      ).call
+      demo_emails = EmailTwoFactor::DemoEmails::IndexService.new(challenge_token: challenge_token, limit: params[:limit]).call
 
       render_payload(
         {
@@ -17,10 +14,7 @@ module TwoFactor
     end
 
     def show
-      demo_email = EmailTwoFactor::DemoEmailQuery.new(
-        challenge_token: challenge_token,
-        id: params[:id]
-      ).call
+      demo_email = EmailTwoFactor::DemoEmails::ShowService.new(challenge_token: challenge_token, id: params[:id]).call
 
       render_payload(
         {

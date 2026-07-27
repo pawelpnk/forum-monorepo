@@ -55,6 +55,25 @@ RSpec.describe Polls::PayloadBuilder do
     end
   end
 
+  context 'when poll votes are already loaded' do
+    let(:selected_option) { poll.poll_options.first }
+
+    before do
+      create(:poll_vote, poll: poll, poll_option: selected_option, user: current_user)
+      poll.poll_votes.load
+      allow(poll).to receive(:vote_for).and_call_original
+    end
+
+    it 'uses the loaded votes for the current user vote' do
+      expect(payload).to include(
+        can_vote: false,
+        user_voted: true,
+        user_vote_option_id: selected_option.id
+      )
+      expect(poll).not_to have_received(:vote_for)
+    end
+  end
+
   context 'when current user is absent' do
     let(:current_user) { nil }
 

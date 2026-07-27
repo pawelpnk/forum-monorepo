@@ -1,30 +1,26 @@
 module Auth
   class TokensController < ApplicationController
     def create
-      refresh_token = refresh_token_from_cookie
-      current_session = refresh_token.present? ? Auth::SessionManagerFinderService.new(refresh_token).call : nil
+      token_response = Auth::CreateTokenRefreshService.new(refresh_token: refresh_token_from_cookie).call
 
-      if current_session.blank?
+      unless token_response[:success]
         clear_refresh_token_cookie
 
         return render_unauthorized(message: 'Invalid or expired session')
       end
 
-      UserRestrictions::LoginGuardService.new(user: current_session.user).call
+      set_refresh_token_cookie(token_response[:refresh_token])
 
-      rotated_session_data = Auth::SessionManagerRotaterService.new(current_session).call
-      access_token_creator = Auth::AccessTokenCreatorService.new(user: current_session.user)
-      access_token = access_token_creator.call
-
-      set_refresh_token_cookie(rotated_session_data[:refresh_token])
-
-      render_hash = {
-        access_token: access_token,
-        expires_at: access_token_creator.expires_at.iso8601,
-        user: serialize_as_hash(blueprint: UserBlueprint, value: current_session.user)
-      }
-
-      render_payload(render_hash)
+      render_payload(
+        {
+          access_token: token_response[:access_token],
+          expires_at: token_response[:expires_at].iso8601,
+          user: serialize_as_hash(
+            blueprint: UserBlueprint,
+            value: token_response[:user]
+          )
+        }
+      )
     end
   end
 end

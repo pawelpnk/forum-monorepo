@@ -9,7 +9,6 @@ describe('AdminUserRestrictionItem', () => {
     render(
       <AdminUserRestrictionItem
         restriction={{ ...userRestriction, kind: 'login_ban' }}
-        userId={7}
         isPending={false}
         onRevoke={vi.fn()}
       />,
@@ -22,7 +21,6 @@ describe('AdminUserRestrictionItem', () => {
     render(
       <AdminUserRestrictionItem
         restriction={userRestriction}
-        userId={7}
         isPending={false}
         onRevoke={vi.fn()}
       />,
@@ -35,7 +33,6 @@ describe('AdminUserRestrictionItem', () => {
     render(
       <AdminUserRestrictionItem
         restriction={userRestriction}
-        userId={7}
         isPending={false}
         onRevoke={vi.fn()}
       />,
@@ -48,7 +45,6 @@ describe('AdminUserRestrictionItem', () => {
     render(
       <AdminUserRestrictionItem
         restriction={{ ...userRestriction, reason: null }}
-        userId={7}
         isPending={false}
         onRevoke={vi.fn()}
       />,
@@ -64,7 +60,6 @@ describe('AdminUserRestrictionItem', () => {
           ...userRestriction,
           revoked_at: '2026-05-24T10:00:00.000Z',
         }}
-        userId={7}
         isPending={false}
         onRevoke={vi.fn()}
       />,
@@ -83,7 +78,6 @@ describe('AdminUserRestrictionItem', () => {
     render(
       <AdminUserRestrictionItem
         restriction={userRestriction}
-        userId={7}
         isPending={false}
         onRevoke={onRevoke}
       />,

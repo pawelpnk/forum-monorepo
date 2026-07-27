@@ -55,6 +55,22 @@ RSpec.describe Messaging::Broadcaster do
   describe '.conversation_updated' do
     subject(:call_service) { described_class.conversation_updated(conversation) }
 
+    let(:render_options) { [] }
+
+    before do
+      allow(Conversations::SerializationQuery).to receive(:new).and_call_original
+      allow(ConversationBlueprint).to receive(:render_as_hash) do |rendered_conversation, options|
+        render_options << options
+        { id: rendered_conversation.id }
+      end
+    end
+
+    it 'loads the conversation through the serialization query' do
+      call_service
+
+      expect(Conversations::SerializationQuery).to have_received(:new).with(id: conversation.id).once
+    end
+
     it 'broadcasts to the conversation stream' do
       call_service
 
@@ -71,5 +87,21 @@ RSpec.describe Messaging::Broadcaster do
       expect(CurrentUserConversationsChannel).to have_received(:broadcast_to).with(recipient, anything)
       expect(CurrentUserConversationsChannel).not_to have_received(:broadcast_to).with(non_member, anything)
     end
+
+    it 'passes precomputed serialization context to each conversation render' do
+      call_service
+
+      expect(render_options.map { |options| options[:current_user] }).to contain_exactly(nil, sender, recipient)
+      expect(render_options).to all(include(*precomputed_context_keys))
+    end
+  end
+
+  def precomputed_context_keys
+    %i[
+      unread_counts_by_conversation_id
+      heart_counts_by_message_id
+      hearted_message_ids_by_current_user
+      read_receipts_by_message_id
+    ]
   end
 end

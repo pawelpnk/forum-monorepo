@@ -3,7 +3,7 @@ RSpec.describe Notifications::StreamService do
     subject(:stream_notifications) { service.call }
 
     let(:stream) { instance_double(ActionController::Live::Buffer) }
-    let(:pubsub) { instance_double(Notifications::RedisPubsub) }
+    let(:pubsub) { instance_double(Notifications::RedisPubsubAdapter) }
     let(:subscription_options) do
       {
         timeout: 25,

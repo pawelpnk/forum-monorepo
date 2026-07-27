@@ -7,8 +7,8 @@ module Messaging
     end
 
     def call
-      find_message
       find_membership
+      find_message
       store_previous_last_read_message_id
       update_membership
       broadcast_message_read
@@ -19,14 +19,14 @@ module Messaging
 
     private
 
-    attr_reader :current_user, :conversation, :message_id, :message, :membership, :previous_last_read_message_id
-
-    def find_message
-      @message = conversation.messages.find(message_id)
-    end
+    attr_reader :current_user, :conversation, :message_id, :membership, :message, :previous_last_read_message_id
 
     def find_membership
       @membership = conversation.conversation_memberships.find_by!(user: current_user)
+    end
+
+    def find_message
+      @message = conversation.messages.find(message_id)
     end
 
     def store_previous_last_read_message_id

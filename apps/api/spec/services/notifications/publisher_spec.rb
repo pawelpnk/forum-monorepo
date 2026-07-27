@@ -24,6 +24,7 @@ RSpec.describe Notifications::Publisher do
     end
     let(:redis_client) { instance_double(redis_client_class) }
     let(:published_payload) { {} }
+    let(:rendered_notifications) { [] }
     let(:recipient) { create(:user) }
     let(:actor) { create(:user, username: 'author') }
     let(:notifiable) { create(:post, user: actor) }
@@ -59,11 +60,40 @@ RSpec.describe Notifications::Publisher do
       expect(published_payload['notification']).to include('id' => notification.id, 'notifiable_id' => notifiable.id)
       expect(published_payload['notification']['actor']).to include('id' => actor.id, 'username' => 'author')
     end
+
+    it 'reloads notification with actor and recipient before building payload' do
+      stub_notification_rendering
+      allow(Notifications::UnreadCountQuery).to receive(:new).and_call_original
+
+      publish_created
+
+      expect(rendered_notification).not_to equal(notification)
+      expect(preloaded_notification_associations).to all(be_loaded)
+      expect(Notifications::UnreadCountQuery).to have_received(:new).with(user: recipient)
+    end
   end
 
   describe '.channel_for' do
     it 'returns the recipient notification channel' do
       expect(described_class.channel_for(7)).to eq('notifications:user:7')
     end
+  end
+
+  def stub_notification_rendering
+    allow(NotificationBlueprint).to receive(:render_as_hash) do |rendered_notification|
+      rendered_notifications << rendered_notification
+      { id: rendered_notification.id }
+    end
+  end
+
+  def rendered_notification
+    rendered_notifications.first
+  end
+
+  def preloaded_notification_associations
+    [
+      rendered_notification.association(:actor),
+      rendered_notification.association(:recipient)
+    ]
   end
 end

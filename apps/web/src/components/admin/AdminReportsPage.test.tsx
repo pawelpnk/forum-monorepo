@@ -145,6 +145,17 @@ describe('AdminReportsPage', () => {
     render(<AdminReportsPage />);
 
     expect(screen.getByText('Admin access required')).toBeInTheDocument();
+    expect(
+      screen.queryByRole('heading', { name: 'Content reports' }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByText(
+        'Review user-submitted reports and moderate reported content.',
+      ),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Reviewed' }),
+    ).not.toBeInTheDocument();
     expect(useAdminReports).toHaveBeenCalledWith('pending', false);
   });
 

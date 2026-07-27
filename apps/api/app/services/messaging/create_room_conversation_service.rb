@@ -24,7 +24,7 @@ module Messaging
       return if selected_user_ids.empty?
 
       @selected_users = User.where(id: selected_user_ids).to_a
-      raise_if_missing_users!
+      validate_selected_users_present
       @selected_users = selected_users.sort_by { |user| selected_user_ids.index(user.id) || selected_user_ids.size }
     end
 
@@ -32,10 +32,11 @@ module Messaging
       @selected_user_ids ||= Array(user_ids).map(&:to_i).uniq - [ current_user.id ]
     end
 
-    def raise_if_missing_users!
-      return if selected_users.size == selected_user_ids.size
-
-      raise ActiveRecord::RecordNotFound.new('User not found', 'User')
+    def validate_selected_users_present
+      Messaging::SelectedUsersPresenceValidator.new(
+        selected_users: selected_users,
+        selected_user_ids: selected_user_ids
+      ).call
     end
 
     def build_conversation

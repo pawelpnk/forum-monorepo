@@ -1,30 +1,45 @@
 import type { User } from '@forum/shared';
-import type { FormEvent } from 'react';
-import { useState } from 'react';
+import { useState, type ChangeEvent, type FormEvent } from 'react';
 import { useStartEmailTwoFactor } from '../../hooks/queries/account/useStartEmailTwoFactor';
 import { useConfirmEmailTwoFactor } from '../../hooks/queries/account/useConfirmEmailTwoFactor';
 import { useDisableEmailTwoFactor } from '../../hooks/queries/account/useDisableEmailTwoFactor';
 import { Button } from '../../ui/primitives/button/Button';
 import { Input } from '../../ui/primitives/input/Input';
 import { ErrorState } from '../../ui/feedback/ErrorState';
+import {
+  cardClass,
+  headerClass,
+  titleClass,
+  descriptionClass,
+  enabledBadgeClass,
+  disabledBadgeClass,
+  formClass,
+  fieldClass,
+  labelClass,
+  actionsClass,
+} from '../../styles/user/EmailTwoFactorSettingsCard';
 
 type Props = {
   user: User;
 };
 
-const cardClass =
-  'space-y-4 rounded-xl border border-zinc-200 bg-zinc-50 p-4 dark:border-zinc-800 dark:bg-zinc-900';
-const headerClass = 'flex flex-wrap items-start justify-between gap-3';
-const titleClass = 'text-base font-semibold text-zinc-950 dark:text-zinc-50';
-const descriptionClass = 'text-sm text-zinc-600 dark:text-zinc-400';
-const enabledBadgeClass =
-  'rounded-full bg-emerald-100 px-2.5 py-1 text-xs font-medium text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200';
-const disabledBadgeClass =
-  'rounded-full bg-zinc-200 px-2.5 py-1 text-xs font-medium text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300';
-const formClass = 'space-y-3';
-const fieldClass = 'space-y-1.5';
-const labelClass = 'block text-sm font-medium text-zinc-800 dark:text-zinc-200';
-const actionsClass = 'flex flex-wrap gap-2';
+const ENABLE_EMAIL_2FA_CODE_INPUT_ID = 'enable-email-two-factor-code';
+const DISABLE_EMAIL_2FA_PASSWORD_INPUT_ID = 'disable-email-two-factor-password';
+const VERIFICATION_CODE_MAX_LENGTH = 6;
+const EMAIL_2FA_TITLE = 'Email 2FA';
+const EMAIL_2FA_DESCRIPTION =
+  'Use a 6-digit code delivered to your demo mailbox when signing in.';
+const ENABLED_LABEL = 'Enabled';
+const DISABLED_LABEL = 'Disabled';
+const ENABLE_LABEL = 'Enable';
+const SENDING_CODE_LABEL = 'Sending code...';
+const CONFIRM_LABEL = 'Confirm';
+const CONFIRMING_LABEL = 'Confirming...';
+const DISABLE_LABEL = 'Disable';
+const DISABLING_LABEL = 'Disabling...';
+const VERIFICATION_CODE_LABEL = 'Verification code';
+const CURRENT_PASSWORD_LABEL = 'Current password';
+const CHALLENGE_INSTRUCTIONS = 'Enter the code from your demo mailbox.';
 
 export function EmailTwoFactorSettingsCard({ user }: Props) {
   const [challengeToken, setChallengeToken] = useState<string | null>(null);
@@ -40,6 +55,29 @@ export function EmailTwoFactorSettingsCard({ user }: Props) {
     startEmailTwoFactor.error ??
     confirmEmailTwoFactor.error ??
     disableEmailTwoFactor.error;
+  const emailTwoFactorEnabled = user.email_two_factor_enabled;
+  const startEnablePending = startEmailTwoFactor.isPending;
+  const confirmEnablePending = confirmEmailTwoFactor.isPending;
+  const disablePending = disableEmailTwoFactor.isPending;
+  const trimmedCode = code.trim();
+  const trimmedPassword = password.trim();
+  const statusBadgeClassName = emailTwoFactorEnabled
+    ? enabledBadgeClass
+    : disabledBadgeClass;
+  const statusLabel = emailTwoFactorEnabled ? ENABLED_LABEL : DISABLED_LABEL;
+  const startEnableLabel = startEnablePending
+    ? SENDING_CODE_LABEL
+    : ENABLE_LABEL;
+  const confirmEnableLabel = confirmEnablePending
+    ? CONFIRMING_LABEL
+    : CONFIRM_LABEL;
+  const disableLabel = disablePending ? DISABLING_LABEL : DISABLE_LABEL;
+  const confirmEnableDisabled =
+    confirmEnablePending || trimmedCode.length === 0;
+  const disableDisabled = disablePending || trimmedPassword.length === 0;
+  const challengeExpiryLabel = challengeExpiresAt
+    ? `Code expires at ${new Date(challengeExpiresAt).toLocaleString()}`
+    : null;
 
   function startEnable() {
     startEmailTwoFactor.mutate(undefined, {
@@ -49,6 +87,12 @@ export function EmailTwoFactorSettingsCard({ user }: Props) {
         setCode('');
       },
     });
+  }
+
+  function clearChallenge() {
+    setChallengeToken(null);
+    setChallengeExpiresAt(null);
+    setCode('');
   }
 
   function confirmEnable(event: FormEvent<HTMLFormElement>) {
@@ -61,11 +105,7 @@ export function EmailTwoFactorSettingsCard({ user }: Props) {
         code,
       },
       {
-        onSuccess: () => {
-          setChallengeToken(null);
-          setChallengeExpiresAt(null);
-          setCode('');
-        },
+        onSuccess: clearChallenge,
       },
     );
   }
@@ -81,103 +121,92 @@ export function EmailTwoFactorSettingsCard({ user }: Props) {
     );
   }
 
+  function changeCode(event: ChangeEvent<HTMLInputElement>) {
+    setCode(event.target.value);
+  }
+
+  function changePassword(event: ChangeEvent<HTMLInputElement>) {
+    setPassword(event.target.value);
+  }
+
   return (
     <section className={cardClass}>
       <div className={headerClass}>
         <div>
-          <h2 className={titleClass}>Email 2FA</h2>
-          <p className={descriptionClass}>
-            Use a 6-digit code delivered to your demo mailbox when signing in.
-          </p>
+          <h2 className={titleClass}>{EMAIL_2FA_TITLE}</h2>
+          <p className={descriptionClass}>{EMAIL_2FA_DESCRIPTION}</p>
         </div>
-        <span
-          className={
-            user.email_two_factor_enabled
-              ? enabledBadgeClass
-              : disabledBadgeClass
-          }
-        >
-          {user.email_two_factor_enabled ? 'Enabled' : 'Disabled'}
-        </span>
+        <span className={statusBadgeClassName}>{statusLabel}</span>
       </div>
 
       {error && <ErrorState error={error} />}
 
-      {!user.email_two_factor_enabled && (
+      {!emailTwoFactorEnabled && (
         <>
           <div className={actionsClass}>
             <Button
               size="sm"
-              disabled={startEmailTwoFactor.isPending}
+              disabled={startEnablePending}
               onClick={startEnable}
             >
-              {startEmailTwoFactor.isPending ? 'Sending code...' : 'Enable'}
+              {startEnableLabel}
             </Button>
           </div>
 
           {challengeToken && (
             <form className={formClass} onSubmit={confirmEnable}>
-              <p className={descriptionClass}>
-                Enter the code from your demo mailbox.
-              </p>
-              {challengeExpiresAt && (
-                <p className={descriptionClass}>
-                  Code expires at{' '}
-                  {new Date(challengeExpiresAt).toLocaleString()}
-                </p>
+              <p className={descriptionClass}>{CHALLENGE_INSTRUCTIONS}</p>
+              {challengeExpiryLabel && (
+                <p className={descriptionClass}>{challengeExpiryLabel}</p>
               )}
               <div className={fieldClass}>
                 <label
-                  htmlFor="enable-email-two-factor-code"
+                  htmlFor={ENABLE_EMAIL_2FA_CODE_INPUT_ID}
                   className={labelClass}
                 >
-                  Verification code
+                  {VERIFICATION_CODE_LABEL}
                 </label>
                 <Input
-                  id="enable-email-two-factor-code"
+                  id={ENABLE_EMAIL_2FA_CODE_INPUT_ID}
                   inputMode="numeric"
-                  maxLength={6}
+                  maxLength={VERIFICATION_CODE_MAX_LENGTH}
                   value={code}
-                  disabled={confirmEmailTwoFactor.isPending}
-                  onChange={(event) => setCode(event.target.value)}
+                  disabled={confirmEnablePending}
+                  onChange={changeCode}
                 />
               </div>
-              <Button
-                size="sm"
-                type="submit"
-                disabled={confirmEmailTwoFactor.isPending || code.trim() === ''}
-              >
-                {confirmEmailTwoFactor.isPending ? 'Confirming...' : 'Confirm'}
+              <Button size="sm" type="submit" disabled={confirmEnableDisabled}>
+                {confirmEnableLabel}
               </Button>
             </form>
           )}
         </>
       )}
 
-      {user.email_two_factor_enabled && (
+      {emailTwoFactorEnabled && (
         <form className={formClass} onSubmit={disable}>
           <div className={fieldClass}>
             <label
-              htmlFor="disable-email-two-factor-password"
+              htmlFor={DISABLE_EMAIL_2FA_PASSWORD_INPUT_ID}
               className={labelClass}
             >
-              Current password
+              {CURRENT_PASSWORD_LABEL}
             </label>
             <Input
-              id="disable-email-two-factor-password"
+              id={DISABLE_EMAIL_2FA_PASSWORD_INPUT_ID}
               type="password"
               value={password}
-              disabled={disableEmailTwoFactor.isPending}
-              onChange={(event) => setPassword(event.target.value)}
+              disabled={disablePending}
+              onChange={changePassword}
             />
           </div>
           <Button
             size="sm"
             type="submit"
             variant="secondary"
-            disabled={disableEmailTwoFactor.isPending || password.trim() === ''}
+            disabled={disableDisabled}
           >
-            {disableEmailTwoFactor.isPending ? 'Disabling...' : 'Disable'}
+            {disableLabel}
           </Button>
         </form>
       )}

@@ -43,7 +43,7 @@ class EmailTwoFactorChallenge < ApplicationRecord
   end
 
   def record_failed_attempt!
-    update_columns(attempts_count: attempts_count + 1)
+    increment!(:attempts_count)
     reload
   end
 

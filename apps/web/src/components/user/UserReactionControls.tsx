@@ -2,69 +2,77 @@ import type { PublicUser } from '@forum/shared';
 import { joinClasses } from '../../helpers/joinClasses';
 import { ErrorState } from '../../ui/feedback/ErrorState';
 import { useToggleUserReaction } from '../../hooks/queries/users/useToggleUserReaction';
+import {
+  containerClass,
+  scoreClass,
+  controlsClass,
+  buttonBaseClass,
+  inactiveButtonClass,
+  activeLikeClass,
+  activeDislikeClass,
+} from '../../styles/user/UserReactionControls';
 
 type Props = {
   username: string;
   user: PublicUser;
 };
 
-const containerClass = 'mt-4 flex flex-wrap items-center gap-3';
-
-const scoreClass =
-  'rounded-full border border-zinc-200 bg-zinc-50 px-3 py-1 text-xs font-semibold text-zinc-700 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-200';
-
-const controlsClass = 'flex items-center gap-2';
-
-const buttonBaseClass =
-  'rounded-full border px-3 py-1 text-xs font-medium transition disabled:cursor-not-allowed disabled:opacity-60';
-
-const inactiveButtonClass =
-  'border-zinc-300 bg-white text-zinc-700 hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-200 dark:hover:bg-zinc-900';
-
-const activeLikeClass =
-  'border-emerald-300 bg-emerald-100 text-emerald-900 dark:border-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-200';
-
-const activeDislikeClass =
-  'border-rose-300 bg-rose-100 text-rose-900 dark:border-rose-700 dark:bg-rose-950/60 dark:text-rose-200';
+const USER_REACTION_SCORE_LABEL = 'User reaction score';
+const LIKE_USER_LABEL = 'Like user';
+const DISLIKE_USER_LABEL = 'Dislike user';
+const LIKE_BUTTON_TEXT = '▲ Like';
+const DISLIKE_BUTTON_TEXT = '▼ Dislike';
 
 export function UserReactionControls({ username, user }: Props) {
   const toggleReaction = useToggleUserReaction(username);
+  const isTogglingReaction = toggleReaction.isPending;
+  const hasLikedUser = user.my_reaction === 'like';
+  const hasDislikedUser = user.my_reaction === 'dislike';
+  const reactionScoreLabel = `Score ${user.reaction_score}`;
 
   const likeClass = joinClasses(
     buttonBaseClass,
-    user.my_reaction === 'like' ? activeLikeClass : inactiveButtonClass,
+    hasLikedUser ? activeLikeClass : inactiveButtonClass,
   );
 
   const dislikeClass = joinClasses(
     buttonBaseClass,
-    user.my_reaction === 'dislike' ? activeDislikeClass : inactiveButtonClass,
+    hasDislikedUser ? activeDislikeClass : inactiveButtonClass,
   );
+
+  function likeUser() {
+    toggleReaction.mutate({ kind: 'like' });
+  }
+
+  function dislikeUser() {
+    toggleReaction.mutate({ kind: 'dislike' });
+  }
 
   return (
     <div className={containerClass}>
-      <div aria-label="User reaction score" className={scoreClass}>
-        Score {user.reaction_score}
+      <div aria-label={USER_REACTION_SCORE_LABEL} className={scoreClass}>
+        {reactionScoreLabel}
       </div>
 
       {user.can_react && (
         <div className={controlsClass}>
           <button
             type="button"
-            aria-label="Like user"
+            aria-label={LIKE_USER_LABEL}
             className={likeClass}
-            onClick={() => toggleReaction.mutate({ kind: 'like' })}
-            disabled={toggleReaction.isPending}
+            onClick={likeUser}
+            disabled={isTogglingReaction}
           >
-            ▲ Like
+            {LIKE_BUTTON_TEXT}
           </button>
           <button
             type="button"
-            aria-label="Dislike user"
+            aria-label={DISLIKE_USER_LABEL}
             className={dislikeClass}
-            onClick={() => toggleReaction.mutate({ kind: 'dislike' })}
-            disabled={toggleReaction.isPending}
+            onClick={dislikeUser}
+            disabled={isTogglingReaction}
           >
-            ▼ Dislike
+            {DISLIKE_BUTTON_TEXT}
           </button>
         </div>
       )}

@@ -3,34 +3,30 @@ class MessagesController < ApplicationController
   before_action -> { enforce_posting_allowed!(UserRestriction::MESSAGING_AREA) }, only: :create
 
   def index
-    messages = Messages::PaginatedQuery.new(
-      conversation: conversation,
+    index_payload = Messages::IndexPayloadBuilder.new(
+      current_user: current_user,
+      conversation_id: params[:conversation_id],
       before_id: params[:before_id],
       limit: params[:limit]
-    ).call
-
-    metadata = Messages::PaginationMetadataBuilder.new(
-      conversation: conversation,
-      messages: messages
     ).call
 
     render_payload(
       {
         messages: serialize_as_hash(
           blueprint: MessageBlueprint,
-          value: messages,
+          value: index_payload[:messages],
           options: serialization_options
         ),
-        next_before_id: metadata[:next_before_id],
-        has_more: metadata[:has_more]
+        next_before_id: index_payload[:metadata][:next_before_id],
+        has_more: index_payload[:metadata][:has_more]
       }
     )
   end
 
   def create
-    message = Messaging::CreateMessageService.new(
+    message = Messages::CreateService.new(
       current_user: current_user,
-      conversation: conversation,
+      conversation_id: params[:conversation_id],
       body: message_body_params[:body],
       images: image_files
     ).call
@@ -48,28 +44,16 @@ class MessagesController < ApplicationController
   end
 
   def read
-    membership = Messaging::MarkReadService.new(
-      current_user: current_user,
-      conversation: conversation,
-      message_id: params.require(:message_id)
-    ).call
-
     render_payload(
-      {
-        last_read_message_id: membership.last_read_message_id,
-        last_read_at: membership.last_read_at
-      }
+      Messages::ReadResponseService.new(
+        current_user: current_user,
+        conversation_id: params[:conversation_id],
+        message_id: params.require(:message_id)
+      ).call
     )
   end
 
   private
-
-  def conversation
-    @conversation ||= Conversations::FindWithMembershipsQuery.new(
-      user: current_user,
-      id: params[:conversation_id]
-    ).call
-  end
 
   def message_body_params
     params.require(:message).permit(:body)
@@ -77,9 +61,5 @@ class MessagesController < ApplicationController
 
   def image_files
     params.require(:message).permit(images: [])[:images]
-  end
-
-  def serialization_options
-    { current_user: current_user }
   end
 end
