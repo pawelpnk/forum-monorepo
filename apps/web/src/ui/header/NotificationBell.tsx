@@ -10,6 +10,7 @@ import {
   excerptFor,
   isChatNotification,
 } from '../../utils/notifications/notificationBell';
+import { notificationNavigationTargetFor } from '../../utils/notifications/notificationNavigation';
 import { useAuthAccess } from '../auth/useAuthAccess';
 import { BellIcon } from '../icons';
 import { Button } from '../primitives/button/Button';
@@ -38,7 +39,7 @@ import {
   viewAllLinkClass,
 } from '../../styles/ui/header/NotificationBell';
 
-const notificationPreviewLimit = 5;
+const NOTIFICATION_PREVIEW_LIMIT = 5;
 const NOTIFICATIONS_LABEL = 'Notifications';
 const UNREAD_LABEL = 'unread';
 const MARKING_LABEL = 'Marking...';
@@ -58,7 +59,7 @@ export function NotificationBell() {
   const wrapperRef = useRef<HTMLDivElement | null>(null);
   const notifications = useNotifications(
     isAuthenticated,
-    notificationPreviewLimit,
+    NOTIFICATION_PREVIEW_LIMIT,
   );
   const unreadCount = useNotificationUnreadCount(isAuthenticated);
   const markRead = useMarkNotificationRead();
@@ -66,7 +67,7 @@ export function NotificationBell() {
 
   const items = (notifications.data?.notifications ?? [])
     .filter((notification) => !isChatNotification(notification))
-    .slice(0, notificationPreviewLimit);
+    .slice(0, NOTIFICATION_PREVIEW_LIMIT);
   const unreadTotal =
     unreadCount.data?.unread_count ??
     items.filter((notification) => notification.read_at === null).length;
@@ -82,6 +83,11 @@ export function NotificationBell() {
   const markAllReadButtonLabel = markAllRead.isPending
     ? MARKING_LABEL
     : MARK_ALL_AS_READ_LABEL;
+  const showLoadingNotifications = !error && notifications.isLoading;
+  const showEmptyNotifications =
+    !error && !notifications.isLoading && items.length === 0;
+  const showNotificationItems =
+    !error && !notifications.isLoading && items.length > 0;
 
   useEffect(() => {
     if (!open) return;
@@ -106,55 +112,10 @@ export function NotificationBell() {
       await markRead.mutateAsync(notification.id);
     }
 
-    const topicId = notification.metadata.topic_id;
-    const postId = notification.metadata.post_id;
-    const postPage = notification.metadata.post_page;
-    const loungePostId = notification.metadata.lounge_post_id;
-    const loungeReplyId = notification.metadata.lounge_reply_id;
-    const targetType = notification.metadata.target_type;
+    const navigationTarget = notificationNavigationTargetFor(notification);
 
-    if (targetType === 'lounge_post' && typeof loungePostId === 'number') {
-      await navigate({
-        to: '/lounge/posts/$loungePostId',
-        params: { loungePostId: String(loungePostId) },
-      });
-
-      setOpen(false);
-      return;
-    }
-
-    if (
-      targetType === 'lounge_reply' &&
-      typeof loungePostId === 'number' &&
-      typeof loungeReplyId === 'number'
-    ) {
-      await navigate({
-        to: '/lounge/posts/$loungePostId',
-        params: { loungePostId: String(loungePostId) },
-        hash: `lounge-reply-${loungeReplyId}`,
-      });
-
-      setOpen(false);
-      return;
-    }
-
-    if (targetType === 'lounge_reply' && typeof loungeReplyId === 'number') {
-      await navigate({
-        to: '/lounge',
-        hash: `lounge-reply-${loungeReplyId}`,
-      });
-
-      setOpen(false);
-      return;
-    }
-
-    if (typeof topicId === 'number') {
-      await navigate({
-        to: '/topics/$topicId/posts',
-        params: { topicId: String(topicId) },
-        search: typeof postPage === 'number' ? { page: postPage } : undefined,
-        hash: typeof postId === 'number' ? `post-${postId}` : undefined,
-      });
+    if (navigationTarget) {
+      await navigate(navigationTarget);
     }
 
     setOpen(false);
@@ -204,15 +165,15 @@ export function NotificationBell() {
 
           {error && <ErrorState error={error} />}
 
-          {!error && notifications.isLoading && (
+          {showLoadingNotifications && (
             <div className={emptyClass}>{LOADING_NOTIFICATIONS_LABEL}</div>
           )}
 
-          {!error && !notifications.isLoading && items.length === 0 && (
+          {showEmptyNotifications && (
             <div className={emptyClass}>{NO_NOTIFICATIONS_LABEL}</div>
           )}
 
-          {!error && !notifications.isLoading && items.length > 0 && (
+          {showNotificationItems && (
             <ul className={listClass}>
               {items.map((notification) => {
                 const isUnread = notification.read_at === null;

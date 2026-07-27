@@ -11,7 +11,7 @@ import {
   describeNotification,
   excerptFor,
 } from '../../utils/notifications/notificationBell';
-import { buildNotificationTarget } from '../../utils/notifications/buildNotificationTarget';
+import { notificationNavigationTargetFor } from '../../utils/notifications/notificationNavigation';
 import {
   pageClass,
   titleClass,
@@ -70,7 +70,7 @@ function NotificationsPageContent() {
   }
 
   async function navigateForNotification(notification: Notification) {
-    const target = buildNotificationTarget(notification);
+    const target = notificationNavigationTargetFor(notification);
 
     if (target) {
       await navigate(target);

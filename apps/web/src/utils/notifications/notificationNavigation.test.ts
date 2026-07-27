@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import type { Notification, NotificationMetadata } from '@forum/shared';
-import { buildNotificationTarget } from './buildNotificationTarget';
+import { notificationNavigationTargetFor } from './notificationNavigation';
 
-describe('buildNotificationTarget', () => {
+describe('notificationNavigationTargetFor', () => {
   it('builds a lounge post target', () => {
     expect(
-      buildNotificationTarget(
+      notificationNavigationTargetFor(
         notificationWithMetadata({
           lounge_post_id: 4,
           target_type: 'lounge_post',
@@ -19,7 +19,7 @@ describe('buildNotificationTarget', () => {
 
   it('builds a lounge reply target with its parent post', () => {
     expect(
-      buildNotificationTarget(
+      notificationNavigationTargetFor(
         notificationWithMetadata({
           lounge_post_id: 4,
           lounge_reply_id: 8,
@@ -35,7 +35,7 @@ describe('buildNotificationTarget', () => {
 
   it('builds a lounge reply fallback target without a parent post', () => {
     expect(
-      buildNotificationTarget(
+      notificationNavigationTargetFor(
         notificationWithMetadata({
           lounge_reply_id: 8,
           target_type: 'lounge_reply',
@@ -49,7 +49,9 @@ describe('buildNotificationTarget', () => {
 
   it('builds a topic target', () => {
     expect(
-      buildNotificationTarget(notificationWithMetadata({ topic_id: 7 })),
+      notificationNavigationTargetFor(
+        notificationWithMetadata({ topic_id: 7 }),
+      ),
     ).toEqual({
       to: '/topics/$topicId/posts',
       params: { topicId: '7' },
@@ -60,7 +62,7 @@ describe('buildNotificationTarget', () => {
 
   it('builds a topic target with a post page', () => {
     expect(
-      buildNotificationTarget(
+      notificationNavigationTargetFor(
         notificationWithMetadata({
           topic_id: 7,
           post_page: 2,
@@ -76,7 +78,7 @@ describe('buildNotificationTarget', () => {
 
   it('builds a topic target with a post hash', () => {
     expect(
-      buildNotificationTarget(
+      notificationNavigationTargetFor(
         notificationWithMetadata({
           topic_id: 7,
           post_id: 9,
@@ -92,7 +94,7 @@ describe('buildNotificationTarget', () => {
 
   it('returns null for unsupported metadata', () => {
     expect(
-      buildNotificationTarget(
+      notificationNavigationTargetFor(
         notificationWithMetadata({
           target_type: 'unsupported',
         }),

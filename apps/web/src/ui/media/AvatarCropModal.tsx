@@ -86,6 +86,8 @@ export function AvatarCropModal({
       }
     : undefined;
 
+  const isPendingButtonLabel = isPending ? UPLOADING_LABEL : SAVE_AVATAR_LABEL;
+
   function handleImageLoad(event: SyntheticEvent<HTMLImageElement>) {
     const nextSize = {
       width: event.currentTarget.naturalWidth,
@@ -199,7 +201,7 @@ export function AvatarCropModal({
             {CANCEL_LABEL}
           </Button>
           <Button onClick={confirmCrop} disabled={isPending || !imageSize}>
-            {isPending ? UPLOADING_LABEL : SAVE_AVATAR_LABEL}
+            {isPendingButtonLabel}
           </Button>
         </div>
       </div>
