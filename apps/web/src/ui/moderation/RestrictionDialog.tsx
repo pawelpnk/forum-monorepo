@@ -4,6 +4,15 @@ import {
   formatRestrictionExpiration,
 } from '../../utils/moderation/restrictions';
 import { Button } from '../primitives/button/Button';
+import {
+  backdropClass,
+  modalClass,
+  titleClass,
+  messageClass,
+  metaListClass,
+  labelClass,
+  actionsClass,
+} from '../../styles/ui/moderation/RestrictionDialog';
 
 type Props = {
   notice: RestrictionNotice;
@@ -12,22 +21,12 @@ type Props = {
   onClose: () => void;
 };
 
-const backdropClass =
-  'fixed inset-0 z-50 flex items-center justify-center bg-zinc-950/60 px-4';
-
-const modalClass = `w-full max-w-md rounded-2xl border border-zinc-200 bg-white p-6 shadow-2xl 
-  dark:border-zinc-800 dark:bg-zinc-950`;
-
-const titleClass =
-  'text-lg font-semibold tracking-tight text-zinc-950 dark:text-zinc-50';
-
-const messageClass = 'mt-2 text-sm text-zinc-600 dark:text-zinc-400';
-
-const metaListClass = 'mt-4 space-y-2 text-sm text-zinc-700 dark:text-zinc-300';
-
-const labelClass = 'font-medium text-zinc-950 dark:text-zinc-100';
-
-const actionsClass = 'mt-6 flex justify-end';
+const RESTRICTION_TITLE_ID = 'restriction-title';
+const BLOCKED_AREAS_LABEL = 'Blocked areas';
+const EXPIRES_LABEL = 'Expires';
+const REASON_LABEL = 'Reason';
+const NO_REASON_LABEL = 'No reason provided';
+const CLOSE_LABEL = 'Close';
 
 export function RestrictionDialog({ notice, title, message, onClose }: Props) {
   return (
@@ -35,32 +34,32 @@ export function RestrictionDialog({ notice, title, message, onClose }: Props) {
       <section
         role="dialog"
         aria-modal="true"
-        aria-labelledby="restriction-title"
+        aria-labelledby={RESTRICTION_TITLE_ID}
         className={modalClass}
       >
-        <h2 id="restriction-title" className={titleClass}>
+        <h2 id={RESTRICTION_TITLE_ID} className={titleClass}>
           {title}
         </h2>
         <p className={messageClass}>{message}</p>
 
         <dl className={metaListClass}>
           <div>
-            <dt className={labelClass}>Blocked areas</dt>
+            <dt className={labelClass}>{BLOCKED_AREAS_LABEL}</dt>
             <dd>{formatRestrictionAreas(notice.blocked_areas)}</dd>
           </div>
           <div>
-            <dt className={labelClass}>Expires</dt>
+            <dt className={labelClass}>{EXPIRES_LABEL}</dt>
             <dd>{formatRestrictionExpiration(notice)}</dd>
           </div>
           <div>
-            <dt className={labelClass}>Reason</dt>
-            <dd>{notice.reason?.trim() || 'No reason provided'}</dd>
+            <dt className={labelClass}>{REASON_LABEL}</dt>
+            <dd>{notice.reason?.trim() || NO_REASON_LABEL}</dd>
           </div>
         </dl>
 
         <div className={actionsClass}>
           <Button variant="secondary" size="sm" onClick={onClose}>
-            Close
+            {CLOSE_LABEL}
           </Button>
         </div>
       </section>

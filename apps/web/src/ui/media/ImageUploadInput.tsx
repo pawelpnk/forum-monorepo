@@ -3,6 +3,28 @@ import { createPreviewUrl, revokePreviewUrl } from '../../helpers/filePreviews';
 import { joinClasses } from '../../helpers/joinClasses';
 import { ImageIcon } from '../icons';
 import { Button } from '../primitives/button/Button';
+import {
+  wrapperClass,
+  labelClass,
+  disabledLabelClass,
+  inputClass,
+  hintClass,
+  errorClass,
+  previewsClass,
+  previewItemClass,
+  previewImageClass,
+  removeButtonClass,
+  iconWrapperClass,
+  iconButtonClass,
+  iconBadgeClass,
+  iconFeedbackClass,
+  iconStatusClass,
+  iconScreenReaderStatusClass,
+  iconPreviewsClass,
+  iconPreviewItemClass,
+  iconPreviewImageClass,
+  iconRemoveButtonClass,
+} from '../../styles/ui/media/ImageUploadInput';
 
 type Variant = 'default' | 'icon';
 
@@ -21,35 +43,12 @@ type Preview = {
 };
 
 const acceptedTypes = ['image/jpeg', 'image/png'];
-const wrapperClass = 'space-y-3';
-const labelBaseClass =
-  'inline-flex cursor-pointer rounded-md border border-zinc-300 bg-white font-medium text-zinc-800 transition hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-100 dark:hover:bg-zinc-900';
-const labelClass = `${labelBaseClass} px-3 py-2 text-sm`;
-const disabledLabelClass = 'cursor-not-allowed opacity-60';
-const inputClass = 'sr-only';
-const hintClass = 'text-xs text-zinc-500 dark:text-zinc-500';
-const errorClass = 'text-xs font-medium text-red-600 dark:text-red-400';
-const previewsClass = 'grid grid-cols-3 gap-2';
-const previewItemClass =
-  'relative overflow-hidden rounded-lg border border-zinc-200 bg-zinc-100 dark:border-zinc-800 dark:bg-zinc-900';
-const previewImageClass = 'h-24 w-full object-cover';
-const removeButtonClass = 'absolute right-1 top-1';
-const iconWrapperClass = 'relative inline-flex shrink-0';
-const iconButtonClass = `relative inline-flex h-9 w-9 items-center justify-center rounded-full border border-zinc-300
-  bg-white text-zinc-700 transition hover:bg-zinc-50 disabled:cursor-not-allowed disabled:opacity-60
-  dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800`;
-const iconBadgeClass =
-  'absolute -right-1 -top-1 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-zinc-950 px-1 text-[10px] font-semibold leading-none text-white dark:bg-zinc-100 dark:text-zinc-950';
-const iconFeedbackClass =
-  'absolute bottom-full left-0 z-30 mb-2 w-52 max-w-[calc(100vw-2rem)] rounded-lg border border-zinc-200 bg-white p-2 shadow-lg dark:border-zinc-800 dark:bg-zinc-950';
-const iconStatusClass = 'text-xs text-zinc-500 dark:text-zinc-400';
-const iconPreviewsClass = 'mt-1 grid grid-cols-3 gap-1.5';
-const iconPreviewItemClass =
-  'relative overflow-hidden rounded-md border border-zinc-200 bg-zinc-100 dark:border-zinc-800 dark:bg-zinc-900';
-const iconPreviewImageClass = 'h-11 w-full object-cover';
-const iconRemoveButtonClass = `absolute right-0.5 top-0.5 inline-flex h-5 w-5 items-center justify-center rounded-full
-  bg-zinc-950/80 text-xs font-semibold leading-none text-white transition hover:bg-zinc-950
-  disabled:cursor-not-allowed disabled:opacity-60 dark:bg-zinc-100/90 dark:text-zinc-950 dark:hover:bg-white`;
+const ADD_IMAGES_LABEL = 'Add images';
+const IMAGE_STATUS_LABEL = 'images';
+const SUPPORTED_IMAGES_ERROR = 'Only JPG and PNG images are supported.';
+const IMAGE_HINT_PREFIX = 'JPG or PNG only.';
+const SELECTED_LABEL = 'selected.';
+const REMOVE_LABEL = 'Remove';
 
 export function ImageUploadInput({
   files,
@@ -75,8 +74,8 @@ export function ImageUploadInput({
     labelClass,
     canAddMore ? null : disabledLabelClass,
   );
-  const statusText = `${files.length}/${maxCount} images`;
-  const iconTitle = files.length > 0 ? statusText : 'Add images';
+  const statusText = `${files.length}/${maxCount} ${IMAGE_STATUS_LABEL}`;
+  const iconTitle = files.length > 0 ? statusText : ADD_IMAGES_LABEL;
   const showIconFeedback =
     isIconVariant && (Boolean(error) || previews.length > 0);
 
@@ -94,7 +93,7 @@ export function ImageUploadInput({
     );
 
     if (validFiles.length !== selectedFiles.length) {
-      setError('Only JPG and PNG images are supported.');
+      setError(SUPPORTED_IMAGES_ERROR);
     } else {
       setError(null);
     }
@@ -111,27 +110,13 @@ export function ImageUploadInput({
     inputRef.current?.click();
   }
 
-  const fileInput = (
-    <input
-      ref={inputRef}
-      id={inputId}
-      type="file"
-      accept="image/jpeg,image/png"
-      multiple
-      className={inputClass}
-      disabled={!canAddMore}
-      tabIndex={isIconVariant ? -1 : undefined}
-      onChange={handleFilesSelected}
-    />
-  );
-
   if (isIconVariant) {
     return (
       <div className={iconWrapperClass}>
         <button
           type="button"
           className={iconButtonClass}
-          aria-label="Add images"
+          aria-label={ADD_IMAGES_LABEL}
           title={iconTitle}
           disabled={!canAddMore}
           onClick={openFilePicker}
@@ -143,9 +128,19 @@ export function ImageUploadInput({
             </span>
           )}
         </button>
-        {fileInput}
+        <input
+          ref={inputRef}
+          id={inputId}
+          type="file"
+          accept="image/jpeg,image/png"
+          multiple
+          className={inputClass}
+          disabled={!canAddMore}
+          tabIndex={-1}
+          onChange={handleFilesSelected}
+        />
 
-        <span className="sr-only" aria-live="polite">
+        <span className={iconScreenReaderStatusClass} aria-live="polite">
           {error ?? statusText}
         </span>
 
@@ -156,27 +151,35 @@ export function ImageUploadInput({
               <>
                 <p className={iconStatusClass}>{statusText}</p>
                 <div className={iconPreviewsClass}>
-                  {previews.map((preview) => (
-                    <div
-                      key={`${preview.file.name}-${preview.url}`}
-                      className={iconPreviewItemClass}
-                    >
-                      <img
-                        src={preview.url}
-                        alt={preview.file.name}
-                        className={iconPreviewImageClass}
-                      />
-                      <button
-                        type="button"
-                        className={iconRemoveButtonClass}
-                        aria-label={`Remove ${preview.file.name}`}
-                        onClick={() => removeFile(preview.file)}
-                        disabled={disabled}
+                  {previews.map((preview) => {
+                    const removeAriaLabel = `${REMOVE_LABEL} ${preview.file.name}`;
+
+                    function removePreviewFile() {
+                      removeFile(preview.file);
+                    }
+
+                    return (
+                      <div
+                        key={`${preview.file.name}-${preview.url}`}
+                        className={iconPreviewItemClass}
                       >
-                        x
-                      </button>
-                    </div>
-                  ))}
+                        <img
+                          src={preview.url}
+                          alt={preview.file.name}
+                          className={iconPreviewImageClass}
+                        />
+                        <button
+                          type="button"
+                          className={iconRemoveButtonClass}
+                          aria-label={removeAriaLabel}
+                          onClick={removePreviewFile}
+                          disabled={disabled}
+                        >
+                          x
+                        </button>
+                      </div>
+                    );
+                  })}
                 </div>
               </>
             )}
@@ -193,39 +196,54 @@ export function ImageUploadInput({
         htmlFor={inputId}
         aria-disabled={!canAddMore}
       >
-        Add images
+        {ADD_IMAGES_LABEL}
       </label>
-      {fileInput}
+      <input
+        ref={inputRef}
+        id={inputId}
+        type="file"
+        accept="image/jpeg,image/png"
+        multiple
+        className={inputClass}
+        disabled={!canAddMore}
+        onChange={handleFilesSelected}
+      />
       <p className={hintClass}>
-        JPG or PNG only. {files.length}/{maxCount} selected.
+        {IMAGE_HINT_PREFIX} {files.length}/{maxCount} {SELECTED_LABEL}
       </p>
       {error && <p className={errorClass}>{error}</p>}
 
       {previews.length > 0 && (
         <div className={previewsClass}>
-          {previews.map((preview) => (
-            <div
-              key={`${preview.file.name}-${preview.url}`}
-              className={previewItemClass}
-            >
-              <img
-                src={preview.url}
-                alt={preview.file.name}
-                className={previewImageClass}
-              />
-              <div className={removeButtonClass}>
-                <Button
-                  type="button"
-                  variant="secondary"
-                  size="sm"
-                  onClick={() => removeFile(preview.file)}
-                  disabled={disabled}
-                >
-                  Remove
-                </Button>
+          {previews.map((preview) => {
+            function removePreviewFile() {
+              removeFile(preview.file);
+            }
+
+            return (
+              <div
+                key={`${preview.file.name}-${preview.url}`}
+                className={previewItemClass}
+              >
+                <img
+                  src={preview.url}
+                  alt={preview.file.name}
+                  className={previewImageClass}
+                />
+                <div className={removeButtonClass}>
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    size="sm"
+                    onClick={removePreviewFile}
+                    disabled={disabled}
+                  >
+                    {REMOVE_LABEL}
+                  </Button>
+                </div>
               </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       )}
     </div>

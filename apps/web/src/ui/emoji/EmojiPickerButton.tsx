@@ -6,25 +6,22 @@ import {
   useState,
 } from 'react';
 import { EmojiPickerPopover } from './EmojiPickerPopover';
+import {
+  wrapperClass,
+  triggerClass,
+  popoverWrapperClass,
+} from '../../styles/ui/emoji/EmojiPickerButton';
 
 type Props = {
   disabled?: boolean;
   onEmojiSelect: (emoji: string) => void;
 };
 
-const wrapperClass = 'relative inline-flex shrink-0';
-
-const triggerClass = `inline-flex h-9 w-9 items-center justify-center rounded-full border border-zinc-300 
-  bg-white text-base leading-none text-zinc-700 transition hover:bg-zinc-50 disabled:cursor-not-allowed 
-  disabled:opacity-60 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800`;
-
-const popoverWrapperClass =
-  'fixed left-2 right-2 z-50 w-auto max-w-[calc(100vw-1rem)] sm:absolute sm:bottom-full sm:left-0 sm:right-auto sm:mb-2 sm:w-[min(22rem,calc(100vw-2rem))] sm:max-w-none';
-
 const desktopPopoverQuery = '(min-width: 640px)';
 const mobileViewportMargin = 8;
 const mobilePopoverGap = 8;
 const estimatedPopoverHeight = 378;
+const ADD_EMOJI_LABEL = 'Add emoji';
 
 function isDesktopPopoverViewport() {
   return (
@@ -134,7 +131,7 @@ export function EmojiPickerButton({ disabled = false, onEmojiSelect }: Props) {
     <div ref={wrapperRef} className={wrapperClass}>
       <button
         aria-expanded={isOpen}
-        aria-label="Add emoji"
+        aria-label={ADD_EMOJI_LABEL}
         className={triggerClass}
         disabled={disabled}
         onClick={togglePopover}

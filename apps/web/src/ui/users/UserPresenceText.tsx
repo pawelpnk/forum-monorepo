@@ -1,16 +1,17 @@
 import { formatLastSeen } from '../../utils/users/formatLastSeen';
+import { textClass } from '../../styles/ui/users/UserPresenceText';
 
 type Props = {
   online: boolean;
   lastSeenAt: string | null;
 };
 
-const textClass = 'text-sm text-zinc-600 dark:text-zinc-400';
+const ONLINE_LABEL = 'Online';
 
 export function UserPresenceText({ online, lastSeenAt }: Props) {
   return (
     <p className={textClass}>
-      {online ? 'Online' : formatLastSeen(lastSeenAt)}
+      {online ? ONLINE_LABEL : formatLastSeen(lastSeenAt)}
     </p>
   );
 }

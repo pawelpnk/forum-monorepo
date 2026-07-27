@@ -8,6 +8,18 @@ import {
 import type { UploadAvatarCrop } from '@forum/shared';
 import { createPreviewUrl, revokePreviewUrl } from '../../helpers/filePreviews';
 import { Button } from '../primitives/button/Button';
+import {
+  backdropClass,
+  dialogClass,
+  titleClass,
+  previewWrapperClass,
+  previewClass,
+  previewImageClass,
+  controlsClass,
+  controlLabelClass,
+  rangeClass,
+  actionsClass,
+} from '../../styles/ui/media/AvatarCropModal';
 
 type Props = {
   file: File | null;
@@ -22,20 +34,14 @@ type ImageSize = {
 };
 
 const previewSize = 160;
-
-const backdropClass =
-  'fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4';
-const dialogClass =
-  'w-full max-w-lg rounded-xl bg-white p-5 shadow-2xl dark:bg-zinc-950';
-const titleClass = 'text-lg font-semibold text-zinc-950 dark:text-zinc-50';
-const previewWrapperClass = 'mt-4 flex justify-center';
-const previewClass =
-  'relative h-40 w-40 overflow-hidden rounded-full border border-zinc-200 bg-zinc-100 dark:border-zinc-800 dark:bg-zinc-900';
-const previewImageClass = 'absolute left-0 top-0 max-w-none select-none';
-const controlsClass = 'mt-4 space-y-3';
-const controlLabelClass = 'block text-sm text-zinc-700 dark:text-zinc-300';
-const rangeClass = 'mt-1 w-full';
-const actionsClass = 'mt-5 flex justify-end gap-2';
+const CROP_AVATAR_TITLE = 'Crop avatar';
+const AVATAR_CROP_PREVIEW_ALT = 'Avatar crop preview';
+const ZOOM_LABEL = 'Zoom';
+const HORIZONTAL_POSITION_LABEL = 'Horizontal position';
+const VERTICAL_POSITION_LABEL = 'Vertical position';
+const CANCEL_LABEL = 'Cancel';
+const UPLOADING_LABEL = 'Uploading...';
+const SAVE_AVATAR_LABEL = 'Save avatar';
 
 export function AvatarCropModal({
   file,
@@ -111,6 +117,14 @@ export function AvatarCropModal({
     setCropY((current) => clamp(current, 0, nextMaxY));
   }
 
+  function handleCropXChange(event: ChangeEvent<HTMLInputElement>) {
+    setCropX(Number(event.target.value));
+  }
+
+  function handleCropYChange(event: ChangeEvent<HTMLInputElement>) {
+    setCropY(Number(event.target.value));
+  }
+
   function confirmCrop() {
     onConfirm({
       crop_x: resolvedCropX,
@@ -123,13 +137,13 @@ export function AvatarCropModal({
   return (
     <div className={backdropClass} role="dialog" aria-modal="true">
       <div className={dialogClass}>
-        <h2 className={titleClass}>Crop avatar</h2>
+        <h2 className={titleClass}>{CROP_AVATAR_TITLE}</h2>
 
         <div className={previewWrapperClass}>
           <div className={previewClass}>
             <img
               src={objectUrl}
-              alt="Avatar crop preview"
+              alt={AVATAR_CROP_PREVIEW_ALT}
               className={previewImageClass}
               style={previewImageStyle}
               draggable={false}
@@ -140,7 +154,7 @@ export function AvatarCropModal({
 
         <div className={controlsClass}>
           <label className={controlLabelClass}>
-            Zoom
+            {ZOOM_LABEL}
             <input
               type="range"
               min="0.25"
@@ -154,27 +168,27 @@ export function AvatarCropModal({
           </label>
 
           <label className={controlLabelClass}>
-            Horizontal position
+            {HORIZONTAL_POSITION_LABEL}
             <input
               type="range"
               min="0"
               max={maxX}
               value={resolvedCropX}
               className={rangeClass}
-              onChange={(event) => setCropX(Number(event.target.value))}
+              onChange={handleCropXChange}
               disabled={!imageSize || maxX === 0}
             />
           </label>
 
           <label className={controlLabelClass}>
-            Vertical position
+            {VERTICAL_POSITION_LABEL}
             <input
               type="range"
               min="0"
               max={maxY}
               value={resolvedCropY}
               className={rangeClass}
-              onChange={(event) => setCropY(Number(event.target.value))}
+              onChange={handleCropYChange}
               disabled={!imageSize || maxY === 0}
             />
           </label>
@@ -182,10 +196,10 @@ export function AvatarCropModal({
 
         <div className={actionsClass}>
           <Button variant="secondary" onClick={onCancel} disabled={isPending}>
-            Cancel
+            {CANCEL_LABEL}
           </Button>
           <Button onClick={confirmCrop} disabled={isPending || !imageSize}>
-            {isPending ? 'Uploading...' : 'Save avatar'}
+            {isPending ? UPLOADING_LABEL : SAVE_AVATAR_LABEL}
           </Button>
         </div>
       </div>

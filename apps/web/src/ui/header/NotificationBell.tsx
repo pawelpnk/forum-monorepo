@@ -14,59 +14,42 @@ import { useAuthAccess } from '../auth/useAuthAccess';
 import { BellIcon } from '../icons';
 import { Button } from '../primitives/button/Button';
 import { ErrorState } from '../feedback/ErrorState';
+import { joinClasses } from '../../helpers/joinClasses';
+import {
+  wrapperClass,
+  bellButtonClass,
+  badgeClass,
+  panelClass,
+  panelHeaderClass,
+  panelTitleClass,
+  listClass,
+  emptyClass,
+  itemBaseClass,
+  unreadItemClass,
+  readItemClass,
+  itemTextClass,
+  itemTitleClass,
+  itemBodyClass,
+  itemMetaClass,
+  itemHeaderClass,
+  actorLinkClass,
+  openButtonClass,
+  footerActionsClass,
+  viewAllLinkClass,
+} from '../../styles/ui/header/NotificationBell';
 
 const notificationPreviewLimit = 5;
-
-const wrapperClass = 'relative';
-
-const bellButtonClass = `relative inline-flex h-9 w-9 items-center justify-center rounded-md border border-zinc-300 bg-white text-zinc-800
-  transition hover:bg-zinc-50 hover:text-zinc-950 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-100 dark:hover:bg-zinc-800`;
-
-const badgeClass =
-  'absolute -right-1 -top-1 inline-flex min-w-5 justify-center rounded-full bg-rose-600 px-1.5 py-0.5 text-[11px] font-semibold leading-none text-white';
-
-const panelClass = `fixed left-2 right-2 top-[4.5rem] z-50 w-auto max-w-[calc(100vw-1rem)] rounded-2xl border border-zinc-200 
-  bg-white p-4 shadow-xl dark:border-zinc-800 dark:bg-zinc-950 sm:absolute sm:left-auto sm:right-0 sm:top-full sm:mt-3 sm:w-96 
-  sm:max-w-[calc(100vw-2rem)]`;
-
-const panelHeaderClass = 'flex items-center justify-between gap-3';
-
-const panelTitleClass = 'text-sm font-semibold text-zinc-950 dark:text-zinc-50';
-
-const listClass = 'mt-4 space-y-2';
-
-const emptyClass =
-  'mt-4 rounded-xl border border-dashed border-zinc-200 p-4 text-sm text-zinc-500 dark:border-zinc-800 dark:text-zinc-400';
-
-const itemBaseClass = 'w-full rounded-xl border p-3 text-left transition';
-
-const unreadItemClass =
-  'border-zinc-300 bg-zinc-50 hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-900 dark:hover:bg-zinc-800';
-
-const readItemClass =
-  'border-zinc-200 bg-white hover:bg-zinc-50 dark:border-zinc-800 dark:bg-zinc-950 dark:hover:bg-zinc-900';
-
-const itemTextClass = 'min-w-0';
-
-const itemTitleClass =
-  'break-words text-sm font-medium text-zinc-900 dark:text-zinc-100';
-
-const itemBodyClass =
-  'mt-1 break-words text-sm text-zinc-600 dark:text-zinc-400';
-
-const itemMetaClass = 'mt-2 text-xs text-zinc-500 dark:text-zinc-500';
-
-const itemHeaderClass = 'flex items-start justify-between gap-3';
-
-const actorLinkClass =
-  'break-all text-sm font-medium text-sky-700 transition hover:text-sky-800 dark:text-sky-300 dark:hover:text-sky-200';
-
-const openButtonClass = 'shrink-0 text-left';
-
-const footerActionsClass = 'mt-3 flex items-center justify-between gap-3';
-
-const viewAllLinkClass =
-  'text-sm font-medium text-sky-700 transition hover:text-sky-800 dark:text-sky-300 dark:hover:text-sky-200';
+const NOTIFICATIONS_LABEL = 'Notifications';
+const UNREAD_LABEL = 'unread';
+const MARKING_LABEL = 'Marking...';
+const MARK_ALL_AS_READ_LABEL = 'Mark all as read';
+const LOADING_NOTIFICATIONS_LABEL = 'Loading notifications...';
+const NO_NOTIFICATIONS_LABEL = 'No notifications yet.';
+const OPEN_LABEL = 'Open';
+const UNREAD_STATUS_LABEL = 'Unread';
+const READ_STATUS_LABEL = 'Read';
+const VIEW_ALL_NOTIFICATIONS_LABEL = 'View all notifications';
+const CLOSE_LABEL = 'Close';
 
 export function NotificationBell() {
   const navigate = useNavigate();
@@ -93,6 +76,12 @@ export function NotificationBell() {
     unreadCount.error ??
     markRead.error ??
     markAllRead.error;
+  const bellAriaLabel = hasUnread
+    ? `${NOTIFICATIONS_LABEL}, ${unreadTotal} ${UNREAD_LABEL}`
+    : NOTIFICATIONS_LABEL;
+  const markAllReadButtonLabel = markAllRead.isPending
+    ? MARKING_LABEL
+    : MARK_ALL_AS_READ_LABEL;
 
   useEffect(() => {
     if (!open) return;
@@ -171,16 +160,26 @@ export function NotificationBell() {
     setOpen(false);
   }
 
+  function togglePanel() {
+    setOpen((current) => !current);
+  }
+
+  function closePanel() {
+    setOpen(false);
+  }
+
+  function markAllNotificationsRead() {
+    markAllRead.mutate();
+  }
+
   return (
     <div ref={wrapperRef} className={wrapperClass}>
       <button
         type="button"
         className={bellButtonClass}
-        aria-label={
-          hasUnread ? `Notifications, ${unreadTotal} unread` : 'Notifications'
-        }
+        aria-label={bellAriaLabel}
         aria-expanded={open}
-        onClick={() => setOpen((current) => !current)}
+        onClick={togglePanel}
       >
         <BellIcon />
         {hasUnread && <span className={badgeClass}>{unreadTotal}</span>}
@@ -189,16 +188,16 @@ export function NotificationBell() {
       {open && (
         <div className={panelClass}>
           <div className={panelHeaderClass}>
-            <h2 className={panelTitleClass}>Notifications</h2>
+            <h2 className={panelTitleClass}>{NOTIFICATIONS_LABEL}</h2>
 
             {hasUnread && (
               <Button
                 variant="secondary"
                 size="sm"
-                onClick={() => markAllRead.mutate()}
+                onClick={markAllNotificationsRead}
                 disabled={markAllRead.isPending}
               >
-                {markAllRead.isPending ? 'Marking...' : 'Mark all as read'}
+                {markAllReadButtonLabel}
               </Button>
             )}
           </div>
@@ -206,60 +205,71 @@ export function NotificationBell() {
           {error && <ErrorState error={error} />}
 
           {!error && notifications.isLoading && (
-            <div className={emptyClass}>Loading notifications...</div>
+            <div className={emptyClass}>{LOADING_NOTIFICATIONS_LABEL}</div>
           )}
 
           {!error && !notifications.isLoading && items.length === 0 && (
-            <div className={emptyClass}>No notifications yet.</div>
+            <div className={emptyClass}>{NO_NOTIFICATIONS_LABEL}</div>
           )}
 
           {!error && !notifications.isLoading && items.length > 0 && (
             <ul className={listClass}>
-              {items.map((notification) => (
-                <li key={notification.id}>
-                  <div
-                    className={`${itemBaseClass} ${
-                      notification.read_at === null
-                        ? unreadItemClass
-                        : readItemClass
-                    }`}
-                  >
-                    <div className={itemHeaderClass}>
-                      <div className={itemTextClass}>
-                        <Link
-                          to="/users/$username"
-                          params={{ username: notification.actor.username }}
-                          className={actorLinkClass}
-                        >
-                          {notification.actor.username}
-                        </Link>
-                        <div className={itemTitleClass}>
-                          {describeNotification(notification)}
+              {items.map((notification) => {
+                const isUnread = notification.read_at === null;
+                const itemClasses = joinClasses(
+                  itemBaseClass,
+                  isUnread ? unreadItemClass : readItemClass,
+                );
+                const actorParams = {
+                  username: notification.actor.username,
+                };
+                const notificationExcerpt = excerptFor(notification);
+                const notificationStatusLabel = isUnread
+                  ? UNREAD_STATUS_LABEL
+                  : READ_STATUS_LABEL;
+
+                function openNotification() {
+                  void handleNotificationClick(notification);
+                }
+
+                return (
+                  <li key={notification.id}>
+                    <div className={itemClasses}>
+                      <div className={itemHeaderClass}>
+                        <div className={itemTextClass}>
+                          <Link
+                            to="/users/$username"
+                            params={actorParams}
+                            className={actorLinkClass}
+                          >
+                            {notification.actor.username}
+                          </Link>
+                          <div className={itemTitleClass}>
+                            {describeNotification(notification)}
+                          </div>
                         </div>
+                        <Button
+                          variant="secondary"
+                          size="sm"
+                          className={openButtonClass}
+                          onClick={openNotification}
+                          disabled={markRead.isPending}
+                        >
+                          {OPEN_LABEL}
+                        </Button>
                       </div>
-                      <Button
-                        variant="secondary"
-                        size="sm"
-                        className={openButtonClass}
-                        onClick={() =>
-                          void handleNotificationClick(notification)
-                        }
-                        disabled={markRead.isPending}
-                      >
-                        Open
-                      </Button>
-                    </div>
-                    {excerptFor(notification) && (
-                      <div className={itemBodyClass}>
-                        {excerptFor(notification)}
+                      {notificationExcerpt && (
+                        <div className={itemBodyClass}>
+                          {notificationExcerpt}
+                        </div>
+                      )}
+                      <div className={itemMetaClass}>
+                        {notificationStatusLabel}
                       </div>
-                    )}
-                    <div className={itemMetaClass}>
-                      {notification.read_at === null ? 'Unread' : 'Read'}
                     </div>
-                  </div>
-                </li>
-              ))}
+                  </li>
+                );
+              })}
             </ul>
           )}
 
@@ -267,16 +277,12 @@ export function NotificationBell() {
             <Link
               to="/notifications"
               className={viewAllLinkClass}
-              onClick={() => setOpen(false)}
+              onClick={closePanel}
             >
-              View all notifications
+              {VIEW_ALL_NOTIFICATIONS_LABEL}
             </Link>
-            <Button
-              variant="secondary"
-              size="sm"
-              onClick={() => setOpen(false)}
-            >
-              Close
+            <Button variant="secondary" size="sm" onClick={closePanel}>
+              {CLOSE_LABEL}
             </Button>
           </div>
         </div>

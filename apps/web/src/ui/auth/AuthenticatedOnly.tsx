@@ -6,6 +6,8 @@ type Props = {
   children: ReactNode;
 };
 
+const LOADING_SESSION_LABEL = 'Loading session...';
+
 export function AuthenticatedOnly({ children }: Props) {
   const navigate = useNavigate();
   const { status } = useAuth();
@@ -17,7 +19,7 @@ export function AuthenticatedOnly({ children }: Props) {
   }, [status, navigate]);
 
   if (status === 'bootstrapping' || status === 'idle') {
-    return <div>Loading session...</div>;
+    return <div>{LOADING_SESSION_LABEL}</div>;
   }
 
   if (status !== 'authenticated') {
