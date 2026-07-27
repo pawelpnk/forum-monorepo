@@ -33,7 +33,15 @@ type ImageSize = {
   height: number;
 };
 
-const previewSize = 160;
+const PREVIEW_SIZE = 160;
+const MIN_CROP_SIZE = 1;
+const INITIAL_CROP_SIZE_RATIO = 1;
+const MIN_CROP_POSITION = 0;
+const CENTER_OFFSET_DIVISOR = 2;
+const ZOOM_MIN_VALUE = '0.25';
+const ZOOM_MAX_VALUE = '1';
+const ZOOM_STEP_VALUE = '0.01';
+const POSITION_MIN_VALUE = String(MIN_CROP_POSITION);
 const CROP_AVATAR_TITLE = 'Crop avatar';
 const AVATAR_CROP_PREVIEW_ALT = 'Avatar crop preview';
 const ZOOM_LABEL = 'Zoom';
@@ -50,9 +58,9 @@ export function AvatarCropModal({
   onConfirm,
 }: Props) {
   const [imageSize, setImageSize] = useState<ImageSize | null>(null);
-  const [cropSizeRatio, setCropSizeRatio] = useState(1);
-  const [cropX, setCropX] = useState(0);
-  const [cropY, setCropY] = useState(0);
+  const [cropSizeRatio, setCropSizeRatio] = useState(INITIAL_CROP_SIZE_RATIO);
+  const [cropX, setCropX] = useState(MIN_CROP_POSITION);
+  const [cropY, setCropY] = useState(MIN_CROP_POSITION);
   const objectUrl = useMemo(
     () => (file ? createPreviewUrl(file) : null),
     [file],
@@ -69,13 +77,20 @@ export function AvatarCropModal({
 
   const maxCropSize = imageSize
     ? Math.min(imageSize.width, imageSize.height)
-    : 1;
-  const resolvedCropSize = Math.max(1, Math.round(cropSizeRatio * maxCropSize));
-  const maxX = imageSize ? Math.max(imageSize.width - resolvedCropSize, 0) : 0;
-  const maxY = imageSize ? Math.max(imageSize.height - resolvedCropSize, 0) : 0;
-  const resolvedCropX = clamp(cropX, 0, maxX);
-  const resolvedCropY = clamp(cropY, 0, maxY);
-  const previewScale = previewSize / resolvedCropSize;
+    : MIN_CROP_SIZE;
+  const resolvedCropSize = Math.max(
+    MIN_CROP_SIZE,
+    Math.round(cropSizeRatio * maxCropSize),
+  );
+  const maxX = imageSize
+    ? Math.max(imageSize.width - resolvedCropSize, MIN_CROP_POSITION)
+    : MIN_CROP_POSITION;
+  const maxY = imageSize
+    ? Math.max(imageSize.height - resolvedCropSize, MIN_CROP_POSITION)
+    : MIN_CROP_POSITION;
+  const resolvedCropX = clamp(cropX, MIN_CROP_POSITION, maxX);
+  const resolvedCropY = clamp(cropY, MIN_CROP_POSITION, maxY);
+  const previewScale = PREVIEW_SIZE / resolvedCropSize;
   const previewImageStyle = imageSize
     ? {
         width: `${imageSize.width * previewScale}px`,
@@ -85,8 +100,15 @@ export function AvatarCropModal({
         }px)`,
       }
     : undefined;
+  const cropControlsDisabled = !imageSize;
+  const horizontalPositionDisabled = !imageSize || maxX === MIN_CROP_POSITION;
+  const verticalPositionDisabled = !imageSize || maxY === MIN_CROP_POSITION;
+  const saveAvatarDisabled = isPending || !imageSize;
+  const saveAvatarButtonLabel = isPending ? UPLOADING_LABEL : SAVE_AVATAR_LABEL;
 
-  const isPendingButtonLabel = isPending ? UPLOADING_LABEL : SAVE_AVATAR_LABEL;
+  function clamp(value: number, min: number, max: number) {
+    return Math.min(Math.max(value, min), max);
+  }
 
   function handleImageLoad(event: SyntheticEvent<HTMLImageElement>) {
     const nextSize = {
@@ -96,27 +118,37 @@ export function AvatarCropModal({
     const nextCropSize = Math.min(nextSize.width, nextSize.height);
 
     setImageSize(nextSize);
-    setCropSizeRatio(1);
-    setCropX(Math.max(0, Math.floor((nextSize.width - nextCropSize) / 2)));
-    setCropY(Math.max(0, Math.floor((nextSize.height - nextCropSize) / 2)));
+    setCropSizeRatio(INITIAL_CROP_SIZE_RATIO);
+    setCropX(
+      Math.max(
+        MIN_CROP_POSITION,
+        Math.floor((nextSize.width - nextCropSize) / CENTER_OFFSET_DIVISOR),
+      ),
+    );
+    setCropY(
+      Math.max(
+        MIN_CROP_POSITION,
+        Math.floor((nextSize.height - nextCropSize) / CENTER_OFFSET_DIVISOR),
+      ),
+    );
   }
 
   function handleCropSizeChange(event: ChangeEvent<HTMLInputElement>) {
     const nextCropSizeRatio = Number(event.target.value);
     const nextCropSize = Math.max(
-      1,
+      MIN_CROP_SIZE,
       Math.round(nextCropSizeRatio * maxCropSize),
     );
     const nextMaxX = imageSize
-      ? Math.max(imageSize.width - nextCropSize, 0)
-      : 0;
+      ? Math.max(imageSize.width - nextCropSize, MIN_CROP_POSITION)
+      : MIN_CROP_POSITION;
     const nextMaxY = imageSize
-      ? Math.max(imageSize.height - nextCropSize, 0)
-      : 0;
+      ? Math.max(imageSize.height - nextCropSize, MIN_CROP_POSITION)
+      : MIN_CROP_POSITION;
 
     setCropSizeRatio(nextCropSizeRatio);
-    setCropX((current) => clamp(current, 0, nextMaxX));
-    setCropY((current) => clamp(current, 0, nextMaxY));
+    setCropX((current) => clamp(current, MIN_CROP_POSITION, nextMaxX));
+    setCropY((current) => clamp(current, MIN_CROP_POSITION, nextMaxY));
   }
 
   function handleCropXChange(event: ChangeEvent<HTMLInputElement>) {
@@ -159,13 +191,13 @@ export function AvatarCropModal({
             {ZOOM_LABEL}
             <input
               type="range"
-              min="0.25"
-              max="1"
-              step="0.01"
+              min={ZOOM_MIN_VALUE}
+              max={ZOOM_MAX_VALUE}
+              step={ZOOM_STEP_VALUE}
               value={cropSizeRatio}
               className={rangeClass}
               onChange={handleCropSizeChange}
-              disabled={!imageSize}
+              disabled={cropControlsDisabled}
             />
           </label>
 
@@ -173,12 +205,12 @@ export function AvatarCropModal({
             {HORIZONTAL_POSITION_LABEL}
             <input
               type="range"
-              min="0"
+              min={POSITION_MIN_VALUE}
               max={maxX}
               value={resolvedCropX}
               className={rangeClass}
               onChange={handleCropXChange}
-              disabled={!imageSize || maxX === 0}
+              disabled={horizontalPositionDisabled}
             />
           </label>
 
@@ -186,12 +218,12 @@ export function AvatarCropModal({
             {VERTICAL_POSITION_LABEL}
             <input
               type="range"
-              min="0"
+              min={POSITION_MIN_VALUE}
               max={maxY}
               value={resolvedCropY}
               className={rangeClass}
               onChange={handleCropYChange}
-              disabled={!imageSize || maxY === 0}
+              disabled={verticalPositionDisabled}
             />
           </label>
         </div>
@@ -200,15 +232,11 @@ export function AvatarCropModal({
           <Button variant="secondary" onClick={onCancel} disabled={isPending}>
             {CANCEL_LABEL}
           </Button>
-          <Button onClick={confirmCrop} disabled={isPending || !imageSize}>
-            {isPendingButtonLabel}
+          <Button onClick={confirmCrop} disabled={saveAvatarDisabled}>
+            {saveAvatarButtonLabel}
           </Button>
         </div>
       </div>
     </div>
   );
-}
-
-function clamp(value: number, min: number, max: number) {
-  return Math.min(Math.max(value, min), max);
 }
