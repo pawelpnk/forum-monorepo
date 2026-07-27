@@ -20,30 +20,26 @@ class DemoEmailsController < ApplicationController
   end
 
   def show
-    render_demo_email(demo_email)
-  end
+    demo_email = DemoEmails::FindQuery.new(user: current_user, id: params[:id]).call
 
-  def read
-    read_email = DemoEmails::MarkReadService.new(
-      user: current_user,
-      id: params[:id]
-    ).call
-
-    render_demo_email(read_email)
-  end
-
-  private
-
-  def demo_email
-    @demo_email ||= DemoEmails::FindQuery.new(user: current_user, id: params[:id]).call
-  end
-
-  def render_demo_email(email)
     render_payload(
       {
         demo_email: serialize_as_hash(
           blueprint: DemoEmailBlueprint,
-          value: email
+          value: demo_email
+        )
+      }
+    )
+  end
+
+  def read
+    demo_email = DemoEmails::MarkReadService.new(user: current_user, id: params[:id]).call
+
+    render_payload(
+      {
+        demo_email: serialize_as_hash(
+          blueprint: DemoEmailBlueprint,
+          value: demo_email
         )
       }
     )

@@ -7,7 +7,7 @@ module Reports
 
     def call
       find_reportable
-      raise_if_reporting_own_content!
+      validate_report
       build_report
       save_report!
       notify_admins
@@ -34,10 +34,11 @@ module Reports
       attributes[:reportable_id]
     end
 
-    def raise_if_reporting_own_content!
-      return unless reportable.user_id == reporter.id
-
-      raise ForbiddenError, 'You cannot report your own content'
+    def validate_report
+      Reports::CreateValidator.new(
+        reporter: reporter,
+        reportable: reportable
+      ).call
     end
 
     def build_report
@@ -59,32 +60,18 @@ module Reports
     def save_report!
       report.save!
     rescue ActiveRecord::RecordInvalid => e
-      raise duplicate_report_error(e.record) if duplicate_report_error?(e.record)
+      raise Reports::DuplicateReportError.new(record: e.record) if duplicate_report_error?(e.record)
 
       raise
     rescue ActiveRecord::RecordNotUnique
-      raise duplicate_report_error(report)
+      raise Reports::DuplicateReportError.new(record: report)
     end
 
     def notify_admins
-      User.admin.find_each do |admin|
-        notification = admin.received_notifications.create!(
-          actor: reporter,
-          notifiable: report,
-          kind: 'content_report',
-          metadata: notification_metadata
-        )
-        Notifications::Publisher.publish_created(notification)
-      end
-    end
-
-    def notification_metadata
-      {
-        report_id: report.id,
-        reportable_type: report.reportable_type,
-        reportable_id: report.reportable_id,
-        target_type: 'admin_report'
-      }
+      Notifications::ContentReportNotifierService.new(
+        report: report,
+        actor: reporter
+      ).call
     end
 
     def raise_not_found!
@@ -94,20 +81,6 @@ module Reports
     def duplicate_report_error?(record)
       record.errors.added?(:reporter_id, :taken, value: reporter.id) ||
         record.errors[:reporter_id].include?('has already reported this content')
-    end
-
-    def duplicate_report_error(record)
-      ValidationError.new(
-        'You have already reported this content',
-        details: duplicate_report_details(record)
-      )
-    end
-
-    def duplicate_report_details(record)
-      details = record.errors.to_hash(true)
-      return details if details.present?
-
-      { reporter_id: [ 'Reporter has already reported this content' ] }
     end
   end
 end

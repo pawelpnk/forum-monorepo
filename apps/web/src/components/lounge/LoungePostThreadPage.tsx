@@ -1,41 +1,33 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useLocation, useParams } from '@tanstack/react-router';
-import { useAuth } from '../../ui/auth/useAuth';
+import { useAuthAccess } from '../../ui/auth/useAuthAccess';
 import { EmptyState } from '../../ui/feedback/EmptyState';
 import { ErrorState } from '../../ui/feedback/ErrorState';
 import { useLoungePost } from '../../hooks/queries/lounge/useLoungePost';
+import { targetIdFromHash } from '../../utils/lounge/targetIdFromHash';
 import { LoungePostCard } from './LoungePostCard';
+import {
+  pageClass,
+  navClass,
+  backLinkClass,
+  titleClass,
+  subtitleClass,
+  listClass,
+} from '../../styles/lounge/LoungePostThreadPage';
 
-const pageClass = 'mx-auto w-full max-w-4xl';
-
-const navClass = 'mb-6';
-
-const backLinkClass =
-  'inline-flex text-sm font-medium text-sky-700 transition hover:text-sky-800 dark:text-sky-300 dark:hover:text-sky-200';
-
-const titleClass =
-  'text-2xl font-semibold tracking-tight text-zinc-950 dark:text-zinc-50';
-
-const subtitleClass = 'mt-2 text-sm text-zinc-600 dark:text-zinc-400';
-
-const listClass = 'mt-8 space-y-4';
-
-function targetIdFromHash(hash: string) {
-  const normalizedHash = hash.startsWith('#') ? hash.slice(1) : hash;
-  const match = normalizedHash.match(/^lounge-(post|reply)-(\d+)$/);
-
-  return match ? normalizedHash : null;
-}
+const BACK_TO_LOUNGE_LABEL = '← Back to Lounge';
+const LOUNGE_POST_TITLE = 'Lounge post';
+const INVALID_LOUNGE_POST_MESSAGE = 'Invalid lounge post id.';
+const LOADING_LOUNGE_POST_MESSAGE = 'Loading lounge post...';
+const LOUNGE_POST_NOT_FOUND_TITLE = 'Lounge post not found.';
 
 export function LoungePostThreadPage() {
   const location = useLocation();
   const { loungePostId } = useParams({ from: '/lounge/posts/$loungePostId' });
-  const loungePostIdNum = Number(loungePostId);
-  const loungePostIdOrNull = Number.isFinite(loungePostIdNum)
-    ? loungePostIdNum
-    : null;
-  const { status } = useAuth();
-  const isAuthenticated = status === 'authenticated';
+  const parsedLoungePostId = Number(loungePostId);
+  const hasValidLoungePostId = Number.isFinite(parsedLoungePostId);
+  const loungePostIdOrNull = hasValidLoungePostId ? parsedLoungePostId : null;
+  const { isAuthenticated } = useAuthAccess();
   const { data, isLoading, error } = useLoungePost(loungePostIdOrNull);
   const [targetElementId, setTargetElementId] = useState<string | null>(() =>
     targetIdFromHash(location.hash),
@@ -43,9 +35,16 @@ export function LoungePostThreadPage() {
   const clearTargetElement = useCallback(() => {
     setTargetElementId(null);
   }, []);
-  const targetLoungePostId = targetElementId?.startsWith('lounge-reply-')
-    ? loungePostIdOrNull
-    : null;
+  const threadNav = (
+    <nav className={navClass}>
+      <Link to="/lounge" className={backLinkClass}>
+        {BACK_TO_LOUNGE_LABEL}
+      </Link>
+    </nav>
+  );
+  const pageTitle = <h1 className={titleClass}>{LOUNGE_POST_TITLE}</h1>;
+  const targetIsReply = targetElementId?.startsWith('lounge-reply-') ?? false;
+  const targetLoungePostId = targetIsReply ? loungePostIdOrNull : null;
 
   useEffect(() => {
     const frameId = window.requestAnimationFrame(() => {
@@ -60,9 +59,9 @@ export function LoungePostThreadPage() {
   if (!loungePostIdOrNull) {
     return (
       <div className={pageClass}>
-        <ThreadNav />
-        <h1 className={titleClass}>Lounge post</h1>
-        <p className={subtitleClass}>Invalid lounge post id.</p>
+        {threadNav}
+        {pageTitle}
+        <p className={subtitleClass}>{INVALID_LOUNGE_POST_MESSAGE}</p>
       </div>
     );
   }
@@ -70,9 +69,9 @@ export function LoungePostThreadPage() {
   if (isLoading) {
     return (
       <div className={pageClass}>
-        <ThreadNav />
-        <h1 className={titleClass}>Lounge post</h1>
-        <p className={subtitleClass}>Loading lounge post...</p>
+        {threadNav}
+        {pageTitle}
+        <p className={subtitleClass}>{LOADING_LOUNGE_POST_MESSAGE}</p>
       </div>
     );
   }
@@ -80,21 +79,23 @@ export function LoungePostThreadPage() {
   if (error) return <ErrorState error={error} />;
 
   if (!data) {
-    return <EmptyState title="Lounge post not found." />;
+    return <EmptyState title={LOUNGE_POST_NOT_FOUND_TITLE} />;
   }
+
+  const loungePost = data.lounge_post;
+  const loungePostElementId = `lounge-post-${loungePost.id}`;
+  const isPostHighlighted = targetElementId === loungePostElementId;
 
   return (
     <div className={pageClass}>
-      <ThreadNav />
-      <h1 className={titleClass}>Lounge post</h1>
+      {threadNav}
+      {pageTitle}
       <ul className={listClass}>
         <LoungePostCard
-          key={data.lounge_post.id}
+          key={loungePost.id}
           isAuthenticated={isAuthenticated}
-          isHighlighted={
-            targetElementId === `lounge-post-${data.lounge_post.id}`
-          }
-          post={data.lounge_post}
+          isHighlighted={isPostHighlighted}
+          post={loungePost}
           targetElementId={targetElementId}
           targetLoungePostId={targetLoungePostId}
           defaultRepliesExpanded
@@ -102,15 +103,5 @@ export function LoungePostThreadPage() {
         />
       </ul>
     </div>
-  );
-}
-
-function ThreadNav() {
-  return (
-    <nav className={navClass}>
-      <Link to="/lounge" className={backLinkClass}>
-        ← Back to Lounge
-      </Link>
-    </nav>
   );
 }

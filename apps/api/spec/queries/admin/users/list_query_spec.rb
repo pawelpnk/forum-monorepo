@@ -19,16 +19,48 @@ RSpec.describe Admin::Users::ListQuery do
 
     context 'with user restrictions' do
       let(:restricted_user) { create(:user, username: 'restricted') }
-      let(:loaded_user) { result.find { |user| user.id == restricted_user.id } }
-      let(:restriction) { create(:user_restriction, :revoked, user: restricted_user) }
 
-      before { restriction }
+      let(:active_restriction) do
+        create(
+          :user_restriction,
+          user: restricted_user,
+          revoked_at: nil,
+          starts_at: 1.day.ago,
+          expires_at: 1.day.from_now
+        )
+      end
 
-      it { expect(loaded_user.association(:user_restrictions)).to be_loaded }
+      let(:revoked_restriction) do
+        create(:user_restriction, :revoked, user: restricted_user)
+      end
 
-      it { expect(loaded_user.user_restrictions.first.association(:moderator)).to be_loaded }
+      let(:loaded_user) do
+        result.find { |user| user.id == restricted_user.id }
+      end
 
-      it { expect(loaded_user.user_restrictions.first.association(:revoked_by)).to be_loaded }
+      before do
+        active_restriction
+        revoked_restriction
+      end
+
+      it { expect(loaded_user.association(:active_user_restrictions)).to be_loaded }
+
+      it 'loads only active restrictions' do
+        expect(loaded_user.active_user_restrictions)
+          .to contain_exactly(active_restriction)
+      end
+
+      it 'preloads moderator association' do
+        expect(
+          loaded_user.active_user_restrictions.first.association(:moderator)
+        ).to be_loaded
+      end
+
+      it 'preloads revoked_by association' do
+        expect(
+          loaded_user.active_user_restrictions.first.association(:revoked_by)
+        ).to be_loaded
+      end
     end
   end
 end

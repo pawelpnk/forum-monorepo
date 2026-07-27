@@ -1,6 +1,12 @@
 import type { MouseEvent } from 'react';
 import type { BookmarkItem } from '@forum/shared';
 import { ProfileBookmarkItem } from './ProfileBookmarkItem';
+import {
+  sectionClass,
+  sectionTitleClass,
+  itemListClass,
+  emptyClass,
+} from '../../styles/profile/ProfileBookmarkSection';
 
 type Props = {
   isPending: boolean;
@@ -10,14 +16,7 @@ type Props = {
   title: string;
 };
 
-const sectionClass = 'space-y-3';
-
-const sectionTitleClass =
-  'text-base font-semibold text-zinc-950 dark:text-zinc-50';
-
-const itemListClass = 'space-y-2';
-
-const emptyClass = 'text-sm text-zinc-500 dark:text-zinc-500';
+const EMPTY_BOOKMARKS_LABEL = 'Nothing saved yet.';
 
 export function ProfileBookmarkSection({
   isPending,
@@ -42,7 +41,7 @@ export function ProfileBookmarkSection({
           ))}
         </ul>
       ) : (
-        <p className={emptyClass}>Nothing saved yet.</p>
+        <p className={emptyClass}>{EMPTY_BOOKMARKS_LABEL}</p>
       )}
     </section>
   );

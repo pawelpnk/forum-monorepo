@@ -16,13 +16,7 @@ module Subscriptions
     attr_reader :subscription, :record, :context
 
     def ensure_supported!
-      return if correct_type?
-
-      raise ArgumentError, "Unsupported subscribable: #{record.class.name}"
-    end
-
-    def correct_type?
-      record.is_a?(Topic) || record.is_a?(LoungePost)
+      Subscriptions::SupportedSubscribableValidator.new(record: record).call
     end
 
     def payload_response

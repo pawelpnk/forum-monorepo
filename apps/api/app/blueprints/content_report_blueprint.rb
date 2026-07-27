@@ -7,17 +7,18 @@ class ContentReportBlueprint < Blueprinter::Base
     fields :reviewed_at, :resolution_note
 
     field :reporter do |report, _options|
-      Users::IdentityPayloadBuilder.new(user: report.reporter).call
+      Users::IdentityPayloadBuilder.new(user: report.reporter, include_avatar: false).call
     end
 
     field :reviewed_by do |report, _options|
-      next nil unless report.reviewed_by
+      reviewer = report.reviewed_by
+      next nil unless reviewer
 
       {
-        id: report.reviewed_by.id,
-        username: report.reviewed_by.username,
-        role: report.reviewed_by.role,
-        online: report.reviewed_by.online?
+        id: reviewer.id,
+        username: reviewer.username,
+        role: reviewer.role,
+        online: reviewer.online?
       }
     end
 

@@ -43,6 +43,26 @@ RSpec.describe 'Categories::TopicsController', type: :request do
         )
       end
 
+      it 'keeps the create response shape' do
+        create_topic(headers: auth_headers)
+
+        expect_topic_shape(response_json['topic'])
+      end
+
+      it 'returns subscribed true for the auto-subscribed creator' do
+        create_topic(headers: auth_headers)
+
+        expect(response_json['topic']).to include('subscribed' => true)
+      end
+
+      it 'uses index serialization context for the create payload' do
+        allow(::Topics::IndexSerializationContextBuilder).to receive(:new).and_call_original
+
+        create_topic(headers: auth_headers)
+
+        expect_topic_serialization_context_for(Topic.last, user)
+      end
+
       it 'assigns the created topic to current_user' do
         create_topic(headers: auth_headers)
 
@@ -387,5 +407,23 @@ RSpec.describe 'Categories::TopicsController', type: :request do
 
   def delete_topic(headers: {})
     delete "/categories/#{category.id}/topics/#{topic.id}", headers: headers
+  end
+
+  def expect_topic_shape(payload)
+    expect(payload.keys).to match_array(expected_topic_keys)
+  end
+
+  def expected_topic_keys
+    %w[
+      id title category_id can_delete bookmarked can_bookmark
+      subscribed can_subscribe
+    ]
+  end
+
+  def expect_topic_serialization_context_for(topic, current_user)
+    expect(::Topics::IndexSerializationContextBuilder).to have_received(:new).with(
+      topics: [ topic ],
+      current_user: current_user
+    )
   end
 end

@@ -45,6 +45,16 @@ RSpec.describe 'Notifications', type: :request do
         ])
       end
 
+      it 'uses index payload builder and serializes returned notifications' do
+        stub_notifications_index_payload_builder([ user_notification ])
+
+        get '/notifications', params: { limit: 1 }, headers: auth_headers
+
+        expect_notifications_index_payload_builder_with(user, limit: '1')
+        expect_notification_blueprint_with([ user_notification ])
+        expect(response_json).to eq(index_response_for(user_notification))
+      end
+
       it 'returns infinite pagination metadata' do
         get '/notifications', headers: auth_headers
 
@@ -99,6 +109,15 @@ RSpec.describe 'Notifications', type: :request do
     end
 
     context 'when authenticated' do
+      it 'renders unread count response builder result' do
+        stub_unread_count_response_builder(unread_count: 7)
+
+        get '/notifications/unread_count', headers: auth_headers
+
+        expect(Notifications::UnreadCountResponseBuilder).to have_received(:new).with(user: user)
+        expect(response_json).to eq('unread_count' => 7)
+      end
+
       it 'counts only unread own notifications' do
         create(:notification, recipient: user, actor: actor, read_at: nil)
         create(:notification, recipient: user, actor: actor, read_at: 1.minute.ago)
@@ -129,6 +148,16 @@ RSpec.describe 'Notifications', type: :request do
     end
 
     context 'when authenticated' do
+      it 'uses read service and serializes returned notification' do
+        stub_notifications_read_service(notification: notification, unread_count: 2)
+
+        patch "/notifications/#{notification.id}/read", headers: auth_headers
+
+        expect_notifications_read_service_with(user, notification.id.to_s)
+        expect_notification_blueprint_with(notification)
+        expect(response_json).to eq(read_response_for(notification, unread_count: 2))
+      end
+
       it 'marks own notification as read' do
         patch "/notifications/#{notification.id}/read", headers: auth_headers
 
@@ -139,11 +168,22 @@ RSpec.describe 'Notifications', type: :request do
       it 'returns updated notification and unread_count' do
         patch "/notifications/#{notification.id}/read", headers: auth_headers
 
-        expect(response_json['notification']).to include(
-          'id' => notification.id,
-          'kind' => 'mention'
-        )
+        expect_notification_shape(response_json['notification'])
+        expect(response_json['notification']).to include('id' => notification.id, 'kind' => 'mention')
+        expect(response_json['notification']['actor']).to include('id' => actor.id, 'username' => actor.username)
         expect(response_json['unread_count']).to eq(0)
+      end
+
+      it 'preloads actor before serializing the read notification' do
+        rendered_notifications = []
+        allow(NotificationBlueprint).to receive(:render_as_hash).and_wrap_original do |method, rendered_notification, *args|
+          rendered_notifications << rendered_notification
+          method.call(rendered_notification, *args)
+        end
+
+        patch "/notifications/#{notification.id}/read", headers: auth_headers
+
+        expect(rendered_notifications.first.association(:actor)).to be_loaded
       end
 
       it 'is idempotent' do
@@ -191,6 +231,15 @@ RSpec.describe 'Notifications', type: :request do
     end
 
     context 'when authenticated' do
+      it 'renders read all response service result' do
+        stub_read_all_response_service(unread_count: 0)
+
+        perform_request
+
+        expect(Notifications::ReadAllResponseService).to have_received(:new).with(user: user)
+        expect(response_json).to eq('unread_count' => 0)
+      end
+
       it 'marks all own unread notifications as read' do
         own_unread_notifications
         other_notification
@@ -284,6 +333,86 @@ RSpec.describe 'Notifications', type: :request do
         expect(response.headers['ETag']).to be_blank
         expect(response.headers['Last-Modified']).to be_blank
       end
+    end
+  end
+
+  def expect_notification_shape(payload)
+    expect(payload.keys).to match_array(expected_notification_keys)
+  end
+
+  def expected_notification_keys
+    %w[
+      id kind read_at created_at metadata notifiable_type notifiable_id actor
+    ]
+  end
+
+  def stub_notifications_index_payload_builder(notifications)
+    payload = { notifications: notifications, pagination: { has_more: false } }
+    index_payload_builder = instance_double(Notifications::IndexPayloadBuilder, call: payload)
+
+    allow(Notifications::IndexPayloadBuilder).to receive(:new).and_return(index_payload_builder)
+    allow(NotificationBlueprint).to receive(:render_as_hash).and_return(
+      notifications.map { |notification| { id: notification.id } }
+    )
+  end
+
+  def expect_notifications_index_payload_builder_with(user, expected_params)
+    expect(Notifications::IndexPayloadBuilder).to have_received(:new).with(
+      user: user,
+      params: request_params_including(expected_params)
+    )
+  end
+
+  def expect_notification_blueprint_with(value)
+    expect(NotificationBlueprint).to have_received(:render_as_hash).with(value, {})
+  end
+
+  def index_response_for(notification)
+    {
+      'notifications' => [ { 'id' => notification.id } ],
+      'pagination' => { 'has_more' => false }
+    }
+  end
+
+  def stub_unread_count_response_builder(unread_count:)
+    response_builder = instance_double(
+      Notifications::UnreadCountResponseBuilder,
+      call: { unread_count: unread_count }
+    )
+
+    allow(Notifications::UnreadCountResponseBuilder).to receive(:new).and_return(response_builder)
+  end
+
+  def stub_notifications_read_service(notification:, unread_count:)
+    read_service = instance_double(
+      Notifications::ReadService,
+      call: { notification: notification, unread_count: unread_count }
+    )
+
+    allow(Notifications::ReadService).to receive(:new).and_return(read_service)
+    allow(NotificationBlueprint).to receive(:render_as_hash).and_return(id: notification.id)
+  end
+
+  def expect_notifications_read_service_with(user, id)
+    expect(Notifications::ReadService).to have_received(:new).with(user: user, id: id)
+  end
+
+  def read_response_for(notification, unread_count:)
+    {
+      'notification' => { 'id' => notification.id },
+      'unread_count' => unread_count
+    }
+  end
+
+  def stub_read_all_response_service(unread_count:)
+    response_service = instance_double(Notifications::ReadAllResponseService, call: { unread_count: unread_count })
+
+    allow(Notifications::ReadAllResponseService).to receive(:new).and_return(response_service)
+  end
+
+  def request_params_including(expected_params)
+    satisfy do |request_params|
+      expected_params.all? { |key, value| request_params[key] == value }
     end
   end
 end

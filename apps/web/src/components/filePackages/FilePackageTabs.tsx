@@ -1,4 +1,9 @@
 import { joinClasses } from '../../helpers/joinClasses';
+import {
+  tabsClass,
+  tabClass,
+  activeTabClass,
+} from '../../styles/filePackages/FilePackageTabs';
 
 type ActivePanel = 'upload' | 'list';
 
@@ -7,19 +12,24 @@ type FilePackageTabsProps = {
   onChange: (panel: ActivePanel) => void;
 };
 
-const tabsClass =
-  'inline-flex rounded-lg border border-zinc-300 bg-white p-1 dark:border-zinc-800 dark:bg-zinc-950';
-const tabClass =
-  'rounded-md px-3 py-2 text-sm font-medium text-zinc-600 transition hover:text-zinc-950 dark:text-zinc-400 dark:hover:text-zinc-100';
-const activeTabClass =
-  'bg-zinc-950 text-zinc-100 hover:text-zinc-100 dark:bg-zinc-100 dark:text-zinc-950 dark:hover:text-zinc-950';
+const FILE_PACKAGE_SECTIONS_LABEL = 'File package sections';
+const UPLOAD_PACKAGE_TAB_LABEL = 'Upload new package';
+const PACKAGE_LIST_TAB_LABEL = 'My packages list';
 
 export function FilePackageTabs({
   activePanel,
   onChange,
 }: FilePackageTabsProps) {
+  function selectUploadPanel() {
+    onChange('upload');
+  }
+
+  function selectListPanel() {
+    onChange('list');
+  }
+
   return (
-    <div className={tabsClass} aria-label="File package sections">
+    <div className={tabsClass} aria-label={FILE_PACKAGE_SECTIONS_LABEL}>
       <button
         type="button"
         className={joinClasses(
@@ -27,9 +37,9 @@ export function FilePackageTabs({
           activePanel === 'upload' ? activeTabClass : '',
         )}
         aria-pressed={activePanel === 'upload'}
-        onClick={() => onChange('upload')}
+        onClick={selectUploadPanel}
       >
-        Upload new package
+        {UPLOAD_PACKAGE_TAB_LABEL}
       </button>
       <button
         type="button"
@@ -38,9 +48,9 @@ export function FilePackageTabs({
           activePanel === 'list' ? activeTabClass : '',
         )}
         aria-pressed={activePanel === 'list'}
-        onClick={() => onChange('list')}
+        onClick={selectListPanel}
       >
-        My packages list
+        {PACKAGE_LIST_TAB_LABEL}
       </button>
     </div>
   );

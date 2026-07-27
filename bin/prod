@@ -1,0 +1,165 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+SCRIPT_PATH="${BASH_SOURCE[0]}"
+while [ -L "$SCRIPT_PATH" ]; do
+  SCRIPT_DIR="$(cd -- "$(dirname -- "$SCRIPT_PATH")" && pwd)"
+  SCRIPT_PATH="$(readlink "$SCRIPT_PATH")"
+  [[ "$SCRIPT_PATH" != /* ]] && SCRIPT_PATH="$SCRIPT_DIR/$SCRIPT_PATH"
+done
+
+SCRIPT_DIR="$(cd -- "$(dirname -- "$SCRIPT_PATH")" && pwd)"
+REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
+
+cd "$REPO_ROOT"
+
+COMPOSE="$REPO_ROOT/bin/compose-production"
+PRODUCTION_URL="${PRODUCTION_URL:-http://henryk164.mikrus.xyz:20164}"
+
+usage() {
+  printf '%s\n' \
+    "Usage:" \
+    "  bin/prod ps" \
+    "  bin/prod logs [service]" \
+    "  bin/prod tail <service> [lines]" \
+    "  bin/prod grep <service> <pattern> [lines]" \
+    "  bin/prod console" \
+    "  bin/prod rails <rails-command>" \
+    "  bin/prod routes [pattern]" \
+    "  bin/prod runner <ruby-code>" \
+    "  bin/prod tasks [pattern]" \
+    "  bin/prod migrate" \
+    "  bin/prod rollback" \
+    "  bin/prod cache:clear" \
+    "  bin/prod restart <service>" \
+    "  bin/prod restart-app" \
+    "  bin/prod recreate-app" \
+    "  bin/prod up" \
+    "  bin/prod backup" \
+    "  bin/prod health" \
+    "  bin/prod compose <docker-compose-args>" \
+    "" \
+    "Common services:" \
+    "  api, web, sidekiq, nginx, postgres, redis, elasticsearch" \
+    "" \
+    "Examples:" \
+    "  bin/prod logs api" \
+    "  bin/prod tail api 200" \
+    "  bin/prod grep nginx \"502|upstream|connect|refused|error\" 300" \
+    "  bin/prod logs sidekiq" \
+    "  bin/prod restart nginx" \
+    "  bin/prod rails about" \
+    "  bin/prod routes \"games|leaderboard|score\"" \
+    "  bin/prod console" \
+    "  bin/prod migrate" \
+    "  bin/prod backup" \
+    "  bin/prod health"
+}
+
+command="${1:-help}"
+if [ "$#" -gt 0 ]; then
+  shift
+fi
+
+case "$command" in
+  help|-h|--help)
+    usage
+    ;;
+  ps|status)
+    exec "$COMPOSE" ps "$@"
+    ;;
+  logs)
+    exec "$COMPOSE" logs -f "$@"
+    ;;
+  tail)
+    if [ "$#" -eq 0 ]; then
+      printf '%s\n' "Usage: bin/prod tail <service> [lines]" >&2
+      exit 64
+    fi
+    service="$1"
+    lines="${2:-200}"
+    exec "$COMPOSE" logs "$service" --tail="$lines"
+    ;;
+  grep)
+    if [ "$#" -lt 2 ]; then
+      printf '%s\n' "Usage: bin/prod grep <service> <pattern> [lines]" >&2
+      exit 64
+    fi
+    service="$1"
+    pattern="$2"
+    lines="${3:-200}"
+    "$COMPOSE" logs "$service" --tail="$lines" | grep -Ei "$pattern"
+    ;;
+  console|c)
+    exec "$COMPOSE" exec api bin/rails console "$@"
+    ;;
+  rails)
+    if [ "$#" -eq 0 ]; then
+      printf '%s\n' "Usage: bin/prod rails <rails-command>" >&2
+      exit 64
+    fi
+    exec "$COMPOSE" exec api bin/rails "$@"
+    ;;
+  routes)
+    if [ "$#" -eq 0 ]; then
+      exec "$COMPOSE" exec api bin/rails routes
+    fi
+    pattern="$1"
+    "$COMPOSE" exec api bin/rails routes | grep -Ei "$pattern"
+    ;;
+  runner)
+    if [ "$#" -eq 0 ]; then
+      printf '%s\n' "Usage: bin/prod runner <ruby-code>" >&2
+      exit 64
+    fi
+    exec "$COMPOSE" exec api bin/rails runner "$1"
+    ;;
+  tasks)
+    if [ "$#" -eq 0 ]; then
+      exec "$COMPOSE" exec api bin/rails -T
+    fi
+    pattern="$1"
+    "$COMPOSE" exec api bin/rails -T | grep -Ei "$pattern"
+    ;;
+  migrate)
+    exec "$COMPOSE" exec api bin/rails db:migrate "$@"
+    ;;
+  rollback)
+    exec "$COMPOSE" exec api bin/rails db:rollback "$@"
+    ;;
+  cache:clear)
+    exec "$COMPOSE" exec api bin/rails runner 'Rails.cache.clear' "$@"
+    ;;
+  restart)
+    if [ "$#" -eq 0 ]; then
+      printf '%s\n' "Usage: bin/prod restart <service>" >&2
+      exit 64
+    fi
+    exec "$COMPOSE" restart "$@"
+    ;;
+  restart-app)
+    exec "$COMPOSE" restart api sidekiq web nginx
+    ;;
+  recreate-app)
+    exec "$COMPOSE" up -d --force-recreate api sidekiq web nginx
+    ;;
+  up)
+    exec "$COMPOSE" up -d "$@"
+    ;;
+  backup)
+    exec "$REPO_ROOT/bin/backup-production" "$@"
+    ;;
+  health)
+    curl -I "$PRODUCTION_URL"
+    curl -i "$PRODUCTION_URL/health"
+    curl -i "$PRODUCTION_URL/up"
+    ;;
+  compose)
+    exec "$COMPOSE" "$@"
+    ;;
+  *)
+    printf 'Unknown production command: %s\n\n' "$command" >&2
+    usage >&2
+    exit 64
+    ;;
+esac

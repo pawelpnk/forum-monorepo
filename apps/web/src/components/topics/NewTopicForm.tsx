@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ChangeEvent, type FormEvent } from 'react';
 import { useCreateTopic } from '../../hooks/queries/topics/useCreateTopic';
 import { useEmojiTextarea } from '../../hooks/ui/emoji/useEmojiTextarea';
 import { EmojiPickerButton } from '../../ui/emoji/EmojiPickerButton';
@@ -13,23 +13,24 @@ import {
   pollParamsFromForm,
   type PollFormValue,
 } from '../../utils/polls/pollForm';
+import {
+  containerClass,
+  errorWrapperClass,
+  formClass,
+  inputWrapperClass,
+  footerClass,
+  counterClass,
+  textareaActionsClass,
+} from '../../styles/topics/NewTopicForm';
 
 type Props = {
   categoryId: number;
 };
 
-const containerClass = 'space-y-4';
-
-const errorWrapperClass = 'mb-4';
-
-const formClass = 'space-y-4';
-
-const inputWrapperClass = 'space-y-4';
-
-const footerClass = 'flex items-center justify-between gap-3';
-
-const counterClass = 'text-xs text-zinc-500 dark:text-zinc-500';
-const textareaActionsClass = 'flex items-center justify-end';
+const TITLE_PLACEHOLDER = 'Start a new topic...';
+const BODY_PLACEHOLDER = 'Write the first post...';
+const CREATING_TOPIC_LABEL = 'Creating...';
+const CREATE_TOPIC_LABEL = 'Create topic';
 
 export function NewTopicForm({ categoryId }: Props) {
   const [title, setTitle] = useState('');
@@ -40,8 +41,19 @@ export function NewTopicForm({ categoryId }: Props) {
     value: body,
     onChange: setBody,
   });
+  const isCreatingTopic = createTopic.isPending;
+  const trimmedTitle = title.trim();
+  const trimmedBody = body.trim();
+  const hasTitle = trimmedTitle.length > 0;
+  const hasBody = trimmedBody.length > 0;
+  const pollValid = pollFormIsValid(poll);
+  const submitDisabled = isCreatingTopic || !hasTitle || !hasBody || !pollValid;
+  const submitLabel = isCreatingTopic
+    ? CREATING_TOPIC_LABEL
+    : CREATE_TOPIC_LABEL;
+  const characterCountLabel = `${body.length} characters`;
 
-  function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+  function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
     const pollParams = pollParamsFromForm(poll);
@@ -64,6 +76,14 @@ export function NewTopicForm({ categoryId }: Props) {
     );
   }
 
+  function changeTitle(event: ChangeEvent<HTMLInputElement>) {
+    setTitle(event.target.value);
+  }
+
+  function changeBody(event: ChangeEvent<HTMLTextAreaElement>) {
+    setBody(event.target.value);
+  }
+
   return (
     <div className={containerClass}>
       {createTopic.error && (
@@ -76,9 +96,9 @@ export function NewTopicForm({ categoryId }: Props) {
         <div className={inputWrapperClass}>
           <Input
             value={title}
-            onChange={(event) => setTitle(event.target.value)}
-            disabled={createTopic.isPending}
-            placeholder="Start a new topic..."
+            onChange={changeTitle}
+            disabled={isCreatingTopic}
+            placeholder={TITLE_PLACEHOLDER}
           />
         </div>
 
@@ -86,38 +106,30 @@ export function NewTopicForm({ categoryId }: Props) {
           <Textarea
             ref={textareaRef}
             value={body}
-            onChange={(event) => setBody(event.target.value)}
-            disabled={createTopic.isPending}
-            placeholder="Write the first post..."
+            onChange={changeBody}
+            disabled={isCreatingTopic}
+            placeholder={BODY_PLACEHOLDER}
           />
         </div>
 
         <div className={textareaActionsClass}>
           <EmojiPickerButton
-            disabled={createTopic.isPending}
+            disabled={isCreatingTopic}
             onEmojiSelect={insertEmoji}
           />
         </div>
 
         <PollFormFields
           value={poll}
-          disabled={createTopic.isPending}
+          disabled={isCreatingTopic}
           onChange={setPoll}
         />
 
         <div className={footerClass}>
-          <span className={counterClass}>{body.length} characters</span>
+          <span className={counterClass}>{characterCountLabel}</span>
 
-          <Button
-            type="submit"
-            disabled={
-              createTopic.isPending ||
-              title.trim().length === 0 ||
-              body.trim().length === 0 ||
-              !pollFormIsValid(poll)
-            }
-          >
-            {createTopic.isPending ? 'Creating...' : 'Create topic'}
+          <Button type="submit" disabled={submitDisabled}>
+            {submitLabel}
           </Button>
         </div>
       </form>

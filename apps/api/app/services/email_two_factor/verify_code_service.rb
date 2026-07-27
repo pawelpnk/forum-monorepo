@@ -29,7 +29,7 @@ module EmailTwoFactor
     def validate_challenge_usable
       return if challenge.usable?
 
-      raise invalid_challenge_error
+      raise EmailTwoFactor::InvalidChallengeError.new
     end
 
     def verify_code
@@ -47,13 +47,6 @@ module EmailTwoFactor
 
     def invalid_code_error
       UnauthorizedError.new('Invalid verification code', code: 'two_factor_code_invalid')
-    end
-
-    def invalid_challenge_error
-      UnauthorizedError.new(
-        'Invalid or expired verification challenge',
-        code: 'two_factor_challenge_invalid'
-      )
     end
   end
 end

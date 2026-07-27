@@ -14,6 +14,17 @@ RSpec.describe Media::AttachImagesService do
     expect(record.images.first.blob.metadata['height']).to be <= 1400
   end
 
+  it 'validates images before processing and attaching' do
+    validator = instance_double(Media::AttachImagesValidator, call: nil)
+
+    allow(Media::AttachImagesValidator).to receive(:new).and_return(validator)
+
+    call_service
+
+    expect(Media::AttachImagesValidator).to have_received(:new).with(record: record, files: files)
+    expect(validator).to have_received(:call)
+  end
+
   context 'with too many images' do
     let(:files) do
       Array.new(6) { uploaded_fixture('post-image.jpg', 'image/jpeg') }
@@ -38,8 +49,13 @@ RSpec.describe Media::AttachImagesService do
     let(:files) { [] }
 
     it 'returns the record without attaching images' do
+      allow(Media::AttachImagesValidator).to receive(:new)
+      allow(Media::ProcessAttachmentImageService).to receive(:new)
+
       expect(call_service).to eq(record)
       expect(record.images).not_to be_attached
+      expect(Media::AttachImagesValidator).not_to have_received(:new)
+      expect(Media::ProcessAttachmentImageService).not_to have_received(:new)
     end
   end
 

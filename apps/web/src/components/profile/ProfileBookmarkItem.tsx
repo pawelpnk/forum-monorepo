@@ -1,6 +1,12 @@
 import type { MouseEvent } from 'react';
 import type { BookmarkItem } from '@forum/shared';
 import { Button } from '../../ui/primitives/button/Button';
+import {
+  itemClass,
+  itemHeaderClass,
+  itemLinkClass,
+  itemMetaClass,
+} from '../../styles/profile/ProfileBookmarkItem';
 
 type Props = {
   isPending: boolean;
@@ -9,15 +15,7 @@ type Props = {
   onUnsave: (item: BookmarkItem) => void;
 };
 
-const itemClass =
-  'rounded-xl border border-zinc-200 bg-zinc-50 p-3 dark:border-zinc-800 dark:bg-zinc-950';
-
-const itemHeaderClass = 'flex items-start justify-between gap-3';
-
-const itemLinkClass =
-  'font-medium text-zinc-900 transition hover:text-black dark:text-zinc-100 dark:hover:text-white';
-
-const itemMetaClass = 'mt-1 text-sm text-zinc-600 dark:text-zinc-400';
+const UNSAVE_LABEL = 'Unsave';
 
 export function ProfileBookmarkItem({
   isPending,
@@ -25,15 +23,19 @@ export function ProfileBookmarkItem({
   onOpenUrl,
   onUnsave,
 }: Props) {
+  function openCurrentUrl(event: MouseEvent<HTMLAnchorElement>) {
+    onOpenUrl(event, item.url);
+  }
+
+  function unsaveCurrentItem() {
+    onUnsave(item);
+  }
+
   return (
     <li className={itemClass}>
       <div className={itemHeaderClass}>
         <div>
-          <a
-            href={item.url}
-            className={itemLinkClass}
-            onClick={(event) => onOpenUrl(event, item.url)}
-          >
+          <a href={item.url} className={itemLinkClass} onClick={openCurrentUrl}>
             {item.title ?? item.excerpt ?? `${item.type} #${item.id}`}
           </a>
           {item.excerpt && <div className={itemMetaClass}>{item.excerpt}</div>}
@@ -42,10 +44,10 @@ export function ProfileBookmarkItem({
         <Button
           variant="secondary"
           size="sm"
-          onClick={() => onUnsave(item)}
+          onClick={unsaveCurrentItem}
           disabled={isPending}
         >
-          Unsave
+          {UNSAVE_LABEL}
         </Button>
       </div>
     </li>

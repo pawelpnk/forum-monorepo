@@ -6,7 +6,7 @@ module Notifications
 
     def call
       subscriptions.find_each do |subscription|
-        next if subscription.user_id == actor.id
+        next if subscription.user_id == actor_id
 
         notification = Notification.find_or_initialize_by(
           recipient: subscription.user,
@@ -16,7 +16,7 @@ module Notifications
         )
         next unless notification.new_record?
 
-        notification.metadata = metadata(subscription)
+        notification.metadata = metadata_builder.call(subscription: subscription)
         notification.save!
 
         Notifications::Publisher.publish_created(notification)
@@ -44,6 +44,10 @@ module Notifications
       notifiable.user
     end
 
+    def actor_id
+      notifiable.user_id
+    end
+
     def notification_kind
       case notifiable
       when Post
@@ -53,43 +57,10 @@ module Notifications
       end
     end
 
-    def metadata(subscription)
-      case notifiable
-      when Post
-        topic_metadata(subscription)
-      when LoungeReply
-        lounge_post_metadata(subscription)
-      end
-    end
-
-    def topic_metadata(subscription)
-      {
-        topic_id: notifiable.topic_id,
-        post_id: notifiable.id,
-        post_page: forum_post_page,
-        target_url: forum_post_target_url,
-        unread_count: subscription.unread_count,
-        actor_username: actor.username,
-        target_type: 'forum_post'
-      }
-    end
-
-    def forum_post_page
-      @forum_post_page ||= Posts::PageForPostQuery.new(post: notifiable).call
-    end
-
-    def forum_post_target_url
-      @forum_post_target_url ||= Posts::TargetUrlBuilder.new(post: notifiable).call
-    end
-
-    def lounge_post_metadata(subscription)
-      {
-        lounge_post_id: notifiable.lounge_post_id,
-        lounge_reply_id: notifiable.id,
-        unread_count: subscription.unread_count,
-        actor_username: actor.username,
-        target_type: 'lounge_reply'
-      }
+    def metadata_builder
+      @metadata_builder ||= Notifications::SubscriptionMetadataBuilder.new(
+        notifiable: notifiable
+      )
     end
   end
 end

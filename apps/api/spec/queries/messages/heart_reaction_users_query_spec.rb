@@ -12,19 +12,11 @@ RSpec.describe Messages::HeartReactionUsersQuery do
     let(:heart_reaction) { create(:message_reaction, message: message, user: reactor, kind: 'heart') }
     let(:association) { message.message_reactions }
     let(:query) { described_class.new(message: message) }
-    let(:expected_payload) do
-      [
-        {
-          id: reactor.id,
-          username: 'reactor'
-        }
-      ]
-    end
 
     it 'returns only users who hearted message' do
       heart_reaction
 
-      expect(result).to eq(expected_payload)
+      expect(result).to eq([ reactor ])
     end
 
     it 'uses the heart reaction scope' do
@@ -37,12 +29,29 @@ RSpec.describe Messages::HeartReactionUsersQuery do
       expect(association).to have_received(:heart)
     end
 
-    it 'does not expose email' do
+    it 'does not return hashes' do
       heart_reaction
 
-      expect(result).to all(include(:id, :username))
-      expect(result.any? { |payload| payload.key?(:email) }).to be(false)
-      expect(result.flat_map(&:values)).not_to include('reactor@example.com')
+      expect(result).to all(be_a(User))
+      expect(result).not_to include(be_a(Hash))
+    end
+
+    it 'does not build payload' do
+      heart_reaction
+
+      expect(result).not_to include(hash_including(id: reactor.id, username: 'reactor'))
+    end
+
+    it 'loads users with reactions' do
+      reaction = instance_double(MessageReaction, user: reactor)
+      loaded_reactions = [ reaction ]
+      heart_scope = instance_double(ActiveRecord::Relation, includes: loaded_reactions)
+      reactions = object_double(message.message_reactions, heart: heart_scope)
+
+      allow(message).to receive(:message_reactions).and_return(reactions)
+
+      expect(result).to eq([ reactor ])
+      expect(heart_scope).to have_received(:includes).with(:user)
     end
   end
 end

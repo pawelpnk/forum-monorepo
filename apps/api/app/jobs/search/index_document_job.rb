@@ -8,7 +8,7 @@ module Search
 
       document = Search::DocumentBuilder.new(record).call
 
-      Search::Client.new.index_document(
+      Search::ElasticsearchAdapter.new.index_document(
         document_id: document[:document_id],
         body: document
       )

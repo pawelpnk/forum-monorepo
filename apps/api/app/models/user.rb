@@ -52,6 +52,13 @@ class User < ApplicationRecord
            dependent: :nullify,
            inverse_of: :reviewed_by
   has_many :game_scores, dependent: :destroy
+  has_many :active_user_restrictions,
+           -> { active },
+           class_name: 'UserRestriction'
+
+  has_many :user_restrictions_newest_first,
+           -> { newest_first },
+           class_name: 'UserRestriction'
   has_many :file_packages, dependent: :destroy
 
   enum :role, {
@@ -124,8 +131,9 @@ class User < ApplicationRecord
 
   def followable_by?(user)
     return false unless user
-    return false if UserFollow.limit_reached?(user) && !followed_by?(user)
+    return false if user == self
+    return true if followed_by?(user)
 
-    user != self
+    !UserFollow.limit_reached?(user)
   end
 end

@@ -1,5 +1,6 @@
 import type { AdminContentReport } from '@forum/shared';
 import { AdminReportCard } from './AdminReportCard';
+import { listClass } from '../../styles/admin/AdminReportsList';
 
 type Props = {
   reports: AdminContentReport[];
@@ -7,8 +8,6 @@ type Props = {
   onDelete: (report: AdminContentReport) => void;
   reviewPending: boolean;
 };
-
-const listClass = 'space-y-4';
 
 export function AdminReportsList({
   reports,

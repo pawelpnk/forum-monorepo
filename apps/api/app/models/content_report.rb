@@ -23,7 +23,7 @@ class ContentReport < ApplicationRecord
   validate :reporter_cannot_report_own_content
 
   def self.allowed_reportable_type?(type)
-    ALLOWED_REPORTABLE_TYPES.include?(type)
+    ALLOWED_REPORTABLE_TYPES.include?(type.to_s)
   end
 
   def reviewable?

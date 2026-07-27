@@ -38,6 +38,17 @@ RSpec.describe 'CategoriesController', type: :request do
   end
 
   describe 'POST /categories' do
+    it 'calls create service and renders serialized category with created status' do
+      category = create(:category, name: 'Announcements')
+      stub_create_service(category)
+
+      post '/categories', params: category_params, headers: admin_headers
+
+      expect_create_service_with('Announcements')
+      expect(response).to have_http_status(:created)
+      expect(response_json['category']).to include('id' => category.id, 'name' => 'Announcements')
+    end
+
     it 'admin creates category' do
       expect do
         post '/categories', params: category_params, headers: admin_headers
@@ -77,6 +88,17 @@ RSpec.describe 'CategoriesController', type: :request do
     let(:category) { create(:category, name: 'Old name') }
     let(:updated_category_params) { { category: { name: 'New name' } } }
 
+    it 'calls update service and renders serialized category' do
+      category.name = 'New name'
+      stub_update_service(category)
+
+      patch "/categories/#{category.id}", params: updated_category_params, headers: admin_headers
+
+      expect_update_service_with(category.id, 'New name')
+      expect(response).to have_http_status(:ok)
+      expect(response_json['category']).to include('id' => category.id, 'name' => 'New name')
+    end
+
     it 'admin updates category' do
       patch "/categories/#{category.id}", params: updated_category_params, headers: admin_headers
 
@@ -111,6 +133,17 @@ RSpec.describe 'CategoriesController', type: :request do
   describe 'DELETE /categories/:id' do
     let(:category) { create(:category) }
 
+    it 'calls destroy service and renders no content' do
+      destroy_service = instance_double(Categories::DestroyService, call: nil)
+
+      allow(Categories::DestroyService).to receive(:new).and_return(destroy_service)
+
+      delete "/categories/#{category.id}", headers: admin_headers
+
+      expect(Categories::DestroyService).to have_received(:new).with(id: category.id.to_s)
+      expect(response).to have_http_status(:no_content)
+    end
+
     it 'admin deletes category' do
       category
 
@@ -140,5 +173,36 @@ RSpec.describe 'CategoriesController', type: :request do
 
       expect_api_error(code: 'unauthorized', status: :unauthorized)
     end
+  end
+
+  def permitted_category_attributes(name)
+    satisfy do |attributes|
+      attributes.permitted? && attributes.to_h == { 'name' => name }
+    end
+  end
+
+  def stub_create_service(category)
+    create_service = instance_double(Categories::CreateService, call: category)
+
+    allow(Categories::CreateService).to receive(:new).and_return(create_service)
+  end
+
+  def stub_update_service(category)
+    update_service = instance_double(Categories::UpdateService, call: category)
+
+    allow(Categories::UpdateService).to receive(:new).and_return(update_service)
+  end
+
+  def expect_create_service_with(name)
+    expect(Categories::CreateService).to have_received(:new).with(
+      attributes: permitted_category_attributes(name)
+    )
+  end
+
+  def expect_update_service_with(id, name)
+    expect(Categories::UpdateService).to have_received(:new).with(
+      id: id.to_s,
+      attributes: permitted_category_attributes(name)
+    )
   end
 end

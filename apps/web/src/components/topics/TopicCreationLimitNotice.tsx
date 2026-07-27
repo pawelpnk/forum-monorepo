@@ -1,45 +1,47 @@
 import type { TopicCreationLimit } from '@forum/shared';
+import {
+  boxClass,
+  titleClass,
+  textClass,
+} from '../../styles/topics/TopicCreationLimitNotice';
 
 type Props = {
   limit: TopicCreationLimit;
 };
 
-const boxClass =
-  'rounded-2xl border border-zinc-200 bg-white p-5 text-sm shadow-sm dark:border-zinc-800 dark:bg-zinc-900/70';
-
-const titleClass = 'font-medium text-zinc-950 dark:text-zinc-50';
-
-const textClass = 'mt-1 text-zinc-600 dark:text-zinc-400';
+const ADMIN_MODE_TITLE = 'Admin mode';
+const ADMIN_MODE_MESSAGE = 'You can create unlimited topics.';
+const TOPIC_LIMIT_REACHED_TITLE = 'Daily topic limit reached';
+const TOPIC_LIMIT_TITLE = 'Daily topic limit';
 
 export function TopicCreationLimitNotice({ limit }: Props) {
   if (limit.unlimited) {
     return (
       <div className={boxClass}>
-        <div className={titleClass}>Admin mode</div>
-        <p className={textClass}>You can create unlimited topics.</p>
+        <div className={titleClass}>{ADMIN_MODE_TITLE}</div>
+        <p className={textClass}>{ADMIN_MODE_MESSAGE}</p>
       </div>
     );
   }
 
   if (limit.remaining === 0) {
+    const limitReachedMessage = `You have used all ${limit.limit} topics available today. Come back tomorrow.`;
+
     return (
       <div className={boxClass}>
-        <div className={titleClass}>Daily topic limit reached</div>
-        <p className={textClass}>
-          You have used all {limit.limit} topics available today. Come back
-          tomorrow.
-        </p>
+        <div className={titleClass}>{TOPIC_LIMIT_REACHED_TITLE}</div>
+        <p className={textClass}>{limitReachedMessage}</p>
       </div>
     );
   }
 
+  const remainingPluralSuffix = limit.remaining === 1 ? '' : 's';
+  const remainingLimitMessage = `You can create ${limit.remaining} more topic${remainingPluralSuffix} today.`;
+
   return (
     <div className={boxClass}>
-      <div className={titleClass}>Daily topic limit</div>
-      <p className={textClass}>
-        You can create {limit.remaining} more topic
-        {limit.remaining === 1 ? '' : 's'} today.
-      </p>
+      <div className={titleClass}>{TOPIC_LIMIT_TITLE}</div>
+      <p className={textClass}>{remainingLimitMessage}</p>
     </div>
   );
 }

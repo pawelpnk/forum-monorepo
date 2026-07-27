@@ -20,16 +20,25 @@ RSpec.describe Topics::IndexSerializationContextBuilder do
       create(:subscription, user: records_user, subscribable: second_topic)
     end
 
+    it 'returns the context keys' do
+      expect(result.keys).to contain_exactly(
+        :bookmarked_topic_ids_by_current_user,
+        :subscribed_topic_ids_by_current_user
+      )
+    end
+
     it 'builds bookmarked topic ids for current user' do
       expect(result[:bookmarked_topic_ids_by_current_user]).to eq(
         Set[first_topic.id]
       )
+      expect(result[:bookmarked_topic_ids_by_current_user]).to be_a(Set)
     end
 
     it 'builds subscribed topic ids for current user' do
       expect(result[:subscribed_topic_ids_by_current_user]).to eq(
         Set[second_topic.id]
       )
+      expect(result[:subscribed_topic_ids_by_current_user]).to be_a(Set)
     end
 
     context 'without current user' do

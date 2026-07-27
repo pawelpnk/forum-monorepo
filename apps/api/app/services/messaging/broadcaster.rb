@@ -37,25 +37,44 @@ module Messaging
     end
 
     def self.conversation_updated(conversation)
+      conversation = Conversations::SerializationQuery.new(id: conversation.id).call
+
       ConversationChannel.broadcast_to(
         conversation,
         {
           event: 'conversation_updated',
           conversation_id: conversation.id,
-          conversation: ConversationBlueprint.render_as_hash(conversation, current_user: nil)
+          conversation: ConversationBlueprint.render_as_hash(
+            conversation,
+            conversation_serialization_options(conversation, current_user: nil)
+          )
         }
       )
 
-      conversation.users.find_each do |user|
+      conversation.users.each do |user|
         CurrentUserConversationsChannel.broadcast_to(
           user,
           {
             event: 'conversation_updated',
             conversation_id: conversation.id,
-            conversation: ConversationBlueprint.render_as_hash(conversation, current_user: user)
+            conversation: ConversationBlueprint.render_as_hash(
+              conversation,
+              conversation_serialization_options(conversation, current_user: user)
+            )
           }
         )
       end
     end
+
+    def self.conversation_serialization_options(conversation, current_user:)
+      index_serialization_context_builder = Conversations::IndexSerializationContextBuilder.new(
+        conversations: [ conversation ],
+        current_user: current_user
+      ).call
+
+      { current_user: current_user }.merge(index_serialization_context_builder)
+    end
+
+    private_class_method :conversation_serialization_options
   end
 end

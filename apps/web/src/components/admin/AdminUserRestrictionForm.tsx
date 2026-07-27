@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useState, type ChangeEvent, type FormEvent } from 'react';
 import type {
   PostingRestrictionArea,
   RestrictionDurationOption,
@@ -12,39 +12,37 @@ import {
 import { ErrorState } from '../../ui/feedback/ErrorState';
 import { Button } from '../../ui/primitives/button/Button';
 import { Card } from '../../ui/primitives/card/Card';
+import {
+  cardClass,
+  sectionTitleClass,
+  formClass,
+  fieldClass,
+  labelClass,
+  selectClass,
+  textareaClass,
+  checkboxGroupClass,
+  checkboxLabelClass,
+  checkboxClass,
+  errorWrapperClass,
+  actionsClass,
+} from '../../styles/admin/AdminUserRestrictionForm';
 
 type Props = {
   userId: number;
 };
 
-const cardClass = 'p-5';
-
-const sectionTitleClass =
-  'text-base font-semibold text-zinc-950 dark:text-zinc-50';
-
-const formClass = 'mt-4 space-y-4';
-
-const fieldClass = 'space-y-1.5';
-
-const labelClass = 'block text-sm font-medium text-zinc-800 dark:text-zinc-200';
-
-const selectClass = `block w-full rounded-xl border border-zinc-300 bg-white px-3 py-2.5 text-zinc-900 outline-none 
-  transition focus:border-zinc-400 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-100 dark:focus:border-zinc-600`;
-
-const textareaClass = `block min-h-24 w-full rounded-xl border border-zinc-300 bg-white px-3 py-2.5 text-zinc-900 outline-none 
-  transition placeholder:text-zinc-500 focus:border-zinc-400 dark:border-zinc-800 dark:bg-zinc-950 
-  dark:text-zinc-100 dark:focus:border-zinc-600`;
-
-const checkboxGroupClass = 'space-y-2';
-
-const checkboxLabelClass =
-  'flex items-center gap-2 text-sm text-zinc-700 dark:text-zinc-300';
-
-const checkboxClass = 'h-4 w-4 rounded border-zinc-300';
-
-const errorWrapperClass = 'mt-4';
-
-const actionsClass = 'flex justify-end';
+const RESTRICTION_KIND_INPUT_ID = 'restriction-kind';
+const RESTRICTION_DURATION_INPUT_ID = 'restriction-duration';
+const RESTRICTION_REASON_INPUT_ID = 'restriction-reason';
+const CREATE_RESTRICTION_TITLE = 'Create restriction';
+const KIND_LABEL = 'Kind';
+const DURATION_LABEL = 'Duration';
+const BLOCKED_AREAS_LABEL = 'Blocked areas';
+const REASON_LABEL = 'Reason';
+const LOGIN_BAN_LABEL = 'Login ban';
+const POSTING_BAN_LABEL = 'Posting ban';
+const CREATING_RESTRICTION_LABEL = 'Creating...';
+const CREATE_RESTRICTION_LABEL = 'Create restriction';
 
 export function AdminUserRestrictionForm({ userId }: Props) {
   const createRestriction = useCreateUserRestriction();
@@ -54,9 +52,13 @@ export function AdminUserRestrictionForm({ userId }: Props) {
   const [blockedAreas, setBlockedAreas] = useState<PostingRestrictionArea[]>([
     'forum',
   ]);
+  const isCreatingRestriction = createRestriction.isPending;
   const submitDisabled =
-    createRestriction.isPending ||
+    isCreatingRestriction ||
     (kind === 'posting_ban' && blockedAreas.length === 0);
+  const submitLabel = isCreatingRestriction
+    ? CREATING_RESTRICTION_LABEL
+    : CREATE_RESTRICTION_LABEL;
 
   function toggleArea(area: PostingRestrictionArea) {
     setBlockedAreas((areas) =>
@@ -64,6 +66,18 @@ export function AdminUserRestrictionForm({ userId }: Props) {
         ? areas.filter((selectedArea) => selectedArea !== area)
         : [...areas, area],
     );
+  }
+
+  function changeKind(event: ChangeEvent<HTMLSelectElement>) {
+    setKind(event.target.value as RestrictionKind);
+  }
+
+  function changeDuration(event: ChangeEvent<HTMLSelectElement>) {
+    setDuration(event.target.value as RestrictionDurationOption);
+  }
+
+  function changeReason(event: ChangeEvent<HTMLTextAreaElement>) {
+    setReason(event.target.value);
   }
 
   function submitRestriction(event: FormEvent<HTMLFormElement>) {
@@ -88,7 +102,7 @@ export function AdminUserRestrictionForm({ userId }: Props) {
 
   return (
     <Card className={cardClass}>
-      <h2 className={sectionTitleClass}>Create restriction</h2>
+      <h2 className={sectionTitleClass}>{CREATE_RESTRICTION_TITLE}</h2>
 
       {createRestriction.error && (
         <div className={errorWrapperClass}>
@@ -98,33 +112,31 @@ export function AdminUserRestrictionForm({ userId }: Props) {
 
       <form className={formClass} onSubmit={submitRestriction}>
         <div className={fieldClass}>
-          <label htmlFor="restriction-kind" className={labelClass}>
-            Kind
+          <label htmlFor={RESTRICTION_KIND_INPUT_ID} className={labelClass}>
+            {KIND_LABEL}
           </label>
           <select
-            id="restriction-kind"
+            id={RESTRICTION_KIND_INPUT_ID}
             className={selectClass}
             value={kind}
-            disabled={createRestriction.isPending}
-            onChange={(event) => setKind(event.target.value as RestrictionKind)}
+            disabled={isCreatingRestriction}
+            onChange={changeKind}
           >
-            <option value="login_ban">Login ban</option>
-            <option value="posting_ban">Posting ban</option>
+            <option value="login_ban">{LOGIN_BAN_LABEL}</option>
+            <option value="posting_ban">{POSTING_BAN_LABEL}</option>
           </select>
         </div>
 
         <div className={fieldClass}>
-          <label htmlFor="restriction-duration" className={labelClass}>
-            Duration
+          <label htmlFor={RESTRICTION_DURATION_INPUT_ID} className={labelClass}>
+            {DURATION_LABEL}
           </label>
           <select
-            id="restriction-duration"
+            id={RESTRICTION_DURATION_INPUT_ID}
             className={selectClass}
             value={duration}
-            disabled={createRestriction.isPending}
-            onChange={(event) =>
-              setDuration(event.target.value as RestrictionDurationOption)
-            }
+            disabled={isCreatingRestriction}
+            onChange={changeDuration}
           >
             {restrictionDurationOptions.map((durationOption) => (
               <option key={durationOption.value} value={durationOption.value}>
@@ -136,7 +148,7 @@ export function AdminUserRestrictionForm({ userId }: Props) {
 
         {kind === 'posting_ban' && (
           <fieldset className={fieldClass}>
-            <legend className={labelClass}>Blocked areas</legend>
+            <legend className={labelClass}>{BLOCKED_AREAS_LABEL}</legend>
             <div className={checkboxGroupClass}>
               {postingRestrictionAreaOptions.map((area) => (
                 <label key={area.value} className={checkboxLabelClass}>
@@ -144,7 +156,7 @@ export function AdminUserRestrictionForm({ userId }: Props) {
                     type="checkbox"
                     className={checkboxClass}
                     checked={blockedAreas.includes(area.value)}
-                    disabled={createRestriction.isPending}
+                    disabled={isCreatingRestriction}
                     onChange={() => toggleArea(area.value)}
                   />
                   {area.label}
@@ -155,21 +167,21 @@ export function AdminUserRestrictionForm({ userId }: Props) {
         )}
 
         <div className={fieldClass}>
-          <label htmlFor="restriction-reason" className={labelClass}>
-            Reason
+          <label htmlFor={RESTRICTION_REASON_INPUT_ID} className={labelClass}>
+            {REASON_LABEL}
           </label>
           <textarea
-            id="restriction-reason"
+            id={RESTRICTION_REASON_INPUT_ID}
             className={textareaClass}
             value={reason}
-            disabled={createRestriction.isPending}
-            onChange={(event) => setReason(event.target.value)}
+            disabled={isCreatingRestriction}
+            onChange={changeReason}
           />
         </div>
 
         <div className={actionsClass}>
           <Button type="submit" disabled={submitDisabled}>
-            {createRestriction.isPending ? 'Creating...' : 'Create restriction'}
+            {submitLabel}
           </Button>
         </div>
       </form>

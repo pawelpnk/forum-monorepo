@@ -1,7 +1,7 @@
-import { useState } from 'react';
+import { useState, type ChangeEvent, type FormEvent } from 'react';
 import { Link } from '@tanstack/react-router';
 import { useCategories } from '../../hooks/queries/categories/useCategories';
-import { useAuth } from '../../ui/auth/useAuth';
+import { useAuthAccess } from '../../ui/auth/useAuthAccess';
 import { useCreateCategory } from '../../hooks/queries/categories/useCreateCategory';
 import { useUpdateCategory } from '../../hooks/queries/categories/useUpdateCategory';
 import { useDeleteCategory } from '../../hooks/queries/categories/useDeleteCategory';
@@ -10,42 +10,42 @@ import { EmptyState } from '../../ui/feedback/EmptyState';
 import { Button } from '../../ui/primitives/button/Button';
 import { Card } from '../../ui/primitives/card/Card';
 import { Input } from '../../ui/primitives/input/Input';
+import {
+  pageClass,
+  titleClass,
+  subtitleClass,
+  listClass,
+  emptyWrapperClass,
+  cardClass,
+  linkClass,
+  metaClass,
+  formClass,
+  cardHeaderClass,
+  categoryLinkClass,
+  controlsClass,
+  editFormClass,
+  editControlsClass,
+  errorWrapperClass,
+} from '../../styles/categories/CategoriesPage';
 
-const pageClass = 'mx-auto w-full max-w-4xl';
-
-const titleClass =
-  'text-2xl font-semibold tracking-tight text-zinc-950 dark:text-zinc-50';
-
-const subtitleClass = 'mt-2 text-sm text-zinc-600 dark:text-zinc-400';
-
-const listClass = 'mt-8 grid gap-4 sm:grid-cols-2';
-
-const emptyWrapperClass = 'mt-8';
-
-const cardClass =
-  'group p-5 transition hover:border-zinc-300 hover:bg-zinc-50 dark:hover:border-zinc-700 dark:hover:bg-zinc-900';
-
-const linkClass = `block text-base font-medium text-zinc-900 transition group-hover:text-black 
-  dark:text-zinc-100 dark:group-hover:text-white`;
-
-const metaClass = 'mt-2 text-sm text-zinc-600 dark:text-zinc-400';
-
-const formClass = 'mt-6 flex flex-col gap-3 sm:flex-row';
-
-const cardHeaderClass = 'flex items-start justify-between gap-4';
-
-const categoryLinkClass = 'min-w-0 flex-1';
-
-const controlsClass = 'flex shrink-0 items-center gap-2';
-
-const editFormClass = 'space-y-3';
-
-const editControlsClass = 'flex items-center gap-2';
-
-const errorWrapperClass = 'mt-6';
+const CATEGORIES_TITLE = 'Categories';
+const LOADING_CATEGORIES_LABEL = 'Loading categories...';
+const CATEGORIES_SUBTITLE =
+  'Browse discussion areas and pick a topic to explore.';
+const NEW_CATEGORY_NAME_PLACEHOLDER = 'New category name';
+const DELETE_CATEGORY_CONFIRM_MESSAGE = 'Delete this category?';
+const CREATING_CATEGORY_LABEL = 'Creating...';
+const CREATE_CATEGORY_LABEL = 'Create category';
+const SAVING_CATEGORY_LABEL = 'Saving...';
+const SAVE_CATEGORY_LABEL = 'Save';
+const NO_CATEGORIES_TITLE = 'No categories yet.';
+const OPEN_TOPICS_META_LABEL = 'Open topics in this category';
+const CANCEL_LABEL = 'Cancel';
+const EDIT_LABEL = 'Edit';
+const DELETE_LABEL = 'Delete';
 
 export function CategoriesPage() {
-  const { user, status } = useAuth();
+  const { isAdmin } = useAuthAccess();
   const { data, isLoading, error } = useCategories();
   const createCategory = useCreateCategory();
   const updateCategory = useUpdateCategory();
@@ -56,11 +56,30 @@ export function CategoriesPage() {
   );
   const [editingCategoryName, setEditingCategoryName] = useState('');
 
-  const isAdmin = status === 'authenticated' && user?.role === 'admin';
   const mutationError =
     createCategory.error ?? updateCategory.error ?? deleteCategory.error;
+  const createCategoryDisabled =
+    createCategory.isPending || newCategoryName.trim().length === 0;
+  const updateCategoryDisabled =
+    updateCategory.isPending || editingCategoryName.trim().length === 0;
+  const createCategoryButtonLabel = createCategory.isPending
+    ? CREATING_CATEGORY_LABEL
+    : CREATE_CATEGORY_LABEL;
+  const updateCategoryButtonLabel = updateCategory.isPending
+    ? SAVING_CATEGORY_LABEL
+    : SAVE_CATEGORY_LABEL;
+  const categories = data ?? [];
+  const hasCategories = categories.length > 0;
 
-  function submitCreateCategory(event: React.FormEvent<HTMLFormElement>) {
+  function changeNewCategoryName(event: ChangeEvent<HTMLInputElement>) {
+    setNewCategoryName(event.target.value);
+  }
+
+  function changeEditingCategoryName(event: ChangeEvent<HTMLInputElement>) {
+    setEditingCategoryName(event.target.value);
+  }
+
+  function submitCreateCategory(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
     createCategory.mutate(newCategoryName, {
@@ -82,7 +101,7 @@ export function CategoriesPage() {
     updateCategory.reset();
   }
 
-  function submitUpdateCategory(event: React.FormEvent<HTMLFormElement>) {
+  function submitUpdateCategory(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (editingCategoryId === null) return;
 
@@ -98,7 +117,7 @@ export function CategoriesPage() {
   }
 
   function confirmDeleteCategory(categoryId: number) {
-    if (!window.confirm('Delete this category?')) return;
+    if (!window.confirm(DELETE_CATEGORY_CONFIRM_MESSAGE)) return;
 
     deleteCategory.mutate(categoryId);
   }
@@ -106,8 +125,8 @@ export function CategoriesPage() {
   if (isLoading) {
     return (
       <div className={pageClass}>
-        <h1 className={titleClass}>Categories</h1>
-        <p className={subtitleClass}>Loading categories...</p>
+        <h1 className={titleClass}>{CATEGORIES_TITLE}</h1>
+        <p className={subtitleClass}>{LOADING_CATEGORIES_LABEL}</p>
       </div>
     );
   }
@@ -117,27 +136,20 @@ export function CategoriesPage() {
   return (
     <div className={pageClass}>
       <div>
-        <h1 className={titleClass}>Categories</h1>
-        <p className={subtitleClass}>
-          Browse discussion areas and pick a topic to explore.
-        </p>
+        <h1 className={titleClass}>{CATEGORIES_TITLE}</h1>
+        <p className={subtitleClass}>{CATEGORIES_SUBTITLE}</p>
       </div>
 
       {isAdmin && (
         <form className={formClass} onSubmit={submitCreateCategory}>
           <Input
             value={newCategoryName}
-            onChange={(event) => setNewCategoryName(event.target.value)}
-            placeholder="New category name"
+            onChange={changeNewCategoryName}
+            placeholder={NEW_CATEGORY_NAME_PLACEHOLDER}
             disabled={createCategory.isPending}
           />
-          <Button
-            type="submit"
-            disabled={
-              createCategory.isPending || newCategoryName.trim().length === 0
-            }
-          >
-            {createCategory.isPending ? 'Creating...' : 'Create category'}
+          <Button type="submit" disabled={createCategoryDisabled}>
+            {createCategoryButtonLabel}
           </Button>
         </form>
       )}
@@ -148,85 +160,94 @@ export function CategoriesPage() {
         </div>
       )}
 
-      {!data?.length ? (
+      {!hasCategories && (
         <div className={emptyWrapperClass}>
-          <EmptyState title="No categories yet." />
+          <EmptyState title={NO_CATEGORIES_TITLE} />
         </div>
-      ) : (
-        <ul className={listClass}>
-          {data.map((category) => (
-            <li key={category.id}>
-              <Card className={cardClass}>
-                {editingCategoryId === category.id ? (
-                  <form
-                    className={editFormClass}
-                    onSubmit={submitUpdateCategory}
-                  >
-                    <Input
-                      value={editingCategoryName}
-                      onChange={(event) =>
-                        setEditingCategoryName(event.target.value)
-                      }
-                      disabled={updateCategory.isPending}
-                    />
-                    <div className={editControlsClass}>
-                      <Button
-                        type="submit"
-                        size="sm"
-                        disabled={
-                          updateCategory.isPending ||
-                          editingCategoryName.trim().length === 0
-                        }
-                      >
-                        {updateCategory.isPending ? 'Saving...' : 'Save'}
-                      </Button>
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant="secondary"
-                        onClick={cancelEditingCategory}
-                      >
-                        Cancel
-                      </Button>
-                    </div>
-                  </form>
-                ) : (
-                  <div className={cardHeaderClass}>
-                    <Link
-                      to="/categories/$categoryId/topics"
-                      params={{ categoryId: String(category.id) }}
-                      className={categoryLinkClass}
-                    >
-                      <span className={linkClass}>{category.name}</span>
-                      <p className={metaClass}>Open topics in this category</p>
-                    </Link>
+      )}
 
-                    {isAdmin && (
-                      <div className={controlsClass}>
+      {hasCategories && (
+        <ul className={listClass}>
+          {categories.map((category) => {
+            const isEditing = editingCategoryId === category.id;
+
+            function startEditingCurrentCategory() {
+              startEditingCategory(category.id, category.name);
+            }
+
+            function deleteCurrentCategory() {
+              confirmDeleteCategory(category.id);
+            }
+
+            return (
+              <li key={category.id}>
+                <Card className={cardClass}>
+                  {isEditing && (
+                    <form
+                      className={editFormClass}
+                      onSubmit={submitUpdateCategory}
+                    >
+                      <Input
+                        value={editingCategoryName}
+                        onChange={changeEditingCategoryName}
+                        disabled={updateCategory.isPending}
+                      />
+                      <div className={editControlsClass}>
                         <Button
+                          type="submit"
                           size="sm"
-                          variant="secondary"
-                          onClick={() =>
-                            startEditingCategory(category.id, category.name)
-                          }
+                          disabled={updateCategoryDisabled}
                         >
-                          Edit
+                          {updateCategoryButtonLabel}
                         </Button>
                         <Button
+                          type="button"
                           size="sm"
                           variant="secondary"
-                          onClick={() => confirmDeleteCategory(category.id)}
-                          disabled={deleteCategory.isPending}
+                          onClick={cancelEditingCategory}
                         >
-                          Delete
+                          {CANCEL_LABEL}
                         </Button>
                       </div>
-                    )}
-                  </div>
-                )}
-              </Card>
-            </li>
-          ))}
+                    </form>
+                  )}
+
+                  {!isEditing && (
+                    <div className={cardHeaderClass}>
+                      <Link
+                        to="/categories/$categoryId/topics"
+                        params={{ categoryId: String(category.id) }}
+                        className={categoryLinkClass}
+                      >
+                        <span className={linkClass}>{category.name}</span>
+                        <p className={metaClass}>{OPEN_TOPICS_META_LABEL}</p>
+                      </Link>
+
+                      {isAdmin && (
+                        <div className={controlsClass}>
+                          <Button
+                            size="sm"
+                            variant="secondary"
+                            onClick={startEditingCurrentCategory}
+                          >
+                            {EDIT_LABEL}
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="secondary"
+                            onClick={deleteCurrentCategory}
+                            disabled={deleteCategory.isPending}
+                          >
+                            {DELETE_LABEL}
+                          </Button>
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </Card>
+              </li>
+            );
+          })}
         </ul>
       )}
     </div>

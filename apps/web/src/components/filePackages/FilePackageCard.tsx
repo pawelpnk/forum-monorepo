@@ -1,53 +1,56 @@
-import type { FilePackage, FilePackageStatus } from '@forum/shared';
+import type { FilePackage } from '@forum/shared';
 import type { MouseEvent } from 'react';
 import { Button } from '../../ui/primitives/button/Button';
 import { Card } from '../../ui/primitives/card/Card';
 import { formatTimestamp } from '../../helpers/formatTimestamp';
 import { joinClasses } from '../../helpers/joinClasses';
+import {
+  cardClass,
+  errorClass,
+  packageHeaderClass,
+  packageNameClass,
+  metadataGridClass,
+  metadataLabelClass,
+  actionsClass,
+  statusBadgesClass,
+  downloadLinkClass,
+  statusBadgeBaseClass,
+  statusClasses,
+  visibilityBadgeClass,
+  copiedTextClass,
+} from '../../styles/filePackages/FilePackageCard';
 
 type FilePackageCardProps = {
   filePackage: FilePackage;
-  copiedPackageId: number | null;
+  isCopied: boolean;
   deletePending: boolean;
   togglePending: boolean;
-  onCopyLink: (filePackage: FilePackage, downloadUrl: string) => void;
-  onDelete: (filePackage: FilePackage) => void;
+  onCopyLink: (downloadUrl: string) => void;
+  onDelete: () => void;
   onDownload: (
     event: MouseEvent<HTMLAnchorElement>,
-    filePackage: FilePackage,
     downloadUrl: string,
   ) => void;
-  onToggleVisibility: (filePackage: FilePackage) => void;
+  onToggleVisibility: () => void;
 };
 
-const cardClass = 'p-5';
-const errorClass = 'text-sm text-rose-600 dark:text-rose-400';
-const packageHeaderClass = 'flex flex-wrap items-start justify-between gap-3';
-const packageNameClass =
-  'text-base font-semibold text-zinc-950 dark:text-zinc-50';
-const metadataGridClass =
-  'mt-4 grid gap-3 text-sm text-zinc-600 dark:text-zinc-400 sm:grid-cols-2 lg:grid-cols-4';
-const metadataLabelClass = 'text-xs uppercase text-zinc-500 dark:text-zinc-500';
-const actionsClass = 'mt-4 flex flex-wrap gap-2';
-const downloadLinkClass =
-  'inline-flex items-center justify-center rounded-xl bg-zinc-950 px-3 py-2 text-sm font-medium text-zinc-100 transition hover:bg-black dark:bg-zinc-100 dark:text-zinc-950 dark:hover:bg-white';
-const statusBadgeBaseClass =
-  'inline-flex rounded-full px-2.5 py-1 text-xs font-medium';
-const statusClasses: Record<FilePackageStatus, string> = {
-  pending: 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-200',
-  processing: 'bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-blue-200',
-  ready:
-    'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200',
-  failed: 'bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-200',
-};
-const visibilityBadgeClass =
-  'inline-flex rounded-full bg-zinc-200 px-2.5 py-1 text-xs font-medium text-zinc-700 dark:bg-zinc-800 dark:text-zinc-200';
-const copiedTextClass =
-  'self-center text-sm font-medium text-emerald-700 dark:text-emerald-300';
+const PUBLIC_VISIBILITY_LABEL = 'Public';
+const PRIVATE_VISIBILITY_LABEL = 'Private';
+const MAKE_PRIVATE_LABEL = 'Make private';
+const MAKE_PUBLIC_LABEL = 'Make public';
+const NEVER_DOWNLOADED_LABEL = 'Never';
+const CREATED_LABEL = 'Created';
+const DOWNLOADS_LABEL = 'Downloads';
+const LAST_DOWNLOADED_LABEL = 'Last downloaded';
+const ARCHIVE_LABEL = 'Archive';
+const DOWNLOAD_LABEL = 'Download';
+const COPY_LINK_LABEL = 'Copy link';
+const COPIED_LABEL = 'Copied!';
+const DELETE_LABEL = 'Delete';
 
 export function FilePackageCard({
   filePackage,
-  copiedPackageId,
+  isCopied,
   deletePending,
   togglePending,
   onCopyLink,
@@ -56,6 +59,26 @@ export function FilePackageCard({
   onToggleVisibility,
 }: FilePackageCardProps) {
   const downloadUrl = filePackage.download_url;
+  const isReady = filePackage.status === 'ready';
+  const canCopyPublicLink =
+    isReady && filePackage.public_access && Boolean(downloadUrl);
+  const visibilityLabel = filePackage.public_access
+    ? PUBLIC_VISIBILITY_LABEL
+    : PRIVATE_VISIBILITY_LABEL;
+  const visibilityActionLabel = filePackage.public_access
+    ? MAKE_PRIVATE_LABEL
+    : MAKE_PUBLIC_LABEL;
+  const lastDownloadedLabel = filePackage.last_downloaded_at
+    ? formatTimestamp(filePackage.last_downloaded_at)
+    : NEVER_DOWNLOADED_LABEL;
+
+  function downloadCurrentPackage(event: MouseEvent<HTMLAnchorElement>) {
+    onDownload(event, downloadUrl);
+  }
+
+  function copyCurrentLink() {
+    onCopyLink(downloadUrl);
+  }
 
   return (
     <Card className={cardClass}>
@@ -66,7 +89,7 @@ export function FilePackageCard({
             <p className={errorClass}>{filePackage.failure_message}</p>
           )}
         </div>
-        <div className="flex flex-wrap gap-2">
+        <div className={statusBadgesClass}>
           <span
             className={joinClasses(
               statusBadgeBaseClass,
@@ -75,73 +98,65 @@ export function FilePackageCard({
           >
             {filePackage.status}
           </span>
-          <span className={visibilityBadgeClass}>
-            {filePackage.public_access ? 'Public' : 'Private'}
-          </span>
+          <span className={visibilityBadgeClass}>{visibilityLabel}</span>
         </div>
       </div>
 
       <dl className={metadataGridClass}>
         <div>
-          <dt className={metadataLabelClass}>Created</dt>
+          <dt className={metadataLabelClass}>{CREATED_LABEL}</dt>
           <dd>{formatTimestamp(filePackage.created_at)}</dd>
         </div>
         <div>
-          <dt className={metadataLabelClass}>Downloads</dt>
+          <dt className={metadataLabelClass}>{DOWNLOADS_LABEL}</dt>
           <dd>{filePackage.download_count}</dd>
         </div>
         <div>
-          <dt className={metadataLabelClass}>Last downloaded</dt>
-          <dd>
-            {filePackage.last_downloaded_at
-              ? formatTimestamp(filePackage.last_downloaded_at)
-              : 'Never'}
-          </dd>
+          <dt className={metadataLabelClass}>{LAST_DOWNLOADED_LABEL}</dt>
+          <dd>{lastDownloadedLabel}</dd>
         </div>
         <div>
-          <dt className={metadataLabelClass}>Archive</dt>
+          <dt className={metadataLabelClass}>{ARCHIVE_LABEL}</dt>
           <dd>{filePackage.zip_filename}</dd>
         </div>
       </dl>
 
       <div className={actionsClass}>
-        {filePackage.status === 'ready' && (
+        {isReady && (
           <a
             href={downloadUrl}
             download={filePackage.zip_filename}
             className={downloadLinkClass}
-            onClick={(event) => onDownload(event, filePackage, downloadUrl)}
+            onClick={downloadCurrentPackage}
           >
-            Download
+            {DOWNLOAD_LABEL}
           </a>
         )}
 
-        {filePackage.status === 'ready' &&
-          filePackage.public_access &&
-          filePackage.download_url && (
-            <>
-              <Button
-                type="button"
-                variant="secondary"
-                size="sm"
-                onClick={() => onCopyLink(filePackage, downloadUrl)}
-              >
-                Copy link
-              </Button>
-              {copiedPackageId === filePackage.id && (
-                <span className={copiedTextClass}>Copied!</span>
-              )}
-            </>
-          )}
+        {canCopyPublicLink && (
+          <>
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              onClick={copyCurrentLink}
+            >
+              {COPY_LINK_LABEL}
+            </Button>
+            {isCopied && (
+              <span className={copiedTextClass}>{COPIED_LABEL}</span>
+            )}
+          </>
+        )}
 
         <Button
           type="button"
           variant="secondary"
           size="sm"
           disabled={togglePending}
-          onClick={() => onToggleVisibility(filePackage)}
+          onClick={onToggleVisibility}
         >
-          {filePackage.public_access ? 'Make private' : 'Make public'}
+          {visibilityActionLabel}
         </Button>
 
         <Button
@@ -149,9 +164,9 @@ export function FilePackageCard({
           variant="secondary"
           size="sm"
           disabled={deletePending}
-          onClick={() => onDelete(filePackage)}
+          onClick={onDelete}
         >
-          Delete
+          {DELETE_LABEL}
         </Button>
       </div>
     </Card>

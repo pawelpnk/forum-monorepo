@@ -18,6 +18,23 @@ RSpec.describe 'BookmarksController', type: :request do
   end
 
   describe 'POST /bookmarks' do
+    it 'calls create response service and renders returned payload' do
+      service_response = { payload: { bookmark: { type: 'Topic', id: topic.id } }, status: :created }
+      create_response_service = instance_double(Bookmarks::CreateResponseService, call: service_response)
+
+      allow(Bookmarks::CreateResponseService).to receive(:new).and_return(create_response_service)
+
+      post '/bookmarks', params: bookmark_params('Topic', topic.id), headers: headers
+
+      expect(Bookmarks::CreateResponseService).to have_received(:new).with(
+        user: user,
+        bookmarkable_type: 'Topic',
+        bookmarkable_id: topic.id.to_s
+      )
+      expect(response).to have_http_status(:created)
+      expect(response_json['bookmark']).to include('type' => 'Topic', 'id' => topic.id)
+    end
+
     it 'user can bookmark each allowed type' do
       expect do
         post '/bookmarks', params: bookmark_params('Topic', topic.id), headers: headers
@@ -63,6 +80,13 @@ RSpec.describe 'BookmarksController', type: :request do
 
       expect_api_error(code: 'not_found', status: :not_found)
     end
+
+    it 'accepts top-level bookmark params' do
+      post '/bookmarks', params: top_level_bookmark_params('Topic', topic.id), headers: headers
+
+      expect(response).to have_http_status(:created)
+      expect(response_json['bookmark']).to include('type' => 'Topic', 'id' => topic.id)
+    end
   end
 
   describe 'DELETE /bookmarks' do
@@ -75,9 +99,37 @@ RSpec.describe 'BookmarksController', type: :request do
 
       expect(response).to have_http_status(:no_content)
     end
+
+    it 'accepts top-level bookmark params' do
+      topic_bookmark
+
+      expect do
+        delete '/bookmarks', params: top_level_bookmark_params('Topic', topic.id), headers: headers
+      end.to change(Bookmark, :count).by(-1)
+
+      expect(response).to have_http_status(:no_content)
+    end
   end
 
   describe 'GET /bookmarks' do
+    it 'calls index response builder and renders returned payload' do
+      payload = { topics: [], posts: [], lounge_posts: [], lounge_replies: [] }
+      index_response_builder = instance_double(Bookmarks::IndexResponseBuilder, call: payload)
+
+      allow(Bookmarks::IndexResponseBuilder).to receive(:new).and_return(index_response_builder)
+
+      get '/bookmarks', headers: headers
+
+      expect(Bookmarks::IndexResponseBuilder).to have_received(:new).with(user: user)
+      expect(response).to have_http_status(:ok)
+      expect(response_json).to eq(
+        'topics' => [],
+        'posts' => [],
+        'lounge_posts' => [],
+        'lounge_replies' => []
+      )
+    end
+
     it 'groups saved items' do
       topic_bookmark
       post_bookmark
@@ -123,6 +175,13 @@ RSpec.describe 'BookmarksController', type: :request do
         bookmarkable_type: type,
         bookmarkable_id: id
       }
+    }
+  end
+
+  def top_level_bookmark_params(type, id)
+    {
+      bookmarkable_type: type,
+      bookmarkable_id: id
     }
   end
 end

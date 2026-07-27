@@ -3,7 +3,7 @@ import { useCategories } from '../../hooks/queries/categories/useCategories';
 import { usePosts } from '../../hooks/queries/posts/usePosts';
 import { usePostTargetHighlight } from '../../hooks/ui/posts/usePostTargetHighlight';
 import { useTopicSubscriptionSeen } from '../../hooks/ui/posts/useTopicSubscriptionSeen';
-import { useAuth } from '../../ui/auth/useAuth';
+import { useAuthAccess } from '../../ui/auth/useAuthAccess';
 import { EmptyState } from '../../ui/feedback/EmptyState';
 import { ErrorState } from '../../ui/feedback/ErrorState';
 import { NewPostSection } from './NewPostSection';
@@ -11,15 +11,18 @@ import { PostCard } from './PostCard';
 import { TopicHeader } from './TopicHeader';
 import { PaginationControls } from '../../ui/navigation/PaginationControls';
 import { pageFromSearch } from '../../utils/navigation/pageFromSearch';
+import {
+  pageClass,
+  titleClass,
+  subtitleClass,
+  listClass,
+} from '../../styles/posts/PostsPage';
 
-const pageClass = 'mx-auto w-full max-w-4xl';
-
-const titleClass =
-  'text-2xl font-semibold tracking-tight text-zinc-950 dark:text-zinc-50';
-
-const subtitleClass = 'mt-2 text-sm text-zinc-600 dark:text-zinc-400';
-
-const listClass = 'mt-8 space-y-4';
+const POSTS_TITLE = 'Posts';
+const INVALID_TOPIC_MESSAGE = 'Invalid topic id.';
+const LOADING_POSTS_MESSAGE = 'Loading posts...';
+const TOPIC_NOT_FOUND_TITLE = 'Topic not found.';
+const EMPTY_POSTS_TITLE = 'No posts yet.';
 
 export function PostsPage() {
   const location = useLocation();
@@ -28,8 +31,7 @@ export function PostsPage() {
   const topicIdNum = Number(topicId);
   const topicIdOrNull = Number.isFinite(topicIdNum) ? topicIdNum : null;
   const page = pageFromSearch(location.search);
-  const { status } = useAuth();
-  const isAuthenticated = status === 'authenticated';
+  const { isAuthenticated } = useAuthAccess();
 
   const {
     data: topicAndPosts,
@@ -63,8 +65,8 @@ export function PostsPage() {
   if (!topicIdOrNull) {
     return (
       <div className={pageClass}>
-        <h1 className={titleClass}>Posts</h1>
-        <p className={subtitleClass}>Invalid topic id.</p>
+        <h1 className={titleClass}>{POSTS_TITLE}</h1>
+        <p className={subtitleClass}>{INVALID_TOPIC_MESSAGE}</p>
       </div>
     );
   }
@@ -72,8 +74,8 @@ export function PostsPage() {
   if (isLoading) {
     return (
       <div className={pageClass}>
-        <h1 className={titleClass}>Posts</h1>
-        <p className={subtitleClass}>Loading posts...</p>
+        <h1 className={titleClass}>{POSTS_TITLE}</h1>
+        <p className={subtitleClass}>{LOADING_POSTS_MESSAGE}</p>
       </div>
     );
   }
@@ -81,7 +83,7 @@ export function PostsPage() {
   if (error) return <ErrorState error={error} />;
 
   if (!topicAndPosts) {
-    return <EmptyState title="Topic not found." />;
+    return <EmptyState title={TOPIC_NOT_FOUND_TITLE} />;
   }
 
   function changePage(nextPage: number) {
@@ -114,7 +116,7 @@ export function PostsPage() {
         </ul>
       ) : (
         <div className={listClass}>
-          <EmptyState title="No posts yet." />
+          <EmptyState title={EMPTY_POSTS_TITLE} />
         </div>
       )}
 
@@ -125,10 +127,7 @@ export function PostsPage() {
         />
       )}
 
-      <NewPostSection
-        isAuthenticated={status === 'authenticated'}
-        topicId={topicIdNum}
-      />
+      <NewPostSection isAuthenticated={isAuthenticated} topicId={topicIdNum} />
     </div>
   );
 }

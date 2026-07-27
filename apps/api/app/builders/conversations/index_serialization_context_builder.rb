@@ -31,34 +31,21 @@ module Conversations
     end
 
     def unread_counts_by_conversation_id
-      return {} if current_user.blank? || conversation_ids.empty?
-
-      Message
-        .joins(current_membership_join)
-        .where(conversation_id: conversation_ids)
-        .where.not(user_id: current_user.id)
-        .where(
-          'current_memberships.last_read_message_id IS NULL ' \
-          'OR messages.id > current_memberships.last_read_message_id'
-        )
-        .group(:conversation_id)
-        .count
+      Conversations::UnreadCountsQuery.new(
+        conversation_ids: conversation_ids,
+        current_user: current_user
+      ).call
     end
 
     def heart_counts_by_message_id
-      return {} if last_message_ids.empty?
-
-      MessageReaction.heart.where(message_id: last_message_ids).group(:message_id).count
+      Conversations::LastMessageHeartCountsQuery.new(message_ids: last_message_ids).call
     end
 
     def hearted_message_ids_by_current_user
-      return {} if current_user.blank? || last_message_ids.empty?
-
-      MessageReaction
-        .heart
-        .where(message_id: last_message_ids, user_id: current_user.id)
-        .pluck(:message_id)
-        .index_with(true)
+      Conversations::CurrentUserHeartedMessageIdsQuery.new(
+        message_ids: last_message_ids,
+        current_user: current_user
+      ).call
     end
 
     def read_receipts_by_message_id
@@ -72,6 +59,7 @@ module Conversations
 
     def read_receipts_for(conversation, message)
       memberships = memberships_for(conversation)
+
       read_memberships, unread_memberships = memberships.partition do |membership|
         message_author?(message, membership) || membership_read_message?(message, membership)
       end
@@ -105,17 +93,6 @@ module Conversations
           username: membership.user.username
         }
       end
-    end
-
-    def current_membership_join
-      ActiveRecord::Base.sanitize_sql_array(
-        [
-          'INNER JOIN conversation_memberships current_memberships ' \
-          'ON current_memberships.conversation_id = messages.conversation_id ' \
-          'AND current_memberships.user_id = ?',
-          current_user.id
-        ]
-      )
     end
   end
 end

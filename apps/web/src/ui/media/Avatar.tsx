@@ -1,5 +1,10 @@
 import type { UserRole } from '@forum/shared';
 import { joinClasses } from '../../helpers/joinClasses';
+import {
+  baseClass,
+  imageClass,
+  sizeClasses,
+} from '../../styles/ui/media/Avatar';
 
 type AvatarUser = {
   username?: string | null;
@@ -13,33 +18,19 @@ type Props = {
   className?: string;
 };
 
-const baseClass =
-  'inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full bg-zinc-200 font-semibold text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300';
-const imageClass = 'h-full w-full object-cover';
-const xsClass = 'h-6 w-6 text-[10px]';
-const smClass = 'h-8 w-8 text-xs';
-const mdClass = 'h-10 w-10 text-sm';
-const lgClass = 'h-16 w-16 text-xl';
-
-const sizeClasses: Record<Props['size'], string> = {
-  xs: xsClass,
-  sm: smClass,
-  md: mdClass,
-  lg: lgClass,
-};
+const UNKNOWN_AVATAR_INITIAL = '?';
+const USER_AVATAR_FALLBACK_LABEL = 'User';
 
 export function Avatar({ user, size, className }: Props) {
-  const initial = user?.username?.trim().charAt(0).toUpperCase() || '?';
+  const initial =
+    user?.username?.trim().charAt(0).toUpperCase() || UNKNOWN_AVATAR_INITIAL;
   const avatarUrl = user?.avatar_url ?? null;
+  const avatarAlt = `${user?.username ?? USER_AVATAR_FALLBACK_LABEL} avatar`;
 
   return (
     <span className={joinClasses(baseClass, sizeClasses[size], className)}>
       {avatarUrl ? (
-        <img
-          src={avatarUrl}
-          alt={`${user?.username ?? 'User'} avatar`}
-          className={imageClass}
-        />
+        <img src={avatarUrl} alt={avatarAlt} className={imageClass} />
       ) : (
         initial
       )}

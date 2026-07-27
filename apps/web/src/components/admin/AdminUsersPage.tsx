@@ -1,121 +1,123 @@
 import { Link } from '@tanstack/react-router';
 import { useAdminUsers } from '../../hooks/queries/admin/useAdminUsers';
-import { useAuth } from '../../ui/auth/useAuth';
+import { useAuthAccess } from '../../ui/auth/useAuthAccess';
 import { AuthenticatedOnly } from '../../ui/auth/AuthenticatedOnly';
+import { AdminOnly } from '../../ui/auth/AdminOnly';
 import { ErrorState } from '../../ui/feedback/ErrorState';
 import { EmptyState } from '../../ui/feedback/EmptyState';
 import { Card } from '../../ui/primitives/card/Card';
+import {
+  pageClass,
+  headerClass,
+  titleClass,
+  subtitleClass,
+  cardClass,
+  loadingClass,
+  tableClass,
+  headerRowClass,
+  headerCellClass,
+  rowClass,
+  cellClass,
+  usernameClass,
+  linkClass,
+  restrictionBadgeClass,
+} from '../../styles/admin/AdminUsersPage';
 
-const pageClass = 'space-y-6';
-
-const headerClass = 'space-y-2';
-
-const titleClass =
-  'text-2xl font-semibold tracking-tight text-zinc-950 dark:text-zinc-50';
-
-const subtitleClass = 'text-sm text-zinc-600 dark:text-zinc-400';
-
-const cardClass = 'overflow-hidden';
-
-const loadingClass = 'p-6 text-sm text-zinc-500 dark:text-zinc-400';
-
-const tableClass = 'w-full text-left text-sm';
-
-const headerRowClass =
-  'border-b border-zinc-200 text-xs uppercase text-zinc-500 dark:border-zinc-800 dark:text-zinc-400';
-
-const headerCellClass = 'px-4 py-3 font-semibold';
-
-const rowClass =
-  'border-b border-zinc-100 last:border-0 dark:border-zinc-800/70';
-
-const cellClass = 'px-4 py-3';
-
-const usernameClass = 'font-medium text-zinc-950 dark:text-zinc-50';
-
-const linkClass =
-  'text-sm font-medium text-blue-600 hover:text-blue-700 dark:text-blue-400';
-
-const restrictionBadgeClass =
-  'inline-flex rounded-full bg-rose-100 px-2 py-1 text-xs font-medium text-rose-700 dark:bg-rose-950/50 dark:text-rose-300';
+const ADMIN_USERS_ONLY_DESCRIPTION =
+  'Only admins can manage user restrictions.';
+const ADMIN_USERS_TITLE = 'Admin users';
+const ADMIN_USERS_SUBTITLE =
+  'Review accounts, apply restrictions, and revoke active bans.';
+const LOADING_USERS_LABEL = 'Loading users...';
+const NO_USERS_FOUND_TITLE = 'No users found';
+const USER_HEADER = 'User';
+const ROLE_HEADER = 'Role';
+const ACTIVE_RESTRICTIONS_HEADER = 'Active restrictions';
+const ACTIONS_HEADER = 'Actions';
+const ACTIVE_RESTRICTIONS_SUFFIX = 'active';
+const NO_ACTIVE_RESTRICTIONS_LABEL = 'None';
+const MANAGE_USER_LABEL = 'Manage';
 
 export function AdminUsersPage() {
-  const { user, status } = useAuth();
-  const isAdmin = status === 'authenticated' && user?.role === 'admin';
+  const { isAdmin } = useAuthAccess();
   const users = useAdminUsers(isAdmin);
+  const adminUsers = users.data?.users ?? [];
+  const hasAdminUsers = adminUsers.length > 0;
+  const showEmptyUsers = users.data !== undefined && !hasAdminUsers;
 
   return (
     <AuthenticatedOnly>
       <section className={pageClass}>
-        <div className={headerClass}>
-          <h1 className={titleClass}>Admin users</h1>
-          <p className={subtitleClass}>
-            Review accounts, apply restrictions, and revoke active bans.
-          </p>
-        </div>
+        <AdminOnly description={ADMIN_USERS_ONLY_DESCRIPTION}>
+          <div className={headerClass}>
+            <h1 className={titleClass}>{ADMIN_USERS_TITLE}</h1>
+            <p className={subtitleClass}>{ADMIN_USERS_SUBTITLE}</p>
+          </div>
 
-        {!isAdmin && (
-          <EmptyState
-            title="Admin access required"
-            description="Only admins can manage user restrictions."
-          />
-        )}
+          {users.error && <ErrorState error={users.error} />}
 
-        {isAdmin && users.error && <ErrorState error={users.error} />}
+          {users.isLoading && (
+            <Card className={cardClass}>
+              <div className={loadingClass}>{LOADING_USERS_LABEL}</div>
+            </Card>
+          )}
 
-        {isAdmin && users.isLoading && (
-          <Card className={cardClass}>
-            <div className={loadingClass}>Loading users...</div>
-          </Card>
-        )}
+          {showEmptyUsers && <EmptyState title={NO_USERS_FOUND_TITLE} />}
 
-        {isAdmin && users.data?.users.length === 0 && (
-          <EmptyState title="No users found" />
-        )}
-
-        {isAdmin && users.data && users.data.users.length > 0 && (
-          <Card className={cardClass}>
-            <table className={tableClass}>
-              <thead>
-                <tr className={headerRowClass}>
-                  <th className={headerCellClass}>User</th>
-                  <th className={headerCellClass}>Role</th>
-                  <th className={headerCellClass}>Active restrictions</th>
-                  <th className={headerCellClass}>Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                {users.data.users.map((adminUser) => (
-                  <tr key={adminUser.id} className={rowClass}>
-                    <td className={cellClass}>
-                      <div className={usernameClass}>{adminUser.username}</div>
-                      <div>{adminUser.email}</div>
-                    </td>
-                    <td className={cellClass}>{adminUser.role}</td>
-                    <td className={cellClass}>
-                      {adminUser.active_restrictions.length > 0 ? (
-                        <span className={restrictionBadgeClass}>
-                          {adminUser.active_restrictions.length} active
-                        </span>
-                      ) : (
-                        'None'
-                      )}
-                    </td>
-                    <td className={cellClass}>
-                      <Link
-                        to="/admin/users/$userId"
-                        params={{ userId: String(adminUser.id) }}
-                        className={linkClass}
-                      >
-                        Manage
-                      </Link>
-                    </td>
+          {hasAdminUsers && (
+            <Card className={cardClass}>
+              <table className={tableClass}>
+                <thead>
+                  <tr className={headerRowClass}>
+                    <th className={headerCellClass}>{USER_HEADER}</th>
+                    <th className={headerCellClass}>{ROLE_HEADER}</th>
+                    <th className={headerCellClass}>
+                      {ACTIVE_RESTRICTIONS_HEADER}
+                    </th>
+                    <th className={headerCellClass}>{ACTIONS_HEADER}</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </Card>
-        )}
+                </thead>
+                <tbody>
+                  {adminUsers.map((adminUser) => {
+                    const activeRestrictionsCount =
+                      adminUser.active_restrictions.length;
+                    const activeRestrictionsLabel = `${activeRestrictionsCount} ${ACTIVE_RESTRICTIONS_SUFFIX}`;
+
+                    return (
+                      <tr key={adminUser.id} className={rowClass}>
+                        <td className={cellClass}>
+                          <div className={usernameClass}>
+                            {adminUser.username}
+                          </div>
+                          <div>{adminUser.email}</div>
+                        </td>
+                        <td className={cellClass}>{adminUser.role}</td>
+                        <td className={cellClass}>
+                          {activeRestrictionsCount > 0 ? (
+                            <span className={restrictionBadgeClass}>
+                              {activeRestrictionsLabel}
+                            </span>
+                          ) : (
+                            NO_ACTIVE_RESTRICTIONS_LABEL
+                          )}
+                        </td>
+                        <td className={cellClass}>
+                          <Link
+                            to="/admin/users/$userId"
+                            params={{ userId: String(adminUser.id) }}
+                            className={linkClass}
+                          >
+                            {MANAGE_USER_LABEL}
+                          </Link>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </Card>
+          )}
+        </AdminOnly>
       </section>
     </AuthenticatedOnly>
   );

@@ -1,7 +1,6 @@
 import type { DemoEmail } from '@forum/shared';
 import { DemoEmailListItem } from './DemoEmailListItem';
-
-const listClass = 'space-y-3';
+import { listClass } from '../../styles/demoEmails/DemoEmailList';
 
 type DemoEmailListProps = {
   emails: DemoEmail[];

@@ -1,6 +1,7 @@
 class LoungePost < ApplicationRecord
   include Reportable
   include SearchableRecord
+  include MentionableRecord
 
   belongs_to :user
   has_many_attached :images
@@ -14,7 +15,6 @@ class LoungePost < ApplicationRecord
 
   validates :body, presence: true, length: { minimum: 1, maximum: 10_000 }
 
-  after_create_commit :enqueue_mention_notifications
   after_create_commit :enqueue_followed_user_notifications
 
   def editable_by?(user)
@@ -53,10 +53,6 @@ class LoungePost < ApplicationRecord
     user != self.user
   end
 
-  def mentioned_users
-    Mentions::MentionExtractor.new(body: body, author: user).call
-  end
-
   def bookmarked_by?(user)
     return false unless user
 
@@ -78,12 +74,6 @@ class LoungePost < ApplicationRecord
   end
 
   private
-
-  def enqueue_mention_notifications
-    return if mentioned_users.empty?
-
-    Notifications::CreateMentionNotificationsJob.perform_async(self.class.name, id)
-  end
 
   def enqueue_followed_user_notifications
     Notifications::CreateFollowedUserNotificationsJob.perform_async(self.class.name, id)

@@ -6,13 +6,12 @@ module EmailTwoFactor
 
     def call
       find_challenge
-      validate_challenge_usable
-      validate_cooldown
+      validate_resend
       generate_code
       update_challenge
       deliver_code_email
 
-      challenge
+      response_payload
     end
 
     private
@@ -20,25 +19,13 @@ module EmailTwoFactor
     attr_reader :challenge_token, :challenge, :code
 
     def find_challenge
-      @challenge = EmailTwoFactor::ChallengeFinder.new(challenge_token: challenge_token).call
+      @challenge = EmailTwoFactor::ChallengeFinderService.new(challenge_token: challenge_token).call
     end
 
-    def validate_challenge_usable
-      return if challenge.usable?
-
-      raise UnauthorizedError.new(
-        'Invalid or expired verification challenge',
-        code: 'two_factor_challenge_invalid'
-      )
-    end
-
-    def validate_cooldown
-      return if challenge.resend_available?
-
-      raise ValidationError.new(
-        'Please wait before requesting another code',
-        details: { challenge: [ 'is still in resend cooldown' ] }
-      )
+    def validate_resend
+      EmailTwoFactor::ResendChallengeValidator.new(
+        challenge: challenge
+      ).call
     end
 
     def generate_code
@@ -59,10 +46,7 @@ module EmailTwoFactor
         subject: subject,
         body_text: email_body,
         kind: kind,
-        metadata: {
-          challenge_id: challenge.id,
-          expires_at: challenge.expires_at.iso8601
-        }
+        metadata: email_metadata
       ).call
     end
 
@@ -73,12 +57,29 @@ module EmailTwoFactor
       ].join("\n")
     end
 
+    def email_metadata
+      {
+        challenge_id: challenge.id,
+        email_two_factor_challenge_id: challenge.id,
+        expires_at: challenge.expires_at.iso8601
+      }
+    end
+
     def kind
-      challenge.user.email_two_factor_enabled? ? 'email_two_factor_login' : 'email_two_factor_enable'
+      return EmailTwoFactor::CreateChallengeService::LOGIN_KIND if challenge.user.email_two_factor_enabled?
+
+      EmailTwoFactor::CreateChallengeService::ENABLE_KIND
     end
 
     def subject
-      challenge.user.email_two_factor_enabled? ? 'Email 2FA Login Code' : 'Email 2FA Verification Code'
+      EmailTwoFactor::CreateChallengeService::SUBJECTS.fetch(kind)
+    end
+
+    def response_payload
+      {
+        challenge_token: challenge_token,
+        expires_at: challenge.expires_at
+      }
     end
   end
 end

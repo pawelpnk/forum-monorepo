@@ -9,18 +9,25 @@ module Auth
     end
 
     def call
-      token_payload = payload
-      @expires_at = Time.zone.at(token_payload[:exp])
-
-      JWT.encode(token_payload, SECRET_KEY, ALGORITHM)
+      build_payload
+      set_expires_at
+      encode_token
     end
 
     private
 
-    attr_reader :user
+    attr_reader :user, :token_payload
 
-    def payload
-      Auth::AccessTokenCreatorBuilder.new(user: user).call
+    def build_payload
+      @token_payload = Auth::AccessTokenCreatorBuilder.new(user: user).call
+    end
+
+    def set_expires_at
+      @expires_at = Time.zone.at(token_payload[:exp])
+    end
+
+    def encode_token
+      JWT.encode(token_payload, SECRET_KEY, ALGORITHM)
     end
   end
 end

@@ -8,72 +8,66 @@ import { Avatar } from '../../ui/media/Avatar';
 import { useCreateUserFollow } from '../../hooks/queries/userFollows/useCreateUserFollow';
 import { useDeleteUserFollow } from '../../hooks/queries/userFollows/useDeleteUserFollow';
 import { useCreateDirectConversation } from '../../hooks/queries/messages/useCreateDirectConversation';
-import { useAuth } from '../../ui/auth/useAuth';
+import { useAuthAccess } from '../../ui/auth/useAuthAccess';
 import { UserPresenceDot } from '../../ui/users/UserPresenceDot';
 import { UserPresenceText } from '../../ui/users/UserPresenceText';
 import { UserReactionControls } from './UserReactionControls';
+import {
+  pageClass,
+  gridClass,
+  headerCardClass,
+  titleClass,
+  subtitleClass,
+  roleClass,
+  headerActionsClass,
+  profileHeadingClass,
+  profileTitleGroupClass,
+  profileNameRowClass,
+  statsGridClass,
+  statCardClass,
+  statLabelClass,
+  statValueClass,
+  sectionCardClass,
+  sectionTitleClass,
+  sectionSubtitleClass,
+  listClass,
+  itemClass,
+  linkClass,
+  bodyClass,
+  metaClass,
+  emptyClass,
+} from '../../styles/user/UserProfilePage';
 
-const pageClass = 'mx-auto w-full max-w-5xl';
-
-const gridClass = 'mt-8 grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]';
-
-const headerCardClass = 'p-6 sm:p-8';
-
-const titleClass =
-  'text-3xl font-semibold tracking-tight text-zinc-950 dark:text-zinc-50';
-
-const subtitleClass = 'mt-2 text-sm text-zinc-600 dark:text-zinc-400';
-
-const roleClass =
-  'mt-3 inline-flex rounded-full border border-zinc-300 bg-white px-3 py-1 text-xs font-medium uppercase tracking-wide text-zinc-700 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-200';
-
-const headerActionsClass = 'mt-5 flex flex-wrap items-center gap-3';
-const profileHeadingClass = 'flex flex-wrap items-center gap-4';
-const profileTitleGroupClass = 'min-w-0';
-const profileNameRowClass = 'flex items-center gap-2';
-
-const statsGridClass = 'mt-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-4';
-
-const statCardClass =
-  'rounded-2xl border border-zinc-200 bg-zinc-50 px-4 py-4 dark:border-zinc-800 dark:bg-zinc-900';
-
-const statLabelClass =
-  'text-xs uppercase tracking-wide text-zinc-500 dark:text-zinc-500';
-
-const statValueClass =
-  'mt-2 text-2xl font-semibold text-zinc-950 dark:text-zinc-50';
-
-const sectionCardClass = 'p-6';
-
-const sectionTitleClass =
-  'text-lg font-semibold text-zinc-950 dark:text-zinc-50';
-
-const sectionSubtitleClass = 'mt-1 text-sm text-zinc-600 dark:text-zinc-400';
-
-const listClass = 'mt-5 space-y-3';
-
-const itemClass =
-  'rounded-2xl border border-zinc-200 bg-zinc-50 p-4 dark:border-zinc-800 dark:bg-zinc-900';
-
-const linkClass =
-  'text-sm font-medium text-zinc-950 transition hover:text-black dark:text-zinc-50 dark:hover:text-white';
-
-const bodyClass = 'mt-2 text-sm text-zinc-700 dark:text-zinc-300';
-
-const metaClass = 'mt-2 text-xs text-zinc-500 dark:text-zinc-500';
-
-const emptyClass =
-  'mt-5 rounded-2xl border border-dashed border-zinc-200 p-4 text-sm text-zinc-500 dark:border-zinc-800 dark:text-zinc-400';
+const PROFILE_TITLE = 'Profile';
+const LOADING_PROFILE_MESSAGE = 'Loading profile...';
+const USER_NOT_FOUND_TITLE = 'User not found.';
+const PROFILE_SUBTITLE = 'Public profile and community reputation.';
+const FOLLOW_LABEL = 'Follow';
+const FOLLOWING_LABEL = 'Following';
+const MESSAGE_LABEL = 'Message';
+const OPENING_MESSAGE_LABEL = 'Opening...';
+const TOPICS_CREATED_TITLE = 'Topics created';
+const POSTS_CREATED_TITLE = 'Posts created';
+const POST_REPUTATION_TITLE = 'Post reputation';
+const USER_REPUTATION_TITLE = 'User reputation';
+const FOLLOWERS_TITLE = 'Followers';
+const FOLLOWING_TITLE = 'Following';
+const RECENT_POSTS_TITLE = 'Recent posts';
+const NEWEST_TOPICS_SUBTITLE = 'Newest topics first.';
+const NEWEST_POSTS_SUBTITLE = 'Newest posts first.';
+const NO_TOPICS_LABEL = 'No topics yet.';
+const NO_POSTS_LABEL = 'No posts yet.';
+const SCORE_LABEL = 'Score';
 
 export function UserProfilePage() {
   const { username } = useParams({ from: '/users/$username' });
   const navigate = useNavigate();
-  const { user: currentUser, status } = useAuth();
+  const { user: currentUser, isAuthenticated } = useAuthAccess();
   const { data, isLoading, error } = useUserProfile(username);
   const createUserFollow = useCreateUserFollow();
   const deleteUserFollow = useDeleteUserFollow();
   const createDirectConversation = useCreateDirectConversation();
-  const followError =
+  const profileActionError =
     createUserFollow.error ??
     deleteUserFollow.error ??
     createDirectConversation.error;
@@ -81,8 +75,8 @@ export function UserProfilePage() {
   if (isLoading) {
     return (
       <div className={pageClass}>
-        <h1 className={titleClass}>Profile</h1>
-        <p className={subtitleClass}>Loading profile...</p>
+        <h1 className={titleClass}>{PROFILE_TITLE}</h1>
+        <p className={subtitleClass}>{LOADING_PROFILE_MESSAGE}</p>
       </div>
     );
   }
@@ -90,19 +84,54 @@ export function UserProfilePage() {
   if (error) return <ErrorState error={error} />;
 
   if (!data) {
-    return <EmptyState title="User not found." />;
+    return <EmptyState title={USER_NOT_FOUND_TITLE} />;
   }
 
+  const profileUser = data.user;
+  const profileStats = data.stats;
   const canMessage =
-    status === 'authenticated' &&
+    isAuthenticated &&
     currentUser !== null &&
-    currentUser.id !== data.user.id;
+    currentUser.id !== profileUser.id;
+  const canToggleFollow =
+    profileUser.can_follow || profileUser.followed_by_current_user;
+  const followPending =
+    createUserFollow.isPending || deleteUserFollow.isPending;
+  const followButtonVariant = profileUser.followed_by_current_user
+    ? 'secondary'
+    : 'primary';
+  const followButtonLabel = profileUser.followed_by_current_user
+    ? FOLLOWING_LABEL
+    : FOLLOW_LABEL;
+  const messageButtonLabel = createDirectConversation.isPending
+    ? OPENING_MESSAGE_LABEL
+    : MESSAGE_LABEL;
+  const statsItems = [
+    { label: TOPICS_CREATED_TITLE, value: profileStats.topics_count },
+    { label: POSTS_CREATED_TITLE, value: profileStats.posts_count },
+    {
+      label: POST_REPUTATION_TITLE,
+      value: profileStats.posts_reaction_score,
+    },
+    { label: USER_REPUTATION_TITLE, value: profileUser.reaction_score },
+    { label: FOLLOWERS_TITLE, value: profileUser.followers_count },
+    { label: FOLLOWING_TITLE, value: profileUser.following_count },
+  ];
+
+  function toggleUserFollow() {
+    const variables = { followedId: profileUser.id };
+
+    if (profileUser.followed_by_current_user) {
+      deleteUserFollow.mutate(variables);
+      return;
+    }
+
+    createUserFollow.mutate(variables);
+  }
 
   async function startDirectMessage() {
-    if (!data) return;
-
     const response = await createDirectConversation.mutateAsync({
-      userId: data.user.id,
+      userId: profileUser.id,
     });
 
     await navigate({
@@ -111,46 +140,37 @@ export function UserProfilePage() {
     });
   }
 
+  function openDirectMessage() {
+    void startDirectMessage();
+  }
+
   return (
     <div className={pageClass}>
       <Card className={headerCardClass}>
         <div className={profileHeadingClass}>
-          <Avatar user={data.user} size="lg" />
+          <Avatar user={profileUser} size="lg" />
           <div className={profileTitleGroupClass}>
             <div className={profileNameRowClass}>
-              <h1 className={titleClass}>{data.user.username}</h1>
-              <UserPresenceDot online={data.user.online} size="md" />
+              <h1 className={titleClass}>{profileUser.username}</h1>
+              <UserPresenceDot online={profileUser.online} size="md" />
             </div>
             <UserPresenceText
-              online={data.user.online}
-              lastSeenAt={data.user.last_seen_at}
+              online={profileUser.online}
+              lastSeenAt={profileUser.last_seen_at}
             />
-            <p className={subtitleClass}>
-              Public profile and community reputation.
-            </p>
-            <div className={roleClass}>{data.user.role}</div>
+            <p className={subtitleClass}>{PROFILE_SUBTITLE}</p>
+            <div className={roleClass}>{profileUser.role}</div>
           </div>
         </div>
 
-        {(data.user.can_follow || data.user.followed_by_current_user) && (
+        {canToggleFollow && (
           <div className={headerActionsClass}>
             <Button
-              variant={
-                data.user.followed_by_current_user ? 'secondary' : 'primary'
-              }
-              onClick={() => {
-                if (data.user.followed_by_current_user) {
-                  deleteUserFollow.mutate({ followedId: data.user.id });
-                  return;
-                }
-
-                createUserFollow.mutate({ followedId: data.user.id });
-              }}
-              disabled={
-                createUserFollow.isPending || deleteUserFollow.isPending
-              }
+              variant={followButtonVariant}
+              onClick={toggleUserFollow}
+              disabled={followPending}
             >
-              {data.user.followed_by_current_user ? 'Following' : 'Follow'}
+              {followButtonLabel}
             </Button>
           </div>
         )}
@@ -159,101 +179,87 @@ export function UserProfilePage() {
           <div className={headerActionsClass}>
             <Button
               variant="secondary"
-              onClick={() => void startDirectMessage()}
+              onClick={openDirectMessage}
               disabled={createDirectConversation.isPending}
             >
-              {createDirectConversation.isPending ? 'Opening...' : 'Message'}
+              {messageButtonLabel}
             </Button>
           </div>
         )}
 
-        {followError && <ErrorState error={followError} />}
+        {profileActionError && <ErrorState error={profileActionError} />}
 
         <div className={statsGridClass}>
-          <div className={statCardClass}>
-            <div className={statLabelClass}>Topics created</div>
-            <div className={statValueClass}>{data.stats.topics_count}</div>
-          </div>
-          <div className={statCardClass}>
-            <div className={statLabelClass}>Posts created</div>
-            <div className={statValueClass}>{data.stats.posts_count}</div>
-          </div>
-          <div className={statCardClass}>
-            <div className={statLabelClass}>Post reputation</div>
-            <div className={statValueClass}>
-              {data.stats.posts_reaction_score}
+          {statsItems.map((item) => (
+            <div key={item.label} className={statCardClass}>
+              <div className={statLabelClass}>{item.label}</div>
+              <div className={statValueClass}>{item.value}</div>
             </div>
-          </div>
-          <div className={statCardClass}>
-            <div className={statLabelClass}>User reputation</div>
-            <div className={statValueClass}>{data.user.reaction_score}</div>
-          </div>
-          <div className={statCardClass}>
-            <div className={statLabelClass}>Followers</div>
-            <div className={statValueClass}>{data.user.followers_count}</div>
-          </div>
-          <div className={statCardClass}>
-            <div className={statLabelClass}>Following</div>
-            <div className={statValueClass}>{data.user.following_count}</div>
-          </div>
+          ))}
         </div>
 
-        <UserReactionControls username={username} user={data.user} />
+        <UserReactionControls username={username} user={profileUser} />
       </Card>
 
       <div className={gridClass}>
         <Card className={sectionCardClass}>
-          <h2 className={sectionTitleClass}>Topics created</h2>
-          <p className={sectionSubtitleClass}>Newest topics first.</p>
+          <h2 className={sectionTitleClass}>{TOPICS_CREATED_TITLE}</h2>
+          <p className={sectionSubtitleClass}>{NEWEST_TOPICS_SUBTITLE}</p>
 
           {data.recent_topics.length > 0 ? (
             <ul className={listClass}>
-              {data.recent_topics.map((topic) => (
-                <li key={topic.id} className={itemClass}>
-                  <Link
-                    to="/topics/$topicId/posts"
-                    params={{ topicId: String(topic.id) }}
-                    className={linkClass}
-                  >
-                    {topic.title}
-                  </Link>
-                  <div className={metaClass}>
-                    {topic.category_name} · {topic.created_at}
-                  </div>
-                </li>
-              ))}
+              {data.recent_topics.map((topic) => {
+                const topicParams = { topicId: String(topic.id) };
+                const topicMeta = `${topic.category_name} · ${topic.created_at}`;
+
+                return (
+                  <li key={topic.id} className={itemClass}>
+                    <Link
+                      to="/topics/$topicId/posts"
+                      params={topicParams}
+                      className={linkClass}
+                    >
+                      {topic.title}
+                    </Link>
+                    <div className={metaClass}>{topicMeta}</div>
+                  </li>
+                );
+              })}
             </ul>
           ) : (
-            <div className={emptyClass}>No topics yet.</div>
+            <div className={emptyClass}>{NO_TOPICS_LABEL}</div>
           )}
         </Card>
 
         <Card className={sectionCardClass}>
-          <h2 className={sectionTitleClass}>Recent posts</h2>
-          <p className={sectionSubtitleClass}>Newest posts first.</p>
+          <h2 className={sectionTitleClass}>{RECENT_POSTS_TITLE}</h2>
+          <p className={sectionSubtitleClass}>{NEWEST_POSTS_SUBTITLE}</p>
 
           {data.recent_posts.length > 0 ? (
             <ul className={listClass}>
-              {data.recent_posts.map((post) => (
-                <li key={post.id} className={itemClass}>
-                  <Link
-                    to="/topics/$topicId/posts"
-                    params={{ topicId: String(post.topic_id) }}
-                    hash={`post-${post.id}`}
-                    className={linkClass}
-                  >
-                    {post.topic_title}
-                  </Link>
-                  <p className={bodyClass}>{post.excerpt}</p>
-                  <div className={metaClass}>
-                    {post.category_name} · Score {post.reaction_score} ·{' '}
-                    {post.created_at}
-                  </div>
-                </li>
-              ))}
+              {data.recent_posts.map((post) => {
+                const postParams = { topicId: String(post.topic_id) };
+                const postHash = `post-${post.id}`;
+                const postMeta = `${post.category_name} · ${SCORE_LABEL} ${post.reaction_score} · ${post.created_at}`;
+
+                return (
+                  <li key={post.id} className={itemClass}>
+                    <Link
+                      to="/topics/$topicId/posts"
+                      params={postParams}
+                      hash={postHash}
+                      className={linkClass}
+                    >
+                      {post.topic_title}
+                    </Link>
+                    <p className={bodyClass}>{post.excerpt}</p>
+                    <div className={metaClass}>{postMeta}</div>
+                  </li>
+                );
+              })}
             </ul>
           ) : (
-            <div className={emptyClass}>No posts yet.</div>
+            <div className={emptyClass}>{NO_POSTS_LABEL}</div>
           )}
         </Card>
       </div>

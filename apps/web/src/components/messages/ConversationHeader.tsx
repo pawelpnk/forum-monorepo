@@ -2,6 +2,16 @@ import type { Conversation } from '@forum/shared';
 import { Button } from '../../ui/primitives/button/Button';
 import { conversationDisplayTitle } from '../../utils/messages/conversationDisplayTitle';
 import { UserPresenceDot } from '../../ui/users/UserPresenceDot';
+import {
+  headerClass,
+  headerRowClass,
+  headerActionClass,
+  backButtonClass,
+  titleBlockClass,
+  titleClass,
+  titleRowClass,
+  subtitleClass,
+} from '../../styles/messages/ConversationHeader';
 
 type Props = {
   conversation: Conversation | null;
@@ -12,16 +22,11 @@ type Props = {
   onToggleAddMembers: () => void;
 };
 
-const headerClass =
-  'shrink-0 border-b border-zinc-200 bg-white p-3 dark:border-zinc-800 dark:bg-zinc-950 sm:p-4';
-const headerRowClass = 'flex items-start justify-between gap-3';
-const headerActionClass = 'shrink-0';
-const backButtonClass = 'mb-3 lg:hidden';
-const titleBlockClass = 'min-w-0';
-const titleClass =
-  'truncate text-base font-semibold text-zinc-950 dark:text-zinc-50 sm:text-lg';
-const titleRowClass = 'flex min-w-0 items-center gap-2';
-const subtitleClass = 'mt-1 text-sm text-zinc-500 dark:text-zinc-400';
+const MESSAGES_TITLE = 'Messages';
+const PEOPLE_SUFFIX = 'people';
+const DIRECT_CONVERSATION_SUBTITLE = 'Direct conversation';
+const BACK_TO_CONVERSATIONS_LABEL = '\u2190 Conversations';
+const ADD_MEMBERS_LABEL = 'Add members';
 
 export function ConversationHeader({
   conversation,
@@ -31,8 +36,18 @@ export function ConversationHeader({
   onBack,
   onToggleAddMembers,
 }: Props) {
-  const canAddMembers =
-    conversation?.kind === 'room' && conversation.can_add_members;
+  const isRoomConversation = conversation?.kind === 'room';
+  const canAddMembers = Boolean(
+    isRoomConversation && conversation?.can_add_members,
+  );
+  const conversationTitle = conversation
+    ? conversationDisplayTitle(conversation, currentUserId)
+    : MESSAGES_TITLE;
+  const conversationSubtitle = conversation
+    ? isRoomConversation
+      ? `${conversation.participants.length} ${PEOPLE_SUFFIX}`
+      : DIRECT_CONVERSATION_SUBTITLE
+    : null;
   const hasOnlineParticipant =
     conversation?.participants.some(
       (participant) => participant.id !== currentUserId && participant.online,
@@ -47,26 +62,18 @@ export function ConversationHeader({
           className={backButtonClass}
           onClick={onBack}
         >
-          &larr; Conversations
+          {BACK_TO_CONVERSATIONS_LABEL}
         </Button>
       )}
 
       <div className={headerRowClass}>
         <div className={titleBlockClass}>
           <div className={titleRowClass}>
-            <h1 className={titleClass}>
-              {conversation
-                ? conversationDisplayTitle(conversation, currentUserId)
-                : 'Messages'}
-            </h1>
+            <h1 className={titleClass}>{conversationTitle}</h1>
             {conversation && <UserPresenceDot online={hasOnlineParticipant} />}
           </div>
-          {conversation && (
-            <p className={subtitleClass}>
-              {conversation.kind === 'room'
-                ? `${conversation.participants.length} people`
-                : 'Direct conversation'}
-            </p>
+          {conversationSubtitle && (
+            <p className={subtitleClass}>{conversationSubtitle}</p>
           )}
         </div>
 
@@ -78,7 +85,7 @@ export function ConversationHeader({
             aria-expanded={showAddMembers}
             onClick={onToggleAddMembers}
           >
-            Add members
+            {ADD_MEMBERS_LABEL}
           </Button>
         )}
       </div>

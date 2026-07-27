@@ -13,6 +13,16 @@ RSpec.describe 'Demo emails', type: :request do
     let(:headers) { user_headers }
     let(:request_params) { {} }
 
+    it 'queries and serializes demo emails with filters' do
+      stub_list_query
+
+      get '/demo_emails', params: index_request_params, headers: user_headers
+
+      expect_list_query_with_filters
+      expect(response_json['demo_emails']).to be_an(Array)
+      expect(response_json['demo_emails'].pluck('id')).to eq([ own_email.id ])
+    end
+
     it 'lists only emails for current user' do
       own_email
       other_email
@@ -57,6 +67,16 @@ RSpec.describe 'Demo emails', type: :request do
     let(:headers) { user_headers }
     let(:demo_email) { own_email }
 
+    it 'queries and serializes demo email' do
+      stub_find_query
+
+      perform_request
+
+      expect_find_query
+      expect(response_json['demo_email']).to be_a(Hash)
+      expect(response_json['demo_email']).to include('id' => own_email.id)
+    end
+
     it 'shows own demo email' do
       perform_request
 
@@ -97,6 +117,17 @@ RSpec.describe 'Demo emails', type: :request do
     let(:headers) { user_headers }
     let(:demo_email) { own_email }
 
+    it 'marks and serializes the demo email' do
+      mark_read_service = instance_double(DemoEmails::MarkReadService, call: own_email)
+
+      allow(DemoEmails::MarkReadService).to receive(:new).and_return(mark_read_service)
+
+      perform_request
+
+      expect(DemoEmails::MarkReadService).to have_received(:new).with(user: user, id: own_email.id.to_s)
+      expect(response_json['demo_email']).to include('id' => own_email.id)
+    end
+
     it 'marks own email as read' do
       expect { perform_request }.to change { demo_email.reload.read_at }.from(nil)
       expect(response).to have_http_status(:ok)
@@ -111,5 +142,34 @@ RSpec.describe 'Demo emails', type: :request do
         expect(response).to have_http_status(:not_found)
       end
     end
+  end
+
+  def index_request_params
+    { recipient_email: user.email, kind: 'email_2fa', limit: 2 }
+  end
+
+  def stub_list_query
+    list_query = instance_double(DemoEmails::ListQuery, call: [ own_email ])
+
+    allow(DemoEmails::ListQuery).to receive(:new).and_return(list_query)
+  end
+
+  def expect_list_query_with_filters
+    expect(DemoEmails::ListQuery).to have_received(:new).with(
+      user: user,
+      recipient_email: user.email,
+      kind: 'email_2fa',
+      limit: '2'
+    )
+  end
+
+  def stub_find_query
+    find_query = instance_double(DemoEmails::FindQuery, call: own_email)
+
+    allow(DemoEmails::FindQuery).to receive(:new).and_return(find_query)
+  end
+
+  def expect_find_query
+    expect(DemoEmails::FindQuery).to have_received(:new).with(user: user, id: own_email.id.to_s)
   end
 end

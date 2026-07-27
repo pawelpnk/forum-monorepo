@@ -1,49 +1,65 @@
-import type { ApiError } from '@forum/shared';
+import { useState, type ChangeEvent } from 'react';
 import { useEmojiTextarea } from '../../hooks/ui/emoji/useEmojiTextarea';
+import { useCreateLoungeReply } from '../../hooks/queries/lounge/useCreateLoungeReply';
 import { EmojiPickerButton } from '../../ui/emoji/EmojiPickerButton';
 import { Button } from '../../ui/primitives/button/Button';
 import { Textarea } from '../../ui/primitives/textarea/Textarea';
 import { ErrorState } from '../../ui/feedback/ErrorState';
 import { ImageUploadInput } from '../../ui/media/ImageUploadInput';
+import {
+  replyFormClass,
+  footerClass,
+  counterClass,
+  editFooterClass,
+  textareaActionsClass,
+} from '../../styles/lounge/LoungeReplyForm';
 
 type Props = {
-  body: string;
-  error: ApiError | null;
-  images?: File[];
-  isPending: boolean;
   loungePostId: number;
-  onBodyChange: (body: string) => void;
   onCancel: () => void;
-  onImagesChange?: (images: File[]) => void;
-  onSubmit: () => void;
+  onCreated: () => void;
 };
 
-const replyFormClass = 'mt-4 space-y-3';
+const MAX_LOUNGE_REPLY_IMAGES = 5;
+const LOUNGE_REPLY_PLACEHOLDER = 'Write a reply...';
+const REPLYING_LABEL = 'Replying...';
+const POST_REPLY_LABEL = 'Post reply';
+const CANCEL_LABEL = 'Cancel';
 
-const footerClass = 'flex items-center justify-between gap-3';
-
-const counterClass = 'text-xs text-zinc-500 dark:text-zinc-500';
-
-const editFooterClass = 'flex items-center justify-end gap-2';
-const textareaActionsClass = 'flex items-center justify-end';
-const maxLoungeReplyImages = 5;
-
-export function LoungeReplyForm({
-  body,
-  error,
-  images = [],
-  isPending,
-  loungePostId,
-  onBodyChange,
-  onCancel,
-  onImagesChange = () => {},
-  onSubmit,
-}: Props) {
+export function LoungeReplyForm({ loungePostId, onCancel, onCreated }: Props) {
+  const [body, setBody] = useState('');
+  const [images, setImages] = useState<File[]>([]);
+  const createReply = useCreateLoungeReply();
   const inputId = `lounge-reply-${loungePostId}-images`;
   const { textareaRef, insertEmoji } = useEmojiTextarea({
     value: body,
-    onChange: onBodyChange,
+    onChange: setBody,
   });
+  const isPending = createReply.isPending;
+  const error = createReply.error;
+  const hasImages = images.length > 0;
+  const submitDisabled = isPending || body.trim().length === 0;
+  const submitButtonLabel = isPending ? REPLYING_LABEL : POST_REPLY_LABEL;
+  const replyAriaLabel = `Reply to lounge post ${loungePostId}`;
+  const characterCountLabel = `${body.length} characters`;
+
+  function submitReply() {
+    const variables = hasImages
+      ? { loungePostId, body, images }
+      : { loungePostId, body };
+
+    createReply.mutate(variables, {
+      onSuccess: () => {
+        setBody('');
+        setImages([]);
+        onCreated();
+      },
+    });
+  }
+
+  function changeBody(event: ChangeEvent<HTMLTextAreaElement>) {
+    setBody(event.target.value);
+  }
 
   return (
     <div className={replyFormClass}>
@@ -51,11 +67,11 @@ export function LoungeReplyForm({
 
       <Textarea
         ref={textareaRef}
-        aria-label={`Reply to lounge post ${loungePostId}`}
+        aria-label={replyAriaLabel}
         value={body}
-        onChange={(event) => onBodyChange(event.target.value)}
+        onChange={changeBody}
         disabled={isPending}
-        placeholder="Write a reply..."
+        placeholder={LOUNGE_REPLY_PLACEHOLDER}
       />
 
       <div className={textareaActionsClass}>
@@ -65,13 +81,13 @@ export function LoungeReplyForm({
       <ImageUploadInput
         files={images}
         inputId={inputId}
-        maxCount={maxLoungeReplyImages}
+        maxCount={MAX_LOUNGE_REPLY_IMAGES}
         disabled={isPending}
-        onFilesChange={onImagesChange}
+        onFilesChange={setImages}
       />
 
       <div className={footerClass}>
-        <span className={counterClass}>{body.length} characters</span>
+        <span className={counterClass}>{characterCountLabel}</span>
 
         <div className={editFooterClass}>
           <Button
@@ -80,14 +96,10 @@ export function LoungeReplyForm({
             onClick={onCancel}
             disabled={isPending}
           >
-            Cancel
+            {CANCEL_LABEL}
           </Button>
-          <Button
-            size="sm"
-            onClick={onSubmit}
-            disabled={isPending || body.trim().length === 0}
-          >
-            {isPending ? 'Replying...' : 'Post reply'}
+          <Button size="sm" onClick={submitReply} disabled={submitDisabled}>
+            {submitButtonLabel}
           </Button>
         </div>
       </div>

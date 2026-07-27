@@ -10,7 +10,7 @@ function renderCard(
 ) {
   const props = {
     filePackage,
-    copiedPackageId: null,
+    isCopied: false,
     deletePending: false,
     togglePending: false,
     onCopyLink: vi.fn(),
@@ -63,15 +63,11 @@ describe('FilePackageCard', () => {
 
     expect(props.onDownload).toHaveBeenCalledWith(
       expect.any(Object),
-      filePackage,
       filePackage.download_url,
     );
-    expect(props.onCopyLink).toHaveBeenCalledWith(
-      filePackage,
-      filePackage.download_url,
-    );
-    expect(props.onToggleVisibility).toHaveBeenCalledWith(filePackage);
-    expect(props.onDelete).toHaveBeenCalledWith(filePackage);
+    expect(props.onCopyLink).toHaveBeenCalledWith(filePackage.download_url);
+    expect(props.onToggleVisibility).toHaveBeenCalledTimes(1);
+    expect(props.onDelete).toHaveBeenCalledTimes(1);
   });
 
   it('does not render copy link for private packages', () => {
@@ -105,7 +101,7 @@ describe('FilePackageCard', () => {
 
   it('renders copied feedback and failure message', () => {
     renderCard({
-      copiedPackageId: filePackage.id,
+      isCopied: true,
       filePackage: {
         ...filePackage,
         failure_message: 'Archive failed',

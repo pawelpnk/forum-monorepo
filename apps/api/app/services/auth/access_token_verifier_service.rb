@@ -8,21 +8,21 @@ module Auth
     end
 
     def call
-      jwt_decode
-      get_user_id
+      decode_token
+      user_id_from_payload
     end
 
     private
 
-    attr_reader :access_token, :payload, :user_id
+    attr_reader :access_token, :payload
 
-    def jwt_decode
+    def decode_token
       @payload = JWT.decode(access_token, SECRET_KEY, true, { algorithm: ALGORITHM })
     rescue JWT::DecodeError, JWT::ExpiredSignature
       nil
     end
 
-    def get_user_id
+    def user_id_from_payload
       payload&.first&.deep_symbolize_keys&.dig(:sub)
     end
   end

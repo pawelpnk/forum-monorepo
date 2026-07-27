@@ -1,8 +1,7 @@
 module Auth
   class RegistrationsController < ApplicationController
     def create
-      user = User.create!(sign_up_params)
-      UserActivity::TouchLastSeenService.new(user: user).call
+      user = Auth::CreateRegistrationService.new(user_params: sign_up_params).call
 
       render_authenticated_session(user, status: :created)
     end

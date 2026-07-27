@@ -31,6 +31,18 @@ RSpec.describe Reports::CreateService do
     expect(call_service).to have_attributes(reporter: reporter, reportable: reportable, status: 'pending', reason: 'Spam')
   end
 
+  it 'delegates admin notifications to content report notifier' do
+    admin
+    allow(Notifications::ContentReportNotifierService).to receive(:new).and_call_original
+
+    report = call_service
+
+    expect(Notifications::ContentReportNotifierService).to have_received(:new).with(
+      report: report,
+      actor: reporter
+    )
+  end
+
   it 'stores reportable snapshot content' do
     expect(snapshot).to include(
       'type' => 'Post',
@@ -91,14 +103,65 @@ RSpec.describe Reports::CreateService do
     end
   end
 
+  context 'with missing reportable content' do
+    let(:attributes) do
+      {
+        reportable_type: 'Post',
+        reportable_id: 0,
+        reason: 'Spam'
+      }
+    end
+
+    it 'raises not found' do
+      expect { call_service }.to raise_error(ActiveRecord::RecordNotFound)
+    end
+  end
+
   context 'with duplicate report' do
     let(:existing_report) { create(:content_report, reporter: reporter, reportable: reportable) }
 
-    it 'raises validation error without creating another report' do
+    it 'raises duplicate report error without creating another report' do
       existing_report
 
-      expect { call_service }.to raise_error(ValidationError, 'You have already reported this content')
+      expect { call_service }.to raise_error(Reports::DuplicateReportError, 'You have already reported this content')
       expect(ContentReport.where(reporter: reporter, reportable: reportable).count).to eq(1)
+    end
+  end
+
+  context 'when the database raises duplicate unique index error' do
+    let(:unsaved_report) { ContentReport.new }
+
+    before do
+      allow(ContentReport).to receive(:new).and_return(unsaved_report)
+      allow(unsaved_report).to receive(:save!).and_raise(ActiveRecord::RecordNotUnique.new('duplicate'))
+    end
+
+    it 'raises duplicate report error with fallback details' do
+      expect { call_service }.to raise_error(Reports::DuplicateReportError) do |error|
+        expect(error.details).to eq(
+          reporter_id: [ 'Reporter has already reported this content' ]
+        )
+      end
+    end
+  end
+
+  context 'when saving raises unrelated record invalid' do
+    let(:invalid_report) do
+      ContentReport.new.tap do |record|
+        record.errors.add(:reason, 'is invalid')
+      end
+    end
+    let(:record_invalid_error) { ActiveRecord::RecordInvalid.new(invalid_report) }
+
+    before do
+      allow(ContentReport).to receive(:new).and_return(invalid_report)
+      allow(invalid_report).to receive(:save!).and_raise(record_invalid_error)
+    end
+
+    it 're-raises the original error' do
+      expect { call_service }.to raise_error(ActiveRecord::RecordInvalid) do |error|
+        expect(error).to equal(record_invalid_error)
+      end
     end
   end
 end

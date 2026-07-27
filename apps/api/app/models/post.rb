@@ -1,6 +1,7 @@
 class Post < ApplicationRecord
   include Reportable
   include SearchableRecord
+  include MentionableRecord
 
   belongs_to :topic
   belongs_to :user
@@ -13,24 +14,31 @@ class Post < ApplicationRecord
 
   validates :body, presence: true, length: { minimum: 1, maximum: 10_000 }
 
-  after_create_commit :enqueue_mention_notifications
   after_create_commit :enqueue_topic_subscription_notifications
   after_create_commit :enqueue_followed_user_notifications
 
   def editable_by?(user)
     return false unless user
     return true if user.admin?
-    return false unless user == self.user
+    return false unless user.id == user_id
 
     created_at >= 15.minutes.ago
   end
 
   def reaction_score
+    if reactions.loaded?
+      return reactions.count(&:like?) - reactions.count(&:dislike?)
+    end
+
     reactions.like.count - reactions.dislike.count
   end
 
   def reaction_for(user)
     return nil unless user
+
+    if reactions.loaded?
+      return reactions.find { |reaction| reaction.user_id == user.id }&.kind
+    end
 
     reactions.find_by(user: user)&.kind
   end
@@ -38,11 +46,7 @@ class Post < ApplicationRecord
   def reactable_by?(user)
     return false unless user
 
-    user != self.user
-  end
-
-  def mentioned_users
-    Mentions::PostMentionExtractor.new(body: body, author: user).call
+    user.id != user_id
   end
 
   def bookmarked_by?(user)
@@ -56,12 +60,6 @@ class Post < ApplicationRecord
   end
 
   private
-
-  def enqueue_mention_notifications
-    return if mentioned_users.empty?
-
-    Notifications::CreateMentionNotificationsJob.perform_async(id)
-  end
 
   def enqueue_topic_subscription_notifications
     Notifications::CreateSubscriptionNotificationsJob.perform_async(self.class.name, id)

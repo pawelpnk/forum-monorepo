@@ -2,14 +2,14 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ReactNode } from 'react';
-import type { LoungeReply } from '@forum/shared';
+import type { LoungePost, LoungeReply } from '@forum/shared';
 import { LoungePostRepliesSection } from './LoungePostRepliesSection';
 import { useLoungeReplies } from '../../hooks/queries/lounge/useLoungeReplies';
 import { useCreateLoungeReply } from '../../hooks/queries/lounge/useCreateLoungeReply';
 import { useUpdateLoungeReply } from '../../hooks/queries/lounge/useUpdateLoungeReply';
 import { useDeleteLoungeReply } from '../../hooks/queries/lounge/useDeleteLoungeReply';
 import { useToggleLoungeReplyReaction } from '../../hooks/queries/lounge/useToggleLoungeReplyReaction';
-import { useLoungeReplyReactionDetails } from '../../hooks/queries/lounge/useLoungeReplyReactionDetails';
+import { useLoungeReactionDetails } from '../../hooks/queries/lounge/useLoungeReactionDetails';
 import { useCreateBookmark } from '../../hooks/queries/bookmarks/useCreateBookmark';
 import { useDeleteBookmark } from '../../hooks/queries/bookmarks/useDeleteBookmark';
 import { useLoungeSubscriptionSeen } from '../../hooks/ui/lounge/useLoungeSubscriptionSeen';
@@ -21,8 +21,8 @@ type UseDeleteLoungeReplyReturn = ReturnType<typeof useDeleteLoungeReply>;
 type UseToggleLoungeReplyReactionReturn = ReturnType<
   typeof useToggleLoungeReplyReaction
 >;
-type UseLoungeReplyReactionDetailsReturn = ReturnType<
-  typeof useLoungeReplyReactionDetails
+type UseLoungeReactionDetailsReturn = ReturnType<
+  typeof useLoungeReactionDetails
 >;
 type UseCreateBookmarkReturn = ReturnType<typeof useCreateBookmark>;
 type UseDeleteBookmarkReturn = ReturnType<typeof useDeleteBookmark>;
@@ -73,8 +73,8 @@ vi.mock('../../hooks/queries/lounge/useToggleLoungeReplyReaction', () => ({
   useToggleLoungeReplyReaction: vi.fn(),
 }));
 
-vi.mock('../../hooks/queries/lounge/useLoungeReplyReactionDetails', () => ({
-  useLoungeReplyReactionDetails: vi.fn(),
+vi.mock('../../hooks/queries/lounge/useLoungeReactionDetails', () => ({
+  useLoungeReactionDetails: vi.fn(),
 }));
 
 vi.mock('../../hooks/queries/bookmarks/useCreateBookmark', () => ({
@@ -137,6 +137,31 @@ function createLoungeReply(overrides: Partial<LoungeReply> = {}): LoungeReply {
   };
 }
 
+function createLoungePost(overrides: Partial<LoungePost> = {}): LoungePost {
+  return {
+    id: 7,
+    body: 'First lounge post',
+    created_at: '2026-05-09T10:00:00.000Z',
+    author: {
+      id: 1,
+      username: 'alice',
+      role: 'member',
+    },
+    mentioned_users: [],
+    reaction_score: 0,
+    my_reaction: null,
+    can_react: true,
+    can_edit: true,
+    can_delete: true,
+    bookmarked: false,
+    can_bookmark: true,
+    subscribed: false,
+    can_subscribe: true,
+    replies_count: 2,
+    ...overrides,
+  };
+}
+
 function createUseLoungeRepliesMock(
   overrides: Partial<UseLoungeRepliesReturn> = {},
 ): UseLoungeRepliesReturn {
@@ -154,7 +179,7 @@ function createUseLoungeRepliesMock(
   } as UseLoungeRepliesReturn;
 }
 
-function createReactionDetailsMock(): UseLoungeReplyReactionDetailsReturn {
+function createReactionDetailsMock(): UseLoungeReactionDetailsReturn {
   return {
     data: { likes: [], dislikes: [] },
     error: null,
@@ -165,7 +190,7 @@ function createReactionDetailsMock(): UseLoungeReplyReactionDetailsReturn {
     status: 'success',
     fetchStatus: 'idle',
     refetch: vi.fn(),
-  } as UseLoungeReplyReactionDetailsReturn;
+  } as UseLoungeReactionDetailsReturn;
 }
 
 function renderSection(
@@ -174,9 +199,7 @@ function renderSection(
   return render(
     <LoungePostRepliesSection
       isAuthenticated
-      loungePostId={7}
-      repliesCount={2}
-      subscribed={false}
+      post={createLoungePost()}
       targetElementId={null}
       targetLoungePostId={null}
       onTargetHandled={vi.fn()}
@@ -203,7 +226,7 @@ describe('LoungePostRepliesSection', () => {
         toggleReplyReactionMutateMock,
       ),
     );
-    vi.mocked(useLoungeReplyReactionDetails).mockReturnValue(
+    vi.mocked(useLoungeReactionDetails).mockReturnValue(
       createReactionDetailsMock(),
     );
     vi.mocked(useCreateBookmark).mockReturnValue(
@@ -230,6 +253,24 @@ describe('LoungePostRepliesSection', () => {
       screen.getByRole('button', { name: 'Hide replies' }),
     ).toBeInTheDocument();
     expect(useLoungeReplies).toHaveBeenCalledWith(7, true);
+  });
+
+  it('uses the post id, replies count, and subscribed state from post', () => {
+    renderSection({
+      post: createLoungePost({
+        id: 9,
+        replies_count: 3,
+        subscribed: true,
+      }),
+    });
+
+    expect(screen.getByText('Replies (3)')).toBeInTheDocument();
+    expect(useLoungeSubscriptionSeen).toHaveBeenCalledWith({
+      isAuthenticated: true,
+      loungePostId: 9,
+      repliesExpanded: false,
+      subscribed: true,
+    });
   });
 
   it('shows Reply button for authenticated users', () => {
@@ -291,7 +332,7 @@ describe('LoungePostRepliesSection', () => {
       }),
     );
 
-    renderSection({ repliesCount: 1 });
+    renderSection({ post: createLoungePost({ replies_count: 1 }) });
 
     await user.click(screen.getByRole('button', { name: 'Show 1 reply' }));
     await user.click(screen.getByRole('button', { name: 'Save reply' }));

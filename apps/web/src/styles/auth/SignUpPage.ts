@@ -1,0 +1,11 @@
+export const pageClass = 'mx-auto w-full max-w-md';
+export const headerClass = 'mb-6';
+export const titleClass = 'text-2xl font-semibold tracking-tight text-zinc-950 dark:text-zinc-50';
+export const subtitleClass = 'mt-2 text-sm text-zinc-600 dark:text-zinc-400';
+export const errorWrapperClass = 'mb-4';
+export const formClass = 'space-y-4';
+export const fieldClass = '';
+export const labelClass = 'mb-1.5 block text-sm font-medium text-zinc-800 dark:text-zinc-200';
+export const fieldErrorClass = 'mt-1.5 text-sm text-rose-500 dark:text-rose-400';
+export const cardClass = 'p-6 sm:p-8';
+export const submitButtonClass = 'w-full';

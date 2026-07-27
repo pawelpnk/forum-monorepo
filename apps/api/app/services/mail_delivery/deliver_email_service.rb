@@ -1,7 +1,6 @@
 module MailDelivery
   class DeliverEmailService
     DEFAULT_MODE = 'demo_mailbox'.freeze
-    SUPPORTED_MODES = %w[demo_mailbox smtp].freeze
 
     def initialize(recipient_email:, subject:, body_text:, kind:, body_html: nil, metadata: {})
       @recipient_email = recipient_email
@@ -14,8 +13,7 @@ module MailDelivery
 
     def call
       normalize_attributes
-      validate_mode
-      validate_attributes
+      validate_email_delivery
       deliver_email
     end
 
@@ -32,21 +30,15 @@ module MailDelivery
       @metadata = metadata.presence || {}
     end
 
-    def validate_mode
-      return if SUPPORTED_MODES.include?(delivery_mode)
-
-      raise ConfigurationError, "Unsupported mail delivery mode: #{delivery_mode}"
-    end
-
-    def validate_attributes
-      errors = {}
-      errors[:recipient_email] = [ "can't be blank" ] if recipient_email.blank?
-      errors[:subject] = [ "can't be blank" ] if subject.blank?
-      errors[:body_text] = [ "can't be blank" ] if body_text.blank?
-      errors[:kind] = [ "can't be blank" ] if kind.blank?
-      errors[:metadata] = [ 'must be an object' ] unless metadata.is_a?(Hash)
-
-      raise ValidationError.new('Email delivery is invalid', details: errors) if errors.present?
+    def validate_email_delivery
+      MailDelivery::DeliverEmailValidator.new(
+        delivery_mode: delivery_mode,
+        recipient_email: recipient_email,
+        subject: subject,
+        body_text: body_text,
+        kind: kind,
+        metadata: metadata
+      ).call
     end
 
     def deliver_email
@@ -78,13 +70,7 @@ module MailDelivery
     end
 
     def validate_smtp_configuration
-      missing_keys = %w[SMTP_ADDRESS SMTP_PORT SMTP_USERNAME SMTP_PASSWORD SMTP_FROM].select do |key|
-        ENV.fetch(key, nil).blank?
-      end
-
-      return if missing_keys.empty?
-
-      raise ConfigurationError, "Missing SMTP configuration: #{missing_keys.join(', ')}"
+      MailDelivery::SmtpConfigurationValidator.new.call
     end
 
     def delivery_mode

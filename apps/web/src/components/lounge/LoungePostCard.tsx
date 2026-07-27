@@ -10,14 +10,26 @@ import { useCreateBookmark } from '../../hooks/queries/bookmarks/useCreateBookma
 import { useDeleteBookmark } from '../../hooks/queries/bookmarks/useDeleteBookmark';
 import { useCreateSubscription } from '../../hooks/queries/subscriptions/useCreateSubscription';
 import { useDeleteSubscription } from '../../hooks/queries/subscriptions/useDeleteSubscription';
+import { formatLoungePostTimestamp } from '../../utils/lounge/formatLoungePostTimestamp';
+import { ImageGrid } from '../../ui/media/ImageGrid';
 import { LoungeEditForm } from './LoungeEditForm';
 import { LoungeAuthor } from './LoungeAuthor';
 import { LoungePostActions } from './LoungePostActions';
-import { LoungePostContent } from './LoungePostContent';
-import { LoungePostReactionDetailsModal } from './LoungePostReactionDetailsModal';
 import { LoungePostRepliesSection } from './LoungePostRepliesSection';
 import { LoungeReactionControls } from './LoungeReactionControls';
+import { PollView } from '../polls/PollView';
+import { BodyWithMentions } from '../posts/BodyWithMentions';
 import { ReportContentModal } from '../reports/ReportContentModal';
+import {
+  postCardClass,
+  postHeaderClass,
+  metaRowClass,
+  timestampClass,
+  contentClass,
+  dividerClass,
+  actionBarClass,
+  highlightedClass,
+} from '../../styles/lounge/LoungePostCard';
 
 type Props = {
   post: LoungePost;
@@ -29,35 +41,10 @@ type Props = {
   onTargetHandled: () => void;
 };
 
-const postCardClass = 'scroll-mt-40 p-5 sm:p-6';
-
-const postHeaderClass =
-  'mb-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4';
-
-const metaRowClass =
-  'flex flex-wrap items-center gap-2 text-xs text-zinc-500 sm:shrink-0 sm:justify-end dark:text-zinc-500';
-
-const timestampClass = 'whitespace-nowrap font-medium';
-
-const contentClass = 'space-y-4';
-
-const dividerClass = 'my-5 border-t border-zinc-200 dark:border-zinc-800';
-
-const actionBarClass = 'flex flex-wrap items-center justify-between gap-3';
-
-const highlightedClass =
-  'ring-2 ring-amber-400 bg-amber-50 shadow-lg shadow-amber-500/20 transition-colors duration-1000 dark:ring-amber-300 dark:bg-amber-950/40 dark:shadow-amber-300/10';
-
 type PostBookmarkableType = 'LoungePost';
 
-const loungePostTimestampFormatter = new Intl.DateTimeFormat(undefined, {
-  dateStyle: 'medium',
-  timeStyle: 'short',
-});
-
-function formatLoungePostTimestamp(value: string) {
-  return loungePostTimestampFormatter.format(new Date(value));
-}
+const DELETE_LOUNGE_POST_CONFIRM_MESSAGE = 'Delete this lounge post?';
+const LOUNGE_POST_REACTION_LABEL = 'lounge post';
 
 export function LoungePostCard({
   post,
@@ -116,13 +103,17 @@ export function LoungePostCard({
   }
 
   function confirmDeletePost() {
-    if (!window.confirm('Delete this lounge post?')) return;
+    if (!window.confirm(DELETE_LOUNGE_POST_CONFIRM_MESSAGE)) return;
 
     deletePost.mutate(post.id);
   }
 
   function reportPost() {
     setReportOpen(true);
+  }
+
+  function closeReportModal() {
+    setReportOpen(false);
   }
 
   function toggleBookmark(
@@ -157,6 +148,10 @@ export function LoungePostCard({
 
   function toggleReaction(loungePostId: number, kind: ReactionKind) {
     togglePostReaction.mutate({ loungePostId, kind });
+  }
+
+  function reactToPost(kind: ReactionKind) {
+    toggleReaction(post.id, kind);
   }
 
   return (
@@ -194,7 +189,12 @@ export function LoungePostCard({
             </div>
 
             <div className={contentClass}>
-              <LoungePostContent post={post} />
+              <BodyWithMentions
+                body={post.body}
+                mentionedUsers={post.mentioned_users}
+              />
+              <ImageGrid images={post.images ?? []} />
+              {post.poll && <PollView poll={post.poll} />}
             </div>
 
             <div className={dividerClass} />
@@ -213,19 +213,12 @@ export function LoungePostCard({
               />
 
               <LoungeReactionControls
-                label="lounge post"
-                reactionScore={post.reaction_score}
-                myReaction={post.my_reaction}
-                canReact={post.can_react}
+                label={LOUNGE_POST_REACTION_LABEL}
+                reactionable={post}
                 isPending={togglePostReaction.isPending}
                 error={togglePostReaction.error}
-                onReact={(kind) => toggleReaction(post.id, kind)}
-                renderDetailsModal={(modalProps) => (
-                  <LoungePostReactionDetailsModal
-                    loungePostId={post.id}
-                    {...modalProps}
-                  />
-                )}
+                onReact={reactToPost}
+                detailsTarget={{ type: 'lounge_post', loungePostId: post.id }}
               />
             </div>
           </>
@@ -237,15 +230,13 @@ export function LoungePostCard({
           <ReportContentModal
             reportableType="LoungePost"
             reportableId={post.id}
-            onClose={() => setReportOpen(false)}
+            onClose={closeReportModal}
           />
         )}
 
         <LoungePostRepliesSection
           isAuthenticated={isAuthenticated}
-          loungePostId={post.id}
-          repliesCount={post.replies_count}
-          subscribed={post.subscribed}
+          post={post}
           targetElementId={targetElementId}
           targetLoungePostId={targetLoungePostId}
           defaultExpanded={defaultRepliesExpanded}

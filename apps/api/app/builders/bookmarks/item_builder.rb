@@ -6,25 +6,19 @@ module Bookmarks
     end
 
     def call
-      ensure_supported!
-      payload_response
+      validate_bookmarkable!
+      payload
     end
 
     private
 
     attr_reader :bookmark, :record
 
-    def ensure_supported!
-      return if correct_type?
-
-      raise ArgumentError, "Unsupported bookmarkable: #{record.class.name}"
+    def validate_bookmarkable!
+      SupportedBookmarkableValidator.new(record: record).call
     end
 
-    def correct_type?
-      record.is_a?(Topic) || record.is_a?(Post) || record.is_a?(LoungePost) || record.is_a?(LoungeReply)
-    end
-
-    def payload_response
+    def payload
       {
         type: bookmark.bookmarkable_type,
         id: record.id,
@@ -60,9 +54,7 @@ module Bookmarks
         "/topics/#{record.id}/posts"
       when Post
         Posts::TargetUrlBuilder.new(post: record).call
-      when LoungePost
-        LoungePosts::TargetUrlBuilder.new(record: record).call
-      when LoungeReply
+      when LoungePost, LoungeReply
         LoungePosts::TargetUrlBuilder.new(record: record).call
       end
     end

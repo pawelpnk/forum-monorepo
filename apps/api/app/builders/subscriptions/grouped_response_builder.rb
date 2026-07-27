@@ -1,8 +1,7 @@
 module Subscriptions
   class GroupedResponseBuilder
-    def initialize(subscriptions:, current_user:)
+    def initialize(subscriptions:)
       @subscriptions = subscriptions
-      @current_user = current_user
     end
 
     def call
@@ -14,7 +13,7 @@ module Subscriptions
 
     private
 
-    attr_reader :subscriptions, :current_user
+    attr_reader :subscriptions
 
     def items_for(type)
       subscriptions.select { |subscription| subscription.subscribable_type == type }.map do |subscription|
@@ -27,8 +26,7 @@ module Subscriptions
 
     def serialization_context
       @serialization_context ||= Subscriptions::IndexSerializationContextBuilder.new(
-        subscriptions: subscriptions,
-        current_user: current_user
+        subscriptions: subscriptions
       ).call
     end
   end

@@ -64,15 +64,13 @@ module Reports
       case reportable
       when Post
         Posts::TargetUrlBuilder.new(post: reportable).call
-      when LoungePost
-        LoungePosts::TargetUrlBuilder.new(record: reportable).call
-      when LoungeReply
+      when LoungePost, LoungeReply
         LoungePosts::TargetUrlBuilder.new(record: reportable).call
       end
     end
 
     def author_payload
-      Users::IdentityPayloadBuilder.new(user: reportable.user).call
+      Users::IdentityPayloadBuilder.new(user: reportable.user, include_avatar: false).call
     end
   end
 end

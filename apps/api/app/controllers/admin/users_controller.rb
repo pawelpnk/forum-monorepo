@@ -16,6 +16,8 @@ module Admin
     end
 
     def show
+      user = Admin::Users::FindQuery.new(id: params[:id]).call
+
       render_payload(
         {
           user: serialize_as_hash(
@@ -25,12 +27,6 @@ module Admin
           )
         }
       )
-    end
-
-    private
-
-    def user
-      @user ||= Admin::Users::FindQuery.new(id: params[:id]).call
     end
   end
 end

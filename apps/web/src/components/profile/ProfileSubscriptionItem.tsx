@@ -1,6 +1,12 @@
 import type { MouseEvent } from 'react';
 import type { SubscriptionItem } from '@forum/shared';
 import { Button } from '../../ui/primitives/button/Button';
+import {
+  itemClass,
+  itemHeaderClass,
+  itemLinkClass,
+  itemMetaClass,
+} from '../../styles/profile/ProfileSubscriptionItem';
 
 type Props = {
   isPending: boolean;
@@ -9,15 +15,8 @@ type Props = {
   onUnfollow: (item: SubscriptionItem) => void;
 };
 
-const itemClass =
-  'rounded-xl border border-zinc-200 bg-zinc-50 p-3 dark:border-zinc-800 dark:bg-zinc-950';
-
-const itemHeaderClass = 'flex items-start justify-between gap-3';
-
-const itemLinkClass =
-  'font-medium text-zinc-900 transition hover:text-black dark:text-zinc-100 dark:hover:text-white';
-
-const itemMetaClass = 'mt-1 text-sm text-zinc-600 dark:text-zinc-400';
+const UNFOLLOW_LABEL = 'Unfollow';
+const UNREAD_SUFFIX = 'unread';
 
 export function ProfileSubscriptionItem({
   isPending,
@@ -25,6 +24,14 @@ export function ProfileSubscriptionItem({
   onOpenUrl,
   onUnfollow,
 }: Props) {
+  function openCurrentUrl(event: MouseEvent<HTMLAnchorElement>) {
+    onOpenUrl(event, item.last_target_url);
+  }
+
+  function unfollowCurrentItem() {
+    onUnfollow(item);
+  }
+
   return (
     <li className={itemClass}>
       <div className={itemHeaderClass}>
@@ -32,20 +39,22 @@ export function ProfileSubscriptionItem({
           <a
             href={item.last_target_url}
             className={itemLinkClass}
-            onClick={(event) => onOpenUrl(event, item.last_target_url)}
+            onClick={openCurrentUrl}
           >
             {item.title ?? item.excerpt ?? `${item.type} #${item.id}`}
           </a>
-          <div className={itemMetaClass}>{item.unread_count} unread</div>
+          <div className={itemMetaClass}>
+            {item.unread_count} {UNREAD_SUFFIX}
+          </div>
         </div>
 
         <Button
           variant="secondary"
           size="sm"
-          onClick={() => onUnfollow(item)}
+          onClick={unfollowCurrentItem}
           disabled={isPending}
         >
-          Unfollow
+          {UNFOLLOW_LABEL}
         </Button>
       </div>
     </li>

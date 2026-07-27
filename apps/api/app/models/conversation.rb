@@ -27,6 +27,7 @@ class Conversation < ApplicationRecord
 
   def membership_for(user)
     return nil unless user
+
     if conversation_memberships.loaded?
       return conversation_memberships.find { |membership| membership.user_id == user.id }
     end
@@ -50,8 +51,6 @@ class Conversation < ApplicationRecord
   private
 
   def member_count_matches_kind
-    return if membership_count.zero?
-
     if direct? && membership_count != DIRECT_MEMBERS
       errors.add(:conversation_memberships, 'must include exactly 2 members for direct conversations')
     end
@@ -76,7 +75,7 @@ class Conversation < ApplicationRecord
     if new_record? || conversation_memberships.loaded?
       conversation_memberships.reject(&:marked_for_destruction?).filter_map(&:user_id)
     else
-      conversation_memberships.distinct.pluck(:user_id)
+      conversation_memberships.pluck(:user_id)
     end
   end
 end

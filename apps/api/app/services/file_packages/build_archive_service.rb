@@ -61,7 +61,7 @@ module FilePackages
     end
 
     def handle_failure(error)
-      FilePackages::BuildFailureHandler.new(
+      FilePackages::BuildFailureService.new(
         file_package: file_package,
         error: error
       ).call

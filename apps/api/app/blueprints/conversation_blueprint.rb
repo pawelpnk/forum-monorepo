@@ -14,9 +14,10 @@ class ConversationBlueprint < Blueprinter::Base
   end
 
   field :last_message do |conversation, options|
-    next nil unless conversation.last_message
+    last_message = conversation.last_message
+    next nil unless last_message
 
-    MessageBlueprint.render_as_hash(conversation.last_message, options.except(:view))
+    MessageBlueprint.render_as_hash(last_message, options.except(:view))
   end
 
   field :unread_count do |conversation, options|

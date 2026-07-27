@@ -93,6 +93,9 @@ describe('AdminUserDetailPage', () => {
     render(<AdminUserDetailPage />);
 
     expect(screen.getByText('Admin access required')).toBeInTheDocument();
+    expect(
+      screen.queryByRole('link', { name: 'Back to users' }),
+    ).not.toBeInTheDocument();
     expect(useAdminUser).toHaveBeenCalledWith(7, false);
   });
 
@@ -140,6 +143,9 @@ describe('AdminUserDetailPage', () => {
   it('renders header, restrictions list, and form on success', () => {
     render(<AdminUserDetailPage />);
 
+    expect(
+      screen.getByRole('link', { name: 'Back to users' }),
+    ).toBeInTheDocument();
     expect(
       screen.getByRole('heading', { name: adminUser.username }),
     ).toBeInTheDocument();

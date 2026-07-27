@@ -3,14 +3,25 @@ import { useGamesSummary } from '../../hooks/queries/games/useGamesSummary';
 import { Card } from '../../ui/primitives/card/Card';
 import { ErrorState } from '../../ui/feedback/ErrorState';
 import { topScoreFor } from '../../utils/games/topScoreFor';
+import {
+  pageClass,
+  headerClass,
+  titleClass,
+  subtitleClass,
+  gridClass,
+  loadingClass,
+} from '../../styles/games/GamesPage';
 
-const pageClass = 'space-y-6';
-const headerClass = 'space-y-2';
-const titleClass =
-  'text-2xl font-semibold tracking-tight text-zinc-950 dark:text-zinc-50';
-const subtitleClass = 'text-sm text-zinc-600 dark:text-zinc-400';
-const gridClass = 'grid gap-4 md:grid-cols-2';
-const loadingClass = 'p-5 text-sm text-zinc-500 dark:text-zinc-400';
+const GAMES_TITLE = 'Games';
+const GAMES_SUBTITLE =
+  'Take a quiet break, chase a personal best, and climb a friendly leaderboard.';
+const LOADING_GAMES_LABEL = 'Loading games...';
+const SNAKE_TITLE = 'Snake';
+const SNAKE_DESCRIPTION =
+  'Guide the snake, eat food, and avoid walls and yourself.';
+const TETRIS_TITLE = 'Tetris';
+const TETRIS_DESCRIPTION =
+  'Stack falling pieces, clear lines, and keep the board alive.';
 
 export function GamesPage() {
   const summary = useGamesSummary();
@@ -20,31 +31,28 @@ export function GamesPage() {
   return (
     <section className={pageClass}>
       <div className={headerClass}>
-        <h1 className={titleClass}>Games</h1>
-        <p className={subtitleClass}>
-          Take a quiet break, chase a personal best, and climb a friendly
-          leaderboard.
-        </p>
+        <h1 className={titleClass}>{GAMES_TITLE}</h1>
+        <p className={subtitleClass}>{GAMES_SUBTITLE}</p>
       </div>
 
       {summary.error && <ErrorState error={summary.error} />}
       {summary.isLoading && (
         <Card>
-          <div className={loadingClass}>Loading games...</div>
+          <div className={loadingClass}>{LOADING_GAMES_LABEL}</div>
         </Card>
       )}
 
       <div className={gridClass}>
         <GameCard
           gameKey="snake"
-          title="Snake"
-          description="Guide the snake, eat food, and avoid walls and yourself."
+          title={SNAKE_TITLE}
+          description={SNAKE_DESCRIPTION}
           topScore={snakeTopScore}
         />
         <GameCard
           gameKey="tetris"
-          title="Tetris"
-          description="Stack falling pieces, clear lines, and keep the board alive."
+          title={TETRIS_TITLE}
+          description={TETRIS_DESCRIPTION}
           topScore={tetrisTopScore}
         />
       </div>

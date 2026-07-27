@@ -10,8 +10,17 @@ type AuthSessionState = {
 };
 
 type AuthSessionListener = () => void;
+type ClearAuthSessionOptions = {
+  broadcast?: boolean;
+};
+type AuthSessionBroadcastMessage = {
+  type: typeof AUTH_SESSION_CLEARED_MESSAGE_TYPE;
+};
 
 export const ACCESS_TOKEN_REFRESH_MARGIN_MS = 60 * 1000;
+
+const AUTH_SESSION_CHANNEL_NAME = 'forum-auth-session';
+const AUTH_SESSION_CLEARED_MESSAGE_TYPE = 'auth-session-cleared';
 
 let state: AuthSessionState = {
   accessToken: null,
@@ -21,6 +30,7 @@ let state: AuthSessionState = {
 };
 
 const listeners = new Set<AuthSessionListener>();
+let authSessionBroadcastChannel: BroadcastChannel | null = null;
 
 function emitChange() {
   listeners.forEach((listener) => listener());
@@ -92,13 +102,17 @@ export function setAuthStatus(status: AuthSessionStatus) {
   });
 }
 
-export function clearAuthSession() {
+export function clearAuthSession(options: ClearAuthSessionOptions = {}) {
   updateState({
     accessToken: null,
     accessTokenExpiresAt: null,
     user: null,
     status: 'guest',
   });
+
+  if (options.broadcast !== false) {
+    broadcastAuthSessionCleared();
+  }
 }
 
 function parseAccessTokenExpiresAt(value: string) {
@@ -106,3 +120,45 @@ function parseAccessTokenExpiresAt(value: string) {
 
   return Number.isFinite(timestamp) ? timestamp : null;
 }
+
+function initializeAuthSessionBroadcastChannel() {
+  if (typeof BroadcastChannel === 'undefined') return;
+  if (authSessionBroadcastChannel) return;
+
+  try {
+    authSessionBroadcastChannel = new BroadcastChannel(
+      AUTH_SESSION_CHANNEL_NAME,
+    );
+    authSessionBroadcastChannel.addEventListener(
+      'message',
+      handleAuthSessionBroadcastMessage,
+    );
+  } catch {
+    authSessionBroadcastChannel = null;
+  }
+}
+
+function handleAuthSessionBroadcastMessage(event: MessageEvent<unknown>) {
+  if (!isAuthSessionClearedMessage(event.data)) return;
+
+  clearAuthSession({ broadcast: false });
+}
+
+function isAuthSessionClearedMessage(
+  value: unknown,
+): value is AuthSessionBroadcastMessage {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    'type' in value &&
+    value.type === AUTH_SESSION_CLEARED_MESSAGE_TYPE
+  );
+}
+
+function broadcastAuthSessionCleared() {
+  authSessionBroadcastChannel?.postMessage({
+    type: AUTH_SESSION_CLEARED_MESSAGE_TYPE,
+  } satisfies AuthSessionBroadcastMessage);
+}
+
+initializeAuthSessionBroadcastChannel();
