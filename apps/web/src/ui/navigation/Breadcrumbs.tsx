@@ -1,4 +1,11 @@
 import { Link } from '@tanstack/react-router';
+import {
+  containerClass,
+  itemClass,
+  linkClass,
+  activeClass,
+  separatorClass,
+} from '../../styles/ui/navigation/Breadcrumbs';
 
 type Crumb = {
   label: string;
@@ -7,16 +14,7 @@ type Crumb = {
   search?: Record<string, unknown>;
 };
 
-const containerClass =
-  'flex flex-wrap items-center gap-1 text-sm text-zinc-500 dark:text-zinc-400';
-
-const itemClass = 'flex items-center gap-1';
-
-const linkClass = 'transition hover:text-zinc-900 dark:hover:text-zinc-100';
-
-const activeClass = 'text-zinc-900 dark:text-zinc-100';
-
-const separatorClass = 'px-1 text-zinc-400 dark:text-zinc-600';
+const BREADCRUMB_SEPARATOR = '/';
 
 export function Breadcrumbs({ items }: { items: Crumb[] }) {
   return (
@@ -39,7 +37,9 @@ export function Breadcrumbs({ items }: { items: Crumb[] }) {
               <span className={activeClass}>{crumb.label}</span>
             )}
 
-            {!isLast && <span className={separatorClass}>/</span>}
+            {!isLast && (
+              <span className={separatorClass}>{BREADCRUMB_SEPARATOR}</span>
+            )}
           </span>
         );
       })}

@@ -8,10 +8,13 @@ type Props = {
   description?: string;
 };
 
+const ADMIN_ACCESS_REQUIRED_TITLE = 'Admin access required';
+const ADMIN_ACCESS_REQUIRED_DESCRIPTION = 'Only admins can access this page.';
+
 export function AdminOnly({
   children,
-  title = 'Admin access required',
-  description = 'Only admins can access this page.',
+  title = ADMIN_ACCESS_REQUIRED_TITLE,
+  description = ADMIN_ACCESS_REQUIRED_DESCRIPTION,
 }: Props) {
   const { isAdmin } = useAuthAccess();
 

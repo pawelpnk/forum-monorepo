@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { useAuthAccess } from '../auth/useAuthAccess';
-import { useNotificationsStream } from './useNotificationsStream';
+import { useNotificationsStream } from '../../hooks/ui/notifications/useNotificationsStream';
 
 type Props = {
   children: ReactNode;
