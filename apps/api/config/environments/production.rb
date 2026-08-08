@@ -72,7 +72,7 @@ Rails.application.configure do
   if smtp_delivery_enabled
     smtp_port = Integer(ENV.fetch('SMTP_PORT', 587).presence || 587)
     smtp_settings = {
-      address: ENV.fetch('SMTP_ADDRESS', nil).presence || 'smtp-relay.brevo.com',
+      address: ENV.fetch('SMTP_ADDRESS', nil),
       port: smtp_port,
       user_name: ENV.fetch('SMTP_USERNAME', nil),
       password: ENV.fetch('SMTP_PASSWORD', nil),

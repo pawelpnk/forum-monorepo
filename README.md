@@ -1,14 +1,109 @@
 # Forum Monorepo
 
-## Overview
+Public full-stack community platform built with Rails API, React, Expo (future), TypeScript, Docker, Nginx, and GitHub Actions.
 
-This repository contains a forum application split across a Rails API backend, a React web frontend, an Expo React Native mobile app (future), and a shared TypeScript package.
+Production: https://henryk164-20164.wykr.es
+
+[About](#about) | [Features](#features) | [Tech Stack](#tech-stack) | [Quick Start](#quick-start) | [Configuration](#configuration) | [Architecture](#architecture) | [Deployment](#deployment) | [Production Operations](#production-operations) | [Common Commands](#common-commands)
+
+## About
+
+Forum Monorepo is a public community platform combining classic forum discussions, lounge-style posts, private messaging, realtime notifications, search, moderation tools, file sharing, demo mailbox flows, and browser games with leaderboards.
+
+- Forum categories, topics, and posts for structured discussion.
+- Lounge posts and replies for lighter community activity.
+- Private conversations with realtime message updates.
+- Notifications and notification streams for account activity.
+- Admin, moderation, report, and restriction workflows.
+- Elasticsearch-backed search across indexed content.
+- File packages, uploads, browser games, and leaderboards.
 
 The workspace is managed with pnpm workspaces. The local Docker stack runs the Rails API, web frontend, PostgreSQL, Redis, Elasticsearch, and a Sidekiq worker.
 
-## Links
+## Features
 
-- Production: http://henryk164.mikrus.xyz:20164
+### Forum and lounge
+
+- Categories, topics, and posts
+- Lounge posts and replies
+- Polls, reactions, bookmarks, and subscriptions
+
+### Social and messaging
+
+- User profiles and public user pages
+- Follows
+- Private conversations and messages
+- Realtime conversation updates
+
+### Notifications and realtime
+
+- Notification streams
+- ActionCable/WebSocket-powered realtime behavior
+- Polling and data refresh through TanStack Query where used by the frontend
+
+### Admin and moderation
+
+- Admin users
+- Moderation tools
+- Reports and restrictions
+- Sidekiq Web access for background job inspection when configured
+
+### Search and files
+
+- Elasticsearch-backed search
+- File packages
+- Uploads through ActiveStorage
+
+### Games
+
+- Browser games
+- Leaderboards and score submission
+
+### Developer experience
+
+- pnpm workspaces
+- Shared TypeScript API package
+- Docker Compose local stack
+- GitHub Actions CI
+- Production operation scripts
+
+## Tech Stack
+
+### Backend
+
+- Ruby on Rails API
+- PostgreSQL
+- Redis
+- Sidekiq
+- Elasticsearch
+- ActiveStorage
+- ActionCable
+
+### Frontend
+
+- React
+- Vite
+- TypeScript
+- TanStack Router
+- TanStack Query
+
+### Mobile
+
+- Expo React Native
+- API status integration
+
+### Shared packages
+
+- pnpm workspaces
+- Shared TypeScript API client/package
+- `tsup`
+
+### Infrastructure and DevOps
+
+- Docker Compose for local and production stacks
+- Nginx as the production reverse proxy and web server
+- GitHub Actions for CI and deployment automation
+- VPS deployment and production operation scripts
 
 ## Core versions
 
@@ -33,7 +128,7 @@ The workspace is managed with pnpm workspaces. The local Docker stack runs the R
 | tsup | 8.5.1 |
 | Nginx | 1.27 |
 
-## First local run
+## Quick Start
 
 ### 1. Install prerequisites
 
@@ -134,51 +229,11 @@ Seeds create the `General` and `Programming` categories. Development admin/demo 
 - Sign-in or sign-up pages are reachable.
 - Category/topic pages load from the database.
 - Search works when Elasticsearch is running.
-- `pnpm docker:ps` shows the API, web, worker, database, Redis, and Elasticsearch containers running.
+- `pnpm docker:ps` shows the `api`, `web`, `worker`, `db`, `redis`, and `elasticsearch` services running.
 
-## Monorepo structure
+## Configuration
 
-```txt
-apps/
-  api/
-  web/
-  mobile/
-packages/
-  shared/
-```
-
-- `apps/api` is the Rails API-only backend. It owns persistence, authentication, forum data, background jobs, search, uploads, mail delivery, ActionCable, and admin endpoints.
-- `apps/web` is the Vite React frontend. It uses TanStack Router, TanStack Query, and the shared API package.
-- `apps/mobile` is an Expo React Native app. It currently includes a simple status-check screen that calls the API `/status` endpoint.
-- `packages/shared` contains shared TypeScript API client code, endpoint helpers, types, and API error helpers.
-
-## Tech stack
-
-- Ruby on Rails API
-- PostgreSQL
-- Redis and Sidekiq
-- Elasticsearch-backed search
-- ActiveStorage for uploads
-- ActionCable for realtime features
-- React and Vite
-- TanStack Router and TanStack Query
-- Expo React Native
-- pnpm workspaces
-- Shared TypeScript package built with `tsup`
-- Docker Compose for local and production stacks
-- Nginx as the production reverse proxy and web server
-- GitHub Actions for CI and deployment automation
-
-## Prerequisites
-
-- pnpm
-- Docker and Docker Compose for the confirmed local stack
-- Node.js compatible with the workspace tooling. Docker images currently use Node 20.
-- Ruby and Bundler if running the Rails API outside Docker. The API has `apps/api/.ruby-version` set to Ruby 3.3.10.
-
-The repository does not currently pin a local Node version with `.nvmrc`, `.node-version`, or Volta.
-
-## Environment variables
+### Environment files
 
 The repository includes example files for local and deploy setup:
 
@@ -189,7 +244,7 @@ The repository includes example files for local and deploy setup:
 
 Real `.env` files and secret values should stay local or in deploy tooling.
 
-### Local and backend-related variables
+### Local and backend variables
 
 | Variable | Purpose |
 | --- | --- |
@@ -210,7 +265,7 @@ Real `.env` files and secret values should stay local or in deploy tooling.
 | `SEED_ADMIN_EMAIL` | Optional development seed admin email. |
 | `SEED_ADMIN_PASSWORD` | Required for development admin/demo seed data. |
 
-### Optional runtime tuning variables
+### Optional runtime tuning
 
 | Variable | Purpose |
 | --- | --- |
@@ -245,17 +300,18 @@ Real `.env` files and secret values should stay local or in deploy tooling.
 | `SMTP_*` | SMTP delivery settings such as address, port, username, password, and sender. |
 | `SIDEKIQ_WEB_USER` | Sidekiq Web basic auth username in production. |
 | `SIDEKIQ_WEB_PASSWORD` | Sidekiq Web basic auth password in production. |
-| `DOMAIN` | Domain used by the production nginx/certbot scaffold. |
-| `HTTP_PORT` | Public HTTP port for production compose. |
-| `HTTPS_PORT` | Public HTTPS port for production compose. |
-| `LETSENCRYPT_EMAIL` | Email used by the certbot initialization script. |
+| `DOMAIN` | Domain served by the production nginx reverse proxy. |
+| `HTTP_PORT` | Server-side HTTP port exposed by production compose behind the Mikr.us proxy. |
+| `COOKIE_SECURE` | Controls whether refresh-token cookies are marked secure in production. |
+| `COOKIE_SAME_SITE` | SameSite value for refresh-token cookies in production. |
+| `APP_PROTOCOL` | Production protocol hint for cookie security. Use `https` behind the Mikr.us `wykr.es` proxy. |
 
 ### Deploy script shell overrides
 
 | Variable | Purpose |
 | --- | --- |
-| `COMPOSE_FILE` | Optional shell override for production deploy/backup/certbot scripts. Defaults to `infra/production/compose.yml`. |
-| `ENV_FILE` | Optional shell override for production deploy/backup/certbot scripts. Defaults to `.env.production`. |
+| `COMPOSE_FILE` | Optional shell override for production deploy/backup scripts. Defaults to `infra/production/compose.yml`. |
+| `ENV_FILE` | Optional shell override for production deploy/backup scripts. Defaults to `.env.production`. |
 | `BACKUP_ROOT` | Optional shell override for `bin/backup-production`. |
 | `RAILS_STORAGE_VOLUME` | Optional shell override for the Rails storage volume backed up by `bin/backup-production`. |
 | `BACKUP_RETENTION_DAYS` | Optional backup retention setting used by `bin/backup-production` and the production cron example. |
@@ -268,7 +324,42 @@ Real `.env` files and secret values should stay local or in deploy tooling.
 
 Frontend and mobile public environment variables are public after build or bundling. Do not put backend secrets in frontend or mobile public env vars.
 
-## Running the apps
+## Architecture
+
+### Monorepo structure
+
+```txt
+apps/
+|-- api/      - Rails API backend
+|-- web/      - React/Vite frontend
+`-- mobile/   - Expo React Native app
+
+packages/
+`-- shared/   - shared TypeScript API client, endpoint helpers, types, errors
+```
+
+### Runtime architecture
+
+- Rails API owns persistence, authentication, forum data, background jobs, search, uploads, mail delivery, ActionCable, and admin endpoints.
+- React web app consumes the API through the shared TypeScript package.
+- Expo mobile app currently checks API status.
+- Sidekiq handles background jobs.
+- Elasticsearch stores searchable documents.
+- Redis supports Sidekiq, cache, and ActionCable where configured.
+- Nginx serves and reverse-proxies production traffic.
+
+### Communication patterns
+
+- REST API between clients and the Rails backend.
+- ActionCable/WebSockets for realtime behavior.
+- Notification streams/SSE-style flows.
+- Polling and data refresh through TanStack Query.
+- Sidekiq background jobs.
+- Elasticsearch indexing for search.
+
+## Local Development
+
+For a clean setup, follow `Quick Start`.
 
 ### Docker stack
 
@@ -288,6 +379,8 @@ pnpm api:c
 ```
 
 `pnpm api:rails` runs Rails commands inside the Docker API service. `pnpm api:c` opens a Rails console in that service.
+
+For a non-Docker Rails setup, `apps/api/bin/setup` exists. It installs gems, prepares the database, clears logs/temp files, and starts the Rails dev server unless called with `--skip-server`.
 
 ### Web
 
@@ -309,7 +402,7 @@ pnpm mobile:ios
 
 The mobile app uses `EXPO_PUBLIC_API_BASE_URL` when provided. Without it, Android uses the emulator host fallback and other platforms use localhost.
 
-## Database setup, migrations, and seeds
+### Database, migrations, and seeds
 
 Use the Docker-backed Rails scripts:
 
@@ -320,7 +413,20 @@ pnpm api:rollback
 pnpm api:rails db:seed
 ```
 
-## Testing and linting
+`pnpm api:prepare` runs `rails db:prepare`, which is enough for a fresh local database. Use `pnpm api:migrate` directly when you only need to apply migrations. The Docker API entrypoint also prepares the database when starting the Rails server.
+
+Current seed behavior:
+
+- Seeds clear existing categories with `Category.destroy_all`.
+- Seeds create `General` and `Programming` categories.
+- In development, an admin user is seeded only when `SEED_ADMIN_PASSWORD` is set.
+- `SEED_ADMIN_EMAIL` can provide the development admin email.
+- Demo topics and posts are created only when the seeded admin user exists.
+- If `SEED_ADMIN_PASSWORD` is missing, admin/demo seed content is skipped safely.
+
+No hardcoded admin password is documented or required.
+
+## Testing and Quality
 
 ```sh
 pnpm api:rspec
@@ -350,23 +456,11 @@ GitHub Actions CI is configured in `.github/workflows/ci.yml` and runs:
 - Mobile linting and Prettier format checks
 - Mobile tests
 
-## Main features
+## Deployment
 
-- Authentication and session refresh
-- Categories, topics, and posts
-- Lounge posts and replies
-- Polls, reactions, bookmarks, subscriptions, and follows
-- Messages and realtime conversation updates (WebSocket)
-- Notifications and notification streams (SSE)
-- Admin users, moderation, reports, and restrictions
-- Search backed by Elasticsearch
-- File packages and uploads
-- Games and leaderboards
-- Demo mailbox flows
-- Profiles and public user pages
-- Mobile API status check
+Production deployment is handled through GitHub Actions and the production Docker Compose stack.
 
-## Git flow and releases
+### Release flow
 
 - `develop` is used for feature work and integration.
 - `master` is production-ready code.
@@ -374,8 +468,6 @@ GitHub Actions CI is configured in `.github/workflows/ci.yml` and runs:
 - Production releases should be tagged.
 - The deployment workflow should usually be run against a release tag.
 - Hotfixes can branch from `master` when production needs a fast fix. Bring the hotfix back into `develop` after release.
-
-### Versioning
 
 Versions use `MAJOR.MINOR.PATCH`.
 
@@ -385,7 +477,7 @@ Versions use `MAJOR.MINOR.PATCH`.
 
 Current release tags use a `v` prefix, for example `v1.9.0`. Keep new release tags in the `vMAJOR.MINOR.PATCH` format.
 
-### Release checklist
+Release checklist:
 
 1. Merge feature changes into `develop`.
 2. Let CI pass on `develop` or the release pull request.
@@ -393,24 +485,29 @@ Current release tags use a `v` prefix, for example `v1.9.0`. Keep new release ta
 4. Choose the next version: minor for a normal release, major for a large or breaking release, patch for a hotfix.
 5. Create and push the release tag from `master`.
 6. Run the manual GitHub Actions production deployment workflow with that tag as the ref.
-7. Verify the production site: `http://henryk164.mikrus.xyz:20164`.
+7. Verify the production site: `https://henryk164-20164.wykr.es`.
 
-## Deployment
+Example release:
 
-Production deployment is handled through GitHub Actions and the production Docker Compose stack.
+```sh
+git checkout develop
+git pull origin develop
 
-The production stack uses:
+git checkout master
+git pull origin master
 
-- `infra/production/compose.yml` defines the production Docker Compose stack.
-- `infra/production/README.md` documents the production scaffold.
-- `infra/production/nginx/default.conf.template` configures nginx as the public reverse proxy.
-- `infra/production/web/Dockerfile` builds and serves the Vite frontend with nginx.
-- `apps/api/Dockerfile` builds the production Rails API image.
-- `bin/deploy-production` builds production images, starts data services, runs Rails migrations, starts app services, and recreates nginx.
-- `bin/backup-production` backs up PostgreSQL, Rails storage, and the production env file.
-- `bin/compose-production` wraps production Docker Compose commands.
-- `bin/prod` wraps common production operations.
-- `.github/workflows/deploy-production.yml` provides a manual GitHub Actions deployment workflow that SSHes to the server and runs `bin/deploy-production`.
+git merge --no-ff develop
+git tag v1.0.0
+
+git push origin master
+git push origin v1.0.0
+```
+
+Then run:
+
+```txt
+GitHub Actions -> Deploy Production -> Run workflow -> ref = v1.0.0
+```
 
 ### Deploy through GitHub Actions
 
@@ -420,15 +517,7 @@ The `Deploy Production` workflow accepts a `ref` value, such as a branch, tag, o
 
 Release deployments should usually use a tag, for example `v1.9.1`.
 
-### Deploy through GitHub Actions
-
-1. Merge release changes into `master`.
-2. Create and push the release tag.
-3. Open GitHub Actions.
-4. Run `Deploy Production`.
-5. Set `ref` to the release tag, for example `v1.9.1`.
-6. Wait for the workflow to finish.
-7. Verify production: `http://henryk164.mikrus.xyz:20164`.
+To deploy a release, open the `Deploy Production` workflow, run it manually with the release tag as `ref`, then verify the production site: `https://henryk164-20164.wykr.es`.
 
 ### Production environment
 
@@ -437,6 +526,8 @@ The production server expects a real `.env.production` file. Do not commit it. U
 `RAILS_MASTER_KEY` must be available in production, along with `SECRET_KEY_BASE`, database credentials, Sidekiq Web credentials, SMTP credentials if SMTP is enabled, and the public URL/origin variables. Production secrets should come from GitHub Actions secrets, the server env file, or another secret-management flow.
 
 The deployment workflow uses GitHub Actions secrets named `VPS_HOST`, `VPS_PORT`, `VPS_USER`, and `VPS_SSH_KEY` for SSH access.
+
+Public HTTPS is terminated by the Mikr.us `wykr.es` proxy at `https://henryk164-20164.wykr.es`. The production Docker stack still exposes nginx over HTTP on port `20164`; do not add Certbot, Let's Encrypt, local TLS certificates, or direct HTTPS termination to the app containers for this setup.
 
 ### Production operations
 
@@ -451,6 +542,18 @@ Production host:
 ```txt
 henryk164.mikrus.xyz
 ```
+
+The production stack uses:
+
+- `infra/production/compose.yml` for Docker Compose services
+- `infra/production/nginx/default.conf.template` for the public reverse proxy
+- `infra/production/web/Dockerfile` to build and serve the Vite frontend with nginx
+- `apps/api/Dockerfile` to build the production Rails API image
+- `bin/deploy-production` as the deploy script run by GitHub Actions
+- `bin/backup-production` for backups
+- `bin/compose-production` as the low-level production Compose wrapper
+- `bin/prod` for common production operations
+- `.github/workflows/deploy-production.yml` for manual production deployments
 
 From the repository root on the production server, use `bin/prod` for common tasks:
 
@@ -557,6 +660,8 @@ Do not assume bare `prod` works until the server shortcut is configured.
 COMPOSE_FILE=custom.yml ENV_FILE=custom.env bin/prod compose ps
 ```
 
+### Backups
+
 Backups are handled by `bin/backup-production`:
 
 ```sh
@@ -577,13 +682,13 @@ tail -n 100 /var/log/forum-backup.log
 tail -f /var/log/forum-backup.log
 ```
 
-Health checks:
+### Health checks
 
 ```sh
 bin/prod health
-curl -I http://henryk164.mikrus.xyz:20164
-curl -i http://henryk164.mikrus.xyz:20164/health
-curl -i http://henryk164.mikrus.xyz:20164/up
+curl -I https://henryk164-20164.wykr.es
+curl -i https://henryk164-20164.wykr.es/health
+curl -i https://henryk164-20164.wykr.es/up
 ```
 
 ## Troubleshooting
@@ -596,7 +701,9 @@ curl -i http://henryk164.mikrus.xyz:20164/up
 - Search is unavailable: confirm Elasticsearch is running in the Docker stack and that `ELASTICSEARCH_URL` points to it.
 - Env variable errors: compare required variable names with `.env.example`, `.env.production.example`, and the tables above.
 
-## Useful commands
+## Common Commands
+
+### Local development
 
 | Task | Command |
 | --- | --- |
@@ -607,25 +714,59 @@ curl -i http://henryk164.mikrus.xyz:20164/up
 | Stop local Docker stack | `pnpm docker:down` |
 | Inspect local Docker stack | `pnpm docker:ps` |
 | Tail local Docker logs | `pnpm docker:logs` |
+
+### API and database
+
+| Task | Command |
+| --- | --- |
 | Rails command runner | `pnpm api:rails` |
 | Rails console | `pnpm api:c` |
 | Prepare database | `pnpm api:prepare` |
 | Run migrations | `pnpm api:migrate` |
 | Roll back migration | `pnpm api:rollback` |
 | Seed database | `pnpm api:rails db:seed` |
-| Backend tests | `pnpm api:rspec` |
-| Backend lint | `pnpm api:rubocop` |
+
+### Web
+
+| Task | Command |
+| --- | --- |
 | Web dev server | `pnpm web:dev` |
 | Web tests | `pnpm web:test` |
 | Web test watch | `pnpm web:test:watch` |
 | Web lint | `pnpm web:lint` |
+| Web lint fix | `pnpm web:lint:fix` |
+| Web format check | `pnpm web:format` |
+| Web format fix | `pnpm web:format:fix` |
 | Web build | `pnpm web:build` |
+
+### Mobile
+
+| Task | Command |
+| --- | --- |
 | Mobile start | `pnpm mobile:start` |
 | Mobile Android | `pnpm mobile:android` |
 | Mobile iOS | `pnpm mobile:ios` |
 | Mobile tests | `pnpm mobile:test` |
 | Mobile lint | `pnpm mobile:lint` |
+
+### Testing and quality
+
+| Task | Command |
+| --- | --- |
+| Backend tests | `pnpm api:rspec` |
+| Backend lint | `pnpm api:rubocop` |
+| Backend lint fix | `pnpm api:rubocop:fix` |
+| Web tests | `pnpm web:test` |
+| Web lint | `pnpm web:lint` |
+| Web build | `pnpm web:build` |
+| Mobile tests | `pnpm mobile:test` |
+| Mobile lint | `pnpm mobile:lint` |
 | Shared package build | `pnpm shared:build` |
+
+### Production operations
+
+| Task | Command |
+| --- | --- |
 | Production status | `bin/prod ps` |
 | Production logs | `bin/prod logs api` |
 | Production tail logs | `bin/prod tail api 200` |
@@ -637,13 +778,22 @@ curl -i http://henryk164.mikrus.xyz:20164/up
 | Production migrations | `bin/prod migrate` |
 | Production rollback | `bin/prod rollback` |
 | Production cache clear | `bin/prod cache:clear` |
-| Production restart | `bin/prod restart api` |
+| Production restart service | `bin/prod restart api` |
 | Restart app services | `bin/prod restart-app` |
 | Recreate app services | `bin/prod recreate-app` |
+| Bring up production stack | `bin/prod up` |
 | Production backup | `bin/prod backup` |
 | Production health check | `bin/prod health` |
 | Production compose passthrough | `bin/prod compose ps` |
 
+## Documentation
+
+- `README.md`: setup, architecture, deployment, and operations
+- `.env.example`: local Docker environment template
+- `.env.production.example`: production environment template
+- `apps/api/.env.example`: API-local environment template
+- `apps/mobile/.env.example`: Expo mobile environment template
+- `infra/production/README.md`: production scaffold details
 
 ## Update gem after audit
 

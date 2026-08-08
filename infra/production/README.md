@@ -2,10 +2,17 @@
 
 This folder contains a Docker Compose production scaffold for a single Ubuntu VPS.
 
+Public HTTPS is provided by the Mikr.us `wykr.es` proxy:
+
+```text
+https://henryk164-20164.wykr.es
+```
+
+The application stack itself stays HTTP-only behind that proxy.
+
 It runs:
 
 - `nginx` as the public reverse proxy
-- `certbot` for Let's Encrypt certificates and renewals
 - `web` as a static Vite frontend container
 - `api` as the Rails API container
 - `sidekiq` as the background worker container
@@ -14,8 +21,7 @@ It runs:
 ## Files
 
 - `compose.yml` defines the production stack and persistent volumes.
-- `nginx/default.conf.template` proxies the frontend, API, ActionCable, ActiveStorage, and Certbot challenge path.
-- `certbot/init-letsencrypt.sh` requests the first Let's Encrypt certificate.
+- `nginx/default.conf.template` proxies the frontend, API, ActionCable, ActiveStorage, and Sidekiq Web over HTTP.
 - `web/Dockerfile` builds the frontend into static files and serves them with nginx.
 
 ## Quick Commands
@@ -30,10 +36,10 @@ PRODUCTION_ENV_FILE="$(pwd)/.env.production" docker compose --env-file .env.prod
 PRODUCTION_ENV_FILE="$(pwd)/.env.production" docker compose --env-file .env.production -f infra/production/compose.yml up -d
 ```
 
-For Mikrus, the first smoke test is HTTP-only:
+For Mikr.us, use the public HTTPS proxy URL:
 
 ```text
-http://henryk164.mikrus.xyz:20164
+https://henryk164-20164.wykr.es
 ```
 
-For the full first-time setup, deploys, backups, and future HTTPS notes, read `DEPLOYMENT.md` in the repository root.
+For the full first-time setup, deploys, backups, and production operations, read `DEPLOYMENT.md` in the repository root.
