@@ -195,8 +195,19 @@ describe('SignInPage', () => {
 
     expect(screen.getByLabelText('Email')).toBeInTheDocument();
     expect(screen.getByLabelText('Password')).toBeInTheDocument();
+    expect(
+      screen.getByText(/This is a demonstration environment/i),
+    ).toBeInTheDocument();
 
     expect(screen.getByRole('button', { name: 'Sign in' })).toBeInTheDocument();
+  });
+
+  it('does not ask for Terms acceptance on sign in', () => {
+    render(<SignInPage />);
+
+    expect(
+      screen.queryByLabelText(/I accept the Terms of Use/i),
+    ).not.toBeInTheDocument();
   });
 
   it('does not render a forgot password entrypoint', () => {

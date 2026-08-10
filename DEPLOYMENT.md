@@ -67,7 +67,7 @@ The VPS stores real production configuration in:
 
 Do not copy `.env.production.example` over an existing `.env.production`. The example file is documentation only. Update the real VPS env file manually and preserve real secrets.
 
-Required public URL and cookie values:
+Required public URL, cookie, and legal contact values:
 
 ```env
 DOMAIN=henryk164-20164.wykr.es
@@ -78,7 +78,11 @@ CORS_ORIGINS=https://henryk164-20164.wykr.es
 COOKIE_SECURE=true
 COOKIE_SAME_SITE=lax
 APP_PROTOCOL=https
+LEGAL_CONTACT_NAME=
+LEGAL_CONTACT_EMAIL=
 ```
+
+Fill `LEGAL_CONTACT_NAME` and `LEGAL_CONTACT_EMAIL` manually in the real VPS env file. Do not commit real personal contact data.
 
 Required secret and data-service values:
 
