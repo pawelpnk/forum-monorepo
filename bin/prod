@@ -14,7 +14,7 @@ REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 cd "$REPO_ROOT"
 
 COMPOSE="$REPO_ROOT/bin/compose-production"
-PRODUCTION_URL="${PRODUCTION_URL:-http://henryk164.mikrus.xyz:20164}"
+PRODUCTION_URL="${PRODUCTION_URL:-https://henryk164-20164.wykr.es}"
 
 usage() {
   printf '%s\n' \

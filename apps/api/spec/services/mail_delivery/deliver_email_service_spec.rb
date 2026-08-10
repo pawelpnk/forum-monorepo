@@ -91,7 +91,7 @@ RSpec.describe MailDelivery::DeliverEmailService do
 
   context 'with smtp mode' do
     let(:mail_delivery_mode) { 'smtp' }
-    let(:smtp_address) { 'smtp-relay.brevo.com' }
+    let(:smtp_address) { 'smtp.example.test' }
     let(:smtp_port) { '587' }
     let(:smtp_username) { 'smtp-user' }
     let(:smtp_password) { 'smtp-password' }
