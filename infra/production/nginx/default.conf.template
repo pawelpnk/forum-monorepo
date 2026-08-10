@@ -25,6 +25,14 @@ gzip_types
 server {
   listen 80;
   listen [::]:80;
+  server_name henryk164.mikrus.xyz;
+
+  return 302 https://henryk164-20164.wykr.es$request_uri;
+}
+
+server {
+  listen 80;
+  listen [::]:80;
   server_name ${DOMAIN};
 
   client_max_body_size 20M;
