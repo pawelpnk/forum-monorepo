@@ -257,6 +257,8 @@ Real `.env` files and secret values should stay local or in deploy tooling.
 | `ELASTICSEARCH_URL` | Elasticsearch URL used by the Rails search adapter. |
 | `RAILS_MAX_THREADS` | Maximum number of Rails/Puma threads. Used by the Docker/Rails runtime; keep it aligned with the database pool. |
 | `PUBLIC_API_URL` | Public API origin used by Rails when generating browser-visible URLs. |
+| `LEGAL_CONTACT_NAME` | Public administrator name displayed on legal and contact pages. |
+| `LEGAL_CONTACT_EMAIL` | Public legal/privacy contact email displayed on legal and contact pages. |
 | `MAIL_DELIVERY_MODE` | Mail delivery mode, including the demo mailbox mode used by the app. |
 | `SMTP_*` | SMTP delivery settings, only needed when SMTP mail delivery is enabled. |
 | `COOKIE_SECURE` | Overrides whether refresh-token cookies are marked secure. |
@@ -297,6 +299,8 @@ Real `.env` files and secret values should stay local or in deploy tooling.
 | `PUBLIC_API_URL` | Public API URL used for generated URLs. |
 | `FRONTEND_URL` | Public frontend URL. |
 | `CORS_ORIGINS` | Allowed browser origins for cross-origin requests. |
+| `LEGAL_CONTACT_NAME` | Public administrator name displayed on legal and contact pages. |
+| `LEGAL_CONTACT_EMAIL` | Public legal/privacy contact email displayed on legal and contact pages. |
 | `SMTP_*` | SMTP delivery settings such as address, port, username, password, and sender. |
 | `SIDEKIQ_WEB_USER` | Sidekiq Web basic auth username in production. |
 | `SIDEKIQ_WEB_PASSWORD` | Sidekiq Web basic auth password in production. |

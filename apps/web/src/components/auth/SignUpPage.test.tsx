@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type { MouseEvent, ReactNode } from 'react';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -19,6 +19,31 @@ const mutateMock = vi.fn();
 
 vi.mock('../../hooks/queries/auth/useSignUp', () => ({
   useSignUp: vi.fn(),
+}));
+
+vi.mock('@tanstack/react-router', () => ({
+  Link: ({
+    children,
+    to,
+    className,
+    onClick,
+  }: {
+    children: ReactNode;
+    to: string;
+    className?: string;
+    onClick?: (event: MouseEvent<HTMLAnchorElement>) => void;
+  }) => (
+    <a
+      href={to}
+      className={className}
+      onClick={(event) => {
+        event.preventDefault();
+        onClick?.(event);
+      }}
+    >
+      {children}
+    </a>
+  ),
 }));
 
 vi.mock('../../helpers/errors', () => ({
@@ -93,6 +118,20 @@ describe('SignUpPage', () => {
     expect(screen.getByLabelText('Username')).toBeInTheDocument();
     expect(screen.getByLabelText('Password')).toBeInTheDocument();
     expect(screen.getByLabelText('Confirm password')).toBeInTheDocument();
+    expect(
+      screen.getByText(/intended exclusively for use with fictional data/i),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/tester42@example\.com/i)).toBeInTheDocument();
+    expect(
+      screen.getByLabelText(/I accept the Terms of Use/i),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Terms of Use' })).toHaveAttribute(
+      'href',
+      '/terms',
+    );
+    expect(
+      screen.getByRole('link', { name: 'Privacy Policy' }),
+    ).toHaveAttribute('href', '/privacy');
 
     expect(screen.getByRole('button', { name: 'Sign up' })).toBeInTheDocument();
   });
@@ -106,6 +145,7 @@ describe('SignUpPage', () => {
     await user.type(screen.getByLabelText('Username'), 'testuser');
     await user.type(screen.getByLabelText('Password'), 'password123');
     await user.type(screen.getByLabelText('Confirm password'), 'password123');
+    await user.click(screen.getByLabelText(/I accept the Terms of Use/i));
 
     await user.click(screen.getByRole('button', { name: 'Sign up' }));
 
@@ -115,6 +155,7 @@ describe('SignUpPage', () => {
         username: 'testuser',
         password: 'password123',
         password_confirmation: 'password123',
+        terms_accepted: true,
       },
     });
   });
@@ -134,7 +175,33 @@ describe('SignUpPage', () => {
     expect(
       screen.getByText('Password confirmation is required'),
     ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        'You must accept the Terms of Use and read the Privacy Policy',
+      ),
+    ).toBeInTheDocument();
 
+    expect(mutateMock).not.toHaveBeenCalled();
+  });
+
+  it('shows validation error for non-example.com email domains', async () => {
+    const user = userEvent.setup();
+
+    render(<SignUpPage />);
+
+    await user.type(screen.getByLabelText('Email'), 'test@gmail.com');
+    await user.type(screen.getByLabelText('Username'), 'testuser');
+    await user.type(screen.getByLabelText('Password'), 'password123');
+    await user.type(screen.getByLabelText('Confirm password'), 'password123');
+    await user.click(screen.getByLabelText(/I accept the Terms of Use/i));
+
+    await user.click(screen.getByRole('button', { name: 'Sign up' }));
+
+    expect(
+      screen.getByText(
+        'Use a fictional email address in the example.com domain',
+      ),
+    ).toBeInTheDocument();
     expect(mutateMock).not.toHaveBeenCalled();
   });
 
@@ -153,6 +220,7 @@ describe('SignUpPage', () => {
     expect(screen.getByLabelText('Username')).toBeDisabled();
     expect(screen.getByLabelText('Password')).toBeDisabled();
     expect(screen.getByLabelText('Confirm password')).toBeDisabled();
+    expect(screen.getByLabelText(/I accept the Terms of Use/i)).toBeDisabled();
 
     expect(
       screen.getByRole('button', { name: 'Creating account...' }),

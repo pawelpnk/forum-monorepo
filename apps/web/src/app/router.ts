@@ -25,6 +25,9 @@ import { SnakePage } from '../components/games/snake/SnakePage';
 import { TetrisPage } from '../components/games/tetris/TetrisPage';
 import { DemoMailboxPage } from '../components/demoMailbox/DemoMailboxPage';
 import { FilePackagesPage } from '../components/filePackages/FilePackagesPage';
+import { TermsPage } from '../components/legal/TermsPage';
+import { PrivacyPage } from '../components/legal/PrivacyPage';
+import { ContactPage } from '../components/legal/ContactPage';
 
 const rootRoute = createRootRoute({
   component: RootLayout,
@@ -134,6 +137,24 @@ const signUpRoute = createRoute({
   component: SignUpPage,
 });
 
+const termsRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/terms',
+  component: TermsPage,
+});
+
+const privacyRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/privacy',
+  component: PrivacyPage,
+});
+
+const contactRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/contact',
+  component: ContactPage,
+});
+
 // Password reset routes are intentionally absent in demo mailbox mode.
 // Password reset requires a real email inbox ownership guarantee and should be re-enabled only with real SMTP delivery.
 const userProfileRoute = createRoute({
@@ -184,6 +205,9 @@ const routeTree = rootRoute.addChildren([
   conversationMessagesRoute,
   signInRoute,
   signUpRoute,
+  termsRoute,
+  privacyRoute,
+  contactRoute,
   userProfileRoute,
   publicUserProfileRoute,
   adminUsersRoute,

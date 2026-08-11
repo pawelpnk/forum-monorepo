@@ -11,6 +11,10 @@ export const cardClass = 'p-6 sm:p-8';
 export const submitButtonClass = 'w-full';
 export const secondaryActionsClass = 'flex flex-wrap items-center justify-between gap-3';
 export const helperTextClass = 'text-sm text-zinc-600 dark:text-zinc-400';
+export const demoNoticeClass = `
+  mb-5 rounded-md border border-zinc-200 bg-zinc-50 p-3 text-sm text-zinc-700
+  dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300
+`;
 export const demoMailboxClass = `
   space-y-3 rounded-lg border border-zinc-200 bg-zinc-50 p-3 dark:border-zinc-800 dark:bg-zinc-900
 `;

@@ -28,6 +28,7 @@ import type {
   DemoEmailsResponse,
   FilePackageResponse,
   FilePackagesResponse,
+  LegalContact,
   AddConversationMembersRequest,
   ConversationResponse,
   ConversationsResponse,
@@ -91,6 +92,10 @@ import type {
 
 export function getCategories(api: ApiClient) {
   return api.get<Category[]>('/categories');
+}
+
+export function getLegalContact(api: ApiClient) {
+  return api.get<LegalContact>('/legal_contact');
 }
 
 function bookmarkRequest(

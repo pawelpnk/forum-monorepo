@@ -30,7 +30,7 @@ From the repository root on the VPS:
 
 ```sh
 cp .env.production.example .env.production
-# edit .env.production with real secrets
+# edit .env.production with real secrets and public legal contact values
 
 PRODUCTION_ENV_FILE="$(pwd)/.env.production" docker compose --env-file .env.production -f infra/production/compose.yml build
 PRODUCTION_ENV_FILE="$(pwd)/.env.production" docker compose --env-file .env.production -f infra/production/compose.yml up -d

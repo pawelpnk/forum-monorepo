@@ -31,10 +31,13 @@ import {
   submitButtonClass,
   secondaryActionsClass,
   helperTextClass,
+  demoNoticeClass,
 } from '../../styles/auth/SignInPage';
 
 const SIGN_IN_TITLE = 'Sign in';
 const SIGN_IN_SUBTITLE = 'Welcome back. Sign in to continue.';
+const DEMO_NOTICE_TEXT =
+  'This is a demonstration environment. Use demo data only; accounts and content may be reset.';
 const VERIFYING_LABEL = 'Verifying...';
 const VERIFY_LABEL = 'Verify';
 const SENDING_LABEL = 'Sending...';
@@ -63,30 +66,34 @@ export function SignInPage() {
   );
   const [verificationCode, setVerificationCode] = useState('');
   const [showDemoMailbox, setShowDemoMailbox] = useState(false);
-  const pendingDemoEmails = useTwoFactorDemoEmails(
-    showDemoMailbox ? challengeToken : null,
-  );
+  const demoEmailsChallengeToken = showDemoMailbox ? challengeToken : null;
+  const pendingDemoEmails = useTwoFactorDemoEmails(demoEmailsChallengeToken);
   const isTwoFactorStep = challengeToken !== null;
+  const showDemoNotice = !isTwoFactorStep;
+  const showTwoFactorForm = isTwoFactorStep;
+  const showSignInForm = !isTwoFactorStep;
+  const isSignInPending = signIn.isPending;
+  const isVerifyPending = verifyTwoFactor.isPending;
+  const isResendPending = resendTwoFactor.isPending;
+  const demoMailboxError = showDemoMailbox ? pendingDemoEmails.error : null;
   const error =
     signIn.error ??
     verifyTwoFactor.error ??
     resendTwoFactor.error ??
-    (showDemoMailbox ? pendingDemoEmails.error : null);
-  const verificationDisabled =
-    verifyTwoFactor.isPending || verificationCode.trim().length === 0;
-  const verifyButtonLabel = verifyTwoFactor.isPending
-    ? VERIFYING_LABEL
-    : VERIFY_LABEL;
-  const resendButtonLabel = resendTwoFactor.isPending
-    ? SENDING_LABEL
-    : RESEND_CODE_LABEL;
+    demoMailboxError;
+  const hasError = error !== null;
+  const isVerificationCodeBlank = verificationCode.trim().length === 0;
+  const verificationDisabled = isVerifyPending || isVerificationCodeBlank;
+  const verifyButtonLabel = isVerifyPending ? VERIFYING_LABEL : VERIFY_LABEL;
+  const resendButtonLabel = isResendPending ? SENDING_LABEL : RESEND_CODE_LABEL;
   const demoMailboxButtonLabel = showDemoMailbox
     ? HIDE_DEMO_MAILBOX_LABEL
     : OPEN_DEMO_MAILBOX_LABEL;
+  const hasChallengeExpiry = Boolean(challengeExpiresAt);
   const formattedChallengeExpiry = challengeExpiresAt
     ? new Date(challengeExpiresAt).toLocaleString()
     : null;
-  const signInButtonLabel = signIn.isPending ? SIGNING_IN_LABEL : SIGN_IN_LABEL;
+  const signInButtonLabel = isSignInPending ? SIGNING_IN_LABEL : SIGN_IN_LABEL;
 
   const {
     register,
@@ -99,6 +106,10 @@ export function SignInPage() {
       password: '',
     },
   });
+  const emailErrorMessage = errors.email?.message;
+  const passwordErrorMessage = errors.password?.message;
+  const hasEmailError = errors.email !== undefined;
+  const hasPasswordError = errors.password !== undefined;
 
   function onSubmit(values: SignInFormValues) {
     signIn.mutate(values, {
@@ -168,16 +179,20 @@ export function SignInPage() {
             <p className={subtitleClass}>{SIGN_IN_SUBTITLE}</p>
           </div>
 
-          {error && (
+          {showDemoNotice && (
+            <p className={demoNoticeClass}>{DEMO_NOTICE_TEXT}</p>
+          )}
+
+          {hasError && (
             <div className={errorWrapperClass}>
               <ErrorState error={error} />
             </div>
           )}
 
-          {isTwoFactorStep ? (
+          {showTwoFactorForm && (
             <form onSubmit={onVerifySubmit} className={formClass}>
               <p className={helperTextClass}>{TWO_FACTOR_HELPER_TEXT}</p>
-              {challengeExpiresAt && (
+              {hasChallengeExpiry && (
                 <p className={helperTextClass}>
                   {CODE_EXPIRES_AT_LABEL} {formattedChallengeExpiry}
                 </p>
@@ -195,7 +210,7 @@ export function SignInPage() {
                   inputMode="numeric"
                   maxLength={6}
                   value={verificationCode}
-                  disabled={verifyTwoFactor.isPending}
+                  disabled={isVerifyPending}
                   onChange={changeVerificationCode}
                 />
               </div>
@@ -213,7 +228,7 @@ export function SignInPage() {
                   type="button"
                   variant="secondary"
                   size="sm"
-                  disabled={resendTwoFactor.isPending}
+                  disabled={isResendPending}
                   onClick={resendCode}
                 >
                   {resendButtonLabel}
@@ -240,7 +255,9 @@ export function SignInPage() {
                 <TwoFactorDemoMailbox pendingDemoEmails={pendingDemoEmails} />
               )}
             </form>
-          ) : (
+          )}
+
+          {showSignInForm && (
             <form onSubmit={handleSubmit(onSubmit)} className={formClass}>
               <div className={fieldClass}>
                 <label htmlFor={EMAIL_INPUT_ID} className={labelClass}>
@@ -249,11 +266,11 @@ export function SignInPage() {
                 <Input
                   id={EMAIL_INPUT_ID}
                   type="email"
-                  disabled={signIn.isPending}
+                  disabled={isSignInPending}
                   {...register('email')}
                 />
-                {errors.email && (
-                  <p className={fieldErrorClass}>{errors.email.message}</p>
+                {hasEmailError && (
+                  <p className={fieldErrorClass}>{emailErrorMessage}</p>
                 )}
               </div>
 
@@ -264,17 +281,17 @@ export function SignInPage() {
                 <Input
                   id={PASSWORD_INPUT_ID}
                   type="password"
-                  disabled={signIn.isPending}
+                  disabled={isSignInPending}
                   {...register('password')}
                 />
-                {errors.password && (
-                  <p className={fieldErrorClass}>{errors.password.message}</p>
+                {hasPasswordError && (
+                  <p className={fieldErrorClass}>{passwordErrorMessage}</p>
                 )}
               </div>
 
               <Button
                 type="submit"
-                disabled={signIn.isPending}
+                disabled={isSignInPending}
                 className={submitButtonClass}
               >
                 {signInButtonLabel}
