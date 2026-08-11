@@ -1,5 +1,10 @@
 export type Category = { id: number; name: string };
 
+export type LegalContact = {
+  administrator_name: string;
+  contact_email: string;
+};
+
 export type PaginationMeta = {
   page: number;
   per_page: number;
@@ -890,6 +895,7 @@ export type SignUpRequest = {
     username: string;
     password: string;
     password_confirmation: string;
+    terms_accepted: boolean;
   };
 };
 

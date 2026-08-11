@@ -14,13 +14,16 @@ x-api-environment: &api-environment
   POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change_me}
   REDIS_URL: ${REDIS_URL:-redis://redis:6379/0}
   ELASTICSEARCH_URL: ${ELASTICSEARCH_URL:-http://elasticsearch:9200}
-  PUBLIC_API_URL: ${PUBLIC_API_URL:-http://henryk164.mikrus.xyz:20164}
-  FRONTEND_URL: ${FRONTEND_URL:-http://henryk164.mikrus.xyz:20164}
-  CORS_ORIGINS: ${CORS_ORIGINS:-http://henryk164.mikrus.xyz:20164}
-  COOKIE_SECURE: ${COOKIE_SECURE:-false}
+  PUBLIC_API_URL: ${PUBLIC_API_URL:-https://henryk164-20164.wykr.es}
+  FRONTEND_URL: ${FRONTEND_URL:-https://henryk164-20164.wykr.es}
+  CORS_ORIGINS: ${CORS_ORIGINS:-https://henryk164-20164.wykr.es}
+  COOKIE_SECURE: ${COOKIE_SECURE:-true}
   COOKIE_SAME_SITE: ${COOKIE_SAME_SITE:-lax}
+  APP_PROTOCOL: ${APP_PROTOCOL:-https}
+  LEGAL_CONTACT_NAME: ${LEGAL_CONTACT_NAME}
+  LEGAL_CONTACT_EMAIL: ${LEGAL_CONTACT_EMAIL}
   MAIL_DELIVERY_MODE: ${MAIL_DELIVERY_MODE:-demo_mailbox}
-  SMTP_ADDRESS: ${SMTP_ADDRESS:-smtp-relay.brevo.com}
+  SMTP_ADDRESS: ${SMTP_ADDRESS:-}
   SMTP_PORT: ${SMTP_PORT:-587}
   SMTP_USERNAME: ${SMTP_USERNAME:-}
   SMTP_PASSWORD: ${SMTP_PASSWORD:-}
@@ -39,25 +42,11 @@ services:
       - web
       - api
     environment:
-      DOMAIN: ${DOMAIN:-henryk164.mikrus.xyz}
+      DOMAIN: ${DOMAIN:-henryk164-20164.wykr.es}
     ports:
       - "${HTTP_PORT:-20164}:80"
-      - "${HTTPS_PORT:-30164}:443"
     volumes:
       - ./nginx/default.conf.template:/etc/nginx/templates/default.conf.template:ro
-      - certbot_etc:/etc/letsencrypt:ro
-      - certbot_www:/var/www/certbot:ro
-    restart: unless-stopped
-
-  certbot:
-    image: certbot/certbot:latest
-    profiles:
-      - certbot
-    volumes:
-      - certbot_etc:/etc/letsencrypt
-      - certbot_www:/var/www/certbot
-    entrypoint: /bin/sh
-    command: -c "trap exit TERM; while :; do certbot renew --webroot -w /var/www/certbot --quiet; sleep 12h & wait $${!}; done"
     restart: unless-stopped
 
   web:
@@ -151,5 +140,3 @@ volumes:
   redis_data:
   elasticsearch_data:
   rails_storage:
-  certbot_etc:
-  certbot_www:

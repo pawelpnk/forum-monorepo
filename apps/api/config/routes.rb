@@ -20,6 +20,7 @@ Rails.application.routes.draw do
   mount ActionCable.server => '/cable'
 
   get '/status', to: 'status#show'
+  get '/legal_contact', to: 'legal_contacts#show'
   get '/search', to: 'search#index'
 
   post '/sign_up', to: 'auth/registrations#create'

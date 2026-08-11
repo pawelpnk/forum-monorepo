@@ -19,6 +19,15 @@ RSpec.describe 'Auth sessions', type: :request do
         expect(response_json['expires_at']).to be_present
       end
 
+      it 'allows existing users without a recorded terms acceptance timestamp' do
+        expect(user.terms_accepted_at).to be_nil
+
+        sign_in
+
+        expect(response).to have_http_status(:ok)
+        expect(response_json['user']).to include('id' => user.id)
+      end
+
       it 'sets refresh token cookie and omits refresh token from json' do
         sign_in
 

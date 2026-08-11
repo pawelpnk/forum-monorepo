@@ -28,19 +28,19 @@ RSpec.describe Media::AvatarUrlBuilder do
       expect(result).not_to include('api:3000')
     end
 
-    context 'when public API URL includes a custom port' do
+    context 'when public API URL uses the production HTTPS proxy origin' do
       around do |example|
         original_public_api_url = Rails.application.config.x.public_api_url
-        Rails.application.config.x.public_api_url = 'http://henryk164.mikrus.xyz:20164'
+        Rails.application.config.x.public_api_url = 'https://henryk164-20164.wykr.es'
         example.run
       ensure
         Rails.application.config.x.public_api_url = original_public_api_url
       end
 
-      it 'includes the custom port in avatar_url' do
+      it 'uses the production HTTPS origin in avatar_url' do
         processed_avatar
 
-        expect(result).to start_with('http://henryk164.mikrus.xyz:20164/rails/active_storage/')
+        expect(result).to start_with('https://henryk164-20164.wykr.es/rails/active_storage/')
       end
     end
   end

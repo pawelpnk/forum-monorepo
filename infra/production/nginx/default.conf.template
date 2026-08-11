@@ -3,6 +3,11 @@ map $http_upgrade $connection_upgrade {
   '' close;
 }
 
+map $http_x_forwarded_proto $forwarded_proto {
+  default $http_x_forwarded_proto;
+  '' $scheme;
+}
+
 gzip on;
 gzip_types
   application/javascript
@@ -20,14 +25,22 @@ gzip_types
 server {
   listen 80;
   listen [::]:80;
+  server_name henryk164.mikrus.xyz;
+
+  return 302 https://henryk164-20164.wykr.es$request_uri;
+}
+
+server {
+  listen 80;
+  listen [::]:80;
   server_name ${DOMAIN};
 
   client_max_body_size 20M;
   keepalive_timeout 15s;
   keepalive_requests 100;
 
-  location /.well-known/acme-challenge/ {
-    root /var/www/certbot;
+  if ($http_x_forwarded_proto = "http") {
+    return 302 https://$host$request_uri;
   }
 
   location = /api {
@@ -37,10 +50,10 @@ server {
     proxy_connect_timeout 10s;
     proxy_send_timeout 30s;
     proxy_read_timeout 30s;
-    proxy_set_header Host $http_host;
-    proxy_set_header X-Forwarded-Host $http_host;
+    proxy_set_header Host $host;
+    proxy_set_header X-Forwarded-Host $host;
     proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-    proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_set_header X-Forwarded-Proto $forwarded_proto;
     proxy_set_header X-Real-IP $remote_addr;
   }
 
@@ -53,10 +66,10 @@ server {
     proxy_connect_timeout 10s;
     proxy_send_timeout 30s;
     proxy_read_timeout 120s;
-    proxy_set_header Host $http_host;
-    proxy_set_header X-Forwarded-Host $http_host;
+    proxy_set_header Host $host;
+    proxy_set_header X-Forwarded-Host $host;
     proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-    proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_set_header X-Forwarded-Proto $forwarded_proto;
     proxy_set_header X-Real-IP $remote_addr;
   }
 
@@ -67,10 +80,10 @@ server {
     proxy_set_header Connection $connection_upgrade;
     proxy_read_timeout 1h;
     proxy_send_timeout 1h;
-    proxy_set_header Host $http_host;
-    proxy_set_header X-Forwarded-Host $http_host;
+    proxy_set_header Host $host;
+    proxy_set_header X-Forwarded-Host $host;
     proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-    proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_set_header X-Forwarded-Proto $forwarded_proto;
     proxy_set_header X-Real-IP $remote_addr;
   }
 
@@ -81,10 +94,10 @@ server {
     proxy_connect_timeout 10s;
     proxy_send_timeout 30s;
     proxy_read_timeout 30s;
-    proxy_set_header Host $http_host;
-    proxy_set_header X-Forwarded-Host $http_host;
+    proxy_set_header Host $host;
+    proxy_set_header X-Forwarded-Host $host;
     proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-    proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_set_header X-Forwarded-Proto $forwarded_proto;
     proxy_set_header X-Real-IP $remote_addr;
   }
 
@@ -95,9 +108,10 @@ server {
     proxy_set_header Connection $connection_upgrade;
     proxy_read_timeout 1h;
     proxy_send_timeout 1h;
-    proxy_set_header Host $http_host;
-    proxy_set_header X-Forwarded-Host $http_host;
+    proxy_set_header Host $host;
+    proxy_set_header X-Forwarded-Host $host;
     proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $forwarded_proto;
     proxy_set_header X-Real-IP $remote_addr;
   }
 
@@ -108,10 +122,10 @@ server {
     proxy_connect_timeout 10s;
     proxy_send_timeout 30s;
     proxy_read_timeout 30s;
-    proxy_set_header Host $http_host;
-    proxy_set_header X-Forwarded-Host $http_host;
+    proxy_set_header Host $host;
+    proxy_set_header X-Forwarded-Host $host;
     proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-    proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_set_header X-Forwarded-Proto $forwarded_proto;
     proxy_set_header X-Real-IP $remote_addr;
   }
 
@@ -122,10 +136,10 @@ server {
     proxy_connect_timeout 10s;
     proxy_send_timeout 30s;
     proxy_read_timeout 30s;
-    proxy_set_header Host $http_host;
-    proxy_set_header X-Forwarded-Host $http_host;
+    proxy_set_header Host $host;
+    proxy_set_header X-Forwarded-Host $host;
     proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-    proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_set_header X-Forwarded-Proto $forwarded_proto;
     proxy_set_header X-Real-IP $remote_addr;
   }
 

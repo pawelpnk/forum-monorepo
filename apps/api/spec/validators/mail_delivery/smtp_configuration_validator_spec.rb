@@ -1,7 +1,7 @@
 RSpec.describe MailDelivery::SmtpConfigurationValidator do
   subject(:call_validator) { described_class.new.call }
 
-  let(:smtp_address) { 'smtp-relay.brevo.com' }
+  let(:smtp_address) { 'smtp.example.test' }
   let(:smtp_port) { '587' }
   let(:smtp_username) { 'smtp-user' }
   let(:smtp_password) { 'smtp-password' }
